@@ -4,6 +4,7 @@ window.TuesdaySound = (() => {
   let context, master, dialogueBus, ambienceBus, air, breeze, surfGain, room, music, muted = true, scene = "quay", storm=false, step=0;
   let deckBus=null, deckBootEnd=0;
   let coastal=null, coastalDuck=null, surfFilter=null;
+  let roofRainGain=null, roofRainFilter=null, roofTapGain=null, roofTapFilter=null;
   let audioRequested=false, voiceGeneration=0, quietDucked=false;
   let thunderBuffer,stormClock=0,carrierA,carrierB,carrierGain,lineCount=0,voiceLine=null,scoreStep=0;
   let levels={volume:.65,music:.45,environment:.62,notifications:true,dialogueSounds:true,dialogueVolume:.85};
@@ -35,6 +36,44 @@ window.TuesdaySound = (() => {
     let low=0,mid=0;
     for(let i=0;i<os.length;i++){const t=i/context.sampleRate,white=Math.random()*2-1;low=.997*low+.003*white;mid=.91*mid+.09*white;const phase=(t%6)/6,crest=Math.pow(Math.max(0,Math.sin(Math.PI*phase)),2.3),foam=Math.pow(Math.max(0,Math.sin(Math.PI*Math.max(0,Math.min(1,(phase-.24)/.72)))),3);const variation=.82+.18*Math.sin(t*Math.PI/12);os[i]=variation*(crest*(low*2.9+mid*.43)+foam*(white*.095+mid*.23));}
     const surf=context.createBufferSource();surfFilter=context.createBiquadFilter();surf.buffer=ocean;surf.loop=true;surfFilter.type="lowpass";surfFilter.frequency.value=2100;surfGain=context.createGain();surfGain.gain.value=0;surf.connect(surfFilter);surfFilter.connect(surfGain);surfGain.connect(ambienceBus);surf.start();
+    // Storm rain heard through the roof of Sticky Ghosts Arcade and Coonglove & Glass.
+    const roofBuffer=context.createBuffer(2,Math.floor(context.sampleRate*6.2),context.sampleRate);
+    for(let ch=0;ch<2;ch++){
+      const d=roofBuffer.getChannelData(ch);let low=0,mid=0,high=0,drip=0;
+      for(let i=0;i<d.length;i++){
+        const t=i/context.sampleRate,white=Math.random()*2-1;
+        low=(low+.012*white)/1.012;mid=.78*mid+.22*white;high=.30*high+.70*white;
+        if(Math.random()<.0005)drip=.25+Math.random()*.55;
+        drip*=.991;
+        const swell=.86+.14*Math.sin(t*Math.PI*2/4.4+ch*.7);
+        d[i]=swell*(low*1.3+mid*.30+high*.05+drip*(1-drip)*(Math.random()*2-1)*1.1);
+      }
+    }
+    const roofSrc=context.createBufferSource();roofSrc.buffer=roofBuffer;roofSrc.loop=true;
+    const roofHigh=context.createBiquadFilter();roofHigh.type="highpass";roofHigh.frequency.value=140;roofHigh.Q.value=.3;
+    roofRainFilter=context.createBiquadFilter();roofRainFilter.type="lowpass";roofRainFilter.frequency.value=1500;roofRainFilter.Q.value=.4;
+    roofRainGain=context.createGain();roofRainGain.gain.value=0;
+    roofSrc.connect(roofHigh);roofHigh.connect(roofRainFilter);roofRainFilter.connect(roofRainGain);roofRainGain.connect(ambienceBus);roofSrc.start();
+    // Loud individual drops tapping the roof over the soft rain wash.
+    const tapBuffer=context.createBuffer(2,Math.floor(context.sampleRate*7.3),context.sampleRate);
+    for(let ch=0;ch<2;ch++){
+      const d=tapBuffer.getChannelData(ch),sr=context.sampleRate,total=d.length/sr;
+      for(let k=0;k<55;k++){
+        const start=Math.random()*total,freq=[520,660,820,1040,1320,1680,2100,2600][Math.floor(Math.random()*8)]*(.9+Math.random()*.2);
+        const amp=.20+Math.random()*.55+(k%4===0?.28:0),decay=.018+Math.random()*.05,thump=Math.random()<.35?.45:0,i0=Math.floor(start*sr),len=Math.max(1,Math.floor(Math.min(.18,decay*4.5)*sr));
+        for(let i=0;i<len;i++){
+          const t=i/sr,env=Math.exp(-t/decay)*(t<.002?t/.002:1);
+          const hit=Math.sin(Math.PI*2*freq*t+2.2*Math.sin(Math.PI*2*freq*1.6*t)*Math.exp(-t/.012))*.7;
+          const body=thump?Math.sin(Math.PI*2*185*t)*thump*.75*Math.exp(-t/.03):0;
+          d[(i0+i)%d.length]+=(hit+body)*amp*env;
+        }
+      }
+      let peak=0;for(let i=0;i<d.length;i++)peak=Math.max(peak,Math.abs(d[i]));if(peak>1.3){const g=1.3/peak;for(let i=0;i<d.length;i++)d[i]*=g;}
+    }
+    const tapSrc=context.createBufferSource();tapSrc.buffer=tapBuffer;tapSrc.loop=true;
+    roofTapFilter=context.createBiquadFilter();roofTapFilter.type="lowpass";roofTapFilter.frequency.value=2500;roofTapFilter.Q.value=.5;
+    roofTapGain=context.createGain();roofTapGain.gain.value=0;
+    tapSrc.connect(roofTapFilter);roofTapFilter.connect(roofTapGain);roofTapGain.connect(ambienceBus);tapSrc.start();
     const hum = context.createOscillator(); hum.type = "sine"; hum.frequency.value = 137.5;
     room = context.createGain(); room.gain.value = .012;
     hum.connect(room); room.connect(ambienceBus); hum.start();
@@ -86,7 +125,14 @@ window.TuesdaySound = (() => {
     air.frequency.setTargetAtTime(outside()?(storm?2500:1550):480,t,.3);
     if(surfFilter)surfFilter.frequency.setTargetAtTime(scene==="coonglove"?420:(storm?2500:2100),t,.25);
     room.gain.setTargetAtTime((outside()?.009:.04)*levels.environment,t,.3);
-    breeze.gain.setTargetAtTime(levels.environment*(outside()?(storm?.29:.07):.40),t,.15);tuneSurf();music.gain.setTargetAtTime((scene==="shop"||scene==="upstairs")?levels.music:levels.music*.62,t,.55);
+    breeze.gain.setTargetAtTime(levels.environment*(outside()?(storm?.29:.07):.40),t,.15);tuneSurf();
+    if(roofRainGain){
+      const roofStorm=storm&&(scene==="shop"||scene==="coonglove");
+      roofRainGain.gain.setTargetAtTime(roofStorm?levels.environment*(scene==="shop"?.55:.48):0,t,.45);
+      roofRainFilter.frequency.setTargetAtTime(scene==="coonglove"?3400:1500,t,.35);
+      if(roofTapGain){roofTapGain.gain.setTargetAtTime(roofStorm?levels.environment*(scene==="shop"?.90:.82):0,t,.40);roofTapFilter.frequency.setTargetAtTime(scene==="coonglove"?5200:2500,t,.35);}
+    }
+    music.gain.setTargetAtTime((scene==="shop"||scene==="upstairs")?levels.music:levels.music*.62,t,.55);
     master.gain.setTargetAtTime(muted?0:levels.volume*.40,t,.025);
     dialogueBus.gain.setTargetAtTime(5.5*(levels.dialogueVolume??.85),t,.025);
     if(coastal){coastal.setLevels(levels.music,levels.environment);coastal.setEnabled(!muted&&audioRequested);}
@@ -224,6 +270,7 @@ window.TuesdaySound = (() => {
     async toggle() {
       return enable(muted);
     },
+    debug() { return {scene,storm,roofRain:roofRainGain?.gain.value??0,roofCutoff:roofRainFilter?.frequency.value??0,roofTaps:roofTapGain?.gain.value??0,roofTapCutoff:roofTapFilter?.frequency.value??0,roofRainReady:!!roofRainGain,roofTapsReady:!!roofTapGain}; },
     setScene(value) { if(scene!==value){scene=value;scoreStep=0;stormClock=0;} tune(); },
     setListener(state) { if(coastal&&state&&state.room) coastal.setListener(state); },
     setStorm(value) {if(storm!==!!value)stormClock=0;storm=!!value;tune();},

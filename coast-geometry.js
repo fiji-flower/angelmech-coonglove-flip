@@ -142,6 +142,89 @@ window.TuesdayCoast=(()=>{
     strut(G,p,at(0,h0),at(L,h1),.067,C.trim);
     for(const [a,b] of openings){const m=(a+b)/2;strut(G,p,at(m,.1),at(m,2.31),.019,C.trim);for(let t of [m-.12,m+.12])strut(G,p,at(t,.92),at(t,1.22),.022,C.light);}
   }
+  // Pastel storm-glass melt: glowing watercolour washes, sliding rivulets and
+  // rotating rings that cling to the glass envelope of Coonglove & Glass in storms.
+  const MELT=["#b19ae5","#ed9dcc","#f5d7a1","#94e5c8","#84cde9","#a99ae8","#e69ccc"];
+  const meltRGB=MELT.map(c=>[1,3,5].map(k=>parseInt(c.slice(k,k+2),16)/255));
+  const meltMixRGB=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t);
+  function meltColor(t){const q=((t%MELT.length)+MELT.length)%MELT.length,a=Math.floor(q),f=q-a;return meltMixRGB(meltRGB[a],meltRGB[(a+1)%MELT.length],f);}
+  function buildStormGlass(G,R){
+    const melt=[];let seed=0;const rnd=()=>rand(++seed*1.37+3.1);
+    // Wall sections in shop-local metres: u along the wall, y up, c at the wall plane.
+    const walls=[
+      {axis:"x",c:0,off:.035,segs:[[.45,7.65],[10.15,15.55]],bot:.30,top:()=>3.78},
+      {axis:"z",c:0,off:.035,segs:[[.45,4.25],[6.75,11.55]],bot:.30,top:p=>3.78+.45*(p/12)},
+      {axis:"z",c:16,off:-.035,segs:[[.45,11.55]],bot:.30,top:p=>3.78+.45*(p/12)},
+      {axis:"x",c:20,off:-.035,segs:[[.45,15.55]],bot:.30,top:()=>8.20},
+      {axis:"z",c:0,off:.035,segs:[[12.40,19.60]],bot:.30,top:p=>7.55+.65*((p-12)/8)},
+      {axis:"z",c:16,off:-.035,segs:[[12.40,19.60]],bot:.30,top:p=>7.55+.65*((p-12)/8)},
+      {axis:"x",c:12,off:.035,segs:[[.45,12.75]],bot:.35,top:()=>7.35}
+    ];
+    function anchor(w,u,y){const n=w.axis==="x"?G.group(R,u,y,w.c+w.off):G.group(R,w.c+w.off,y,u);if(w.axis==="z")n.r[1]=-Math.PI/2;n.dynamic=true;n.visible=false;n.opacity=0;return n;}
+    function addWash(w,u,y0,width,height,hue,phase){
+      const n=anchor(w,u,y0),cols=8,rows=3,verts=[],colors=[],grid=[];
+      for(let r=0;r<=rows;r++)for(let c=0;c<=cols;c++){
+        const fx=c/cols,fy=r/rows,env=Math.sin(fx*Math.PI);
+        const top=height/2+height*(.10*Math.sin(fx*6.8+phase)+.05*Math.sin(fx*12.3+phase*2));
+        const bot=-height/2+height*(.11*Math.sin(fx*5.9+phase*1.4+.8)+.04*Math.sin(fx*14.1+phase));
+        grid.push([(fx-.5)*width*(.86+.14*env),bot+(top-bot)*fy,0,meltColor(hue+fx*2.2+fy*1.5)]);
+      }
+      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+        const A=grid[r*(cols+1)+c],B=grid[r*(cols+1)+c+1],C=grid[(r+1)*(cols+1)+c+1],D=grid[(r+1)*(cols+1)+c];
+        for(const q of [A,B,C,A,C,D]){verts.push([q[0],q[1],0]);colors.push(q[3]);}
+      }
+      G.tri(n,verts,MELT[0],{glow:.40,vertexColors:colors});
+      melt.push({kind:"wash",n,phase,y0,tilt:(rnd()-.5)*.08,opacity:.30+.14*rnd()});
+    }
+    function addDrip(w,u,topY,bottomY,hue,phase){
+      const len=Math.min(2.4,.55+rnd()*1.25),width=.10+rnd()*.10,n=anchor(w,u,topY),rows=5,cols=2,verts=[],colors=[],grid=[];
+      for(let r=0;r<=rows;r++)for(let c=0;c<=cols;c++){
+        const f=r/rows,side=(c/cols-.5)*2;
+        const taper=f<.14?Math.sin((f/.14)*Math.PI/2):Math.max(.16,1-.82*Math.pow((f-.14)/.86,1.15));
+        const wig=Math.sin(f*6.5+phase)*width*.42,ww=Math.max(.008,width*.5*taper*(1+.16*Math.sin(f*8+phase*2+c))*.9);
+        grid.push([wig+side*ww,-len*f,0,meltColor(hue+f*2.8+Math.sin(f*5+phase)*.5)]);
+      }
+      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+        const A=grid[r*(cols+1)+c],B=grid[r*(cols+1)+c+1],C=grid[(r+1)*(cols+1)+c+1],D=grid[(r+1)*(cols+1)+c];
+        for(const q of [A,B,C,A,C,D]){verts.push([q[0],q[1],0]);colors.push(q[3]);}
+      }
+      G.tri(n,verts,MELT[0],{glow:.36,vertexColors:colors});
+      melt.push({kind:"drip",n,topY,bottomY,len,speed:.055+rnd()*.075,phase,tilt:(rnd()-.5)*.10,opacity:.68+rnd()*.25});
+    }
+    function addSwirl(w,u,y,radius,hue,phase){
+      const n=anchor(w,u,y),verts=[],colors=[],seg=24,bands=[[.96,.74],[.62,.42],[.34,.16]];
+      for(let b=0;b<bands.length;b++){
+        const ro=bands[b][0]*radius,ri=bands[b][1]*radius,wob=th=>1+.075*Math.sin(th*3+phase+b*.9)+.04*Math.sin(th*5-phase*1.2+b);
+        for(let k=0;k<seg;k++){
+          const a=k/seg*TAU,c=(k+1)/seg*TAU,pa=wob(a),pc=wob(c);
+          const A=[ro*Math.cos(a)*pa,ro*Math.sin(a)*pa,0],B=[ro*Math.cos(c)*pc,ro*Math.sin(c)*pc,0],C=[ri*Math.cos(c)*pc,ri*Math.sin(c)*pc,0],D=[ri*Math.cos(a)*pa,ri*Math.sin(a)*pa,0];
+          const ca=meltColor(hue+a/TAU*3.4+b*1.3),cb=meltColor(hue+c/TAU*3.4+b*1.3);
+          for(const [q,col] of [[A,ca],[B,cb],[C,cb],[A,ca],[C,cb],[D,ca]]){verts.push(q);colors.push(col);}
+        }
+      }
+      G.tri(n,verts,MELT[0],{glow:.44,vertexColors:colors});
+      melt.push({kind:"swirl",n,phase,tilt:(rnd()-.5)*.14,spin:(rnd()<.5?-1:1)*(.10+rnd()*.10),opacity:.24+.12*rnd()});
+    }
+    for(const w of walls)for(const [u0,u1] of w.segs){
+      const span=u1-u0,topMin=Math.min(w.top(u0),w.top(u1)),bot=w.bot,h=Math.max(.9,topMin-bot);
+      const washCount=Math.max(1,Math.round(span/2.5));
+      for(let j=0;j<washCount;j++){
+        const cu=u0+(j+.5)*span/washCount+(rnd()-.5)*.25,ww=Math.min(3.1,span/washCount*.98)*(.92+.12*rnd()),hh=Math.min(h*.72,1.7+rnd()*1.5);
+        const lo=bot+hh/2+.15,hi=topMin-hh/2-.15,cy=hi>lo?lo+rnd()*(hi-lo):(bot+topMin)/2;
+        addWash(w,cu,cy,ww,hh,rnd()*7,rnd()*TAU);
+      }
+      const dripCount=Math.max(3,Math.round(span*.82));
+      for(let j=0;j<dripCount;j++)addDrip(w,u0+(j+rnd())*span/dripCount,topMin-.06,bot+.10,(rnd()*3+j*.7)%7,rnd()*TAU);
+      const swirlCount=Math.max(1,Math.round(span/6.5));
+      for(let j=0;j<swirlCount;j++){
+        const r=Math.min(1.25,h*.24,span/swirlCount*.32);
+        if(r<.45)continue;
+        const cu=u0+(j+.5)*span/swirlCount+(rnd()-.5)*.4,lo=bot+r+.3,hi=topMin-r-.15,cy=hi>lo?lo+rnd()*(hi-lo):(bot+topMin)/2;
+        addSwirl(w,cu,cy,r,rnd()*7,rnd()*TAU);
+      }
+    }
+    return melt;
+  }
   function building(G,p,inside){
     const R=G.group(p,58,0,13.71),live=[],rings=[]; const floor=layer(G,R,4),grids=layer(G,R,5);
     // Floor of main shop and conservatory; both are contiguous at Y=0.
@@ -238,18 +321,49 @@ window.TuesdayCoast=(()=>{
     rings.push(...waterRings(G,R,10,.226,16,2.28));
     // Lighting through the glass: emissive inlaid strips, not a global shader change.
     for(const [a,b] of [[[0.1,3.58,.1],[15.9,3.58,.1]],[[.1,3.96,11.9],[15.9,3.96,11.9]],[[.1,7.37,12.1],[15.9,7.37,12.1]],[[.1,7.98,19.9],[15.9,7.98,19.9]]])strut(G,R,a,b,.027,C.light,glow(.78));
-    return {live,rings,fall,cup};
+    const melt=buildStormGlass(G,R);
+    return {live,rings,fall,cup,melt};
   }
   function make(G,parent,inside=false){
     const group=G.group(parent);group.dynamic=true;
     buildDeck(G,group);buildLand(G,group);
     const shop=G.group(group);shop.dynamic=true;const b=building(G,shop,inside);
-    return {update(t,still,s){const placed=s.coonglove?.firstVisitComplete,settle=placed?(still?1:Math.min(1,(performance.now()-(window.Jelly?.arrival||-5000))/1250)):0;
+    let meltMix=0,lastMeltT=null;
+    const stormNow=s=>{try{return !!(s&&Array.isArray(s.items)&&window.TuesdayExpansion?.stormActive?.(s));}catch{return false;}};
+    return {stormGlass:b.melt,update(t,still,s){const placed=s.coonglove?.firstVisitComplete,settle=placed?(still?1:Math.min(1,(performance.now()-(window.Jelly?.arrival||-5000))/1250)):0;
       b.cup.r[2]=.21*(1-settle);b.cup.p[0]=12.4+.27*settle;
       group.visible=true;shop.visible=true;group.panelLight.opacity=still?1:(window.Jelly?.cue==="echo"||s.cg001?.stage==="light")?.66+.33*Math.sin(5*t):.78;
       for(const {n,kind,x,y,z,i} of b.live){n.r[1]=still?0:t*(kind==="octopus"?.24:.39)+i;n.p=[x+(still?0:Math.sin(t*.8+i)*.075),y+(still?0:Math.sin(t*1.15+i)*.07),z];}
       b.rings.forEach((n,i)=>{const v=still?.72:.40+.59*((t*.24+i*.28)%1);n.s=[v,1,v];n.opacity=still?.24:.28*(1-v)+.04;});
-      b.fall.s=[1,still?1:.96+.04*Math.sin(t*7),1];}};
+      b.fall.s=[1,still?1:.96+.04*Math.sin(t*7),1];
+      const storm=stormNow(s);
+      if(still)meltMix=storm?1:0;
+      else{const dt=lastMeltT===null?0:Math.max(0,Math.min(.12,t-lastMeltT));meltMix+=((storm?1:0)-meltMix)*(1-Math.exp(-dt*1.6));}
+      lastMeltT=t;
+      for(const m of b.melt){
+        const n=m.n;
+        if(meltMix<.005){n.visible=false;n.opacity=0;continue;}
+        n.visible=true;const tt=still?0:t;
+        if(m.kind==="wash"){
+          n.opacity=meltMix*m.opacity*(.84+.20*Math.sin(tt*.66+m.phase));
+          n.r[2]=still?m.tilt:m.tilt+.055*Math.sin(tt*.48+m.phase);
+          n.p[1]=m.y0+(still?0:.045*Math.sin(tt*.43+m.phase*1.3));
+          n.s=[1+(still?0:.06*Math.sin(tt*.57+m.phase*1.2)),1+(still?0:.045*Math.sin(tt*.41+m.phase)),1];
+        }else if(m.kind==="drip"){
+          const travel=still?.42:(((tt*m.speed+m.phase)%1)+1)%1;
+          n.p[1]=m.topY-travel*(m.topY-m.bottomY+m.len);
+          const fade=still?1:Math.max(0,Math.min(1,travel/.05))*Math.max(0,Math.min(1,(1-travel)/.18));
+          n.opacity=meltMix*fade*m.opacity*(.72+.16*Math.sin(tt*2.3+m.phase*3));
+          n.r[2]=still?0:(m.tilt+.055*Math.sin(tt*1.4+m.phase));
+          n.s=[still?1:(.86+.18*Math.sin(tt*1.1+m.phase*2)),1,1];
+        }else{
+          n.opacity=meltMix*m.opacity*(.80+.20*Math.sin(tt*.82+m.phase));
+          n.r[2]=still?m.phase:m.phase+tt*m.spin;
+          n.r[0]=still?0:m.tilt*.5*Math.sin(tt*.37+m.phase);
+          n.s=[1+(still?0:.055*Math.sin(tt*.71+m.phase*1.4)),1+(still?0:.055*Math.cos(tt*.57+m.phase)),1];
+        }
+      }
+    }};
   }
   function area(x,z){if(x>=53.14&&insidePoly(x,z,shore))return ["Black Sand Cove","Eastern coastline"];if(x>=45.38&&z>=22.07)return ["Landing Quay","Eastern coastline"];if(x>=47.55&&z>=15.68)return ["Tide Head","Eastern coastline"];if(x>=26)return ["Eastern Pier","Eastern coastline"];if(x>=3.435&&z>=10.375&&z<=17.045)return ["East Pier","Waterfront"];return ["Coastal Alley","Waterfront"];}
   return {decks,shore,shell,walls,circles,portals,dry,inExpanded,interiorWalk,make,area,triangles};

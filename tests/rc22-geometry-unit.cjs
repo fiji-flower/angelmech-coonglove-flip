@@ -29,6 +29,28 @@ assert.equal(C.triangles(C.shore).length,C.shore.length-2);
 function check(n){assert(n.p.every(Number.isFinite));assert(n.r.every(Number.isFinite));assert(n.s.every(Number.isFinite));if(n.vertices)for(const v of n.vertices)assert(v.every(Number.isFinite));for(const c of n.children)check(c);}
 const root=G.group(),env=TuesdayPlaces.build(G,root,'quay'),actor=TuesdayModels.fiji(G,root);check(root);
 console.log('PASS actual geometry builds with finite vertices; legacy flags and room registry intact');
+const melt=env.coast.stormGlass;
+assert(melt&&melt.length>60,'pastel storm glass built');
+assert(melt.every(m=>m.n.dynamic&&m.n.children.length===1&&m.n.children[0].vertices.length>0));
+const meltState={room:'coonglove',x:62,z:21,best:3,items:[],weatherCleared:false};
+let meltT=0;env.coast.update(meltT,false,meltState);
+for(let i=0;i<45;i++){meltT+=.05;env.coast.update(meltT,false,meltState);}
+assert(melt.every(m=>m.n.visible),'pastel melt layers fade in during the storm');
+assert(melt.filter(m=>m.n.opacity>0).length>melt.length*.85,'pastel melt glows on the glass');
+const meltA=melt.map(m=>[...m.n.p,...m.n.r,...m.n.s,m.n.opacity]);
+for(let i=0;i<16;i++){meltT+=.05;env.coast.update(meltT,false,meltState);}
+assert.notDeepEqual(melt.map(m=>[...m.n.p,...m.n.r,...m.n.s,m.n.opacity]),meltA,'pastel melt slides and turns on the glass');
+env.coast.update(meltT+1,true,meltState);
+assert(melt.every(m=>m.n.visible&&m.n.opacity>0),'still pastel glass in reduced motion');
+assert(Math.max(...melt.map(m=>m.n.opacity))>.4,'pastel glass is brighter and more visible');
+const stillPose=melt.map(m=>[...m.n.p,...m.n.r,...m.n.s,m.n.opacity]);
+env.coast.update(meltT+2,true,meltState);
+assert.deepEqual(melt.map(m=>[...m.n.p,...m.n.r,...m.n.s,m.n.opacity]),stillPose,'reduced motion holds the still pastel glass');
+env.coast.update(meltT+3,true,{...meltState,weatherCleared:true});
+assert(melt.every(m=>!m.n.visible&&m.n.opacity===0),'pastel melt leaves when the storm clears');
+env.coast.update(meltT+4,true,{room:'coonglove',x:62,z:21});
+assert(melt.every(m=>!m.n.visible),'no melt without storm state');
+console.log('PASS pastel storm melt on the Coonglove & Glass walls: built, animated in the storm, still in reduced motion, hidden after clearing');
 if(available&&process.argv[2]){
  const dest=process.argv[2];fs.mkdirSync(dest,{recursive:true});
  const views=[

@@ -54,6 +54,11 @@ const coast=TuesdayPlaces.build(G,G.group(),'quay');assert.equal(coast.seaBolts.
 
 const stormIntro=M.fresh();stormIntro.best=3;stormIntro.keeperHintHeard=true;stormIntro.keeperStormIntro=true;assert(E.keyReady(stormIntro));assert(!stormIntro.entries.includes('gesture'));M.save(stormIntro);const stormRestored=M.readCard();assert(E.keyReady(stormRestored));assert(stormRestored.keeperStormIntro);assert(!stormRestored.entries.includes('gesture'));assert(!stormRestored.entries.includes('resonance'));console.log('PASS storm introduction persists independently of cup observations');
 for(const puddle of coast.puddles){assert.equal(puddle.children.length,11);assert(puddle.children.slice(0,8).every(n=>n.vertices.length===270));assert.equal(puddle.children[8].vertices.length,45);assert.equal(puddle.liquidGlints.length,2);}console.log('PASS nested polygon puddle bands');
+const zonePuddles=z=>coast.puddles.filter(p=>p.zone===z);
+assert.equal(coast.puddles.length,20);
+for(const [z,n] of [['eastern-pier',3],['tide-head',2],['landing-quay',2],['black-sand-cove',4]]){assert.equal(zonePuddles(z).length,n,z+' puddle count');for(const p of zonePuddles(z))assert(TuesdayCoast.inExpanded(p.p[0],p.p[2]),z+' puddle on dry ground at '+p.p[0]+','+p.p[2]);}
+assert.equal(zonePuddles('black-sand-cove').filter(p=>p.span[0]>=4.0&&p.span[1]>=2.0).length,3,'three huge Black Sand Cove puddles');
+coast.animate(1,true,true,1);for(const p of coast.puddles)assert(p.visible&&p.opacity===1,'storm puddle visible');console.log('PASS rainbow storm puddles on Eastern Pier, Tide Head, Landing Quay and huge Black Sand Cove pools');
 // RC12 cue lifetimes and animation, independent of saved progression changes.
 const models={};const modelOriginal=TuesdayModels.object;TuesdayModels.object=(...args)=>{const model=modelOriginal(...args);models[args[2]]=model;return model;};
 const cuePlayer=M.fresh();Object.assign(cuePlayer,{room:'quay',x:15.12,z:-6.3,serviceGateUnlocked:true,receiverInteractionUnlocked:true});ex.preferences({motion:'full',resolution:320,sensitivity:1});ex.setRoom(cuePlayer);

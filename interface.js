@@ -86,7 +86,7 @@
     if(id!=="quay"&&state.firstSignalEncounterComplete)state.hasLeftSignalEncounterArea=true;
     if(!state.rooms.includes(id))state.rooms.push(id);
     frame.dataset.place=id;$("place").textContent=D.rooms[id].name;$("zone").textContent=D.rooms[id].sub;
-    S.setScene(id);storm((id==="quay"||id==="roof")&&E.stormActive(state));explorer.setRoom(state);explorer.setActive(true);updateMap();
+    const stormOn=E.stormActive(state);S.setScene(id);storm((id==="quay"||id==="roof")&&stormOn);S.setStorm?.(stormOn);explorer.setRoom(state);explorer.setActive(true);updateMap();
     const entry={quay:"arrival",shop:"threshold",upstairs:"upstairs",merch:"merch",roof:"roof"}[id];
     if(!loading&&record(entry))toast(id==="shop"?"Sticky Ghosts Arcade · The kettle is just coming to a boil.":D.rooms[id].name);
     save();syncLock();if(id==="coonglove")homecoming();

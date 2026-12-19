@@ -318,8 +318,13 @@ window.TuesdayPlaces = (() => {
     return seaBolts;
   }
   function wetPuddles(G,p,roof=false){
-    const points=roof?[[-2.2,1.2,.95,.52],[1.7,1.35,1.1,.57],[.4,-.8,.82,.4]]:[[-1.4,-10.2,1.1,.58],[1.1,-3.2,.9,.48],[-1.7,6.4,1.4,.7],[.8,15.2,1.3,.6],[7.5,13.3,1.5,.65],[20.8,14.3,1.8,.8],[6.6,-10.07,.8,.42],[11.3,-10.10,.86,.44],[15.1,-6.3,.68,.42]];
-    return points.map(([x,z,w,d],i)=>{
+    const points=roof?[[-2.2,1.2,.95,.52],[1.7,1.35,1.1,.57],[.4,-.8,.82,.4]]:[[-1.4,-10.2,1.1,.58],[1.1,-3.2,.9,.48],[-1.7,6.4,1.4,.7],[.8,15.2,1.3,.6],[7.5,13.3,1.5,.65],[20.8,14.3,1.8,.8],[6.6,-10.07,.8,.42],[11.3,-10.10,.86,.44],[15.1,-6.3,.68,.42],
+      // Eastern coast storm puddles: pier, Tide Head, landing quay, and huge pools on Black Sand Cove.
+      [30.2,13.7,2.2,1.05,"eastern-pier"],[36.6,13.6,2.0,1.0,"eastern-pier"],[43.1,13.7,2.3,1.1,"eastern-pier"],
+      [49.5,18.2,2.1,1.2,"tide-head"],[49.6,21.0,1.9,1.05,"tide-head"],
+      [46.9,23.3,2.1,1.05,"landing-quay"],[51.9,23.25,2.2,1.05,"landing-quay"],
+      [55.6,22.8,4.2,2.4,"black-sand-cove"],[68.8,9.8,4.8,2.6,"black-sand-cove"],[63.5,35.1,4.8,2.2,"black-sand-cove"],[56.8,26.8,2.0,1.8,"black-sand-cove"]];
+    return points.map(([x,z,w,d,zone],i)=>{
       const n=G.group(p,x,.018,z);n.dynamic=true;n.visible=false;
       // Tile the original puddle silhouette with nested, irregular rings.
       // No overlapping base triangles: the software painter cannot cover the rings.
@@ -355,7 +360,7 @@ window.TuesdayPlaces = (() => {
         const g=G.group(n,0,.008,0);g.dynamic=true;g.visible=false;const v=[];
         for(let k=0;k<10;k++){const a=-1.12+k*.14,b=a+.14;const at=(q,r)=>[w*Math.cos(q)*r,0,d*Math.sin(q)*r];v.push(at(a,.31),at(b,.31),at(b,.285),at(a,.31),at(b,.285),at(a,.285));}
         G.tri(g,v,j?"#b6f6ef":"#f8e7f5",glow(.42));return g;
-      });n.drySeconds=30+(i%6)*3;return n;
+      });n.drySeconds=30+(i%6)*3;n.zone=zone||(roof?"roof":"quay");n.span=[w,d];return n;
     });
   }
   function animateWet(puddles,wet,t,still){puddles.forEach((n,i)=>{
