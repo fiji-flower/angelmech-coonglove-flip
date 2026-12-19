@@ -7,7 +7,8 @@
   let state=Memory.fresh(),card=Memory.readCard(),prefs=Memory.readPrefs(),inGame=false,explorer=null,soundOn=false,storeFailed=false;
   let deckPending=false,deckFocus=false,deckTimer=0,lineFrame=0,quietHold=0;
   let nearby=[],nearIndex=0,speech=null,section="",back=null,closingFocus=null,layer="visible",transition=null;
-  let gateHintTimer=0,noteTimer=0,saveTimer=0,mapTimer=0,loadingTimer=0,loaderFrame=0,gameFrame=0,inspection=null,gameAction=null;
+  let gateHintTimer=0,noteTimer=0,saveTimer=0,mapTimer=0,loadingTimer=0,loaderFrame=0,gameFrame=0,inspection=null,gameAction=null,clawHolo=null,clawDismissed=false;
+  const CLAW_URL="https://fiji-flower.github.io/heaven-with-a-coin-slot/";
   const reduced=()=>prefs.motion==="still"||(prefs.motion==="system"&&matchMedia("(prefers-reduced-motion: reduce)").matches);
   function el(tag,text,cls){const n=document.createElement(tag);if(text!==null&&text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
   function btn(label,fn,cls="option-button"){const b=el("button",label,cls);b.type="button";b.addEventListener("click",fn);return b;}
@@ -62,7 +63,8 @@
     if(explorer)return;
     explorer=window.TuesdayExplorer.create(world,{near:setNearby,moved,covered:()=>panel.open,film(points){const film=$("receiver-film");if(!film)return;const active=speech?.lines[0]?.[1]==="WAIT WAIT WAIT."&&speech.i<6;if(!active||!points){film.hidden=true;return;}const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;if(w<80||h<25){film.hidden=true;return;}film.style.left=x+"px";film.style.top=y+"px";film.style.width=w+"px";film.style.height=h+"px";film.style.clipPath="polygon("+points.map(([a,b])=>`${(a-x)/w*100}% ${(b-y)/h*100}%`).join(",")+")";film.hidden=false;},deck(point){const b=$("deck-target");const allowed=inGame&&state.room==="quay"&&state.receiverInteractionUnlocked&&!state.transmissionCaptured&&!panel.open&&!deckPending&&!transition&&state.x>12.9&&Math.hypot(state.x-15.15,state.z+5.75)<2.6&&(!speech||(speech.choices&&speech.i===speech.lines.length-1));b.hidden=!allowed||!point;if(!b.hidden){b.style.left=point.x+"px";b.style.top=point.y+"px";}},signal(){
       if(record("signal")){S.chime();toast("Warm-up signal · Sticky Ghosts Arcade");}
-    }});
+    },holo(info){clawAuto();clawHolo?.frame(info);}});
+    world.addEventListener("pointerdown",e=>{if(!clawHolo||!clawHolo.invite())return;if(clawHolo.hit(e)){e.preventDefault();e.stopImmediatePropagation();}},true);
     explorer.preferences(prefs);
   }
   function applyPrefs(){
@@ -141,7 +143,7 @@
     lineFrame=requestAnimationFrame(tick);
   }
   function stopSpeech(focusWorld=true){Jelly.cue="";clearTimeout(quietHold);quietHold=0;explorer?.keeperCue(false);cancelAnimationFrame(lineFrame);lineFrame=0;
-    S.stopVoice?.();S.stopDeckBeep?.();$("receiver-film").hidden=true;explorer?.optical?.(false);speech=null;frame.classList.remove("signal-cinematic");$("speech").hidden=true;if($("signal-optical"))$("signal-optical").hidden=true;explorer?.focus(null);syncLock();
+    S.stopVoice?.();S.stopDeckBeep?.();$("receiver-film").hidden=true;explorer?.optical?.(false);speech=null;if(clawHolo&&clawHolo.invite()){clawHolo.close();clawDismissed=true;}frame.classList.remove("signal-cinematic");$("speech").hidden=true;if($("signal-optical"))$("signal-optical").hidden=true;explorer?.focus(null);syncLock();
     if(inGame&&focusWorld&&!panel.open&&!transition)world.focus({preventScroll:true});
   }
   function say(lines,{end=null,choices=null,object=null,quiet=false,repeat=false}={}){
@@ -301,7 +303,9 @@
   window.addEventListener('keydown',e=>{if(!dance)return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){if(e.key===' ')tapDance();else if(['escape','e'].includes(e.key.toLowerCase()))leaveDance()}},true);
 
   function interact(){
-    if(panel.open||speech||transition||deckPending||!inGame)return;const o=nearby[nearIndex];if(!o)return;
+    if(panel.open||speech||transition||deckPending||!inGame)return;
+    if(clawHolo&&clawHolo.invite()){playClaw();return;}
+    const o=nearby[nearIndex];if(!o)return;
     if(o.id==="jg"||o.id==="jgHome")return contact();
     if(o.id==="meridian")return observe();
     if((o.id==="coastWest"||o.id==="coastNorth")&&latch(o.id))return;
@@ -330,6 +334,31 @@
       const before=has("resonance"),added=record(event.entry);
       if(added&&(before||!has("resonance")))toast("Journal · "+D.entries[event.entry][0]);
     }});
+  }
+  function ensureClawHolo(){
+    if(!clawHolo&&window.ClawHolo){clawHolo=window.ClawHolo;clawHolo.setup({onPlay:playClaw,onDismiss:dismissClaw});}
+    return clawHolo;
+  }
+  function clawNear(){return Math.hypot(state.x-4.15,state.z-1.25);}
+  function clawAuto(){
+    if(!inGame||state.room!=="shop"){clawDismissed=false;if(clawHolo&&clawHolo.invite())clawHolo.close();return;}
+    const d=clawNear();
+    if(d>1.6){clawDismissed=false;if(clawHolo&&clawHolo.invite())clawHolo.close();}
+    if(d<1.15&&!clawDismissed&&!speech&&!transition&&!panel.open){
+      const h=ensureClawHolo();if(h&&!h.invite())h.open();
+    }
+  }
+  function playClaw(){
+    clawDismissed=true;
+    clawHolo?.close();
+    window.open(CLAW_URL,"_blank","noopener");
+    toast("Heaven with a Coin Slot · Ghost Claw opens in a new tab");
+    if(inGame&&!panel.open&&!transition)world.focus({preventScroll:true});
+  }
+  function dismissClaw(){
+    clawDismissed=true;
+    clawHolo?.close();
+    if(inGame&&!panel.open&&!transition)world.focus({preventScroll:true});
   }
   $("deck-target").onclick=activateDeck;$("deck-target").onfocus=()=>deckFocus=true;$("deck-target").onblur=()=>deckFocus=false;$("interact").onclick=interact;$("cycle").onclick=cycle;
   // Build 0.002 narrative. The first ghost and original Tide Tuner are untouched.

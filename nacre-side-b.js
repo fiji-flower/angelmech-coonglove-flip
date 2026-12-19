@@ -68,8 +68,11 @@ function build(G,p){
  const ice=[115,245,255];
  for(const m of MODEL.meshes){let color=m.c.slice(0,3);if(m.tag==='pink')color=[255,148,216];if(m.tag==='chute')color=[130,255,250];if(m.tag==='chamber')color=ice;if(m.c[3]<255)color=mix(color,ice,.65);const node=G.tri(root,m.f.flatMap(f=>f.map(i=>m.v[i])),hex(color),{glow:m.e?1:0});if(m.c[3]<255){node.dynamic=true;node.opacity=m.c[3]/255;}}
  G.neonPlane(root,0,4.26,.86,1.68,.42,'marquee',get('marquee',512,128).canvas);
- // The illumination is not an invitation: the cabinet is a static prop in this pass.
+ // NHI-P01 host: the hologram plane lives in scene space so Fiji occludes it.
+ const hc=window.ClawHolo?.texture?.();
+ if(hc){holoPlane=G.neonPlane(root,0,3.14,1.13,2.72,1.55,'claw-holo',hc);holoPlane.visible=false;}else holoPlane=null;
  return {animate};
 }
-return {build,animate,config:CONFIG,geometry:MODEL};
+let holoPlane=null;
+return {build,animate,config:CONFIG,geometry:MODEL,get holoPlane(){return holoPlane;}};
 })();

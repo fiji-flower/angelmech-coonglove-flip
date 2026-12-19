@@ -251,6 +251,11 @@ window.TuesdayExplorer = (() => {
       const coastalView=state.room==="coonglove"||(state.room==="quay"&&state.x>=24);
       render.draw(eye,look,{fov,coast:coastalView,exterior:outside||state.room==="coonglove",storm:(outside||state.room==="coonglove")&&storm,rainbow,time:reduced()?0:clock,
         fog:outside||state.room==="coonglove"?"#a47dae":"#614760",density:outside||state.room==="coonglove"?.006:.018});keeper?.paint(eye,look,fov);
+      if(hooks.holo&&window.ClawHolo){
+        const world=state.room==="shop"?window.ClawHolo.corners():null;
+        const pts=world&&world.map(v=>G.project(v,eye,look,canvas.width/canvas.height,fov));
+        hooks.holo(pts&&pts.every(Boolean)?{pts:pts.map(q=>[q[0]*canvas.clientWidth,q[1]*canvas.clientHeight]),front:window.ClawHolo.front(eye)}:null);
+      }
     }
     function tick(now){
       frame=requestAnimationFrame(tick);
