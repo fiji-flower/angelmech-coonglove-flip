@@ -3,9 +3,11 @@
 window.TuesdaySound = (() => {
   let context, master, dialogueBus, ambienceBus, air, breeze, surfGain, room, music, muted = true, scene = "quay", storm=false, step=0;
   let deckBus=null, deckBootEnd=0;
+  let coastal=null, coastalDuck=null, surfFilter=null;
   let audioRequested=false, voiceGeneration=0, quietDucked=false;
   let thunderBuffer,stormClock=0,carrierA,carrierB,carrierGain,lineCount=0,voiceLine=null,scoreStep=0;
   let levels={volume:.65,music:.45,environment:.62,notifications:true,dialogueSounds:true,dialogueVolume:.85};
+  const FIJI_VOICE_GAIN=.75; // Fiji only; other speakers keep their level.
   const outside=()=>scene==="quay"||scene==="roof";
   function create() {
     const Context = window.AudioContext || window.webkitAudioContext;
@@ -14,6 +16,9 @@ window.TuesdaySound = (() => {
     master = context.createGain(); master.gain.value = 0; const limiter=context.createDynamicsCompressor();limiter.threshold.value=-8;limiter.knee.value=9;limiter.ratio.value=5;limiter.attack.value=.003;limiter.release.value=.18;master.connect(limiter);limiter.connect(context.destination);
     dialogueBus=context.createGain();dialogueBus.gain.value=5.5*(levels.dialogueVolume??.85);dialogueBus.connect(master);
     ambienceBus=context.createGain();ambienceBus.gain.value=1;ambienceBus.connect(master);
+    // The Coastal Symphony has its own gentle duck so dialogue never buries the coast.
+    coastalDuck=context.createGain();coastalDuck.gain.value=1;coastalDuck.connect(master);
+    if(window.TuesdayCoastal?.attach)coastal=window.TuesdayCoastal.attach(context,coastalDuck);
     const buffer = context.createBuffer(1, context.sampleRate * 4, context.sampleRate);
     const samples = buffer.getChannelData(0);
     let last = 0;
@@ -29,7 +34,7 @@ window.TuesdaySound = (() => {
     const ocean=context.createBuffer(1,context.sampleRate*24,context.sampleRate), os=ocean.getChannelData(0);
     let low=0,mid=0;
     for(let i=0;i<os.length;i++){const t=i/context.sampleRate,white=Math.random()*2-1;low=.997*low+.003*white;mid=.91*mid+.09*white;const phase=(t%6)/6,crest=Math.pow(Math.max(0,Math.sin(Math.PI*phase)),2.3),foam=Math.pow(Math.max(0,Math.sin(Math.PI*Math.max(0,Math.min(1,(phase-.24)/.72)))),3);const variation=.82+.18*Math.sin(t*Math.PI/12);os[i]=variation*(crest*(low*2.9+mid*.43)+foam*(white*.095+mid*.23));}
-    const surf=context.createBufferSource(),sf=context.createBiquadFilter();surf.buffer=ocean;surf.loop=true;sf.type="lowpass";sf.frequency.value=2100;surfGain=context.createGain();surfGain.gain.value=0;surf.connect(sf);sf.connect(surfGain);surfGain.connect(ambienceBus);surf.start();
+    const surf=context.createBufferSource();surfFilter=context.createBiquadFilter();surf.buffer=ocean;surf.loop=true;surfFilter.type="lowpass";surfFilter.frequency.value=2100;surfGain=context.createGain();surfGain.gain.value=0;surf.connect(surfFilter);surfFilter.connect(surfGain);surfGain.connect(ambienceBus);surf.start();
     const hum = context.createOscillator(); hum.type = "sine"; hum.frequency.value = 137.5;
     room = context.createGain(); room.gain.value = .012;
     hum.connect(room); room.connect(ambienceBus); hum.start();
@@ -45,7 +50,13 @@ window.TuesdaySound = (() => {
     }
     setInterval(()=>{
       if(muted||context.state!=="running"||document.hidden)return;
-      if(scene!=="shop"&&scene!=="upstairs"){const old=[57,0,64,0,62,59,0,55,0,60,0,59],n=old[step++%old.length];if(n)note(n,.040,1.50,"sine",0,.16);return;}
+      tuneSurf();
+      if(scene!=="shop"&&scene!=="upstairs"){
+        // The Coastal Symphony replaces the generic exterior melody along the coast walk.
+        if(coastal&&coastal.presence()>.015)return;
+        const old=[57,0,64,0,62,59,0,55,0,60,0,59],n=old[step++%old.length];if(n)note(n,.040,1.50,"sine",0,.16);return;}
+      // The recorded Arcade stem loops inside the arcade once the coast stems are ready.
+      if(scene==="shop"&&coastal&&coastal.presence()>.015)return;
       const i=scoreStep++,lounge=scene==="upstairs",chord=chords[Math.floor(i/8)%4];
       if(i%8===0)chord.forEach((n,j)=>{note(n,.033,6.5,"triangle",-7,.75);note(n,.017,6.4,"sine",8,.9);});
       if(!lounge&&i%4===0)note(chord[0]-12,.045,1.7,"sine",0,.14);
@@ -63,16 +74,24 @@ window.TuesdaySound = (() => {
     },1400);
     tune();
   }
+  function tuneSurf(){
+    if(!context||!surfGain)return;
+    const presence=coastal?Math.max(0,Math.min(1,coastal.presence())):0;
+    const base=outside()?levels.environment*(storm?1.32:1.1):scene==="coonglove"?levels.environment*.10:0;
+    surfGain.gain.setTargetAtTime(base*(1-.78*presence),context.currentTime,.4);
+  }
   function tune() {
     if (!context) return;
     const t = context.currentTime;
     air.frequency.setTargetAtTime(outside()?(storm?2500:1550):480,t,.3);
+    if(surfFilter)surfFilter.frequency.setTargetAtTime(scene==="coonglove"?420:(storm?2500:2100),t,.25);
     room.gain.setTargetAtTime((outside()?.009:.04)*levels.environment,t,.3);
-    breeze.gain.setTargetAtTime(levels.environment*(outside()?(storm?.29:.07):.40),t,.15);surfGain.gain.setTargetAtTime(outside()?levels.environment*(storm?1.32:1.1):scene==="coonglove"?levels.environment*.16:0,t,.4);music.gain.setTargetAtTime((scene==="shop"||scene==="upstairs")?levels.music:levels.music*.62,t,.55);
+    breeze.gain.setTargetAtTime(levels.environment*(outside()?(storm?.29:.07):.40),t,.15);tuneSurf();music.gain.setTargetAtTime((scene==="shop"||scene==="upstairs")?levels.music:levels.music*.62,t,.55);
     master.gain.setTargetAtTime(muted?0:levels.volume*.40,t,.025);
     dialogueBus.gain.setTargetAtTime(5.5*(levels.dialogueVolume??.85),t,.025);
+    if(coastal){coastal.setLevels(levels.music,levels.environment);coastal.setEnabled(!muted&&audioRequested);}
   }
-  function stopVoice(){voiceGeneration++;try{window.speechSynthesis?.cancel();}catch{} if(context&&voiceLine){voiceLine.gain.setTargetAtTime(0,context.currentTime,.015);voiceLine=null;}if(context&&quietDucked){const now=context.currentTime;ambienceBus.gain.cancelScheduledValues(now);ambienceBus.gain.setTargetAtTime(1,now,.18);quietDucked=false;}}
+  function stopVoice(){voiceGeneration++;try{window.speechSynthesis?.cancel();}catch{} if(context&&voiceLine){voiceLine.gain.setTargetAtTime(0,context.currentTime,.015);voiceLine=null;}if(context&&quietDucked){const now=context.currentTime;ambienceBus.gain.cancelScheduledValues(now);ambienceBus.gain.setTargetAtTime(1,now,.18);quietDucked=false;}if(context&&coastalDuck){const now=context.currentTime;coastalDuck.gain.cancelScheduledValues(now);coastalDuck.gain.setTargetAtTime(1,now,.18);}}
   function pip(hz,duration=.09,offset=0,type="sine",amount=.045,bus=dialogueBus){
     if(!context||muted||context.state!=="running"||levels.dialogueSounds===false)return;
     const t=context.currentTime+.045+offset,osc=context.createOscillator(),gain=context.createGain();osc.type=type;osc.frequency.setValueAtTime(hz,t);osc.frequency.exponentialRampToValueAtTime(hz*.91,t+duration);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(amount,t+.009);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);osc.connect(gain);gain.connect(bus);osc.start(t);osc.stop(t+duration+.01);osc.onended=()=>{osc.disconnect();gain.disconnect();};
@@ -85,11 +104,11 @@ window.TuesdaySound = (() => {
   function chatter(speaker,text,style=levels.dialogueStyle||"chatter",thought=false){
     if(!context||muted||context.state!=="running"||levels.dialogueSounds===false||!levels.volume||!levels.dialogueVolume)return false;
     if(voiceLine)voiceLine.gain.setTargetAtTime(0,context.currentTime,.012);
-    const bus=context.createGain();bus.gain.value=thought?.16:1;bus.connect(dialogueBus);voiceLine=bus;
+    const bus=context.createGain();bus.gain.value=thought?.16:(speaker==="Fiji"?FIJI_VOICE_GAIN:1);bus.connect(dialogueBus);voiceLine=bus;
     const ghost=speaker==="???"||speaker==="Nullo",keeper=speaker==="Little ghost",narrator=speaker!=="Fiji"&&!ghost&&!keeper,step=++lineCount,base=(ghost?285:keeper?435:narrator?515:630)+((step*41)%59);
     const words=String(text).match(/[\p{L}\p{N}]+/gu)||["ah"],count=Math.min(12,Math.max(4,Math.ceil(String(text).length/5))),spacing=style==="petal"?.115:style==="signal"?.102:style==="glitch"?.075:style==="bubble"?.069:style==="glass"?.145:.088;
     const pattern=style==="bubble"?[0,7,3,10,0,5,-3,7,2,5,0,-2]:style==="glass"?[0,4,7,12,7,4,2,9,5,2,0,-3]:[0,3,-2,5,2,-3,4,0,2,-1,5,-3],duration=count*spacing+.12,now=context.currentTime;
-    if(!thought){ambienceBus.gain.cancelScheduledValues(now);ambienceBus.gain.setTargetAtTime(.24,now,.025);ambienceBus.gain.setTargetAtTime(1,now+duration,.25);}
+    if(!thought){ambienceBus.gain.cancelScheduledValues(now);ambienceBus.gain.setTargetAtTime(.24,now,.025);ambienceBus.gain.setTargetAtTime(1,now+duration,.25);if(coastalDuck){coastalDuck.gain.cancelScheduledValues(now);coastalDuck.gain.setTargetAtTime(.62,now,.03);coastalDuck.gain.setTargetAtTime(1,now+duration,.25);}}
     for(let i=0;i<count;i++){const word=words[i%words.length],v=word.charCodeAt(i%word.length)||97,semi=pattern[(i+step)%pattern.length]+(v%3-1),pitch=base*Math.pow(2,semi/12)*(style==="signal"?.78:style==="bubble"?1.18:style==="glass"?.91:1);syllable(bus,pitch,spacing*.94,i*spacing,950+(v%5)*230,style==="petal"?.16:.20,style);}
     setTimeout(()=>{bus.disconnect();if(voiceLine===bus)voiceLine=null;},Math.ceil((duration+.2)*1000));return true;
   }
@@ -143,7 +162,7 @@ window.TuesdaySound = (() => {
   function playQuietVoice(r,text,duration,t){if(muted||!context||context.state!=="running"||levels.dialogueSounds===false||!levels.dialogueVolume||!levels.volume)return;const ctx=context,channel=ctx.createGain();voiceLine=channel;
     // Match ordinary dialogue peak levels using a local gain trim. Keep all
     // rehearsal note envelopes, contours, bus controls and ambience ducking.
-    channel.gain.value=4.5;channel.connect(dialogueBus);const keeper=r.speaker==='Little ghost',delivery=keeper?(r.delivery||(t<7?'nervous':'explanatory')):'chatter',pr=contours[delivery]||contours.explanatory,count=Math.min(64,Math.max(4,Math.ceil(text.length/6))),total=Math.max(.65,duration/1000,count*.14),now=ctx.currentTime+.035,weights=Array.from({length:count},(_,i)=>{const pos=Math.floor((i+1)*text.length/count);return pr.rhythm[i%pr.rhythm.length]*(/[.!?;:—]/.test(text.slice(Math.max(0,pos-3),pos))?1.5:1)}),sum=weights.reduce((a,b)=>a+b,0);quietDucked=true;ambienceBus.gain.cancelScheduledValues(now);ambienceBus.gain.setTargetAtTime(.24,now,.045);ambienceBus.gain.setTargetAtTime(1,now+total,.25);let cursor=0;for(let i=0;i<count;i++){const space=total*weights[i]/sum,when=now+cursor,span=Math.max(.06,space*pr.tail),mix=keeper?Math.min(1,(t+cursor)/20):0,ending=i===count-1,step=pr.notes[i%pr.notes.length]+(ending?(delivery==='sarcastic'?-4:delivery==='sincere'?-2:0):0);cursor+=space;for(const [style,weight] of keeper?[['signal',1-mix],['petal',mix]]:[['chatter',1]]){if(weight<.005)continue;const osc=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter(),hz=pr.base*Math.pow(2,step/12)*(style==='signal'?.78:1),attack=Math.min(pr.attack,span*.25),rise=delivery==='sarcastic'?1.17:delivery==='sincere'?1.025:1.09;osc.type=style==='signal'?'sawtooth':style==='petal'?'sine':'triangle';osc.frequency.setValueAtTime(hz*.96,when);osc.frequency.linearRampToValueAtTime(hz*rise,when+span*.38);osc.frequency.exponentialRampToValueAtTime(hz*(delivery==='sarcastic'?.82:.93),when+span);f.type='lowpass';f.frequency.value=delivery==='sincere'?1050:1350;g.gain.setValueAtTime(.0001,when);g.gain.linearRampToValueAtTime(.055*weight*(delivery==='sincere'?.77:1),when+attack);g.gain.exponentialRampToValueAtTime(.0001,when+span);osc.connect(f);f.connect(g);g.connect(channel);osc.start(when);osc.stop(when+span+.02);osc.onended=()=>{osc.disconnect();f.disconnect();g.disconnect()}}}setTimeout(()=>{try{channel.disconnect()}catch{}if(voiceLine===channel)voiceLine=null},(total+.3)*1000);}
+    channel.gain.value=4.5*(r.speaker==='Fiji'?FIJI_VOICE_GAIN:1);channel.connect(dialogueBus);const keeper=r.speaker==='Little ghost',delivery=keeper?(r.delivery||(t<7?'nervous':'explanatory')):'chatter',pr=contours[delivery]||contours.explanatory,count=Math.min(64,Math.max(4,Math.ceil(text.length/6))),total=Math.max(.65,duration/1000,count*.14),now=ctx.currentTime+.035,weights=Array.from({length:count},(_,i)=>{const pos=Math.floor((i+1)*text.length/count);return pr.rhythm[i%pr.rhythm.length]*(/[.!?;:—]/.test(text.slice(Math.max(0,pos-3),pos))?1.5:1)}),sum=weights.reduce((a,b)=>a+b,0);quietDucked=true;ambienceBus.gain.cancelScheduledValues(now);ambienceBus.gain.setTargetAtTime(.24,now,.045);ambienceBus.gain.setTargetAtTime(1,now+total,.25);if(coastalDuck){coastalDuck.gain.cancelScheduledValues(now);coastalDuck.gain.setTargetAtTime(.62,now,.045);coastalDuck.gain.setTargetAtTime(1,now+total,.25);}let cursor=0;for(let i=0;i<count;i++){const space=total*weights[i]/sum,when=now+cursor,span=Math.max(.06,space*pr.tail),mix=keeper?Math.min(1,(t+cursor)/20):0,ending=i===count-1,step=pr.notes[i%pr.notes.length]+(ending?(delivery==='sarcastic'?-4:delivery==='sincere'?-2:0):0);cursor+=space;for(const [style,weight] of keeper?[['signal',1-mix],['petal',mix]]:[['chatter',1]]){if(weight<.005)continue;const osc=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter(),hz=pr.base*Math.pow(2,step/12)*(style==='signal'?.78:1),attack=Math.min(pr.attack,span*.25),rise=delivery==='sarcastic'?1.17:delivery==='sincere'?1.025:1.09;osc.type=style==='signal'?'sawtooth':style==='petal'?'sine':'triangle';osc.frequency.setValueAtTime(hz*.96,when);osc.frequency.linearRampToValueAtTime(hz*rise,when+span*.38);osc.frequency.exponentialRampToValueAtTime(hz*(delivery==='sarcastic'?.82:.93),when+span);f.type='lowpass';f.frequency.value=delivery==='sincere'?1050:1350;g.gain.setValueAtTime(.0001,when);g.gain.linearRampToValueAtTime(.055*weight*(delivery==='sincere'?.77:1),when+attack);g.gain.exponentialRampToValueAtTime(.0001,when+span);osc.connect(f);f.connect(g);g.connect(channel);osc.start(when);osc.stop(when+span+.02);osc.onended=()=>{osc.disconnect();f.disconnect();g.disconnect()}}}setTimeout(()=>{try{channel.disconnect()}catch{}if(voiceLine===channel)voiceLine=null},(total+.3)*1000);}
   function porcelainChime(strength=1){if(muted||!context||levels.dialogueSounds===false)return;[1174,1568,2093].forEach((hz,i)=>pip(hz,.24,i*.045,"sine",.012*strength));}
   function stopDeckBeep(){
     if(!deckBus||!context)return;
@@ -168,25 +187,45 @@ window.TuesdaySound = (() => {
     // dialogue lines from restarting a finished boot. Disconnect the silent bus.
     setTimeout(()=>{if(deckBus===bus&&context.currentTime>=deckBootEnd-.2)try{bus.disconnect();}catch{}},10000);
   }
+  // The Jelly Ghost's bubble voice: a rounded rising bloop with its soft
+  // 1.49 overtone, used as the melody of the Chromatic Echo rhythm game.
+  function ghostBubble(when,hz,amp,bus,voices){
+    const t=Math.max(when,context.currentTime+.005),o=context.createOscillator(),h=context.createOscillator(),hg=context.createGain(),g=context.createGain(),f=context.createBiquadFilter();
+    o.type="triangle";o.frequency.setValueAtTime(hz*.82,t);o.frequency.exponentialRampToValueAtTime(hz*1.2,t+.085);o.frequency.exponentialRampToValueAtTime(hz*.94,t+.22);
+    h.type="sine";h.frequency.setValueAtTime(hz*1.49,t);h.frequency.exponentialRampToValueAtTime(hz*1.78,t+.085);hg.gain.value=.26;
+    f.type="lowpass";f.frequency.value=Math.min(2400,900+hz*2.1);f.Q.value=.8;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(amp,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.24);
+    o.connect(f);h.connect(hg);hg.connect(f);f.connect(g);g.connect(bus);
+    o.start(t);h.start(t);o.stop(t+.27);h.stop(t+.27);
+    o.onended=()=>{try{o.disconnect();h.disconnect();hg.disconnect();f.disconnect();g.disconnect();}catch{}};
+    voices.push(o,h);
+  }
+  const GHOST_ECHO_SONG=[[293.66,440,587.33],[329.63,440,659.25],[293.66,659.25,880],[440,587.33,659.25]];
+  const GHOST_ANSWER_SONG=[[587.33,440,293.66],[659.25,440,329.63],[880,659.25,293.66],[659.25,587.33,440]];
   function echoTrack(times){
     const start=performance.now(),silent={time:()=>(performance.now()-start)/1000,stop(){},lost:()=>false};
     if(!context||muted||context.state!=="running")return silent;
     const at=context.currentTime,voices=[],bus=context.createGain();bus.connect(master);
     music.gain.setTargetAtTime(levels.music*.37,at,.15);
+    // Duck the coast score so the ghost's bubble song and the latch answers stay clear.
+    if(coastalDuck){coastalDuck.gain.cancelScheduledValues(at);coastalDuck.gain.setTargetAtTime(.42,at,.18);}
+    const answer=times.length>1&&Math.abs(times[1]-times[0]-.9)<.05,song=answer?GHOST_ANSWER_SONG:GHOST_ECHO_SONG;
     for(const [i,time] of times.entries()){
-      for(const [delay,ratio,amp] of [[0,1,.14],[.11,2,.036]]){
-        const t=at+time+delay,o=context.createOscillator(),g=context.createGain();
-        o.frequency.value=[293.66,440,659.25][i%3]*ratio;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.29);
-        o.connect(g);g.connect(bus);o.start(t);o.stop(t+.31);voices.push(o);
-      }
+      const hz=song[Math.floor(i/3)%song.length][i%3];
+      ghostBubble(at+time,hz,.34,bus,voices);
+      ghostBubble(at+time+.105,hz*1.5,.10,bus,voices);
     }
-    return {time(){const stamp=context.getOutputTimestamp?.();return stamp?.performanceTime?stamp.contextTime+(performance.now()-stamp.performanceTime)/1000-at:context.currentTime-at-(context.outputLatency||0)},lost:()=>context.state!=="running",stop(){for(const v of voices)v.stop();bus.disconnect();tune()}};
+    // The recorded rail & latch motif answers in the pauses between phrases.
+    const latchCue=window.TuesdayCoastal?.playLatchCue?.bind(window.TuesdayCoastal);
+    if(latchCue){for(const base of [times[0]??2,times[3]??6,times[6]??10]){const cue=latchCue(at+base+1.55,bus,.95);if(cue?.src)voices.push(cue.src);}}
+    return {time(){const stamp=context.getOutputTimestamp?.();return stamp?.performanceTime?stamp.contextTime+(performance.now()-stamp.performanceTime)/1000-at:context.currentTime-at-(context.outputLatency||0)},lost:()=>context.state!=="running",stop(){for(const v of voices){try{v.stop()}catch{}}try{bus.disconnect()}catch{} if(coastalDuck){const now=context.currentTime;coastalDuck.gain.cancelScheduledValues(now);coastalDuck.gain.setTargetAtTime(1,now,.25);} tune()}};
   }
   return {echoTrack,quietVoice,porcelainChime,stopVoice,dialogue,voiceStyle,carrier,enable,deckBeep,stopDeckBeep,preview(style){return chatter("???","A little higher. The intervals repeat.",style);},select(){pip(840,.065,0,"sine",.045);},
     async toggle() {
       return enable(muted);
     },
     setScene(value) { if(scene!==value){scene=value;scoreStep=0;stormClock=0;} tune(); },
+    setListener(state) { if(coastal&&state&&state.room) coastal.setListener(state); },
     setStorm(value) {if(storm!==!!value)stormClock=0;storm=!!value;tune();},
     setLevels(value) { levels=value;if(!levels.signalVoice||!levels.volume)stopVoice();if(!levels.volume||levels.dialogueSounds===false||!levels.dialogueVolume)stopDeckBeep();tune(); },
     chime() {

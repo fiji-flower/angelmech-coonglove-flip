@@ -167,6 +167,7 @@ window.TuesdayExplorer = (() => {
         state.yaw=angle(state.yaw,-Math.PI/2,Math.min(1,dt*8));state.face=angle(state.face,-Math.PI/2,dt*10);
       }
       actor.root.p=[state.x,0,state.z];actor.root.r[1]=state.face;actor.animate(clock,walkSpeed,reduced());
+      window.TuesdaySound?.setListener?.(state);
       const storm=window.TuesdayExpansion.stormActive(state),wet=window.TuesdayExpansion.wetness(state);
       env.animate?.(clock,reduced(),(state.room==="quay"||state.room==="roof")&&storm,wet);
       env.jelly?.(state,clock,reduced(),actor);env.coast?.update(clock,reduced(),state);
