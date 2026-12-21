@@ -1084,18 +1084,22 @@ hand or by a browser screenshot.
   x = −108.465, still outside the playable edge. `decorateHeights` in
   `mobility/integration.js` builds the tall rectangular pastel tower (tile
   bands, pilasters, lit windows, awnings, balconies, lobby band, neon seams,
-  rooftop water tower, `MOON BASIN / APARTMENTS` lane-facing sign) and a pastel
+  rooftop water tower, a giant `MOON BASIN APARTMENTS` lane-facing billboard
+  `moon-basin-apartments`) and a pastel
   podium skin (about 6 cm proud at world scale) over the original curved facade.
 - **NACRE HEIGHTS city entrance.** `nacreHeights` metadata in
   `mobility/rooftop-course.js` defines the checkered avenue (x −80..−48,
   z 262..430, 4 × 21 tiles, glowing seams, studs), gateway at z 309 (15 high,
-  beyond the playable north edge so its columns cannot be clipped; `NACRE
-  HEIGHTS` sign facing south, stepped columns, beams, lanterns, beacons) and
+  beyond the playable north edge so its columns cannot be clipped; a giant
+  glowing `NACRE HEIGHTS` gate marquee `nacre-heights-gate` facing south,
+  stepped columns, beams, lanterns, beacons) and
   city slab (x ±112, z 304..432, overlapping the park edge at z 306 to close the
   seam) with six pastel skyline towers beyond the north playable edge: Opal
-  Arms (46), Hotel Lumen (38), Nacre Tower (60), Moon Row (50), Tide Court
-  (54), Pearl Spire (64), each with windows, neon seams, crowns, beacons and
-  signs. `decorateHeights` also adds
+  Arms (46), Angelwing (38), Nacre Tower (60), Moon Row (50), Tide Court (54),
+  Pearl Spire (64) (the fourth tower was renamed Angelwing in this pass), each
+  with windows, neon seams,
+  crowns, beacons and a giant lit south-face billboard from
+  `mobility/sign-art.js`. `decorateHeights` also adds
   12 animated avenue lamps, planters with flowers and 44 pastel palms
   (`nacreHeights.palms`: 25 from the Heights pass around the apartment
   forecourt, avenue edges and city blocks, plus 19 edge palms added with the
@@ -1169,14 +1173,17 @@ hand or by a browser screenshot.
   from 13.5 to 40 m/s, and a soft release near the top caps the climb-out speed
   so she settles onto the sky deck inside the park; Q still vaults. At the top
   the low-momentum exit is ignored until the field drains or she releases.
-  `skyClimbs` carries
-  the sign text for each tower: `SIGNALWAVE\n88.8 FM`, `PIRATE\nTV 24H`,
-  `SLUSH\nHOUSE` and `DREAM\nRELAY`; extra facade signs read `PIRATE\nFM 88.8`,
-  `NO SIGNAL\nAFTER 3AM`, `SLUSHWAVE` and `DREAMPUNK`.
+  `skyClimbs` keeps the
+  sign text for each tower as metadata. Each tower now shows a giant painted
+  billboard on the roof edge facing its lane (`signalwave-spire-billboard`,
+  `pirate-tv-billboard`, `slush-house-billboard`, `dream-relay-billboard`),
+  and the small facade signs `PIRATE\nFM 88.8`, `NO SIGNAL\nAFTER 3AM` and
+  `DREAMPUNK` remain on the towers and kiosk.
 - **Decor (`decorateDreams`).** Each tower gets a pastel tiled body, lobby band,
   lit windows, awnings, a cornice, a glowing tile skin and neon seams flush on
   the vertical magnetic facade, a cantilevered terrace edge with brackets and
-  neon underside, roof posts and its lane-facing sign. Rooftop art: Signal
+  neon underside, and a giant lit billboard on roof posts facing the lane.
+  Rooftop art: Signal
   Spire has a broadcast mast with three pulsing pastel signal halos and a
   beacon; Pirate TV has a giant CRT television with five flickering colour
   bars, V antennae and knobs; Slush House has floating slush clouds, a halo and
@@ -1185,10 +1192,12 @@ hand or by a browser screenshot.
   edges: the SIGNALWAVE 88.8 FM CRT monolith on the north-west edge (x -93,
   z 296, stacked screens, dipole mast, signal halos, sign facing the park), the
   SLUSHWAVE MELT GARDEN on the west edge (three melt domes and puddles, two
-  floating cloud clusters, a 12-bead halo portal, SLUSHWAVE MELT GARDEN sign),
-  and the DREAM LINE NIGHT CALL listening kiosk on the east edge (x 102,
-  z 143, lit panels, dish, spire, dream cubes, DREAM LINE NIGHT CALL and
-  DREAMPUNK signs). All geometry multiplies `SCALE` inside the 1.5x park
+  floating cloud clusters, a 12-bead halo portal, a raised pool-water
+  Slushwave side sign, two vertical SLUSH/WAVE blades and a giant SLUSHWAVE
+  MELT GARDEN billboard over the hill), and the DREAM LINE NIGHT CALL
+  listening kiosk on the east edge (x 102, z 143, lit panels, dish, spire,
+  dream cubes, a NIGHTCALL marquee, a giant NIGHTCALL billboard, two vertical
+  Night call blades and a DREAMPUNK plate). All geometry multiplies `SCALE` inside the 1.5x park
   wrapper, matching the Riviera and Heights decor.
 - **Bowl graffiti murals.** `decorateDreams` samples `bowlHeight` and its
   gradient to project painted strips 0.08 units above the inner wall surface:
@@ -1272,3 +1281,113 @@ hand or by a browser screenshot.
   checks in WebGL mode covered blue and pink side and three-quarter views, a
   pool launch and a gameplay-distance view; no hand-played ride was done for
   this pass.
+
+## Broadcast billboards: vaporwave, slushwave, signalwave, chrome goth and Nightcall (21 Dec 2026)
+
+- **Engine support.** `engine.js` adds `G.art(p,x,y,z,w,h,id,draw,opt)`, which
+  paints an opaque Canvas 2D board through a registered painter and registers it
+  as texture `"sign|art-" + id` (default 1024 x 512, or `opt.width/height`).
+  WebGL textures for `sign|art-` keys use LINEAR filtering and clamp to edge so
+  lettering stays crisp at an angle. The software fallback draws the same
+  canvas textures. `art` is exported on `window.Tuesday3D`.
+- **Art library.** New `mobility/sign-art.js` (`window.NacreSignArt`, loaded in
+  `index.html` before `mobility/integration.js`) draws all 28 billboards and
+  signs locally with Canvas 2D: gradients, star fields, neon tubes, chrome
+  lettering, brush script, scanlines, interlacing, a striped retro sun, palms,
+  grid, opal orb, pool water, angel statue, lotus, dolphins, slushie cups, a
+  CRT tuner, speed-tunnel streaks, red brush smears and hand-drawn katakana for
+  スラッシュウェイブ. No remote assets or image files are added. The Dreampunk
+  Relay chrome-goth wordmarks (`DREAM RELAY`, `DREAMPUNK` on
+  `dream-relay-billboard` and `dream-relay-facade`) use the bundled
+  `Angel Gothic` font (UnifrakturCook) with a pink/purple chrome gradient;
+  Riviera and Heights chrome titles use Bahnschrift with system sans fallbacks,
+  and the Nightcall boards use `Brush Script MT` (with script fallbacks). Wide
+  boards are 1024 x 512, the Riviera and Heights gates are 1024 x 256, the
+  Motel pylon is 512 x 1024, the side plaques and Slushwave signs are 512 x
+  256, and the vertical blades are 256 x 512. Every painter fits its main
+  display word (titles, brush script, serif names, gate and tower names) to the
+  canvas width; small tracked captions use fixed sizes.
+- **Nacre Riviera.** Motel Nacre gets a giant double-sided 80s retro-wave roof
+  billboard (`motel-nacre-retrowave`: orange brush `Motel` over chrome `NACRE`,
+  neon triangles, striped sunset, mountains, palms, grid and roof tubes), a
+  double-sided forecourt pylon (`motel-nacre-pylon`, lit VACANCY panel) and an
+  east-wall plaque (`motel-nacre-side`). The gateway gets a giant chrome
+  `NACRE RIVIERA` sunset board (`nacre-riviera-gate`), the pavilion a giant
+  `OPAL PAVILION` opal-dome board, and the Lido terrace a `Lido NACRE` sunset
+  marquee. Pink and amber tubes line the motel roof and the forecourt, with
+  animated beacons on every board and street post (11 beacons, still under
+  reduced motion).
+- **Nacre Heights and Angelwing.** The fourth tower is renamed **Angelwing**
+  (`id: 'angelwing'`, height 38, renamed in `mobility/rooftop-course.js`) to
+  keep the Angelmech brand; the old name is removed from the course data, tests,
+  README and docs. The apartment roof
+  carries a giant `MOON BASIN APARTMENTS` moon-and-sunset billboard, the gate a
+  giant glowing `NACRE HEIGHTS` marquee (`nacre-heights-gate`), and each of the
+  six skyline towers a giant lit south-face billboard on a frame cabinet with
+  neon edge tubes and two corner beacons: `tower-opal-arms` (vaporwave chrome
+  with opal orb), `tower-angelwing` (deep-blue angel statue, city skyline and
+  spaced `ANGELWING` / `days of blue` type on the `GLOBAL PATTERN days of blue`
+  mood), `tower-nacre-tower` (sunset chrome), `tower-moon-row` (italic serif
+  `Moon Row` over rippling pool water with sun glints, from the Slushwave pool
+  moodboard), `tower-tide-court` (neon tide waves and striped sun) and
+  `tower-pearl-spire` (interlaced scanline `PEARL SPIRE`, hand-drawn
+  スラッシュウェイブ katakana, blue planet, sea-fort silhouettes and orb, from
+  the SLUSHWAVE 3 moodboard).
+- **Signalwave 88.8 FM radio boards.** Signal Spire gets `signalwave-spire-billboard`
+  (pink/cyan chrome `SIGNAL` / `WAVE`, neon radio dial with 88.8 and a needle,
+  `88.8 FM` in gold). The CRT monolith keeps a `SIGNALWAVE 88.8 FM` tag
+  (`signalwave-tag`) and gains a giant retro-radio billboard above it
+  (`signalwave-monolith-billboard`: chrome `SIGNALWAVE`, gold `88.8 FM`, an ON
+  AIR badge, dipole antenna, scanning CRT lines and a full FM tuner scale).
+- **Slushwave.** Slush House gets a giant `slush-house-billboard` (pastel
+  slushie cups, neon `SLUSHWAVE` with pink glow from the slushwave moodboard,
+  and wavy blue `SLUSH HOUSE` display type), plus a pool-water italic serif
+  `Slushwave` facade plaque (`slush-house-facade`, from the pool-water
+  moodboard). The Signal Spire / Pirate TV / Slush House / Relay roofs all carry
+  24 x 12 painted boards with frame cabinets, neon tubes and corner beacons.
+- **Slushie Melt Garden.** On the west edge the garden gets a raised pool-water
+  `Slushwave` side sign with `MELT GARDEN` neon (`melt-garden-neon`, 11 x 5.5)
+  on posts with pink and cyan tubes, two vertical `SLUSH` / `WAVE` blades
+  (`melt-garden-blade`, 5 x 10, facing north and south), and a giant 34 x 17
+  `SLUSHWAVE MELT GARDEN` billboard (`melt-garden-billboard`) hung over the
+  breakwater hill: interlaced scanline `SLUSHWAVE`, hand-drawn スラッシュウェイブ,
+  pink lotus, orbs, Earth limb, dolphins, neon `MELT GARDEN`, tubes and four
+  beacons. The board faces east over the hill and hangs at y 23.5..40.5 from
+  two lattice towers on the flat garden deck (x -100.2, terrain 0) with
+  overhead booms behind the cabinet; the ridge peak at the hill is 17.0, so
+  normal hill hops pass under the board and no support mast stands on the
+  rideable hill. The Motel Nacre roof board likewise hangs just outside the
+  north roof edge (roof z1 = -348, cabinet z -347.9..-347.0) on short struts so
+  its cabinet does not sit inside the playable roof deck.
+- **Dreampunk Relay (chrome goth).** The relay roof board
+  (`dream-relay-billboard`) is a purple/pink chrome-goth `DREAM RELAY` wordmark
+  over a lotus, Earth limb, orbs, dolphins, vertical side captions and sparkle
+  stars, matching the lotus/Earth moodboard; its facade carries
+  `dream-relay-facade` (`DREAMPUNK` in chrome goth, 10 x 5).
+- **Nightcall Dream Line kiosk.** The kiosk front carries a `NIGHTCALL` brush-script
+  marquee (`nightcall-marquee`, 8.8 x 4.4), a giant 24 x 12
+  `NIGHTCALL` billboard (`nightcall-billboard`) with a blue/green speed-tunnel,
+  red brush smears and `LATE NIGHT DRIVE` lettering, two vertical `Night` /
+  `call` blades (`nightcall-blade`, 5 x 10) flanking the kiosk lane, and the
+  small `DREAMPUNK` plate. Every NIGHTCALL script uses the pink brush font,
+  fitted to the board width and centered.
+- **Tests and limits.** Section 2t of `tests/rc24-controls-unit.cjs` checks all
+  28 registered boards, 32 placed planes (the Motel roof board, Motel pylon and
+  both pairs of vertical blades are double-sided), each board's painter, canvas
+  size, aspect ratio and cardinal facing, that every registered board is used,
+  that each art plane sits in front of a matching tile cabinet box on its
+  facing side (and that east/west cabinets are thin in X while north/south
+  cabinets are thin in Z), the Angelwing rename (old name removed from all
+  files), `G.art` and the
+  `sign|art-` LINEAR filter in `engine.js`, the `index.html` script order and
+  README/doc coverage. Sections 2l, 2r and 2s check the Riviera billboard
+  beacons and the new gate/tower art hooks. All browser checks for this pass
+  were still-frame renders in a local headless Chrome WebGL harness: the 28
+  canvases were viewed individually, plus 3D views of the Motel roof billboard
+  and pylon, Riviera gateway, Lido marquee, opal pavilion, Nacre Heights gate
+  and towers (including Angelwing and Pearl Spire), Moon Basin billboard,
+  Signal Spire, Pirate TV, Slush House, Dreampunk Relay, the CRT monolith
+  billboard, the Melt Garden hill billboard and blades, the Nightcall kiosk,
+  billboard and lane blades. No hand-played ride, reduced-motion run, live
+  beacon animation or FPS check was done, and the software (non-WebGL)
+  renderer was not viewed with the new art.

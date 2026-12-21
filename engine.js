@@ -103,6 +103,20 @@ window.Tuesday3D = (() => {
     const n=tri(p,[[-w/2,-h/2,0],[w/2,-h/2,0],[w/2,h/2,0],[-w/2,-h/2,0],[w/2,h/2,0],[-w/2,h/2,0]],"#ffffff",{...opt,texture:key,glow:opt.glow??.65});
     n.p=[x,y,z];return n;
   }
+  // Painted billboard art: an opaque canvas drawn by a local painter function
+  // and uploaded as a linear-filtered sign texture. One texture per art id.
+  function art(p,x,y,z,w,h,id,draw,opt={}) {
+    const key="sign|art-"+id;
+    if(!textures.has(key)){
+      const {width=1024,height=512}=opt;
+      const cv=canvasOf(width,height),g=cv.getContext("2d");
+      if(typeof draw==="function")draw(g,width,height);
+      textures.set(key,cv);
+    }
+    const {width:_w,height:_h,...rest}=opt;
+    const n=tri(p,[[-w/2,-h/2,0],[w/2,-h/2,0],[w/2,h/2,0],[-w/2,-h/2,0],[w/2,h/2,0],[-w/2,h/2,0]],"#ffffff",{...rest,texture:key,glow:rest.glow??.95});
+    n.p=[x,y,z];return n;
+  }
   // NACRE / SIDE B: an alpha-cut phosphor plane backed by a local canvas.
   function neonPlane(p,x,y,z,w,h,id,canvas){
     const key="sign|nacre-"+id;textures.set(key,canvas);
@@ -373,7 +387,7 @@ window.Tuesday3D = (() => {
     gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);gl.bufferData(gl.ARRAY_BUFFER,skyCube(),gl.STATIC_DRAW);
     function texture(key){if(tex.has(key))return tex.get(key);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pattern(key));
-      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+      const linear=key.startsWith("sign|art-");gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,linear?gl.LINEAR:gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,linear?gl.LINEAR:gl.NEAREST);
       const wrap=key.startsWith("sign|")||key==="nacreous-rainbow"?gl.CLAMP_TO_EDGE:gl.REPEAT;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);tex.set(key,t);return t;}
     return {
       mode:"WebGL",
@@ -493,5 +507,5 @@ window.Tuesday3D = (() => {
       }};
   }
   function project(v,eye,aim,aspect,fov){const m=camera(eye,aim,aspect,fov),[x,y,z]=point(m,v),w=m[3]*v[0]+m[7]*v[1]+m[11]*v[2]+m[15];return w>0&&Math.abs(x/w)<1&&Math.abs(y/w)<1?[(x/w+1)/2,(1-y/w)/2]:null;}
-  return {group,box,cylinder,ball,tri,sign,opticalPlane,neonPlane,renderer,project};
+  return {group,box,cylinder,ball,tri,sign,art,opticalPlane,neonPlane,renderer,project};
 })();

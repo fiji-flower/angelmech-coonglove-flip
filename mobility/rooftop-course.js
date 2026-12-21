@@ -27,7 +27,7 @@
    city:{x0:-112,x1:112,z0:304,z1:432},
    towers:[
      {id:'opal-arms',name:'Opal Arms',x0:-112,x1:-86,z0:314,z1:348,h:46,palette:0},
-     {id:'lumen-hotel',name:'Hotel Lumen',x0:-42,x1:-16,z0:312,z1:344,h:38,palette:1},
+     {id:'angelwing',name:'Angelwing',x0:-42,x1:-16,z0:312,z1:344,h:38,palette:1},
      {id:'nacre-tower',name:'Nacre Tower',x0:-114,x1:-88,z0:360,z1:392,h:60,palette:2},
      {id:'moon-row',name:'Moon Row',x0:-42,x1:-16,z0:356,z1:386,h:50,palette:3},
      {id:'tide-court',name:'Tide Court',x0:-112,x1:-88,z0:404,z1:432,h:54,palette:4},

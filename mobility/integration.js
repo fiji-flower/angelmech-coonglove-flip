@@ -185,7 +185,10 @@ window.TuesdayMobility=(()=>{
    const bl=(x,y,z,rx,ry,rz,c,sides=8,rings=5,o)=>G.ball(p,x*K,y*K,z*K,rx*K,ry*K,rz*K,c,sides,rings,o);
    const tb=(a,b,r,c,o)=>beam(G,p,[a[0]*K,a[1]*K,a[2]*K],[b[0]*K,b[1]*K,b[2]*K],r*K,c,o);
    const sg=(x,y,z,w,h,text,bg,fg,opt)=>G.sign?.(p,x*K,y*K,z*K,w*K,h*K,text,bg,fg,opt);
-   const atArr=a=>[a[0]*K,a[1]*K,a[2]*K],dyn={rings:[],glints:[],prisms:[]};
+   // Painted billboard art (mobility/sign-art.js) on a linear-filtered plane.
+   const bb=(x,y,z,w,h,id,rot=0,opt)=>{if(!G.art||!window.NacreSignArt)return null;const [width,height]=window.NacreSignArt.size(id);const n=G.art(p,x*K,y*K,z*K,w*K,h*K,id,window.NacreSignArt.painter(id),{width,height,...(opt||{})});if(n)n.r[1]=rot;return n;};
+   const addBeacon=(x,y,z,color,phase,amp=.16,size=.34)=>{const gx=x*K,gy=y*K,gz=z*K,g=G.group(p,gx,gy,gz);g.dynamic=true;g.tint=[1,1,1];G.ball(g,0,0,0,size*K,size*K,size*K,color,8,5,gl(.9));dyn.beacons.push({g,bx:gx,by:gy,bz:gz,phase,amp});return g;};
+   const atArr=a=>[a[0]*K,a[1]*K,a[2]*K],dyn={rings:[],glints:[],prisms:[],beacons:[]};
    // --- Lido Nacre beach: pale sand overlay, shoreline skirt and glowing foam ---
    {
      const pts=[],cols=[],dry=['#f7e7d4','#f5ddd9','#f3d6e1','#efe2ca'],wet=['#e4cee9','#dcc4e3','#ead4e6'];
@@ -216,8 +219,13 @@ window.TuesdayMobility=(()=>{
      for(let i=0;i<18;i++)for(let j=0;j<7;j++)bx(tc.x0+(i+.5)*tw,.075,tc.z0+(j+.5)*td,tw-.08,.05,td-.08,tcols[(i+j*2)%4],gl(.22));
      for(const [r,col] of [[4.8,'#fff0b8'],[3.6,'#ffc2de'],[2.5,'#d5b8ff'],[1.4,'#a9ecff']])cy(0,.13,-460,r,r,.06,26,col,gl(.6));
      for(let i=0;i<12;i++){const a=i*TAU2/12;bl(Math.cos(a)*5.9,.21,-460+Math.sin(a)*5.9,.28,.18,.28,['#ffe9a8','#ffb3de','#b8f2ff'][i%3],6,3,gl(.88));}
-     for(const px of [-4.4,4.4])bx(px,1.1,-445.2,.24,2.2,.24,'#7a6a9c');
-     sg(0,3.35,-445.0,9.5,2.2,'LIDO\nNACRE','#2c2348','#d3fbff',{glow:.88});
+     // Giant 80s sunset marquee over the Lido terrace, lit with a neon edge.
+     for(const px of [-6.6,6.6]){bx(px,2.9,-445.35,.28,5.8,.28,'#7a6a9c');tb([px,5.9,-445.35],[px,8.5,-445.35],.06,'#ff7ad9',gl(.8));}
+     bx(0,5.1,-445.35,13.8,.36,.36,'#3a2a66',gl(.2));
+     bx(0,5.8,-445.25,14.4,7.4,.55,'#1c0e38',{texture:'tile',repeat:[3,2],glow:.1});
+     bb(0,5.8,-444.9,14,7,'lido-nacre',0);
+     tb([-7.2,9.36,-444.9],[7.2,9.36,-444.9],.12,'#ffb9df',gl(.88));tb([-7.2,2.24,-444.9],[7.2,2.24,-444.9],.1,'#a9f1f4',gl(.84));
+     addBeacon(-7.2,9.55,-444.9,'#ffe9a8',.4,.14,.3);addBeacon(7.2,9.55,-444.9,'#ffb3de',1.7,.14,.3);
    }
    // --- Entry gateway NACRE RIVIERA (column x = -8 and 24, centred on the route start) ---
    {
@@ -225,7 +233,12 @@ window.TuesdayMobility=(()=>{
      for(const gx of [-8,24]){for(let k=0;k<5;k++)bx(gx,.5+k*.95,gz,.9,.9,.9,gcols[k],gl(.36));bl(gx,5.02,gz,.62,.62,.62,'#fff0c2',10,6,gl(.88));}
      beam(G,p,[-8*K,4.75*K,gz*K],[24*K,4.75*K,gz*K],.30,'#b9a5ff',gl(.45));
      beam(G,p,[-8*K,4.78*K,gz*K],[24*K,4.78*K,gz*K],.11,'#fff0b8',gl(.92));
-     sg(8,6.45,gz+.35,15,2.6,'NACRE\nRIVIERA','#2a2244','#ffe3f3',{glow:.92});
+     // Giant vaporwave sunset gateway board above the columns.
+     for(const px of [1.4,14.6])bx(px,8.0,gz+.4,.26,6.8,.26,'#6f608c');
+     bx(8,8.3,gz+.4,22.6,5.9,.5,'#241640',{texture:'tile',repeat:[5,2],glow:.1});
+     bb(8,8.3,gz+.72,22,5.5,'nacre-riviera-gate',0);
+     tb([-3.05,11.1,gz+.82],[19.05,11.1,gz+.82],.12,'#ff7ad9',gl(.88));tb([-3.05,5.5,gz+.82],[19.05,5.5,gz+.82],.1,'#63e9ff',gl(.84));
+     addBeacon(-3.15,11.35,gz+.82,'#fff0c2',.2,.14,.3);addBeacon(19.15,11.35,gz+.82,'#ffd0e4',1.5,.14,.3);
    }
    // --- Motel Nacre: pastel tile body, lit windows, neon roof sign and forecourt ---
    {
@@ -236,9 +249,35 @@ window.TuesdayMobility=(()=>{
      for(let r=0;r<2;r++)for(let c=0;c<4;c++){const wz=m.z0+8+c*8.6,wy=2.35+r*2.25;bx(m.x0+1.42,wy,wz,.12,1.25,3.0,winCols[(c+r+1)%4],gl(.82));bx(m.x1-1.42,wy,wz,.12,1.25,3.0,winCols[(c+r+2)%4],gl(.82));}
      bx(mx,1.5,m.z1-2.88,4.4,2.3,.14,'#ffe0bf',gl(.52));bx(mx,2.95,m.z1-1.3,10,.28,1.8,'#ffb9df',gl(.4));
      for(let c=0;c<7;c++)bx(mx-4.7+c*1.58,2.95,m.z1-1.28,.8,.3,1.84,c%2?'#a9f3ee':'#ffb9df',gl(.55));
-     for(const px of [mx-8,mx+8])bx(px,m.height+1.0,m.z1-.4,.28,2.0,.28,'#7a6a9c');
-     sg(mx,m.height+2.2,m.z1,17,3.6,'MOTEL\nNACRE','#2b2148','#ffd9f2',{glow:.94});
-     const sideSg=sg(m.x1-.85,5.3,mz+10,9,2.2,'OPAL\nMOTEL','#2b2148','#c9fbff',{glow:.86});if(sideSg)sideSg.r[1]=Math.PI/2;
+     // Giant double-sided 80s retro-wave roof billboard: readable from the bowls
+     // (north face) and from the Lido launch ramp (south face). It hangs just
+     // outside the north roof edge (z 1 = -348) so the playable roof deck stays
+     // clear, with short struts tying the posts back to the roof slab.
+     for(const px of [mx-9.6,mx+9.6]){bx(px,10.1,mz+22.55,.32,6.2,.32,'#6f608c');tb([px,7.2,mz+22.55],[px,13.4,mz+22.55],.075,'#ff5bd0',gl(.82));tb([px,7.15,mz+21.5],[px,7.15,mz+22.9],.1,'#6f608c',gl(.1));}
+     for(const px of [mx-9.6,mx+9.6]){tb([px,11.6,mz+22.55],[px+2.2,13.1,mz+22.55],.07,'#ffb347',gl(.72));}
+     bx(mx,13.9,mz+22.55,24.8,12.6,.9,'#1c0e38',{texture:'tile',repeat:[4,2],glow:.1});
+     bb(mx,13.9,mz+23.05,24,12,'motel-nacre-retrowave',0);
+     bb(mx,13.9,mz+21.95,24,12,'motel-nacre-retrowave',Math.PI);
+     tb([mx-12.1,19.95,mz+23.12],[mx+12.1,19.95,mz+23.12],.13,'#ff5bd0',gl(.9));tb([mx-12.1,7.85,mz+23.12],[mx+12.1,7.85,mz+23.12],.11,'#ffe6a8',gl(.86));
+     tb([mx-12.1,19.95,mz+21.88],[mx+12.1,19.95,mz+21.88],.13,'#ff5bd0',gl(.9));tb([mx-12.1,7.85,mz+21.88],[mx+12.1,7.85,mz+21.88],.11,'#ffe6a8',gl(.86));
+     addBeacon(mx-12.2,20.25,mz+22.55,'#ffe9a8',.3,.16,.34);addBeacon(mx+12.2,20.25,mz+22.55,'#ff7ad9',1.6,.16,.34);
+     // Classic roadside pylon sign in the forecourt, lit with pink and amber tubes.
+     bx(54.6,1.05,mz+28.6,1.5,2.1,1.5,'#3a2a66',{texture:'tile',repeat:[1,1],glow:.16});
+     for(const dz of [-2.2,2.2])cy(54.6,8.2,mz+28.6+dz,.16,.22,15.2,6,'#6f608c');
+     bx(54.6,12.6,mz+28.6,7.3,13.6,.5,'#1c0e38',{texture:'tile',repeat:[1,3],glow:.1});
+     bb(54.6,12.6,mz+28.9,7,14,'motel-nacre-pylon',0);
+     bb(54.6,12.6,mz+28.3,7,14,'motel-nacre-pylon',Math.PI);
+     for(const px of [50.85,58.35])tb([px,5.6,mz+28.6],[px,19.6,mz+28.6],.09,'#ffb347',gl(.86));
+     addBeacon(54.6,19.85,mz+28.6,'#ffe9a8',.9,.18,.36);
+     // Side plaque on the east wall, in the same retro-wave style.
+     bx(m.x1-1.2,5.4,mz+10,.6,5.1,10.2,'#1c0e38',{texture:'tile',repeat:[1,3],glow:.1});
+     const sideSg=bb(m.x1-.85,5.4,mz+10,9.6,4.8,'motel-nacre-side',Math.PI/2);
+     // Pink and cyan street glow along the motel roof line and forecourt.
+     tb([m.x0+1.2,7.06,m.z1-1.2],[m.x1-1.2,7.06,m.z1-1.2],.1,'#ff5bd0',gl(.86));
+     tb([m.x0+1.2,7.06,m.z0+1.2],[m.x1-1.2,7.06,m.z0+1.2],.1,'#ffb347',gl(.84));
+     for(const [lx,lz,col] of [[55.2,-341.2,'#ff7ad9'],[84.8,-341.2,'#63e9ff'],[55.2,-352.8,'#ffb347'],[84.8,-388,'#ff7ad9']]){
+       cy(lx,1.5,lz,.1,.14,3.0,6,'#6f608c');addBeacon(lx,3.15,lz,col,lz*.11,.12,.3);
+     }
      bx(m.x1-3.6,m.height+.72,m.z0+4.8,4.6,1.35,4.8,'#d8b6e6',{texture:'tile',repeat:[2,2],glow:.14});bx(m.x1-3.6,m.height+1.5,m.z0+4.8,5.0,.2,5.2,'#a9f1f4',gl(.42));
      for(const [fx,fz,col] of [[54.2,-351.2,'#ffe9a8'],[54.2,-389.2,'#ffb3de'],[86.4,-351.2,'#b8f2ff']])bl(fx,7.48,fz,.36,.36,.36,col,8,5,gl(.85));
      for(let i=0;i<8;i++)for(let j=0;j<3;j++)bx(56+i*4,.035,-345.75-j*3.9,3.86,.05,3.72,['#ffc6e4','#a9f3ee','#ffe9b0','#d5c2ff'][(i+j)%4],gl(.22));
@@ -251,8 +290,11 @@ window.TuesdayMobility=(()=>{
      let ci=0;for(let i=0;i<7;i++){for(const z of [pv.z1-2.5,pv.z0+2.5])cy(pv.x0+2+i*5.6,6.03,z,.42,.52,8.74,8,cols[ci++%4],gl(.28));}
      for(const z of [pcz-6,pcz+6])for(const x of [pv.x0+1.6,pv.x1-1.6])cy(x,6.03,z,.42,.52,8.74,8,cols[ci++%4],gl(.28));
      bl(pcx,13.8,pcz,15.8,3.2,10.8,'#e6d2ff',14,7,gl(.3));bl(pcx,13.9,pcz,10.6,2.3,7.2,'#ffd9ec',12,6,gl(.28));bl(pcx,17.15,pcz,.8,.8,.8,'#fff2c2',10,6,gl(.92));
-     for(const px of [pcx-5.6,pcx+5.6])bx(px,7.3,pv.z1-.6,.3,2.2,.3,'#7a6a9c');
-     sg(pcx,8.9,pv.z1-.2,14,2.8,'OPAL\nPAVILION','#2b2248','#ffe3f6',{glow:.92});
+     for(const px of [pcx-7.2,pcx+7.2])bx(px,9.2,pv.z1-.8,.34,6.0,.34,'#6f608c');
+     bx(pcx,11.9,pv.z1-.75,20.6,10.4,.6,'#221540',{texture:'tile',repeat:[3,2],glow:.1});
+     bb(pcx,11.9,pv.z1-.35,20,10,'opal-pavilion',0);
+     tb([pcx-10.2,17.1,pv.z1-.3],[pcx+10.2,17.1,pv.z1-.3],.12,'#ff7ad9',gl(.88));tb([pcx-10.2,6.7,pv.z1-.3],[pcx+10.2,6.7,pv.z1-.3],.1,'#8fe6ff',gl(.84));
+     addBeacon(pcx-10.3,17.35,pv.z1-.3,'#ffe9a8',.6,.14,.3);addBeacon(pcx+10.3,17.35,pv.z1-.3,'#ffd0e4',2.0,.14,.3);
    }
    // --- Lido lifeguard tower ---
    {
@@ -310,6 +352,7 @@ window.TuesdayMobility=(()=>{
    }
    function animate(t,still,mood){
      const m=mood||{grow:1,swirl:0,hue:0},open=clamp((m.grow??1)-1,0,1.4),hue=m.hue||0;
+     dyn.beacons.forEach((d,i)=>{const g=d.g;if(still){g.p=[d.bx,d.by,d.bz];g.s=[1,1,1];g.tint=[1,1,1];return;}g.p=[d.bx,d.by+Math.sin(t*1.6+d.phase)*d.amp*K,d.bz];const sc=1+.16*Math.sin(t*2.2+d.phase)+open*.12;g.s=[sc,sc,sc];});
      dyn.rings.forEach((g,i)=>{if(still){g.r=[0,0,0];g.tint=[1,1,1];g.s=[1,1,1];return;}
        const h=hue*.32+t*.10+i*.24;
        g.tint=[.9+.17*Math.cos(h),.9+.17*Math.cos(h-2.0944),.9+.17*Math.cos(h-4.18879)];
@@ -335,6 +378,7 @@ window.TuesdayMobility=(()=>{
    const bl=(x,y,z,rx,ry,rz,c,sides=8,rings=5,o)=>G.ball(p,x*K,y*K,z*K,rx*K,ry*K,rz*K,c,sides,rings,o);
    const tb=(a,b,r,c,o)=>beam(G,p,[a[0]*K,a[1]*K,a[2]*K],[b[0]*K,b[1]*K,b[2]*K],r*K,c,o);
    const sg=(x,y,z,w,h,text,bg,fg,opt)=>G.sign?.(p,x*K,y*K,z*K,w*K,h*K,text,bg,fg,opt);
+   const bb=(x,y,z,w,h,id,rot=0,opt)=>{if(!G.art||!window.NacreSignArt)return null;const [width,height]=window.NacreSignArt.size(id);const n=G.art(p,x*K,y*K,z*K,w*K,h*K,id,window.NacreSignArt.painter(id),{width,height,...(opt||{})});if(n)n.r[1]=rot;return n;};
    const atArr=a=>[a[0]*K,a[1]*K,a[2]*K],dyn={lanterns:[],beacons:[],palms:0};
    const palA=['#f4c8dc','#f7d9b8','#c9b9ff','#a9eef0','#b8f6d9','#ffd3ea'],winCols=['#9ff4ff','#ffb3e2','#ffeaa6','#c9b8ff'];
    // --- Shared pastel vaporwave palm ---
@@ -384,9 +428,12 @@ window.TuesdayMobility=(()=>{
      tb([ax1+.42,1,az0+1],[ax1+.42,ah+.7,az0+1],.12,'#a9f4ff',gl(.85));
      tb([ax1+.42,1,az1-1],[ax1+.42,ah+.7,az1-1],.12,'#ffb3e0',gl(.85));
      tb([ax1+.42,ah+.5,az0+1],[ax1+.42,ah+.5,az1-1],.11,'#ffe9a8',gl(.82));
-     // Rooftop sign facing the park (+X).
-     const towerSign=sg(ax1+.65,ah+2.75,acz,18.5,4.7,'MOON BASIN\nAPARTMENTS','#2b2148','#ffe0f0',{glow:.94});if(towerSign)towerSign.r[1]=Math.PI/2;
-     for(const dz of [-8.2,8.2]){cy(ax1+.15,ah+2.2,acz+dz,.18,.2,5.0,6,'#6f608c');bl(ax1+.65,ah+5.2,acz+dz,.32,.32,.32,'#fff0c2',8,5,gl(.9));}
+     // Giant lit rooftop billboard for Moon Basin Apartments, facing the park (+X).
+     bx(ax1+.15,ah+5.4,acz,.8,12.6,24.8,'#1c1038',{texture:'tile',repeat:[4,2],glow:.1});
+     bb(ax1+.62,ah+5.4,acz,24,12,'moon-basin-apartments',Math.PI/2);
+     for(const dz of [-10.6,10.6]){cy(ax1+.15,ah+3.2,acz+dz,.18,.22,6.4,6,'#6f608c');bl(ax1+.75,ah+11.25,acz+dz,.34,.34,.34,'#fff0c2',8,5,gl(.9));}
+     tb([ax1+.75,ah+11.45,acz-11.6],[ax1+.75,ah+11.45,acz+11.6],.12,'#ff7ad9',gl(.88));
+     tb([ax1+.75,ah-.55,acz-11.6],[ax1+.75,ah-.55,acz+11.6],.1,'#63e9ff',gl(.84));
      // Pastel tile podium skin flush on the existing faceted facility wall face
      // (about 6 cm proud at world scale, so a wall ride keeps its clearance).
      const mw=C.walls.find(w=>w.building);if(mw){const face=mw.x0+(mw.side||-1)*mw.radius,mid=(mw.z0+mw.z1)/2;
@@ -419,7 +466,13 @@ window.TuesdayMobility=(()=>{
      }
      tb([gate.x0,13.55,gz],[gate.x1,13.55,gz],.42,'#b9a5ff',gl(.45));
      tb([gate.x0,13.6,gz],[gate.x1,13.6,gz],.16,'#fff0b8',gl(.92));
-     const gateSign=sg(gx,15.65,gz-.2,27,3.7,'NACRE\nHEIGHTS','#2a2244','#fff0c8',{glow:.94});if(gateSign)gateSign.r[1]=Math.PI;
+     // Giant glowing NACRE HEIGHTS gate marquee above the beam.
+     bx(gx,17.8,gz+.35,34.8,9.0,.7,'#1c0e3a',{texture:'tile',repeat:[6,2],glow:.1});
+     bb(gx,17.8,gz-.03,34,8.5,'nacre-heights-gate',Math.PI);
+     for(const dx of [-17.1,17.1]){tb([gx+dx,13.5,gz-.2],[gx+dx,22.2,gz-.2],.13,'#ff5bd0',gl(.88));cy(gx+dx,18.1,gz+.4,.16,.22,8.6,6,'#6f608c');}
+     tb([gx-17.1,22.15,gz-.2],[gx+17.1,22.15,gz-.2],.13,'#63e9ff',gl(.86));
+     tb([gx-17.1,13.65,gz-.2],[gx+17.1,13.65,gz-.2],.11,'#ffe6a8',gl(.86));
+     for(const [dx,col,ph] of [[-17.2,'#fff0c2',.5],[17.2,'#ffd0e4',1.9]]){const gg=G.group(p,(gx+dx)*K,22.45*K,(gz-.2)*K);gg.dynamic=true;G.ball(gg,0,0,0,.42*K,.42*K,.42*K,col,8,5,gl(.9));dyn.beacons.push({g:gg,baseY:22.45*K,phase:ph,amp:.2});}
      for(const dx of [-11,-5.5,0,5.5,11]){const g=G.group(p,(gx+dx)*K,12.55*K,gz*K);g.dynamic=true;G.ball(g,0,0,0,.46*K,.58*K,.46*K,dx===0?'#ffe0f0':'#a9f1f4',8,5,gl(.88));dyn.lanterns.push({g,baseY:12.55*K,phase:dx*.29,amp:.22});}
      // Art-deco avenue lamps and planters.
      const lampCols=['#fff0c2','#ffc2e6','#c7f6ff'];let li=0;
@@ -462,7 +515,13 @@ window.TuesdayMobility=(()=>{
        bx(cx,h+2.0,cz,w*.44,1.0,d*.44,pal.body,{texture:'tile',repeat:[3,1],glow:.16});
        cy(cx,h+3.3,cz,.09,.45,2.2,6,pal.neon,gl(.86));
        const bg=G.group(p,cx*K,(h+4.55)*K,cz*K);bg.dynamic=true;G.ball(bg,0,0,0,.7*K,.7*K,.7*K,['#fff0c2','#ffd0e4','#c9fbff'][ti%3],9,6,gl(.92));dyn.beacons.push({g:bg,baseY:(h+4.55)*K,phase:ti*1.1,amp:.28});
-       const signY=h-2.9,sw=Math.min(w*.78,15),sh=2.75,st=sg(cx,signY,t.z0-.5,sw,sh,t.name.toUpperCase(),'#2b2148',['#ffe0f0','#d9f5ff','#fff0c8'][ti%3],{glow:.92});if(st)st.r[1]=Math.PI;
+       // Giant lit tower billboard on the south face: every name is large and readable.
+       const yC=h-1.2;
+       bx(cx,yC,t.z0-.32,24.8,12.6,.62,'#1c1038',{texture:'tile',repeat:[4,2],glow:.1});
+       bb(cx,yC,t.z0-.7,24,12,({ 'opal-arms':'tower-opal-arms','angelwing':'tower-angelwing','nacre-tower':'tower-nacre-tower','moon-row':'tower-moon-row','tide-court':'tower-tide-court','pearl-spire':'tower-pearl-spire' })[t.id]||'tower-nacre-tower',Math.PI);
+       tb([cx-12.1,yC+6.1,t.z0-.76],[cx+12.1,yC+6.1,t.z0-.76],.12,pal.neon,gl(.88));
+       tb([cx-12.1,yC-6.1,t.z0-.76],[cx+12.1,yC-6.1,t.z0-.76],.1,pal.trim,gl(.84));
+       for(const dx of [-12.2,12.2]){const b=G.group(p,(cx+dx)*K,(yC+6.5)*K,(t.z0-.76)*K);b.dynamic=true;G.ball(b,0,0,0,.42*K,.42*K,.42*K,dx<0?'#fff0c2':'#ffd0e4',8,5,gl(.9));dyn.beacons.push({g:b,baseY:(yC+6.5)*K,phase:ti*1.3+(dx<0?.4:1.7),amp:.2});}
      });
    }
    // --- More pastel palms: park corners, apartment front and the city avenue ---
@@ -486,6 +545,7 @@ window.TuesdayMobility=(()=>{
    const bl=(x,y,z,rx,ry,rz,c,sides=8,rings=5,o)=>G.ball(p,x*K,y*K,z*K,rx*K,ry*K,rz*K,c,sides,rings,o);
    const tb=(a,b,r,c,o)=>beam(G,p,[a[0]*K,a[1]*K,a[2]*K],[b[0]*K,b[1]*K,b[2]*K],r*K,c,o);
    const sg=(x,y,z,w,h,text,bg,fg,opt)=>G.sign?.(p,x*K,y*K,z*K,w*K,h*K,text,bg,fg,opt);
+   const bb=(x,y,z,w,h,id,rot=0,opt)=>{if(!G.art||!window.NacreSignArt)return null;const [width,height]=window.NacreSignArt.size(id);const n=G.art(p,x*K,y*K,z*K,w*K,h*K,id,window.NacreSignArt.painter(id),{width,height,...(opt||{})});if(n)n.r[1]=rot;return n;};
    const atArr=a=>[a[0]*K,a[1]*K,a[2]*K];
    const qb=(par,x,y,z,rx,ry,rz,c,sides=8,rings=5,o)=>G.ball(par,x*K,y*K,z*K,rx*K,ry*K,rz*K,c,sides,rings,o);
    const qc=(par,x,y,z,rt,rb,h,sides,c,o)=>G.cylinder(par,x*K,y*K,z*K,rt*K,rb*K,h*K,sides,c,o);
@@ -517,10 +577,15 @@ window.TuesdayMobility=(()=>{
      tb([edge-.14*side,h-.32,rz0+1],[edge-.14*side,h-.32,rz1-1],.13,pal.neon,gl(.86));
      tb([edge-.14*side,h-1.0,rz0+2],[edge-.14*side,h-1.0,rz1-2],.075,pal.cream,gl(.74));
      for(let z=w.z0+6;z<w.z1-3;z+=13){tb([facade-side*.12,h-1.1,z],[edge-.2*side,h-1.9,z],.12,'#7d6c98',gl(.2));tb([facade-side*.12,h-4.6,z],[facade-side*.12,h-1.2,z],.11,pal.trim,gl(.26));}
-     // Rooftop sign above the terrace edge facing the lane.
-     const fg=['#ffe0f0','#d9f5ff','#fff0c8','#e9dcff'][ti%4],sx=edge+(-side)*1.55,sy=h+3.05,sz=cz;
-     for(const dz of [-5.6,5.6])cy(sx,sy-1.2,sz+dz,.16,.2,3.8,6,'#6f608c');
-     const sn=sg(sx,sy,sz,15.5,3.5,cl.sign,'#281f45',fg,{glow:.94});if(sn)sn.r[1]=side>0?-Math.PI/2:Math.PI/2;
+     // Giant broadcast billboard above the terrace edge, facing the lane.
+     const fg=['#ffe0f0','#d9f5ff','#fff0c8','#e9dcff'][ti%4],bbw=24,bbh=12,sx=edge+(-side)*2.0,sy=h+5.2,sz=cz,rot=side>0?-Math.PI/2:Math.PI/2;
+     const boardArt=({'signal-spire':'signalwave-spire-billboard','pirate-tv':'pirate-tv-billboard','slush-house':'slush-house-billboard','dream-relay':'dream-relay-billboard'})[cl.id];
+     bx(sx+side*.34,sy,sz,.64,bbh+.6,bbw+.6,'#1b1036',{texture:'tile',repeat:[2,6],glow:.1});
+     bb(sx,sy,sz,bbw,bbh,boardArt,rot);
+     for(const dz of [-9.4,9.4]){cy(sx+side*.25,sy-2.4,sz+dz,.18,.24,5.6,6,'#6f608c');tb([sx+side*.25,h,sz+dz],[sx+side*.25,h+10.6,sz+dz],.07,pal.neon,gl(.78));}
+     tb([sx-side*.06,sy+bbh/2+.1,sz-bbw/2-.6],[sx-side*.06,sy+bbh/2+.1,sz+bbw/2+.6],.13,pal.neon,gl(.9));
+     tb([sx-side*.06,sy-bbh/2-.1,sz-bbw/2-.6],[sx-side*.06,sy-bbh/2-.1,sz+bbw/2+.6],.11,pal.cream,gl(.86));
+     addBeacon(sx,sy+bbh/2+.45,sz-bbw/2+.5,fg,ti*1.1,.18,.36);addBeacon(sx,sy+bbh/2+.45,sz+bbw/2-.5,['#fff0c2','#ffd0e4','#c9fbff'][ti%3],ti*1.1+1.6,.18,.36);
      for(const [kz,z] of [[0,bz0+4],[1,bz1-4]]){const cxp=side>0?rx1-1.6:rx0+1.6;addBeacon(cxp,h+.75,z,['#fff0c2','#ffd0e4','#c9fbff'][ti%3],ti*1.3+kz*1.9,.16,.34);}
      dyn.towers.push({id:cl.id});
      if(cl.id==='signal-spire'){
@@ -553,7 +618,9 @@ window.TuesdayMobility=(()=>{
        bl(-101.6,h+.55,80,3.3,1.25,2.7,'#d9c2ff',10,6,gl(.26));bl(-100.4,h+.42,77,2.0,.72,1.7,'#ffc8e4',9,5,gl(.28));bl(-102.4,h+.34,82.5,1.5,.55,1.2,'#bdf3e0',8,5,gl(.3));
        cy(-99.2,h+.08,80,1.2,1.6,.2,18,'#a9ecff',gl(.32));
        addBeacon(-100.4,h+1.25,78.2,'#fff0c2',.8,.08,.28);addBeacon(-102,h+1.1,81.4,'#ffd0e4',2.2,.08,.24);
-       const ts=sg(-102,9.0,15.72,6.6,2.3,'SLUSHWAVE','#281f45','#eadfff',{glow:.9});if(ts)ts.r[1]=Math.PI;
+       bx(-102.1,10.2,15.78,11.0,5.6,.5,'#1b1036',{texture:'tile',repeat:[2,2],glow:.1});
+       bb(-102.1,10.2,15.5,10,5,'slush-house-facade',Math.PI);
+       tb([-107.1,12.75,15.45],[-97.1,12.75,15.45],.1,'#ff8ce0',gl(.86));tb([-107.1,7.65,15.45],[-97.1,7.65,15.45],.09,'#8fe6ff',gl(.84));
      }else{
        const dx=98*K,dy=(h+4.0)*K,dz=288*K,dg=G.group(p,dx,dy,dz);dg.dynamic=true;
        cy(98,h+1.2,288,.26,.42,2.4,8,'#7d6c98',gl(.2));
@@ -566,7 +633,9 @@ window.TuesdayMobility=(()=>{
        qc(hg,0,0,0,3.2,.6,.14,20,'#ffe6a8',gl(.6));
        dyn.halos.push({g:hg,bx:hx,by:hy,bz:hz,phase:2.1,amp:.28,baseY:hy,tint:true});
        addBeacon(84,h+5.4,238,'#ffd0e4',.5,.2,.3);
-       const ts=sg(96,9.4,223.7,7.4,2.4,'DREAMPUNK','#281f45','#e9dcff',{glow:.9});if(ts)ts.r[1]=Math.PI;
+       bx(96,10.4,223.7,10.8,5.6,.5,'#150c2e',{texture:'tile',repeat:[2,2],glow:.1});
+       bb(96,10.4,223.4,10,5,'dream-relay-facade',Math.PI);
+       tb([90.6,13.1,223.35],[101.4,13.1,223.35],.1,'#c9a6ff',gl(.86));tb([90.6,7.7,223.35],[101.4,7.7,223.35],.09,'#ff8ce0',gl(.84));
      }
    });
    // --- Signalwave 88.8 FM CRT monolith on the north-west edge (faces the park) ---
@@ -589,7 +658,16 @@ window.TuesdayMobility=(()=>{
      dyn.halos.push({g:hg,bx:hx,by:hy,bz:hz,phase:.9,amp:.16,baseY:hy,tint:true});
      addBeacon(mx+1.7,13.9,mz+.6,'#fff0c2',1.4,.2,.4);addBeacon(mx-2.6,9.6,mz,'#ff7ac8',2.6,.16,.24);
      for(const px of [mx-4.3,mx+4.3])cy(px,9.2,mz-.62,.1,.14,2.4,6,'#6f608c');
-     const sn=sg(mx-.6,10.5,mz-.72,9.4,3.0,'SIGNALWAVE\n88.8 FM','#281f45','#ffd9f2',{glow:.94});if(sn)sn.r[1]=Math.PI;
+     bx(mx-.4,10.4,mz-.6,11.4,5.8,.5,'#0c1030',{texture:'tile',repeat:[1,1],glow:.08});
+     bb(mx-.4,10.4,mz-.9,11,5.5,'signalwave-tag',Math.PI);
+     tb([mx-5.95,13.2,mz-.95],[mx+5.15,13.2,mz-.95],.1,'#ff5bd0',gl(.86));tb([mx-5.95,7.6,mz-.95],[mx+5.15,7.6,mz-.95],.09,'#63e9ff',gl(.84));
+     // Giant retro radio billboard above the monolith, facing down the park.
+     for(const px of [mx-11.6,mx+11.6]){for(const dz of [-1.0,1.0])tb([px,0,mz+4.8+dz],[px,11.6,mz+4.8+dz],.09,'#6f608c',gl(.14));for(let ry=1.2;ry<11;ry+=1.6)tb([px,ry,mz+3.8],[px,ry,mz+5.8],.055,'#6f608c',gl(.12));}
+     bx(mx,17.9,mz+4.9,26.8,13.4,.7,'#0c1030',{texture:'tile',repeat:[4,2],glow:.08});
+     bb(mx,17.9,mz+4.5,26,13,'signalwave-monolith-billboard',Math.PI);
+     for(const px of [mx-13.1,mx+13.1]){tb([px,11.4,mz+4.4],[px,24.4,mz+4.4],.13,'#ff5bd0',gl(.86));addBeacon(px,24.75,mz+4.4,px<mx?'#63e9ff':'#ffd0e4',px<mx?.7:2.2,.2,.4);}
+     tb([mx-13.1,24.45,mz+4.4],[mx+13.1,24.45,mz+4.4],.12,'#63e9ff',gl(.84));
+     tb([mx-13.1,11.35,mz+4.4],[mx+13.1,11.35,mz+4.4],.11,'#ff5bd0',gl(.86));
    }
    // --- Slushwave melt garden on the west edge beside the breakwater hill ---
    {
@@ -609,9 +687,38 @@ window.TuesdayMobility=(()=>{
      for(let i=0;i<12;i++){const a=i*TAU2/12;qb(hg,0,Math.sin(a)*2.1,Math.cos(a)*2.1,.38,.38,.38,['#ffd0e4','#e6dcff','#a9f2ee','#ffe6a8'][i%4],7,4,gl(.86));}
      qb(hg,0,0,0,.55,.55,.28,'#fff4ff',8,5,gl(.9));
      dyn.halos.push({g:hg,bx:hx,by:hy,bz:hz,phase:.5,amp:.05,baseY:hy,tint:true});
-     cy(-97.9,3.2,-71.2,.1,.14,3.8,6,'#6f608c');cy(-97.9,3.2,-66.8,.1,.14,3.8,6,'#6f608c');
-     const sn=sg(-97.7,6.2,-69,8.8,2.7,'SLUSHWAVE\nMELT GARDEN','#281f45','#e9dcff',{glow:.92});if(sn)sn.r[1]=Math.PI/2;
-     addBeacon(-97.7,7.65,-69,'#ffd0e4',.7,.1,.26);
+     // Neon pool-water Slushwave sign on the garden's east side, raised on posts.
+     for(const pz of [-73.6,-64.4]){cy(-97.3,3.9,pz,.13,.18,7.8,6,'#6f608c');tb([-97.3,7.7,pz],[-97.2,7.7,pz],.07,'#ff7ad9',gl(.8));}
+     bx(-97.6,6.5,-69,.5,5.9,11.4,'#1b1036',{texture:'tile',repeat:[1,2],glow:.1});
+     bb(-97.25,6.5,-69,11,5.5,'melt-garden-neon',Math.PI/2);
+     tb([-97.15,9.45,-74.7],[-97.15,9.45,-63.3],.11,'#ff7ad9',gl(.88));tb([-97.15,3.55,-74.7],[-97.15,3.55,-63.3],.1,'#63e9ff',gl(.84));
+     addBeacon(-97.15,9.75,-74.8,'#ffd0e4',.7,.14,.3);addBeacon(-97.15,9.75,-63.2,'#fff0c2',1.8,.14,.3);
+     // Vertical neon blades at both ends of the garden, readable from the west lane.
+     for(const [bz,rot,ph] of [[-51.4,0,.9],[-86.6,Math.PI,2.1]]){
+       cy(-97.4,4.4,bz,.18,.24,8.8,6,'#6f608c');
+       bx(-97.4,8.4,bz,5.6,10.4,.42,'#1b1036',{texture:'tile',repeat:[1,3],glow:.1});
+       bb(-97.4,8.4,bz+(rot?-.24:.24),5,10,'melt-garden-blade',rot);
+       addBeacon(-97.4,13.85,bz,rot?'#ffd0e4':'#63e9ff',ph,.16,.32);
+     }
+     // Giant SLUSHWAVE MELT GARDEN billboard standing over the breakwater hill.
+     // Two lattice towers on the flat garden deck (x -100.2, terrain 0) carry
+     // cantilever booms west of the board; the board hangs above the ridge (peak
+     // 17.0) with its bottom edge at 23.5, so normal hill hops pass underneath
+     // and no support stands on the rideable hill.
+     const hbx=-82.5,hbz=-66,hby=32;
+     for(const mz0 of [-81,-51]){
+       bx(-100.2,19.8,mz0,.55,39.6,.55,'#2a1d52',{texture:'tile',repeat:[1,6],glow:.1});
+       for(let ry=1.2;ry<38.8;ry+=1.8)tb([-100.2,ry,mz0-.72],[-100.2,ry,mz0+.72],.06,'#6f608c',gl(.12));
+       for(let ry=1.2;ry<37.6;ry+=3.6)tb([-100.2,ry,mz0],[-100.2,ry+1.8,mz0-.55],.045,'#6f608c',gl(.1));
+       bx(-91.65,39.6,mz0,17.1,.34,.5,'#2a1d52',{texture:'tile',repeat:[4,1],glow:.1});
+       tb([-100.2,37.2,mz0],[-92.0,39.45,mz0],.07,'#6f608c',gl(.14));
+       bl(-100.2,40.15,mz0,.34,.34,.34,'#fff2c6',8,5,gl(.9));
+     }
+     bx(hbx-.42,hby,hbz,.7,17.4,34.8,'#160a34',{texture:'tile',repeat:[5,2],glow:.08});
+     bb(hbx,hby,hbz,34,17,'melt-garden-billboard',Math.PI/2);
+     for(const zz of [hbz-17.4,hbz+17.4]){tb([hbx+.04,23.2,zz],[hbx+.04,40.8,zz],.14,'#ff9be0',gl(.88));bl(hbx+.25,41.1,zz,.5,.5,.5,'#fff0c2',8,5,gl(.9));addBeacon(hbx+.2,41.15,zz,zz<hbz?'#63e9ff':'#ffd0e4',zz<hbz?.3:1.5,.2,.42);}
+     tb([hbx+.04,40.85,hbz-17.4],[hbx+.04,40.85,hbz+17.4],.13,'#63e9ff',gl(.86));
+     tb([hbx+.04,23.15,hbz-17.4],[hbx+.04,23.15,hbz+17.4],.12,'#ff9be0',gl(.86));
    }
    // --- Dreampunk DREAM LINE listening kiosk on the east edge ---
    {
@@ -633,8 +740,29 @@ window.TuesdayMobility=(()=>{
        const qx0=x*K,qy0=y*K,qz0=z*K,qg=G.group(p,qx0,qy0,qz0);qg.dynamic=true;qg.tint=[1,1,1];qx(qg,0,0,0,sz,sz,sz,col,gl(.66));dyn.cubes.push({g:qg,bx:qx0,by:qy0,bz:qz0,phase:z*.3,amp:.34,spin:.3});
      }
      cy(99.9,3.1,140.6,.1,.14,3.4,6,'#6f608c');cy(99.9,3.1,145.4,.1,.14,3.4,6,'#6f608c');
-     const sn=sg(99.75,5.8,143,6.8,2.4,'DREAM LINE\nNIGHT CALL','#281f45','#c9fbff',{glow:.92});if(sn)sn.r[1]=-Math.PI/2;
+     // Lit NIGHTCALL marquee on the kiosk front plus its small DREAMPUNK plate.
+     bx(99.85,6.15,143,.5,4.7,9.2,'#0f0b28',{texture:'tile',repeat:[1,2],glow:.08});
+     bb(99.58,6.15,143,8.8,4.4,'nightcall-marquee',-Math.PI/2);
+     tb([99.5,8.42,138.5],[99.5,8.42,147.5],.1,'#ff4fb4',gl(.88));tb([99.5,3.88,138.5],[99.5,3.88,147.5],.09,'#63e9ff',gl(.84));
+     addBeacon(99.5,8.7,138.45,'#ff7ad9',.4,.14,.3);addBeacon(99.5,8.7,147.55,'#63e9ff',1.9,.14,.3);
      const ss=sg(102.4,4.7,141.25,4.6,1.5,'DREAMPUNK','#281f45','#e9dcff',{glow:.88});if(ss)ss.r[1]=Math.PI;
+     // Giant NIGHTCALL billboard rising over the east edge above the kiosk.
+     const nbx=104.8,nbz=143,nby=15.2;
+     for(const dz of [-9.4,9.4]){bx(nbx+.25,9.8,nbz+dz,.5,19.6,.5,'#2a1d52',{texture:'tile',repeat:[1,4],glow:.1});for(let ry=1.4;ry<19.2;ry+=1.8)tb([nbx+.25,ry,nbz+dz-.7],[nbx+.25,ry,nbz+dz+.7],.06,'#6f608c',gl(.12));tb([nbx+.25,0.8,nbz+dz],[nbx+.25,9.2,nbz+dz],.08,'#ff4fb4',gl(.74));}
+     for(const ry of [3.4,7.2,11.0])tb([nbx+.25,ry,nbz-9.4],[nbx+.25,ry,nbz+9.4],.07,'#6f608c',gl(.14));
+     bx(nbx+.42,nby,nbz,.72,12.6,24.8,'#0f0a28',{texture:'tile',repeat:[2,5],glow:.08});
+     bb(nbx,nby,nbz,24,12,'nightcall-billboard',-Math.PI/2);
+     for(const zz of [nbz-12.2,nbz+12.2]){tb([nbx-.08,9.2,zz],[nbx-.08,21.2,zz],.13,'#ff4fb4',gl(.88));addBeacon(nbx-.1,21.55,zz,zz<nbz?'#63e9ff':'#ff7ad9',zz<nbz?.6:2.0,.2,.38);}
+     tb([nbx-.08,21.15,nbz-12.2],[nbx-.08,21.15,nbz+12.2],.12,'#63e9ff',gl(.86));
+     tb([nbx-.08,9.15,nbz-12.2],[nbx-.08,9.15,nbz+12.2],.12,'#ff4fb4',gl(.88));
+     // Vertical NIGHTCALL blades guide riders along the east lane from north and south.
+     for(const [bz,rot,ph] of [[158.4,0,1.2],[127.6,Math.PI,2.4]]){
+       cy(101.4,4.6,bz,.16,.22,9.2,6,'#6f608c');
+       bx(101.4,9.2,bz,5.6,10.4,.42,'#0f0a28',{texture:'tile',repeat:[1,3],glow:.08});
+       bb(101.4,9.2,bz+(rot?-.25:.25),5,10,'nightcall-blade',rot);
+       addBeacon(101.4,14.75,bz,rot?'#ff7ad9':'#63e9ff',ph,.16,.32);
+     }
+     for(const [lx,lz,col] of [[100.9,138.2,'#ff4fb4'],[100.9,147.8,'#63e9ff']]){cy(lx,.8,lz,.09,.13,1.6,6,'#6f608c');addBeacon(lx,1.75,lz,col,lz*.17,.1,.28);}
    }
    // --- Painted murals on the inner walls of the three Venice pools ---
    {

@@ -7,15 +7,25 @@ if (!TuesdayDisc.rooms.coonglove) TuesdayDisc.rooms.coonglove = { name: 'Coonglo
 global.HoverboardPhysics = require('../mobility/hoverboard-physics.js');
 global.RooftopCourse = require('../mobility/rooftop-course.js');
 global.NacreBoardFoundry = require('../mobility/nacre-board-foundry.js');
+// sign-art.js paints Canvas 2D boards in the browser; Node reads its registry so
+// integration.js can be built and its G.art calls can be checked here.
+const signArtSrc = fs.readFileSync(path.join(dir, 'mobility/sign-art.js'), 'utf8');
+const signArtIds = [...signArtSrc.matchAll(/def\('([a-z0-9-]+)',\s*(\d+),\s*(\d+),/g)].map(m => ({ id: m[1], w: +m[2], h: +m[3] }));
+global.NacreSignArt = window.NacreSignArt = { ids: () => signArtIds.map(v => v.id), size: id => { const v = signArtIds.find(x => x.id === id); return v ? [v.w, v.h] : [1024, 512]; }, painter: id => signArtIds.some(v => v.id === id) ? () => {} : null };
 vm.runInThisContext(fs.readFileSync(path.join(dir, 'mobility/integration.js'), 'utf8'), { filename: 'mobility/integration.js' });
 vm.runInThisContext(fs.readFileSync(path.join(dir, 'coastal-symphony.js'), 'utf8'), { filename: 'coastal-symphony.js' });
 vm.runInThisContext(fs.readFileSync(path.join(dir, 'models.js'), 'utf8'), { filename: 'models.js' });
 const Mob = TuesdayMobility, P = HoverboardPhysics, Coast = TuesdayCoastal;
 
-// Group stubs for the ride model only (no meshes are drawn).
+// Group stubs for the ride model only (no meshes are drawn). ART and BOX record
+// billboard planes and boxes while section 2t builds the course.
+const ART = [], BOX = [];
+let collectBoxes = false;
 const G = {
   group(p) { const n = { p: [0, 0, 0], r: [0, 0, 0], s: [1, 1, 1], children: [], visible: true, opacity: 1 }; if (p) p.children.push(n); return n; },
-  box() { return { r: [0, 0, 0] }; }, tri() {}, ball() { return { r: [0, 0, 0] }; }, cylinder() { return { r: [0, 0, 0] }; }, sign() { return { r: [0, 0, 0] }; }
+  box(p, x, y, z, w, h, d, c, o) { const rec = { r: [0, 0, 0], p, x, y, z, w, h, d, c, o }; if (collectBoxes) BOX.push(rec); return rec; },
+  tri() {}, ball() { return { r: [0, 0, 0] }; }, cylinder() { return { r: [0, 0, 0] }; }, sign() { return { r: [0, 0, 0] }; },
+  art(p, x, y, z, w, h, id, draw, opt) { const rec = { r: [0, 0, 0], p, x, y, z, w, h, id, opt, hasDraw: typeof draw === 'function' }; ART.push(rec); return rec; }
 };
 
 // 1. The host key map matches the RC1B ride lab.
@@ -940,17 +950,21 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   { const root = G.group(), course = Mob.buildCourse(G, root);
     assert(course.riviera && course.riviera.dyn.rings.length === 3 && course.riviera.dyn.glints.length === 6 && course.riviera.dyn.prisms.length === 6, 'Riviera decor: 3 opal sun ring groups, 6 water glints, 6 prism crystals');
     course.animate(2.4, false, false, 0, { grow: 1.8, swirl: 1.2, hue: .7 });
-    const ring = course.riviera.dyn.rings[0], glint = course.riviera.dyn.glints[0], prism = course.riviera.dyn.prisms[0];
+    const ring = course.riviera.dyn.rings[0], glint = course.riviera.dyn.glints[0], prism = course.riviera.dyn.prisms[0], beacon = course.riviera.dyn.beacons[0];
+    assert(course.riviera.dyn.beacons.length >= 11, 'Riviera adds billboard and street-light beacons (' + course.riviera.dyn.beacons.length + ')');
     assert(ring.tint.some(v => Math.abs(v - 1) > .005), 'opal sun rings shift pastel tint with time and mood');
     assert(Math.abs(ring.r[2]) > 1e-6 && Math.abs(ring.s[0] - 1) > 1e-6, 'opal sun rings breathe and sway');
     assert(Math.abs(glint.g.s[0] - 1) > 1e-6 && Math.abs(glint.g.p[0]) > 1e-6, 'water glints shimmer with the sun');
     assert(Math.abs(prism.r[1]) > 1e-6, 'prism crystals spin');
+    assert(Math.abs(beacon.g.p[1] - beacon.by) > 1e-6 || Math.abs(beacon.g.s[0] - 1) > 1e-6, 'Riviera sign and street beacons pulse with time');
     course.animate(9, true, false, 0, { grow: 1.8, swirl: 1.2, hue: 2.1 });
     assert(ring.tint.every(v => v === 1) && ring.r.every(v => v === 0) && ring.s.every(v => v === 1), 'reduced motion holds the opal sun rings still with fixed colour');
     assert(glint.g.p[0] === glint.bx && glint.g.s[0] === 1 && prism.r[1] === 0 && prism.tint.every(v => v === 1), 'reduced motion holds the glints and prisms still');
+    assert(beacon.g.p[1] === beacon.by && beacon.g.p[2] === beacon.bz && beacon.g.s.every(v => v === 1), 'reduced motion holds the Riviera billboard beacons still');
     assert(course.skyMoons.length === 2, 'existing sky moons still build beside the Riviera decor');
     const src = fs.readFileSync(path.join(dir, 'mobility/integration.js'), 'utf8');
-    assert(/MOTEL\\nNACRE/.test(src) && /NACRE\\nRIVIERA/.test(src) && /OPAL\\nPAVILION/.test(src) && /LIDO\\nNACRE/.test(src), 'Riviera signs: NACRE RIVIERA, MOTEL NACRE, OPAL PAVILION, LIDO NACRE');
+    assert(/'motel-nacre-retrowave'/.test(src) && /'motel-nacre-pylon'/.test(src) && /'motel-nacre-side'/.test(src), 'Riviera signs: Motel Nacre 80s retro-wave roof billboard (both faces), forecourt pylon and east wall plaque');
+    assert(/'nacre-riviera-gate'/.test(src) && /'opal-pavilion'/.test(src) && /'lido-nacre'/.test(src), 'Riviera signs: NACRE RIVIERA gateway, OPAL PAVILION and Lido sunset marquee');
     assert(/decorateRiviera/.test(src) && /rivFX\.animate/.test(src), 'buildCourse uses the Riviera decorator and animates it');
   }
   console.log('PASS RC24 Nacre Riviera: serpentine + pearl pools, giant hills, dunes, beach shore, Motel Nacre roof from the Lido ramp, motel drop-in rail into the serpentine, rim rail, and 3 animated opal sun ring groups + 6 glints + 6 prisms (still under reduced motion)');
@@ -1200,7 +1214,10 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
     assert(lantern.g.s.every(v => v === 1) && Math.abs(lantern.g.p[1] - lantern.baseY) < 1e-9 && beacon.g.s.every(v => v === 1) && Math.abs(beacon.g.p[1] - beacon.baseY) < 1e-9, 'reduced motion holds Nacre Heights lanterns and beacons still');
     assert(course.riviera && course.riviera.dyn.rings.length === 3 && course.skyMoons.length === 2, 'Riviera decor and sky moons still build beside Nacre Heights');
   }
-  assert(/decorateHeights/.test(integ) && /heightFX\.animate/.test(integ) && /MOON BASIN\\nAPARTMENTS/.test(integ) && /NACRE\\nHEIGHTS/.test(integ), 'integration builds Moon Basin Apartments, the Nacre Heights gate and skyline');
+  assert(/decorateHeights/.test(integ) && /heightFX\.animate/.test(integ) && /'moon-basin-apartments'/.test(integ) && /'nacre-heights-gate'/.test(integ) && /'tower-angelwing'/.test(integ), 'integration builds the Moon Basin Apartments billboard, the Nacre Heights gate marquee and skyline tower billboards');
+  for (const id of ['tower-opal-arms', 'tower-angelwing', 'tower-nacre-tower', 'tower-moon-row', 'tower-tide-court', 'tower-pearl-spire']) assert(integ.includes("'" + id + "'"), 'skyline tower billboard ' + id);
+  assert(H.towers.some(t => t.id === 'angelwing' && t.name === 'Angelwing') && !H.towers.some(t => /lumen/i.test(t.id + t.name)), 'Hotel Lumen is renamed Angelwing in the course data');
+  for (const f of ['mobility/rooftop-course.js', 'mobility/integration.js', 'mobility/sign-art.js', 'README.md', 'docs/BUILD-002-RC24-CONTROLS-SOUND.md']) assert(!/lumen/i.test(rd(f)), f + ' no longer mentions Hotel Lumen');
   assert(/E \+ R · MOONWHEEL READY/.test(iface) && /ARMED/.test(iface) && /Moonwheel/.test(iface) && /rimCartwheel/.test(iface), 'HUD and manual explain the Moonwheel, its armed state and dive');
   assert(/Moonwheel/.test(html) && /Moonwheel/.test(readme) && /Moonwheel/.test(doc) && /Moon Basin Apartments/.test(readme) && /Moon Basin Apartments/.test(doc) && /NACRE HEIGHTS/.test(readme) && /NACRE HEIGHTS/.test(doc), 'README, doc and touch labels cover the Moonwheel and Nacre Heights');
   const flatReadme = readme.replace(/\s+/g, ' '), flatDoc = doc.replace(/\s+/g, ' ');
@@ -1380,13 +1397,67 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
     assert(stillA === stillB, 'reduced motion holds dolphins, splashes and Dream District installations still');
     assert(halo.g.tint.every(v => v === 1) && d0.outer.p[1] > (d0.startY + 3) * DK && d0.pose.r[0] !== 0 && sp.g.s[0] > 0 && d0.body.tint.every(v => v === 1) && !d0.pink, 'reduced motion keeps a fixed leaping pod pose, fixed foam and no pink tint');
     const src = fs.readFileSync(path.join(dir, 'mobility/integration.js'), 'utf8'), courseSrc = fs.readFileSync(path.join(dir, 'mobility/rooftop-course.js'), 'utf8'), readme = fs.readFileSync(path.join(dir, 'README.md'), 'utf8'), doc = fs.readFileSync(path.join(dir, 'docs/BUILD-002-RC24-CONTROLS-SOUND.md'), 'utf8');
-    for (const [needle, label] of [['SIGNALWAVE\\n88.8 FM', 'SIGNALWAVE 88.8 FM'], ['PIRATE\\nTV 24H', 'PIRATE TV 24H'], ['PIRATE\\nFM 88.8', 'PIRATE FM 88.8'], ['SLUSHWAVE\\nMELT GARDEN', 'SLUSHWAVE MELT GARDEN'], ['DREAM LINE\\nNIGHT CALL', 'DREAM LINE NIGHT CALL'], ['DREAMPUNK', 'DREAMPUNK'], ['NO SIGNAL\\nAFTER 3AM', 'NO SIGNAL AFTER 3AM']]) assert(src.includes(needle) || courseSrc.includes(needle), 'Dream District sign ' + label);
+    for (const [needle, label] of [['PIRATE\\nTV 24H', 'PIRATE TV 24H'], ['PIRATE\\nFM 88.8', 'PIRATE FM 88.8'], ['DREAMPUNK', 'DREAMPUNK'], ['NO SIGNAL\\nAFTER 3AM', 'NO SIGNAL AFTER 3AM']]) assert(src.includes(needle) || courseSrc.includes(needle), 'Dream District sign ' + label);
+    for (const id of ['signalwave-spire-billboard', 'pirate-tv-billboard', 'slush-house-billboard', 'dream-relay-billboard', 'slush-house-facade', 'dream-relay-facade', 'signalwave-tag', 'signalwave-monolith-billboard', 'melt-garden-neon', 'melt-garden-blade', 'melt-garden-billboard', 'nightcall-marquee', 'nightcall-billboard', 'nightcall-blade']) assert(src.includes("'" + id + "'"), 'Dream District painted sign ' + id);
     assert(/decorateDreams/.test(src) && /dreamFX\.animate/.test(src) && /SIGNALWAVE/.test(readme) && /SIGNALWAVE/.test(doc) && /DREAMPUNK/.test(readme) && /DREAMPUNK/.test(doc) && /SLUSHWAVE/.test(readme) && /SLUSHWAVE/.test(doc), 'README, doc and integration cover the Dream District decor');
     for (const s of ['Signal Spire (20.6)', 'Pirate TV (18.6)', 'Slush House (18.6)', 'Dreampunk Relay (18.6)']) assert(readme.includes(s) && doc.includes(s), 'README and doc list ' + s);
     assert(/dolphin/i.test(readme) && /dolphin/i.test(doc) && /low-poly/i.test(readme) && /low-poly/i.test(doc) && /pink/i.test(readme) && /pink/i.test(doc) && /25 low-poly/i.test(readme) && /Twenty-five dolphins/i.test(doc) && doc.includes(dyn.dolphins[0].tris + ' flat-shaded') && /graffiti|mural/i.test(readme) && /graffiti|mural/i.test(doc), 'README and doc cover the low-poly pink dolphins and bowl murals');
     assert(/five flowing Venice bowl rails/i.test(readme.replace(/\s+/g, ' ')) && /Venice bowl rails/i.test(doc), 'README and doc describe the reworked Venice rails');
     console.log('PASS RC24 Dream District: ' + D.length + ' tall climb walls reach their tops and land on rooftops, 3 bowl murals (' + dyn.murals.map(m => m.tris).join('/') + ' tris), ' + dyn.dolphins.length + ' low-poly dolphins scattered over north/midtown/bowls/riviera (' + zones.north + '/' + zones.midtown + '/' + zones.bowls + '/' + zones.riviera + ') with pink every so often, ' + dyn.halos.length + ' halos + ' + dyn.beacons.length + ' beacons, extra edge palms (' + C.nacreHeights.palms.length + '), reduced motion still');
   }
+}
+
+// 2t. Broadcast billboards: every painted board is registered on a Canvas 2D
+// painter, placed on a cardinal-facing plane with the right canvas size, and
+// every board id is used somewhere in the park. Angelwing replaces Hotel Lumen.
+{
+  const rd = p => fs.readFileSync(path.join(dir, p), 'utf8');
+  const engine = rd('engine.js'), html = rd('index.html'), sign = rd('mobility/sign-art.js'), integ = rd('mobility/integration.js');
+  const ids = signArtIds.map(v => v.id);
+  assert.equal(ids.length, 28, 'sign-art registers 28 painted billboards (' + ids.length + ')');
+  assert.equal(new Set(ids).size, ids.length, 'sign-art board ids are unique');
+  assert(/window\.NacreSignArt/.test(sign) && /function painter\(id\)/.test(sign) && /return \{paint,painter,size,ids,registry\}/.test(sign), 'sign-art exports paint, painter, size, ids and registry');
+  ART.length = 0; BOX.length = 0; collectBoxes = true;
+  try { Mob.buildCourse(G, G.group()); } finally { collectBoxes = false; }
+  assert.equal(ART.length, 32, 'buildCourse places 32 painted billboard planes (' + ART.length + ')');
+  const cardinal = [0, Math.PI, -Math.PI / 2, Math.PI / 2];
+  for (const a of ART) {
+    assert(a.hasDraw === true, a.id + ' gets a painter function');
+    assert(ids.includes(a.id), a.id + ' is registered in sign-art');
+    const [w, h] = window.NacreSignArt.size(a.id);
+    assert(a.opt && a.opt.width === w && a.opt.height === h, a.id + ' canvas matches its registered size ' + w + 'x' + h);
+    assert(a.w > 0 && a.h > 0 && Math.abs(a.w / a.h - w / h) < 1e-9, a.id + ' plane keeps its canvas aspect ratio');
+    assert(cardinal.includes(a.r[1]), a.id + ' faces a cardinal direction (' + a.r[1] + ')');
+    // The nearest tile-textured box must be the frame cabinet behind the plane.
+    let cab = null, cabDist = .45;
+    for (const b of BOX) {
+      if (!b.o || b.o.texture !== 'tile' || !(b.w > 0 && b.h > 0 && b.d > 0)) continue;
+      const dd = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+      if (dd < cabDist) { cabDist = dd; cab = b; }
+    }
+    assert(cab, a.id + ' has a tile cabinet box near its plane');
+    const nx = a.r[1] === Math.PI / 2 ? 1 : a.r[1] === -Math.PI / 2 ? -1 : 0, nz = a.r[1] === 0 ? 1 : a.r[1] === Math.PI ? -1 : 0;
+    assert((a.x - cab.x) * nx + (a.z - cab.z) * nz > .01, a.id + ' art plane sits in front of its cabinet on the facing side');
+    if (nx) assert(cab.w < cab.d && cab.h > cab.w * 3, a.id + ' east/west cabinet is thin in X and tall');
+    else assert(cab.d < cab.w && cab.h > cab.d * 3, a.id + ' north/south cabinet is thin in Z and tall');
+  }
+  const used = new Set(ART.map(a => a.id)), count = id => ART.filter(a => a.id === id).length;
+  assert(ids.every(id => used.has(id)), 'every painted board id is used in the park: ' + ids.filter(id => !used.has(id)).join(', '));
+  for (const id of ['motel-nacre-retrowave', 'motel-nacre-pylon', 'melt-garden-blade', 'nightcall-blade']) assert(count(id) === 2 && ART.some(a => a.id === id && a.r[1] === 0) && ART.some(a => a.id === id && a.r[1] === Math.PI), id + ' is double-sided (north and south faces)');
+  for (const id of ['motel-nacre-side', 'nacre-riviera-gate', 'opal-pavilion', 'lido-nacre', 'moon-basin-apartments', 'nacre-heights-gate', 'signalwave-monolith-billboard', 'melt-garden-billboard', 'melt-garden-neon', 'nightcall-billboard', 'nightcall-marquee']) assert(count(id) === 1, id + ' is placed once');
+  const face = (id, rot) => { const a = ART.find(v => v.id === id); return !!a && a.r[1] === rot; };
+  assert(face('nacre-riviera-gate', 0) && face('lido-nacre', 0) && face('opal-pavilion', 0) && face('motel-nacre-retrowave', 0) && face('motel-nacre-pylon', 0), 'Riviera boards face north toward arriving riders');
+  assert(face('motel-nacre-side', Math.PI / 2) && face('moon-basin-apartments', Math.PI / 2) && face('melt-garden-billboard', Math.PI / 2) && face('melt-garden-neon', Math.PI / 2), 'east-facing boards (motel side plaque, Moon Basin, Melt Garden hill board and side sign) face the park');
+  assert(face('nacre-heights-gate', Math.PI) && face('tower-angelwing', Math.PI) && face('tower-pearl-spire', Math.PI) && face('signalwave-monolith-billboard', Math.PI) && face('slush-house-facade', Math.PI) && face('dream-relay-facade', Math.PI), 'south-facing boards (Heights gate, tower billboards, monolith, facades) face riders below');
+  assert(face('signalwave-spire-billboard', -Math.PI / 2) && face('nightcall-billboard', -Math.PI / 2) && face('nightcall-marquee', -Math.PI / 2) && face('slush-house-billboard', Math.PI / 2) && face('dream-relay-billboard', -Math.PI / 2), 'Dream District tower, kiosk and monolith boards face their lanes');
+  const H = RooftopCourse.nacreHeights;
+  assert(H.towers.some(t => t.id === 'angelwing' && t.name === 'Angelwing') && !H.towers.some(t => /lumen/i.test(t.id + t.name)), 'Hotel Lumen is renamed Angelwing');
+  for (const f of ['mobility/rooftop-course.js', 'mobility/integration.js', 'mobility/sign-art.js', 'README.md', 'docs/BUILD-002-RC24-CONTROLS-SOUND.md']) assert(!/lumen/i.test(rd(f)), f + ' no longer mentions Hotel Lumen');
+  assert(/function art\(/.test(engine) && /key\.startsWith\("sign\|art-"\)/.test(engine) && /return \{group,box,cylinder,ball,tri,sign,art,/.test(engine), 'engine exports G.art and linear-filters sign|art- textures');
+  assert(html.indexOf('mobility/sign-art.js') > 0 && html.indexOf('mobility/sign-art.js') < html.indexOf('mobility/integration.js'), 'index.html loads sign-art.js before integration.js');
+  const readme = rd('README.md'), doc = rd('docs/BUILD-002-RC24-CONTROLS-SOUND.md');
+  for (const s of ['Broadcast billboards', 'Angelwing', 'NIGHTCALL', 'nightcall-billboard', 'melt-garden-billboard', 'signalwave-monolith-billboard', 'chrome-goth', 'nacre-heights-gate']) assert(readme.includes(s) && doc.includes(s), 'README and doc cover ' + s);
+  console.log('PASS RC24 broadcast billboards: 28 painted boards on 32 planes (4 double-sided), cardinal orientations, registered canvas sizes, Angelwing rename, G.art linear textures and doc coverage');
 }
 
 // 3. E holds the wall → rail → rooftop flow exactly as the RC1B lab.
