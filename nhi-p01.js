@@ -1,6 +1,8 @@
 // Extracted from Nacre Holographic Laboratory 002. Canvas 2D / orthographic depth renderer.
-export const defaults = Object.freeze({opacity:38,duration:90,projection:'surface',letterSweep:true,motion:true,align:true});
-export function createNHI(canvas, options={}) {
+(function(root){
+'use strict';
+const defaults = Object.freeze({opacity:38,duration:90,projection:'surface',letterSweep:true,motion:true,align:true});
+function createNHI(canvas, options={}) {
 const c=canvas, config={...defaults,...options};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const $=id=>({value:config[id],checked:config[id]});
@@ -55,3 +57,5 @@ function hitProjection(e){if(mode!=='invite'||!hitMap)return false;let r=c.getBo
 
 return {config,open(now){state('invite',now);if(config.align)options.onAlign?.({yaw:0,pitch:.06});},close(now){state('idle',now);},render:drawProjection,hit:hitProjection,choose,get state(){return mode},get readout(){return readout},get animating(){return mode==='invite'||closing}};
 }
+root.NHIP01={defaults,createNHI};
+})(typeof window!=='undefined'?window:globalThis);

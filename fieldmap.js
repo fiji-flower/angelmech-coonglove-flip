@@ -43,6 +43,14 @@ window.TuesdayChart = (() => {
       else if(state.room==="coonglove"){for(const p of C.circles){ctx.fillStyle="#76969e";ctx.beginPath();ctx.arc(x(p.x),z(p.z),p.r*a,0,Math.PI*2);ctx.fill();}}
       for(const o of D.rooms[state.room].objects.filter(o=>Object.hasOwn(C.portals,o.id))){ctx.fillStyle="#f4d8a6";ctx.beginPath();ctx.arc(x(o.x),z(o.z),small?3:4,0,Math.PI*2);ctx.fill();}
     }
+    if(window.TuesdayMobility&&state.room==="freeride"){
+      const C=RooftopCourse,S=TuesdayMobility.PARK_SCALE||TuesdayMobility.SCALE;ctx.fillStyle="#847393";ctx.strokeStyle="#d9bed8";
+      for(const r of C.roofs){ctx.fillRect(x(r.x0*S),z(r.z0*S),Math.max(2,x(r.x1*S)-x(r.x0*S)),Math.max(2,z(r.z1*S)-z(r.z0*S)));}
+      for(const r of C.rails){ctx.strokeStyle=r.color;ctx.beginPath();r.points.forEach((pt,i)=>i?ctx.lineTo(x(pt[0]*S),z(pt[2]*S)):ctx.moveTo(x(pt[0]*S),z(pt[2]*S)));ctx.stroke();}
+      ctx.fillStyle="rgba(92,122,168,.35)";ctx.strokeStyle="#9db8e0";for(const b of (C.bowls||[]))for(const c of b.points){ctx.beginPath();ctx.arc(x(c[0]*S),z(c[1]*S),c[2]*S*a,0,Math.PI*2);ctx.fill();ctx.stroke();}
+    }
+    if(window.TuesdayMobility&&state.room==="coonglove"){for(const m of TuesdayMobility.mounts){ctx.fillStyle=TuesdayMobility.profiles[m.id].color;ctx.beginPath();ctx.arc(x(m.x),z(m.z),small?3:5,0,Math.PI*2);ctx.fill();}}
+    if(window.TuesdayMobility&&state.room==="quay"&&TuesdayMobility.available(state,TuesdayMobility.dock.id)){const d=TuesdayMobility.dock;ctx.fillStyle="#caffda";ctx.beginPath();ctx.arc(x(d.x),z(d.z),small?3:5,0,Math.PI*2);ctx.fill();}
     const markers=known(state,layer).filter(p=>p[1]===state.room);
     markers.forEach(([,room,id],i)=>{
       const point=D.rooms[room].objects.find(o=>o.id===id),px=x(point.x),py=z(point.z);

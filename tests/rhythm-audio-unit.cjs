@@ -4,7 +4,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), vm = requ
 const dir = path.resolve(__dirname, '..');
 let now = 10;
 const started = [], stopped = [], intervals = [], latchCueCalls = [], latchCueNodes = [];
-let coastalDuckNode = null, coastalPresence = 1;
+let coastalDuckNode = null, coastalPresence = 1, coastalEnabledCalls = [];
 
 function param(initial = 0) {
   return {
@@ -47,7 +47,7 @@ class MockContext {
 const coastalMock = {
   attach(context, destination) { coastalDuckNode = destination; return coastalMock; },
   presence() { return coastalPresence; },
-  setLevels() {}, setEnabled() {}, setListener() {},
+  setLevels() {}, setEnabled(v) { coastalEnabledCalls.push(v); }, setListener() {},
   playLatchCue(when, destination, gain) {
     latchCueCalls.push({ when, destination, gain });
     const src = new Node('source'); src.latchCue = true; latchCueNodes.push(src);
@@ -169,5 +169,17 @@ const S = TuesdaySound;
   S.setScene('coonglove'); S.setStorm(false); rain = S.debug();
   assert.equal(rain.roofRain, 0, 'roof rain stops when the storm clears');
   assert.equal(rain.roofTaps, 0, 'loud roof drops stop when the storm clears');
-  console.log('PASS rhythm-game audio: Jelly Ghost bubble on all 12 target beats (echo and answer rounds), recorded latch motif in the three pauses, coast duck and restore, old arcade synth silent once Arcade loop is ready, upstairs unchanged, storm roof rain and loud roof drops in the arcade and glass shop only');
+
+  // 4. The storm never disables or ducks the Freeride Pier radio; thunder stays on the ambience bus.
+  S.setScene('freeride'); S.setStorm(false);
+  coastalEnabledCalls = []; coastalDuckNode.gain.calls.length = 0;
+  S.setStorm(true); // storm starts while at the pier
+  assert.equal(coastalEnabledCalls.includes(true), true, 'storm keeps the skatepark radio/coastal layer enabled');
+  assert.equal(coastalEnabledCalls.includes(false), false, 'storm never disables the skatepark radio/coastal layer');
+  const stormInterval = intervals.find(i => i.ms === 1400);
+  assert(stormInterval, 'storm thunder interval registered');
+  for (let i = 0; i < 24; i++) stormInterval.fn();
+  assert.equal(coastalDuckNode.gain.calls.filter(c => c.v !== 1).length, 0, 'storm thunder never ducks the radio bus');
+  assert.equal(coastalDuckNode.gain.value, 1, 'radio bus stays at full level through the storm');
+  console.log('PASS rhythm-game audio: Jelly Ghost bubble on all 12 target beats (echo and answer rounds), recorded latch motif in the three pauses, coast duck and restore, old arcade synth silent once Arcade loop is ready, upstairs unchanged, storm roof rain and loud roof drops in the arcade and glass shop only, storm leaves Freeride radio/coastal audio enabled and unducked');
 })().catch(error => { console.error(error); process.exit(1); });

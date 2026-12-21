@@ -1,9 +1,11 @@
 /* NHI-P01 / Nacre Phosphor host for the Sticky Ghosts arcade claw machine
    ("Pearl Reliquary" / B2a at the LED dragon wall). The packaged nhi-p01.js
-   module renders into an offscreen plane; the result becomes the texture of a
+   classic script renders into an offscreen plane; the result becomes the texture of a
    real in-scene neonPlane on the cabinet, so the normal renderer (WebGL depth
    test or Software 3D painter sort) keeps Fiji in front of the hologram. */
-import {createNHI} from './nhi-p01.js';
+(function(){
+'use strict';
+const {createNHI}=window.NHIP01||{};
 
 const W=840,H=480;           // NHI render resolution = lab texturePx [840,480]
 const TW=840,TH=480;         // scene texture canvas (same aspect as the lab)
@@ -22,7 +24,7 @@ function toWorld(lx,ly,lz){
 }
 const project=([x,y])=>[(x+PLANE.w/2)/PLANE.w*W,((PLANE.y+PLANE.h/2)-y)/PLANE.h*H,0];
 
-export function texture(){
+function texture(){
   if(!texCanvas){
     texCanvas=document.createElement('canvas');texCanvas.width=TW;texCanvas.height=TH;texCanvas._nacreRevision=0;
     off=document.createElement('canvas');off.width=W;off.height=H;
@@ -36,7 +38,7 @@ function paintTexture(){
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,TW,TH);g.imageSmoothingEnabled=true;g.drawImage(off,0,0,TW,TH);
   texCanvas._nacreRevision++;
 }
-export function setup(handlers={}){
+function setup(handlers={}){
   if(!texture())return false;
   if(!nhi){
     worldCanvas=document.getElementById('world');
@@ -48,23 +50,23 @@ export function setup(handlers={}){
   if(handlers.onDismiss)dismissCb=handlers.onDismiss;
   return true;
 }
-export function corners(){
+function corners(){
   return [toWorld(-PLANE.w/2,PLANE.y+PLANE.h/2,PLANE.z),toWorld(PLANE.w/2,PLANE.y+PLANE.h/2,PLANE.z),
     toWorld(PLANE.w/2,PLANE.y-PLANE.h/2,PLANE.z),toWorld(-PLANE.w/2,PLANE.y-PLANE.h/2,PLANE.z)];
 }
-export function front(eye){
+function front(eye){
   const c=toWorld(0,PLANE.y,PLANE.z),n=[Math.sin(CAB.yaw),0,Math.cos(CAB.yaw)];
   return (eye[0]-c[0])*n[0]+(eye[1]-c[1])*n[1]+(eye[2]-c[2])*n[2];
 }
-export function open(handlers={}){
+function open(handlers={}){
   if(!setup(handlers))return;
   force=true;nhi.open();
 }
-export function close(){if(nhi)nhi.close();else force=true;}
-export function choose(id){if(nhi)nhi.choose(id);}
-export function invite(){return !!nhi&&nhi.state==='invite';}
+function close(){if(nhi)nhi.close();else force=true;}
+function choose(id){if(nhi)nhi.choose(id);}
+function invite(){return !!nhi&&nhi.state==='invite';}
 const plane=()=>window.NacreSideB?.holoPlane||null;
-export function frame(info){
+function frame(info){
   if(!nhi)return;
   const p=plane();
   lastPts=null;
@@ -100,7 +102,7 @@ function inverseBilinear(p,x,y){
   }
   return [u,v];
 }
-export function hit(event){
+function hit(event){
   if(!nhi||!worldCanvas||!lastPts||nhi.state!=='invite')return false;
   const r=worldCanvas.getBoundingClientRect(),x=event.clientX-r.left,y=event.clientY-r.top;
   const [u,v]=inverseBilinear(lastPts,x,y);
@@ -108,5 +110,6 @@ export function hit(event){
   // nhi.hit() reads its canvas as hitMap.w x hitMap.h, mapped from the world rect.
   return nhi.hit({clientX:r.left+u*r.width,clientY:r.top+v*r.height});
 }
-export function quad(){return lastPts;}
+function quad(){return lastPts;}
 window.ClawHolo={setup,open,close,choose,invite,corners,front,frame,hit,texture,quad};
+})();

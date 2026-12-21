@@ -137,6 +137,22 @@ window.TuesdayPlaces = (() => {
       rod(G,p,[x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(b)*r,y,z+Math.sin(b)*r],.039,c,glow(.8));
     }
   }
+  // Freeride Pier moon mood: grow, swirl and hue-shift dynamic moon groups.
+  // mood.grow is a scale factor (1 = rest), mood.swirl an angle in radians and
+  // mood.hue a continuous hue phase. Coastal Alley and the roof pass live:false
+  // and keep their original static moons with no tint. Reduced motion keeps a
+  // calm static moon at the pier.
+  function moonTint(hue){return [.92+.45*Math.cos(hue),.92+.45*Math.cos(hue-2.0944),.92+.45*Math.cos(hue-4.18879)];}
+  function poseSkyMoons(moons,t,still,mood){
+    const m=mood||{grow:1,swirl:0,hue:0};
+    if(m.live===false){for(const moon of moons){moon.scale=1;const s=moon.baseS;moon.node.s=[s,s,s];moon.node.r=[0,0,0];moon.node.tint=[1,1,1];}return;}
+    for(const moon of moons){
+      const scale=still?1:Math.max(.65,1+((m.grow??1)-1)*moon.weight);moon.scale=scale;
+      const s=moon.baseS*scale;moon.node.s=[s,s,s];
+      if(still){moon.node.r=[0,0,0];moon.node.tint=moonTint(moon.hue0);}
+      else{moon.node.r=[.1*Math.sin((m.swirl||0)*.31*moon.spin+moon.hue0),(m.swirl||0)*moon.spin,(m.swirl||0)*moon.spin*.63];moon.node.tint=moonTint((m.hue||0)*moon.hueRate+moon.hue0);}
+    }
+  }
   function ocean(G,p,roof=false) {
     const waterY=roof?-3.4:-1.05;
     G.box(p,0,19,0,roof?157:254,80,roof?157:212,"#77759e",{texture:"sky"});
@@ -175,13 +191,20 @@ window.TuesdayPlaces = (() => {
       G.box(p,x,2.08,z,2.14,.29,.72,"#685676");
       if(i%2===0)G.box(p,x,2.45,z,.12,.42,.13,C.rose,glow(.67));
     }
-    // Two faceted moons, plus gently colored facets on the larger body.
-    G.ball(p,-8.7,12,-40,3.8,3.8,3.8,"#c18ad5",18,12,glow(.83));
+    // Two faceted moons, plus gently colored facets on the larger body. They sit
+    // in dynamic groups so the ride mood can grow, swirl and hue-shift them.
+    const bigMoon=G.group(p,-8.7,12,-40);bigMoon.dynamic=true;
+    G.ball(bigMoon,0,0,0,3.8,3.8,3.8,"#c18ad5",18,12,glow(.83));
     for(const [dx,dy,rad] of [[-.8,.8,.39],[1,.7,.58],[.5,-1,.49],[-1.5,-.55,.55],[-.25,1.72,.34]]){
-      const z=-40+Math.sqrt(3.8*3.8-dx*dx-dy*dy)+.018;
-      G.ball(p,-8.7+dx,12+dy,z,rad,rad*.77,.09,"#ac7cbd",7,4,glow(.61));
+      const z=Math.sqrt(3.8*3.8-dx*dx-dy*dy)+.018;
+      G.ball(bigMoon,dx,dy,z,rad,rad*.77,.09,"#ac7cbd",7,4,glow(.61));
     }
-    G.ball(p,-15.5,8.4,-35,1.2,1.2,1.2,"#80bfbd",12,7,glow(.7));
+    const smallMoon=G.group(p,-15.5,8.4,-35);smallMoon.dynamic=true;
+    G.ball(smallMoon,0,0,0,1.2,1.2,1.2,"#80bfbd",12,7,glow(.7));
+    const skyMoons=[
+      {node:bigMoon,x:-8.7,y:12,z:-40,r:3.8,baseS:1,weight:1,spin:1,hueRate:1,hue0:0,scale:1},
+      {node:smallMoon,x:-15.5,y:8.4,z:-35,r:1.2,baseS:1,weight:.72,spin:-1.45,hueRate:-1.35,hue0:.33,scale:1}
+    ];
     for(let layer=0;layer<2;layer++){
       const z=-66+layer*9,ridge=[];
       for(let i=0;i<43;i++){
@@ -200,6 +223,7 @@ window.TuesdayPlaces = (() => {
       stars.push([x-r,y,z],[x,y+r*1.6,z],[x+r,y,z],[x-r,y,z],[x+r,y,z],[x,y-r*1.6,z]);
     }
     G.tri(p,stars,"#edcde8",glow(.83));
+    return skyMoons;
   }
 
   // Local +Z is the outward face for the architectural helpers below.
@@ -371,7 +395,7 @@ window.TuesdayPlaces = (() => {
     n.liquidGlints.forEach((g,j)=>{const q=phase*.67+j*2.4;g.visible=n.visible&&!still;g.r[1]=q;const scale=.75+.15*Math.sin(q*1.3);g.s=[scale,1,scale];g.opacity=fade*(.10+.24*(.5+.5*Math.sin(q*1.7)));});
   });}
   function makeQuay(G,p,inside=false) {
-    ocean(G,p);
+    const skyMoons=ocean(G,p);
     const legacyDeck=G.group(p);legacyDeck.dynamic=true;legacyDeck.coastGround=2;
     G.box(legacyDeck,.10,-.24,-2.0,6.67,.48,28.4,"#786077",mat("pavers",7,24));
     G.box(p,-3.27,-.54,-2,.36,1.15,28.4,C.brick,mat("brick",25,2));
@@ -453,7 +477,7 @@ window.TuesdayPlaces = (() => {
     G.cylinder(buoy,0,.39,0,.043,.08,.48,6,C.iron);
     G.ball(buoy,0,.64,0,.07,.09,.07,C.amber,6,4,glow(.89));
     const coast=window.TuesdayCoast?.make(G,p,inside);
-    return {coast,door,gate,dumpster,lid,strike,seaBolts,puddles,animate(t,still,storm,wet=0){animateWet(puddles,wet,t,still);seaBolts.forEach(({root,phase})=>{const age=(t+phase)%12.7;root.visible=storm&&!still&&age<.85;});crowns.forEach((c,i)=>{c.r[2]=!still&&storm?.13+Math.sin(t*3.3+i)*.105:0;c.r[0]=!still&&storm?Math.sin(t*2.1+i)*.12:0;});buoy.p[1]=-.75+(still?0:Math.sin(t*1.09)*.075);buoy.r[2]=still?0:Math.sin(t*.82)*.066;}};
+    return {coast,door,gate,dumpster,lid,strike,seaBolts,puddles,skyMoons,animate(t,still,storm,wet=0,mood){animateWet(puddles,wet,t,still);seaBolts.forEach(({root,phase})=>{const age=(t+phase)%12.7;root.visible=storm&&!still&&age<.85;});crowns.forEach((c,i)=>{c.r[2]=!still&&storm?.13+Math.sin(t*3.3+i)*.105:0;c.r[0]=!still&&storm?Math.sin(t*2.1+i)*.12:0;});buoy.p[1]=-.75+(still?0:Math.sin(t*1.09)*.075);buoy.r[2]=still?0:Math.sin(t*.82)*.066;poseSkyMoons(skyMoons,t,still,mood);}};
   }
 
   function room(G,p,w,d,wall,tiles) {
@@ -591,7 +615,7 @@ window.TuesdayPlaces = (() => {
     lantern(G,p,-1.45,2.65,-.9,1.48,C.amber);return {};
   }
   function makeRoof(G,p){
-    ocean(G,p,true);const seaBolts=offshore(G,p,-3.3),puddles=wetPuddles(G,p,true);G.box(p,0,-.18,0,8.5,.36,8.5,"#967a99",mat("pavers",8,8));
+    const skyMoons=ocean(G,p,true);const seaBolts=offshore(G,p,-3.3),puddles=wetPuddles(G,p,true);G.box(p,0,-.18,0,8.5,.36,8.5,"#967a99",mat("pavers",8,8));
     rail(G,p,-4.18,-4.18,4.18,-4.18,7);rail(G,p,-4.18,4.18,-4.18,-4.18,7);rail(G,p,4.18,4.18,4.18,-4.18,7);
     for(const z of [-3.55,2.65])planter(G,p,-3.50,z,.55,.59,z+.2);
     for(const x of [-2.9,2.9]){G.cylinder(p,x,1.55,-3.22,.034,.047,3.1,6,C.iron);}
@@ -605,8 +629,8 @@ window.TuesdayPlaces = (() => {
     }
     G.box(p,0,.045,3.34,1.66,.09,1,C.iron,mat("metal",4,2));
     for(let i=0;i<4;i++)G.box(p,0,.105,3+i*.18,1.25,.034,.045,C.silver);
-    return {seaBolts,puddles,animate(t,still,storm,wet=0){animateWet(puddles,wet,t,still);seaBolts.forEach(({root,phase})=>{root.visible=storm&&!still&&(t+phase)%12.7<.85;});}};
+    return {seaBolts,puddles,skyMoons,animate(t,still,storm,wet=0,mood){animateWet(puddles,wet,t,still);seaBolts.forEach(({root,phase})=>{root.visible=storm&&!still&&(t+phase)%12.7<.85;});poseSkyMoons(skyMoons,t,still,mood);}};
   }
-  const makers={quay:makeQuay,coonglove:(G,p)=>makeQuay(G,p,true),shop:makeShop,merch:makeMerch,upstairs:makeUpstairs,roof:makeRoof};
+  const makers={quay:makeQuay,coonglove:(G,p)=>makeQuay(G,p,true),shop:makeShop,merch:makeMerch,upstairs:makeUpstairs,roof:makeRoof,freeride:(G,p)=>window.TuesdayMobility.buildCourse(G,p)};
   return {build(G,parent,id){return makers[id](G,parent);}};
 })();

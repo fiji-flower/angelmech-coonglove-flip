@@ -1,0 +1,200 @@
+// RC24 arcade unit checks: roof rain sound sync when the storm begins indoors,
+// the in-place Ghost Claw overlay, first-win auto-return to the claw machine,
+// and the local-only ?arcade=1 test start. No browser or audio device.
+const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), assert = require('node:assert/strict');
+const dir = path.resolve(__dirname, '..');
+const read = f => fs.readFileSync(path.join(dir, f), 'utf8');
+const ui = read('interface.js'), html = read('index.html'), css = read('disc.css'), expansion = read('expansion.js');
+
+function fnSource(src, name) {
+  const m = new RegExp('\\r?\\n  function ' + name + '\\([^]*?\\r?\\n  \\}\\r?\\n').exec(src);
+  assert(m, 'missing or unclosed function ' + name);
+  return m[0].replace(/^\r?\n/, '');
+}
+
+// 1. The storm begins inside the arcade (Tide Tuner win) or with the service key:
+//    the roof rain and loud roof drops must start there, not only after leaving.
+const victory = fnSource(ui, 'showTideVictory');
+assert(victory.includes('S.setStorm?.(E.stormActive(state))'), 'Tide Tuner win syncs the storm sound in the arcade');
+assert(ui.includes('record("serviceKey");save();S.setStorm?.(E.stormActive(state));'), 'service key syncs the storm sound in the arcade');
+const sound = read('sound.js');
+assert(sound.includes('roofTapGain') && sound.includes('roofStorm=storm&&(scene==="shop"||scene==="coonglove")'), 'arcade roof taps stay wired to the storm');
+assert(expansion.includes('s.clawReturned=raw.clawReturned===true'), 'clawReturned persists in the memory card');
+assert(read('memory.js').includes('best:0,clawReturned:false'), 'a new memory starts with clawReturned false');
+
+// 2. The arcade cabinet markup and styles exist.
+for (const id of ['claw-overlay', 'claw-game', 'claw-return']) assert(html.includes('id="' + id + '"'), 'index.html has #' + id);
+assert(css.includes('#claw-overlay{') && css.includes('#claw-game{'), 'claw overlay styles');
+assert(!html.includes('type="module"'), 'index.html has no module script blocked on file://');
+assert(html.includes('<script src="nhi-p01.js" defer></script><script src="claw-holo.js" defer></script>'), 'claw hologram and host load as classic scripts');
+assert(html.includes('<script src="local-audio-loader.js" defer></script>'), 'local-file audio loader is loaded');
+assert(!/^\s*(import|export)\s/m.test(read('nhi-p01.js')) && !/^\s*(import|export)\s/m.test(read('claw-holo.js')), 'claw scripts have no ES module statements');
+assert(fs.existsSync(path.join(dir, 'assets', 'local-audio.js')), 'local-file audio pack exists');
+const pack = read('assets/local-audio.js');
+for (const key of [
+  'assets/audio/olenchic-ufo-fx-154829.mp3',
+  'assets/coastal/arcade-loop.wav', 'assets/coastal/glass-phrase.wav', 'assets/coastal/latch-cue.wav',
+  'assets/coastal/passage-0-music.wav', 'assets/coastal/passage-0-surf.wav',
+  'assets/coastal/passage-1-music.wav', 'assets/coastal/passage-1-surf.wav',
+  'assets/coastal/passage-2-music.wav', 'assets/coastal/passage-2-surf.wav',
+  'assets/coastal/passage-3-music.wav', 'assets/coastal/passage-3-surf.wav',
+  'assets/coastal/passage-4-music.wav', 'assets/coastal/passage-4-surf.wav',
+  'assets/coastal/passage-5-music.wav', 'assets/coastal/passage-5-surf.wav',
+  'assets/coastal/rail-continue.wav',
+  'assets/skatepark/illegal-frequencies-sugarbyte-arrangement.mp3',
+  'assets/skatepark/pirate-frequency-fm-station-identity-audition-fm-clear-repeat.mp3',
+  'assets/skatepark/the-aquarium-after-dark.mp3',
+  'assets/skatepark/thorn-theory-sugarbyte-intercept.mp3'
+]) assert(pack.includes('"' + key + '":"'), 'local audio pack has ' + key);
+assert(fs.existsSync(path.join(dir, 'heaven-with-a-coin-slot', 'index.html')), 'bundled Ghost Claw page exists');
+const clawPage = read('heaven-with-a-coin-slot/index.html');
+assert(clawPage.includes('id="counter"') && clawPage.includes('id="prizeReveal"') && clawPage.includes('ghost-claw-state'), 'bundled Ghost Claw page has prize state and the parent bridge');
+assert(ui.includes('window.open(CLAW_URL,"_blank","noopener")') && ui.includes('if(!overlay||!game){'), 'fallback opens a tab only when the overlay is missing');
+
+// 3. The local-only test start (?arcade=1) is not active on the public host.
+const testStart = fnSource(ui, 'arcadeTestStart');
+assert(testStart.includes('127\\.0\\.0\\.1|localhost'), 'test start is limited to local hosts');
+assert(testStart.includes('get("arcade")!=="1"'), 'test start needs ?arcade=1');
+assert(testStart.includes('s.items.push("serviceKey")') && testStart.includes('s.clawReturned=false'), 'test start is in the arcade storm with a fresh first-win flag');
+// 3b. The local-only skatepark test start (?skate=1) starts on the board at the park and stays off the public host.
+const skateStart = fnSource(ui, 'skateTestStart');
+assert(skateStart.includes('127\\.0\\.0\\.1|localhost'), 'skate test start is limited to local hosts');
+assert(skateStart.includes('get("skate")!=="1"'), 'skate test start needs ?skate=1');
+assert(skateStart.includes('Mob.select(s,"moonmilk")') && skateStart.includes('s.room="freeride"') && skateStart.includes('Mob.pad("moonmilk","freestyle")'), 'skate test start is in the Freeride Pier on Moonmilk');
+assert(ui.includes('arcadeTestStart()||skateTestStart()'), 'New Game uses both local test starts');
+
+// 4. clawUrl: GitHub Pages loads the published page; other hosts load the bundled copy.
+{
+  const sandbox = {
+    CLAW_URL: 'https://fiji-flower.github.io/heaven-with-a-coin-slot/',
+    location: { protocol: 'https:', hostname: 'fiji-flower.github.io', href: 'https://fiji-flower.github.io/angelboard-protolab/AngelMech-Fiji-Build-0.002-RC24/index.html' },
+    URL
+  };
+  vm.runInNewContext(fnSource(ui, 'clawUrl') + '\nresult=clawUrl();', sandbox);
+  assert.equal(sandbox.result, 'https://fiji-flower.github.io/heaven-with-a-coin-slot/');
+  sandbox.location = { protocol: 'http:', hostname: '127.0.0.1', href: 'http://127.0.0.1:8787/coonglove-flip/index.html' };
+  vm.runInNewContext(fnSource(ui, 'clawUrl') + '\nresult=clawUrl();', sandbox);
+  assert.equal(sandbox.result, 'heaven-with-a-coin-slot/index.html');
+  sandbox.location = { protocol: 'file:', hostname: '', href: 'file:///C:/game/index.html' };
+  vm.runInNewContext(fnSource(ui, 'clawUrl') + '\nresult=clawUrl();', sandbox);
+  assert.equal(sandbox.result, 'heaven-with-a-coin-slot/index.html');
+}
+
+// 5. Drive the real overlay functions from interface.js with a small stub page.
+{
+  const names = ['playClaw', 'clawDoc', 'clawProgress', 'checkClaw', 'closeClaw'];
+  const code = `
+const CLAW_URL="https://fiji-flower.github.io/heaven-with-a-coin-slot/";
+const CLAW_FRONT={x:2.81,z:2.09,face:-1.0108};
+let clawOpen=false,clawWatch=0,clawPrizes=0,clawWinSeen=false,clawRevealSeen=false,clawWinAt=0,clawSoundWasOn=false,clawBridgeState=null;
+let clawDismissed=false,soundOn=true,inGame=true,noteTimer=0;
+const state={room:"shop",x:0,z:0,yaw:0,face:0};
+const panel={open:false},transition=null;
+const events=[];
+const clearEvents=()=>{events.length=0;};
+const nodes={
+  "claw-overlay":{hidden:true},
+  "claw-game":{src:"",focus(){events.push("game.focus");},contentDocument:null},
+  "toast":{hidden:true,textContent:""},
+  "world":{focus(){events.push("world.focus");}}
+};
+const $=id=>nodes[id];
+const S={enable(v){events.push("sound."+v);return Promise.resolve(v);},chime(){events.push("chime");}};
+const world=nodes.world;
+const toast=t=>{events.push("toast:"+t);nodes.toast.textContent=t;};
+const syncLock=()=>events.push("syncLock");
+const save=()=>events.push("save");
+const holo={inviteOn:false,open(){this.inviteOn=true;events.push("holo.open");},close(){this.inviteOn=false;events.push("holo.close");},invite(){return this.inviteOn;}};
+const clawHolo=holo;
+const ensureClawHolo=()=>holo;
+const explorer={setRoom(s){events.push("setRoom:"+s.x+","+s.z+","+s.face);}};
+const clawUrl=()=>"http://test.local/heaven-with-a-coin-slot/";
+const window={open(u){events.push("window.open:"+u);}};
+const intervals=[];
+const setInterval=(fn,ms)=>{intervals.push(fn);return intervals.length;};
+const clearInterval=()=>{};
+const clearTimeout=()=>{};
+const requestAnimationFrame=cb=>cb();
+` + names.map(n => fnSource(ui, n)).join('\n') + `
+// A. Play opens in place, quietens the arcade score and blocks walking.
+holo.inviteOn=true;
+playClaw();
+assert.equal(nodes["claw-overlay"].hidden,false,"overlay shown");
+assert.equal(clawOpen,true,"clawOpen");
+assert(nodes["claw-game"].src.startsWith("http://test.local/heaven-with-a-coin-slot/?arcade=1&t="),"same-origin iframe url " + nodes["claw-game"].src);
+assert(!events.includes("window.open"),"no new tab");
+assert(events.includes("sound.false"),"arcade score quiet while the claw game sounds");
+assert(events.includes("syncLock"),"explorer blocked");
+assert.equal(holo.invite(),false,"hologram invite closed");
+const srcBefore=nodes["claw-game"].src;clearEvents();playClaw();
+assert.equal(nodes["claw-game"].src,srcBefore,"a second play call is ignored");
+
+// B. A win while the prize reveal shows does not cut the reveal short.
+const counter={textContent:"ATTEMPTS 03 / PRIZES 00"},reveal={hidden:true};
+nodes["claw-game"].contentDocument={getElementById:id=>id==="counter"?counter:id==="prizeReveal"?reveal:null};
+intervals[0]();
+assert(!state.clawReturned,"nothing yet");
+counter.textContent="ATTEMPTS 04 / PRIZES 01";reveal.hidden=false;
+intervals[0]();
+assert.equal(nodes["claw-overlay"].hidden,false,"reveal open keeps the game");
+assert(!state.clawReturned,"no return during the reveal");
+
+// C. When the first prize reveal closes, Fiji returns to the arcade floor in front of the claw machine.
+reveal.hidden=true;clearEvents();intervals[0]();
+assert.equal(nodes["claw-overlay"].hidden,true,"overlay closed after first win");
+assert.equal(clawOpen,false,"clawOpen false");
+assert.equal(state.clawReturned,true,"first win flag saved");
+assert.equal(state.x,CLAW_FRONT.x,"front x");assert.equal(state.z,CLAW_FRONT.z,"front z");
+assert.equal(state.yaw,CLAW_FRONT.face,"faces the cabinet");assert.equal(state.face,CLAW_FRONT.face,"face set");
+assert(events.includes("setRoom:"+CLAW_FRONT.x+","+CLAW_FRONT.z+","+CLAW_FRONT.face),"room rebuilt at the claw machine");
+assert.equal(holo.invite(),true,"hologram invite ready to play again");
+assert(events.includes("toast:Prize recovered · Sticky Ghosts Arcade"),"return toast");
+assert(events.includes("sound.true"),"arcade score restored");
+assert(events.includes("save"),"memory card saved");
+assert.equal(nodes["claw-game"].src,"about:blank","claw frame unloaded");
+
+// D. A later win stays in the claw game; the player keeps the reveal and chooses when to leave.
+playClaw();
+assert.equal(clawOpen,true,"second play opens");
+const counter2={textContent:"ATTEMPTS 01 / PRIZES 00"},reveal2={hidden:true};
+nodes["claw-game"].contentDocument={getElementById:id=>id==="counter"?counter2:id==="prizeReveal"?reveal2:null};
+intervals[1]();
+counter2.textContent="ATTEMPTS 02 / PRIZES 01";reveal2.hidden=false;intervals[1]();
+reveal2.hidden=true;clearEvents();intervals[1]();
+assert.equal(nodes["claw-overlay"].hidden,false,"later win stays open");
+assert(!events.some(e=>e.startsWith("setRoom")),"no forced return on a later win");
+closeClaw(false);
+assert.equal(nodes["claw-overlay"].hidden,true,"manual return closes");
+assert.equal(nodes["claw-game"].src,"about:blank","frame cleared on manual return");
+
+// E. If the reveal never shows, the first win still returns after the 6 s fallback.
+state.clawReturned=false;playClaw();
+const counter3={textContent:"ATTEMPTS 01 / PRIZES 00"},reveal3={hidden:true};
+nodes["claw-game"].contentDocument={getElementById:id=>id==="counter"?counter3:id==="prizeReveal"?reveal3:null};
+intervals[2]();counter3.textContent="ATTEMPTS 02 / PRIZES 01";clock=2000;intervals[2]();
+assert.equal(nodes["claw-overlay"].hidden,false,"waits for the reveal");
+clock=9000;intervals[2]();
+assert.equal(nodes["claw-overlay"].hidden,true,"fallback returns after 6 s");
+assert.equal(state.clawReturned,true,"flag set on fallback");
+assert.equal(clawOpen,false,"closed");
+
+// F. Cross-origin local-file bridge: prize state arrives by postMessage.
+state.clawReturned=false;playClaw();
+const tickF=intervals[intervals.length-1];
+nodes["claw-game"].contentDocument=null;
+clawBridgeState={prizesText:"ATTEMPTS 01 / PRIZES 00",reveal:false};tickF();
+clawBridgeState={prizesText:"ATTEMPTS 02 / PRIZES 01",reveal:true};tickF();
+assert.equal(nodes["claw-overlay"].hidden,false,"bridge reveal open keeps the game");
+clawBridgeState={prizesText:"ATTEMPTS 02 / PRIZES 01",reveal:false};clearEvents();tickF();
+assert.equal(nodes["claw-overlay"].hidden,true,"bridge first win returns after reveal");
+assert.equal(state.clawReturned,true,"bridge flag saved");
+assert.equal(clawBridgeState,null,"bridge state cleared on close");
+console.log("PASS arcade claw: in-place overlay, muted arcade score, prize reveal kept, first win returns to the claw machine, later wins stay, fallback return, local-file bridge");
+`;
+  const sandbox = { assert, console, clock: 1000 };
+  sandbox.performance = { now: () => sandbox.clock };
+  vm.runInNewContext(code, sandbox);
+}
+
+console.log('PASS arcade storm sync: Tide Tuner win and service key start the roof rain and loud roof drops in the arcade');
+console.log('PASS arcade claw markup, same-origin URL, persistent flag and local-only ?arcade=1 test start');

@@ -1,0 +1,101 @@
+{
+  "schema": "PFL-001",
+  "groove": "roller",
+  "bpm": 120,
+  "swing": 54,
+  "pattern": {
+    "kick": [
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0
+    ],
+    "snare": [
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "hat": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1
+    ]
+  },
+  "master": 88,
+  "channels": {
+    "drums": {
+      "level": 84,
+      "tone": 43,
+      "mute": false,
+      "solo": false
+    },
+    "bass": {
+      "level": 84,
+      "tone": 47,
+      "mute": false,
+      "solo": false
+    },
+    "keys": {
+      "level": 24,
+      "tone": 40,
+      "mute": false,
+      "solo": false
+    },
+    "chops": {
+      "level": 60,
+      "tone": 50,
+      "mute": false,
+      "solo": false
+    },
+    "glass": {
+      "level": 73,
+      "tone": 100,
+      "mute": false,
+      "solo": false
+    },
+    "radio": {
+      "level": 33,
+      "tone": 90,
+      "mute": false,
+      "solo": false
+    }
+  }
+}

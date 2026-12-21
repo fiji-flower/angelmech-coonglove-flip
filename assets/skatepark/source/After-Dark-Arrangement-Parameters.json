@@ -1,0 +1,585 @@
+{
+  "title": "The Aquarium After Dark",
+  "id": "PFL-001-AD01",
+  "durationSeconds": 144,
+  "tempo": 120,
+  "perceivedHalfTime": 60,
+  "swing": 54,
+  "bars": 72,
+  "sampleRate": 32000,
+  "channels": 2,
+  "bitDepth": 16,
+  "originalPatch": {
+    "schema": "PFL-001",
+    "groove": "roller",
+    "bpm": 120,
+    "swing": 54,
+    "pattern": {
+      "kick": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "snare": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "hat": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "master": 88,
+    "channels": {
+      "drums": {
+        "level": 84,
+        "tone": 43,
+        "mute": false,
+        "solo": false
+      },
+      "bass": {
+        "level": 84,
+        "tone": 47,
+        "mute": false,
+        "solo": false
+      },
+      "keys": {
+        "level": 24,
+        "tone": 40,
+        "mute": false,
+        "solo": false
+      },
+      "chops": {
+        "level": 60,
+        "tone": 50,
+        "mute": false,
+        "solo": false
+      },
+      "glass": {
+        "level": 73,
+        "tone": 100,
+        "mute": false,
+        "solo": false
+      },
+      "radio": {
+        "level": 33,
+        "tone": 90,
+        "mute": false,
+        "solo": false
+      }
+    }
+  },
+  "peak": 0.6946327849291265,
+  "rms": 0.10340403582971328,
+  "limiterEngagedSamples": 0,
+  "newTextures": {
+    "abyssalChoirRms": 0.043179955362211676,
+    "nacreBubblesRms": 0.005235691527790757,
+    "hydrophoneRms": 0.0034082435470617037,
+    "pressureBedRms": 0.007362128621667367
+  },
+  "reverb": {
+    "decaySeconds": 3.5,
+    "preDelayLeftMs": 31,
+    "preDelayRightMs": 41,
+    "echoSeconds": [
+      0.375,
+      0.75,
+      1.125,
+      1.875
+    ]
+  },
+  "scenes": [
+    {
+      "name": "Bioluminescent entrance",
+      "startSeconds": 0,
+      "endSeconds": 16,
+      "startBar": 1,
+      "endBar": 8,
+      "harmony": [
+        "Dm11",
+        "B♭maj9♯11",
+        "Gm9",
+        "A7♭9"
+      ],
+      "mode": "intro",
+      "automation": {
+        "name": "Bioluminescent entrance",
+        "progression": "dark",
+        "mode": "intro",
+        "drums": [
+          0,
+          0,
+          0,
+          0,
+          0.18,
+          0.28,
+          0.35,
+          0.42
+        ],
+        "bass": [
+          0,
+          0,
+          0,
+          0.15,
+          0.3,
+          0.38,
+          0.42,
+          0.55
+        ],
+        "keys": 1.02,
+        "chops": 0.18,
+        "glass": 0.82,
+        "radio": 0.18,
+        "pad": 1.12,
+        "bubble": 0.85,
+        "water": 0.94,
+        "sub": 0.38
+      },
+      "rms": 0.06741703346576149,
+      "peak": 0.3452439606189728
+    },
+    {
+      "name": "Low-tide pulse",
+      "startSeconds": 16,
+      "endSeconds": 32,
+      "startBar": 9,
+      "endBar": 16,
+      "harmony": [
+        "Dm11",
+        "B♭maj9♯11",
+        "Gm9",
+        "A7♭9"
+      ],
+      "mode": "half",
+      "automation": {
+        "name": "Low-tide pulse",
+        "progression": "dark",
+        "mode": "half",
+        "drums": [
+          0.52,
+          0.62,
+          0.68,
+          0.76,
+          0.8,
+          0.84,
+          0.88,
+          0.86
+        ],
+        "bass": [
+          0.68,
+          0.76,
+          0.82,
+          0.88,
+          0.94,
+          0.94,
+          0.98,
+          0.92
+        ],
+        "keys": 1.2,
+        "chops": 0.55,
+        "glass": 0.97,
+        "radio": 0.52,
+        "pad": 0.86,
+        "bubble": 0.65,
+        "water": 0.68,
+        "sub": 0.46
+      },
+      "rms": 0.11027693171874837,
+      "peak": 0.6251146793365479
+    },
+    {
+      "name": "Glass Roller, submerged",
+      "startSeconds": 32,
+      "endSeconds": 48,
+      "startBar": 17,
+      "endBar": 24,
+      "harmony": [
+        "Dm9",
+        "G13",
+        "Cmaj9",
+        "A7♯5"
+      ],
+      "mode": "reference",
+      "automation": {
+        "name": "Glass Roller, submerged",
+        "progression": "core",
+        "mode": "reference",
+        "drums": 0.78,
+        "bass": 0.86,
+        "keys": 0.95,
+        "chops": 0.72,
+        "glass": 1.04,
+        "radio": 0.7,
+        "pad": 0.7,
+        "bubble": 0.42,
+        "water": 0.48,
+        "sub": 0.23
+      },
+      "rms": 0.12981839367561337,
+      "peak": 0.6150485277175903
+    },
+    {
+      "name": "The drowned arcade",
+      "startSeconds": 48,
+      "endSeconds": 64,
+      "startBar": 25,
+      "endBar": 32,
+      "harmony": [
+        "Fmaj9",
+        "Eø7",
+        "Am9",
+        "G13"
+      ],
+      "mode": "break",
+      "automation": {
+        "name": "The drowned arcade",
+        "progression": "bridge",
+        "mode": "break",
+        "drums": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.12,
+          0.22,
+          0.3
+        ],
+        "bass": [
+          0.12,
+          0.12,
+          0.18,
+          0.2,
+          0.24,
+          0.28,
+          0.32,
+          0.35
+        ],
+        "keys": 1.57,
+        "chops": 0.1,
+        "glass": 1.04,
+        "radio": 0.16,
+        "pad": 1.18,
+        "bubble": 1.02,
+        "water": 0.92,
+        "sub": 0.36
+      },
+      "rms": 0.07530194526459723,
+      "peak": 0.4503166973590851
+    },
+    {
+      "name": "Pressure chamber",
+      "startSeconds": 64,
+      "endSeconds": 80,
+      "startBar": 33,
+      "endBar": 40,
+      "harmony": [
+        "Dm11",
+        "B♭maj9♯11",
+        "Gm9",
+        "A7♭9"
+      ],
+      "mode": "pressure",
+      "automation": {
+        "name": "Pressure chamber",
+        "progression": "dark",
+        "mode": "pressure",
+        "drums": [
+          0.5,
+          0.7,
+          0.82,
+          0.86,
+          0.9,
+          0.95,
+          0.96,
+          0.94
+        ],
+        "bass": [
+          0.72,
+          0.85,
+          0.94,
+          1,
+          1,
+          0.98,
+          1,
+          0.96
+        ],
+        "keys": 0.9,
+        "chops": 0.62,
+        "glass": 0.85,
+        "radio": 0.63,
+        "pad": 0.76,
+        "bubble": 0.52,
+        "water": 0.7,
+        "sub": 0.61
+      },
+      "rms": 0.11372812219625841,
+      "peak": 0.6325712203979492
+    },
+    {
+      "name": "Luminous shoal",
+      "startSeconds": 80,
+      "endSeconds": 96,
+      "startBar": 41,
+      "endBar": 48,
+      "harmony": [
+        "Dm9",
+        "G13",
+        "Cmaj9",
+        "A7♯5"
+      ],
+      "mode": "flow",
+      "automation": {
+        "name": "Luminous shoal",
+        "progression": "core",
+        "mode": "flow",
+        "drums": 0.91,
+        "bass": 0.94,
+        "keys": 1.03,
+        "chops": 1,
+        "glass": 1.12,
+        "radio": 0.8,
+        "pad": 0.79,
+        "bubble": 0.7,
+        "water": 0.33,
+        "sub": 0.29
+      },
+      "rms": 0.14194528789267621,
+      "peak": 0.6394578218460083
+    },
+    {
+      "name": "Descent into blue",
+      "startSeconds": 96,
+      "endSeconds": 112,
+      "startBar": 49,
+      "endBar": 56,
+      "harmony": [
+        "Fmaj9",
+        "Eø7",
+        "Am9",
+        "G13"
+      ],
+      "mode": "break",
+      "automation": {
+        "name": "Descent into blue",
+        "progression": "bridge",
+        "mode": "break",
+        "drums": [
+          0.25,
+          0.12,
+          0,
+          0,
+          0,
+          0,
+          0.18,
+          0.36
+        ],
+        "bass": [
+          0.28,
+          0.2,
+          0.16,
+          0.15,
+          0.2,
+          0.26,
+          0.32,
+          0.55
+        ],
+        "keys": 1.4,
+        "chops": 0.12,
+        "glass": 1.05,
+        "radio": 0.2,
+        "pad": 1.23,
+        "bubble": 1.12,
+        "water": 1,
+        "sub": 0.31
+      },
+      "rms": 0.077906137119828,
+      "peak": 0.5159035921096802
+    },
+    {
+      "name": "Midnight coast",
+      "startSeconds": 112,
+      "endSeconds": 128,
+      "startBar": 57,
+      "endBar": 64,
+      "harmony": [
+        "Dm11",
+        "B♭maj9♯11",
+        "Gm9",
+        "A7♭9"
+      ],
+      "mode": "half2",
+      "automation": {
+        "name": "Midnight coast",
+        "progression": "dark",
+        "mode": "half2",
+        "drums": [
+          0.62,
+          0.72,
+          0.85,
+          0.91,
+          0.91,
+          0.95,
+          0.95,
+          0.9
+        ],
+        "bass": [
+          0.78,
+          0.86,
+          0.92,
+          0.96,
+          0.98,
+          0.98,
+          0.95,
+          0.89
+        ],
+        "keys": 1.05,
+        "chops": 0.67,
+        "glass": 1.13,
+        "radio": 0.54,
+        "pad": 0.87,
+        "bubble": 0.6,
+        "water": 0.61,
+        "sub": 0.4
+      },
+      "rms": 0.11814981771845286,
+      "peak": 0.6946327686309814
+    },
+    {
+      "name": "Last light beneath the pier",
+      "startSeconds": 128,
+      "endSeconds": 144,
+      "startBar": 65,
+      "endBar": 72,
+      "harmony": [
+        "Dm11",
+        "B♭maj9♯11",
+        "Gm9",
+        "A7♭9"
+      ],
+      "mode": "outro",
+      "automation": {
+        "name": "Last light beneath the pier",
+        "progression": "dark",
+        "mode": "outro",
+        "drums": [
+          0.6,
+          0.45,
+          0.3,
+          0.2,
+          0.12,
+          0,
+          0,
+          0
+        ],
+        "bass": [
+          0.66,
+          0.5,
+          0.35,
+          0.23,
+          0.14,
+          0.08,
+          0,
+          0
+        ],
+        "keys": [
+          1.1,
+          1.08,
+          1.02,
+          0.95,
+          0.88,
+          0.7,
+          0.5,
+          0.38
+        ],
+        "chops": [
+          0.35,
+          0.34,
+          0.25,
+          0.18,
+          0.1,
+          0,
+          0,
+          0
+        ],
+        "glass": [
+          1.02,
+          1.04,
+          1,
+          0.95,
+          0.82,
+          0.74,
+          0.52,
+          0.3
+        ],
+        "radio": 0.18,
+        "pad": [
+          0.97,
+          1,
+          1.03,
+          0.98,
+          0.88,
+          0.76,
+          0.6,
+          0.36
+        ],
+        "bubble": [
+          0.81,
+          0.84,
+          0.8,
+          0.9,
+          0.72,
+          0.63,
+          0.45,
+          0.2
+        ],
+        "water": 1,
+        "sub": 0.32
+      },
+      "rms": 0.0623778734736201,
+      "peak": 0.5688028931617737
+    }
+  ]
+}

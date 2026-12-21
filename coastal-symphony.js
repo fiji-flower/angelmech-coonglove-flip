@@ -30,9 +30,14 @@ window.TuesdayCoastal = (() => {
     const w = [0, 0, 0, 0, 0, 0];
     if (!state) return w;
     if (state.room === "coonglove") { w[5] = 1; return w; }
+    // The Freeride Pier (skatepark) plays its own tracklist on a separate
+    // layer, not the Symphony's passages: all six weights stay at zero.
+    if (state.room === "freeride") return w;
     if (state.room !== "quay") return w;
     const { s, dist } = project(state.x ?? 0, state.z ?? 7.55);
-    const fade = 1 - ss(9, 14, dist);
+    // The whole walkable quay, the eastern pier and its wide ride strip keep
+    // the symphony. Only points far outside the coast route fade to silence.
+    const fade = 1 - ss(28, 40, dist);
     const steps = BOUNDS.map(c => ss(c - SOFT, c + SOFT, s));
     w[0] = 1 - steps[0];
     for (let i = 1; i < 5; i++) w[i] = steps[i - 1] - steps[i];
@@ -69,8 +74,39 @@ window.TuesdayCoastal = (() => {
   ];
   const ASSET_ROOT = "assets/coastal/";
   const MUSIC_GAIN = 5.7, ENV_GAIN = 3.2;
+  // Skatepark tracklist: the Freeride Pier plays its own tracks on a separate
+  // layer, not the Symphony. Track 1 is "Thorn Theory (Sugarbyte Mix —
+  // Intercept)", the MP3 supplied by the owner (320 kb/s, 44.1 kHz stereo,
+  // 114.3 s, 0.182 RMS), added as assets/skatepark/thorn-theory-sugarbyte-intercept.mp3.
+  // Track 2 is the earlier placeholder "The Aquarium After Dark" (PFL-001-AD01,
+  // 144 s, 0.103 RMS; rebuild kit in assets/skatepark/source/). Track 3 is
+  // "Illegal Frequencies (Sugarbyte Arrangement)", the owner's 168 s 44.1 kHz
+  // stereo 16-bit WAV (Illegal-Frequencies-Sugarbyte-Arrangement.wav, kept
+  // outside the repository), encoded at 320 kb/s to
+  // assets/skatepark/illegal-frequencies-sugarbyte-arrangement.mp3; decoded in
+  // headless Chromium at 168.05 s, 0.198 RMS, 0.672 peak with a soft ending.
+  // Each track plays once, the next starts, and the list loops. The
+  // owner-supplied "Pirate Frequency FM" station identity plays between tracks:
+  // Thorn Theory -> ident -> After Dark -> ident -> Illegal Frequencies -> ident -> Thorn Theory.
+  // SKATE_GAIN balances the track against the Symphony passages: measured in Chrome,
+  // .30 left the master output at about 0.015 RMS (buried under the board engine);
+  // .7 on After Dark gives about 0.12 RMS in the loud middle section and about
+  // 0.04 in the soft intro, near the coast walk level (about 0.08 RMS).
+  // Thorn Theory is about 1.76x louder than After Dark, so its gain is .40
+  // (.7 * .103 / .182) to land at the same level. Illegal Frequencies is 0.198
+  // RMS, so its gain is .36 (.7 * .103 / .198) for the same level.
+  const SKATE_TRACKS = [
+    { file: "assets/skatepark/thorn-theory-sugarbyte-intercept.mp3", title: "Thorn Theory (Sugarbyte Mix — Intercept)", gain: .40 },
+    { file: "assets/skatepark/the-aquarium-after-dark.mp3", title: "The Aquarium After Dark", gain: .7 },
+    { file: "assets/skatepark/illegal-frequencies-sugarbyte-arrangement.mp3", title: "Illegal Frequencies (Sugarbyte Arrangement)", gain: .36 }
+  ];
+  // Station identity measured in headless Chrome: 50.15 s, 0.128 RMS, peak 0.867.
+  // Gain .56 (.7 * .103 / .128) lands it at the same pre-layer level as the tracks.
+  const SKATE_IDENT = { file: "assets/skatepark/pirate-frequency-fm-station-identity-audition-fm-clear-repeat.mp3", title: "Pirate Frequency FM — Station Identity", gain: .56 };
+  const SKATE_GAIN = .7;
 
   let ctx = null, out = null, musicOut = null, envOut = null, tailMusic = null, indoor = null, railLayer = null, arcadeLayer = null, surfRoom = null;
+  let skateBufs = [], skateIndex = 0, skateNextIndex = 0, skateIdentBuf = null, skatePlayingIdent = false, skateLayer = null;
   let musicLayers = [], surfLayers = [], railGoal = 0;
   let active = false, timer = 0, origin = 0, lastHorizon = 0, lastWeight = 0, lastTick = 0;
   let listener = { room: "quay", x: .18, z: 7.55 };
@@ -121,9 +157,16 @@ window.TuesdayCoastal = (() => {
       } catch (e) { bad(e); }
     });
   }
-  async function loadBuffer(name) {
+  async function loadBuffer(name, full = false) {
+    const key = full ? name : ASSET_ROOT + name;
+    // Browsers block fetch() on file:// pages, so the local download reads the
+    // base64 audio pack instead. Web builds still fetch the original files.
+    const local = typeof window !== "undefined" && window.TuesdayLocalAudio;
+    if (local && local.isFile && local.isFile()) {
+      return decodeBuffer(await local.read(key));
+    }
     if (typeof fetch !== "function") throw new Error("Audio loading is unavailable");
-    const res = await fetch(ASSET_ROOT + name);
+    const res = await fetch(key);
     if (!res.ok) throw new Error(name + " returned " + res.status);
     return decodeBuffer(await res.arrayBuffer());
   }
@@ -131,7 +174,7 @@ window.TuesdayCoastal = (() => {
     if (loading || ready) return;
     loading = true; loadError = "";
     try {
-      const buffers = await Promise.all(ASSETS.map(loadBuffer));
+      const buffers = await Promise.all(ASSETS.map(name => loadBuffer(name)));
       musicBuf = buffers.slice(0, 6); surfBuf = buffers.slice(6, 12); glassBuf = buffers[12]; railBuf = buffers[13]; arcadeBuf = buffers[14]; latchBuf = buffers[15];
       ready = true; loading = false;
       if (active && ctx.state === "running") ensureLoops();
@@ -140,6 +183,68 @@ window.TuesdayCoastal = (() => {
       loadError = error && error.message ? error.message : String(error);
       try { console.warn("Coastal Symphony stems unavailable:", loadError); } catch {}
     }
+  }
+  // Skatepark tracklist. Loaded separately so a missing or late track never
+  // blocks the Coastal Symphony stems or the other track.
+  async function loadSkateTrack() {
+    const [buffers, ident] = await Promise.all([
+      Promise.all(SKATE_TRACKS.map(async entry => {
+        try { return await loadBuffer(entry.file, true); } catch (error) { try { console.warn("Skatepark track unavailable:", entry.file, error && error.message ? error.message : error); } catch {} return null; }
+      })),
+      loadBuffer(SKATE_IDENT.file, true).catch(error => { try { console.warn("Skatepark station identity unavailable:", error && error.message ? error.message : error); } catch {} return null; })
+    ]);
+    skateBufs = buffers; skateIdentBuf = ident;
+    // The tracklist is independent of the Symphony stems: it starts even if a
+    // stem file failed to load.
+    if (ctx && active && ctx.state === "running" && !document.hidden) startSkate();
+  }
+  // Play one track of the list, or the station identity between tracks. A track
+  // with no next track and no identity loops on itself; otherwise the ended
+  // event starts the identity, then the next track.
+  function startSkate(index, ident) {
+    if (!ctx || !skateLayer || loopNodes.some(n => n.__skate)) return;
+    const avail = [];
+    for (let i = 0; i < skateBufs.length; i++) if (skateBufs[i]) avail.push(i);
+    const hasIdent = !!skateIdentBuf;
+    if (!avail.length && !(ident && hasIdent)) { skatePlayingIdent = false; return; }
+    if (ident && hasIdent) {
+      const src = ctx.createBufferSource(), trackGain = ctx.createGain();
+      trackGain.gain.value = SKATE_IDENT.gain / SKATE_GAIN;
+      src.buffer = skateIdentBuf; src.loop = false; src.loopStart = 0; src.loopEnd = skateIdentBuf.duration || 50; src.__skate = true;
+      src.connect(trackGain); trackGain.connect(skateLayer);
+      src.start(ctx.currentTime + .05, 0);
+      skatePlayingIdent = true;
+      src.onended = () => {
+        try { src.disconnect(); } catch {}
+        try { trackGain.disconnect(); } catch {}
+        if (src.__stopped) return;
+        const at = loopNodes.indexOf(src);
+        if (at >= 0) loopNodes.splice(at, 1);
+        if (avail.length) startSkate(skateNextIndex);
+      };
+      loopNodes.push(src);
+      return;
+    }
+    if (!avail.length) return;
+    if (index === undefined || !skateBufs[index]) index = avail.includes(skateIndex) ? skateIndex : avail[0];
+    skateIndex = index; skateNextIndex = avail[(avail.indexOf(index) + 1) % avail.length]; skatePlayingIdent = false;
+    const buf = skateBufs[index], entry = SKATE_TRACKS[index], src = ctx.createBufferSource();
+    const trackGain = ctx.createGain();
+    trackGain.gain.value = entry.gain / SKATE_GAIN;
+    const only = avail.length === 1 && !hasIdent;
+    src.buffer = buf; src.loop = only; src.loopStart = 0; src.loopEnd = buf.duration || 144; src.__skate = true;
+    src.connect(trackGain); trackGain.connect(skateLayer);
+    src.start(ctx.currentTime + .05, 0);
+    src.onended = () => {
+      try { src.disconnect(); } catch {}
+      try { trackGain.disconnect(); } catch {}
+      if (src.__stopped) return;
+      const at = loopNodes.indexOf(src);
+      if (at >= 0) loopNodes.splice(at, 1);
+      if (hasIdent) startSkate(undefined, true);
+      else if (avail.length > 1) startSkate(skateNextIndex);
+    };
+    loopNodes.push(src);
   }
   function ensureLoops() {
     if (!ready || loopsRunning || !ctx) return;
@@ -164,12 +269,13 @@ window.TuesdayCoastal = (() => {
       src.onended = () => { try { src.disconnect(); } catch {} };
       loopNodes.push(src);
     }
+    startSkate();
     loopsRunning = true;
   }
   function stopLoops(when) {
     if (!ctx) return;
     const t = when ?? (ctx.currentTime + .04);
-    for (const src of loopNodes) { try { src.stop(t); } catch {} }
+    for (const src of loopNodes) { src.__stopped = true; try { src.stop(t); } catch {} }
     loopNodes = []; loopsRunning = false;
   }
   function stopGlass(fade = .12) {
@@ -227,7 +333,7 @@ window.TuesdayCoastal = (() => {
     lastWeight = now;
     const target = zonesFor(listener), room = listener.room;
     targets = target;
-    const coastRoom = room === "quay" || room === "coonglove";
+    const coastRoom = room === "quay" || room === "coonglove" || room === "freeride";
     const insideShop = room === "coonglove";
     // More muffled ocean inside Coonglove & Glass.
     surfRoom.frequency.setTargetAtTime(insideShop ? 420 : 2400, now, .18);
@@ -242,6 +348,9 @@ window.TuesdayCoastal = (() => {
     indoor.gain.setTargetAtTime(weights[5], now, .06);
     // The recorded Arcade stem loops inside the arcade room.
     arcadeLayer.gain.setTargetAtTime(room === "shop" ? 1 : 0, now, .12);
+    // Skatepark tracklist: open only at the Freeride Pier. The coastal
+    // passage layers above are zero there, so the Symphony is silent at the park.
+    skateLayer.gain.setTargetAtTime(room === "freeride" ? SKATE_GAIN : 0, now, room === "freeride" ? .25 : .30);
     // The real Rail & latch motif carries through Behind the Headland and the
     // glasshouse approach, so it keeps playing while Fiji talks to the Jelly
     // Ghost. The same 36-48 s stem slice keeps the shared bar-clock timing as
@@ -265,6 +374,7 @@ window.TuesdayCoastal = (() => {
       return;
     }
     if (ready && !loopsRunning) ensureLoops();
+    startSkate();
     if (now - lastTick > .11) { lastTick = now; updateWeights(false); }
     const horizon = now + .42;
     if (lastHorizon < now - .5 || lastHorizon > now + .6) lastHorizon = now;
@@ -287,6 +397,10 @@ window.TuesdayCoastal = (() => {
     lastHorizon = horizon;
   }
   function presence() {
+    // The skatepark tracklist holds the park, so the legacy exterior melody
+    // and the recorded-symphony surf balance stay off there, even if a
+    // Symphony stem failed to load.
+    if (listener.room === "freeride") return skateBufs.some(Boolean) || !!skateIdentBuf ? 1 : 0;
     if (!ready) return 0;
     if (listener.room === "shop") return 1;
     return clamp(weights[0] + weights[1] + weights[2] + weights[3] + weights[4] * .85 + weights[5] * .6, 0, 1);
@@ -307,9 +421,10 @@ window.TuesdayCoastal = (() => {
     }
     railLayer = ctx.createGain(); railLayer.gain.value = 0; railLayer.connect(musicOut);
     arcadeLayer = ctx.createGain(); arcadeLayer.gain.value = 0; arcadeLayer.connect(musicOut);
+    skateLayer = ctx.createGain(); skateLayer.gain.value = 0; skateLayer.connect(musicOut);
     indoor = ctx.createGain(); indoor.gain.value = 0; indoor.connect(envOut);
     buildIndoorBeds();
-    loadStems();
+    loadStems(); loadSkateTrack();
     timer = setInterval(tick, 110);
     return api;
   }
@@ -339,7 +454,7 @@ window.TuesdayCoastal = (() => {
       weights: weights.slice(), zones: zonesFor(listener), listener: { ...listener },
       glassArmed, glassPending, glassBase, lastGlassAt, counts: { ...counts }, active, state: ctx?.state || "none",
       ready, loading, loadError, loopsRunning, loopNodes: loopNodes.length, glassPlaying: !!glassVoice, railGoal, railGain: railLayer?.gain.value ?? 0,
-      arcadeGain: arcadeLayer?.gain.value ?? 0, surfCutoff: surfRoom?.frequency.value ?? 0,
+      arcadeGain: arcadeLayer?.gain.value ?? 0, skateGain: skateLayer?.gain.value ?? 0, skateReady: skateBufs.some(Boolean), skateIdentReady: !!skateIdentBuf, skateTrack: skatePlayingIdent ? SKATE_IDENT.title : SKATE_TRACKS[skateIndex]?.title || "", surfCutoff: surfRoom?.frequency.value ?? 0,
       route: ROUTE.map(p => p.slice()), bounds: BOUNDS.slice(), score: SCORE
     };
   }

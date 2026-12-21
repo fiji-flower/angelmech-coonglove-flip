@@ -29,7 +29,7 @@ window.Tuesday3D = (() => {
   function camera(eye,aim,aspect,fov) {
     const z=norm(sub(eye,aim)), x=norm(cross([0,1,0],z)), y=cross(z,x);
     const view=new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]);
-    const near=.055,far=180,s=1/Math.tan(fov/2);
+    const near=.055,far=360,s=1/Math.tan(fov/2);
     return multiply(new Float32Array([s/aspect,0,0,0,0,s,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0]),view);
   }
   function group(parent,x=0,y=0,z=0) {
@@ -220,16 +220,38 @@ window.Tuesday3D = (() => {
     return part(root,identity());
   }
   const vertex = `attribute vec3 aP,aN,aC;attribute float aE;attribute vec2 aT;
-    uniform mat4 uModel,uVP;varying vec4 color;varying vec2 uv;varying vec3 world;varying vec3 vNacreNormal;
+    uniform mat4 uModel,uVP;uniform vec3 uTint;varying vec4 color;varying vec2 uv;varying vec3 world;varying vec3 vNacreNormal;
     void main(){vec4 p=uModel*vec4(aP,1.);vec3 n=normalize(mat3(uModel)*aN);
     float l=0.75+0.27*max(0.,dot(n,normalize(vec3(-.48,.88,.55))))+0.11*max(0.,n.z);
-    color=vec4(aC*mix(l,1.19,clamp(aE,0.,1.)),aE);uv=aT;world=p.xyz;vNacreNormal=n;gl_Position=uVP*p;}`;
+    color=vec4(aC*uTint*mix(l,1.19,clamp(aE,0.,1.)),aE);uv=aT;world=p.xyz;vNacreNormal=n;gl_Position=uVP*p;}`;
   const fragment = `precision highp float;varying vec4 color;varying vec2 uv;varying vec3 world;varying vec3 vNacreNormal;uniform float uNacre;
-    uniform sampler2D uTex;uniform vec3 uFog,uEye;uniform float uDensity,uKind,uOutside,uTime,uOpacity,uStorm,uRainbow;uniform sampler2D uRainbowTex;
+    uniform sampler2D uTex;uniform vec3 uFog,uEye;uniform float uDensity,uKind,uOutside,uTime,uOpacity,uStorm,uRainbow;uniform sampler2D uRainbowTex;uniform vec4 uSkyMood,uMoonA,uMoonB;
     float hash(vec2 n){return fract(sin(dot(n,vec2(12.9898,78.233)))*43758.5453);}
     float noise2(vec2 p){vec2 cell=floor(p),f=fract(p);f=f*f*(3.-2.*f);
       return mix(mix(hash(cell),hash(cell+vec2(1.,0.)),f.x),mix(hash(cell+vec2(0.,1.)),hash(cell+1.),f.x),f.y);}
     float spill(vec2 point,vec2 lamp,vec2 stretch){vec2 d=(point-lamp)*stretch;return 1./(1.+dot(d,d));}
+    vec3 opalRamp(float h){return .56+.44*cos(6.2831853*(h+vec3(0.,.333,.667)));}
+    // Ride-driven psychedelic swirl around a moon: spiral arms, rainbow rings
+    // and a soft halo. Only sky pixels receive it; world geometry occludes it.
+    vec3 moonSwirl(vec3 dir,vec3 eye,vec4 moon,float idx,float t,float hue,float amt){
+      if(moon.w<=0.)return vec3(0.);
+      vec3 mv=moon.xyz-eye;float dist=max(length(mv),.001);vec3 md=mv/dist;float ang=moon.w/dist;
+      float d=acos(clamp(dot(dir,md),-1.,1.));
+      float reach=ang+.10+.34*min(amt,1.8);
+      float env=(1.-smoothstep(reach*.35,reach,d))*smoothstep(ang*.92,ang*1.16,d);
+      vec3 mr=normalize(cross(vec3(0.,1.,0.),md)+vec3(0.,0.,.0001));
+      vec3 mu=cross(md,mr);
+      vec3 mp=dir-md*dot(dir,md);
+      float a=atan(dot(mp,mu),dot(mp,mr));
+      float q=clamp((d-ang)/max(reach-ang,.02),0.,1.);
+      float spiral=sin(a*3.+log(max(d,.004))*7.-t*1.7+idx*2.1+q*6.);
+      float arms=smoothstep(.10,.92,spiral)*(1.-q);
+      float ring=.5+.5*sin((d-ang)/max(ang,.02)*6.-t*1.35+a*2.+idx*1.7);
+      float band=smoothstep(.72,.97,ring)*(1.-q*.6);
+      vec3 col=opalRamp(hue+a*.13+d*.8+idx*.37);
+      float halo=exp(-pow(max(d-ang,0.)/max(ang*.55,.035),2.));
+      return col*(arms*env*.52+band*env*.42+halo*(.10+.22*min(amt,1.4)))*amt;
+    }
     // Side B practical lights: three broad dragon emitters, paradise, Moonspire.
     vec3 nacreLamp(vec3 p,vec3 n,vec3 at,vec3 hue,float radius,float gain){
       vec3 d=at-p;float dist=max(.02,length(d));float fall=exp(-dist*dist/(radius*radius));
@@ -279,7 +301,20 @@ window.Tuesday3D = (() => {
           vec4 pearl=texture2D(uRainbowTex,st);sky=mix(sky,pearl.rgb,pearl.a*uRainbow);
         }
       }
-      vec2 stars=floor(vec2(atan(dir.x,dir.z)*160.,h*340.));float dotStar=smoothstep(.997,1.,hash(stars))*smoothstep(.09,.28,h);
+      // Ride-driven sky personality: the moons swell and swirl with rainbow
+      // bands, opal aurora ribbons ripple across the sky and the stars twinkle.
+      float swirlAmt=clamp(uSkyMood.x*.9+uSkyMood.w,0.,2.);
+      if(swirlAmt>.01){
+        sky+=moonSwirl(dir,uEye,uMoonA,0.,uSkyMood.y,uSkyMood.z,swirlAmt);
+        sky+=moonSwirl(dir,uEye,uMoonB,1.,uSkyMood.y,uSkyMood.z,swirlAmt);
+        float wob=sin(dir.x*6.5+sin(dir.z*4.2+uSkyMood.y*.6)*2.4+dir.y*9.-uSkyMood.y);
+        float aur=smoothstep(.45,1.,wob)*smoothstep(.02,.22,h)*(1.-smoothstep(.45,.9,h));
+        sky+=opalRamp(uSkyMood.z*.45+dir.y*.7+dir.x*.3+uSkyMood.y*.04)*aur*min(swirlAmt,1.6)*.11;
+        sky*=mix(vec3(1.),mix(vec3(1.10,.9,1.18),vec3(.9,1.12,1.06),.5+.5*sin(uSkyMood.z)),clamp(swirlAmt*.10,0.,.2));
+      }
+      vec2 stars=floor(vec2(atan(dir.x,dir.z)*160.,h*340.)),starCell=stars;
+      float twinkle=.72+.28*sin(uSkyMood.y*1.7+hash(starCell+7.3)*6.2831);
+      float dotStar=smoothstep(.997,1.,hash(stars))*smoothstep(.09,.28,h)*mix(1.,twinkle,clamp(uSkyMood.x+uSkyMood.w,0.,1.));
       gl_FragColor=vec4(floor((sky+dotStar*.64)*58.+.5)/58.,1.);return;
     }
     if(uOutside>.5){
@@ -315,6 +350,14 @@ window.Tuesday3D = (() => {
     float fog=clamp((dist-7.)*uDensity,0.,.84)*(1.-.38*min(color.a,1.));
     vec3 lit=mix(c,uFog,fog);float d=mod(gl_FragCoord.x+2.*mod(gl_FragCoord.y,2.),4.)/4.;
     gl_FragColor=vec4(floor(clamp(lit,0.,1.)*48.+d)/48.,uOpacity);}`;
+  function skyCube(){
+    const out=[],faces=[
+      [[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],[[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]],
+      [[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]],[[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]],
+      [[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]],[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]];
+    for(const [a,b,c,d] of faces)for(const p of [a,b,c,a,c,d])out.push(...p,0,1,0,1,1,1,0,0,0);
+    return new Float32Array(out);
+  }
   function renderer(canvas) {
     const gl=canvas.getContext("webgl",{alpha:true,antialias:false,depth:true,preserveDrawingBuffer:false})||canvas.getContext("experimental-webgl");
     if(!gl)return softwareRenderer(canvas);
@@ -322,19 +365,20 @@ window.Tuesday3D = (() => {
       if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh;}
     const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fragment));
     gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
-    const loc={}, tex=new Map();for(const n of ["uModel","uVP","uEye","uFog","uDensity","uTex","uOutside","uKind","uTime","uOpacity","uStorm","uRainbow","uRainbowTex","uNacre"])loc[n]=gl.getUniformLocation(prog,n);
+    const loc={}, tex=new Map();for(const n of ["uModel","uVP","uEye","uFog","uDensity","uTex","uOutside","uKind","uTime","uOpacity","uStorm","uRainbow","uRainbowTex","uNacre","uTint","uSkyMood","uMoonA","uMoonB"])loc[n]=gl.getUniformLocation(prog,n);
     const attrs=[["aP",3,0],["aN",3,3],["aC",3,6],["aE",1,9],["aT",2,10]].map(([n,size,offset])=>[gl.getAttribLocation(prog,n),size,offset]);
     attrs.forEach(([i])=>gl.enableVertexAttribArray(i));
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
-    let scene=null,buffers=[];
+    let scene=null,buffers=[],hasSky=false,whiteTint=[1,1,1],skyBuf=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);gl.bufferData(gl.ARRAY_BUFFER,skyCube(),gl.STATIC_DRAW);
     function texture(key){if(tex.has(key))return tex.get(key);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pattern(key));
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
       const wrap=key.startsWith("sign|")||key==="nacreous-rainbow"?gl.CLAMP_TO_EDGE:gl.REPEAT;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);tex.set(key,t);return t;}
     return {
       mode:"WebGL",
-      setRoot(root){buffers.forEach(b=>gl.deleteBuffer(b));buffers=[];
-        scene=batch(root,(key,data)=>{const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return {b,t:texture(key),key,neon:key.startsWith("sign|nacre-"),revision:-1,kind:key.startsWith("sign|nacre-")?-1:(({water:1,pavers:2,glass:3,metal:4,tile:5,"nacre-floor":5,sky:6})[key]||0),count:data.length/12};});},
+      setRoot(root){buffers.forEach(b=>gl.deleteBuffer(b));buffers=[];hasSky=false;
+        scene=batch(root,(key,data)=>{const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);if(key==="sky")hasSky=true;return {b,t:texture(key),key,neon:key.startsWith("sign|nacre-"),revision:-1,kind:key.startsWith("sign|nacre-")?-1:(({water:1,pavers:2,glass:3,metal:4,tile:5,"nacre-floor":5,sky:6})[key]||0),count:data.length/12};});},
       draw(eye,aim,opt={}) {
         if(!scene||gl.isContextLost())return;
         gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -342,12 +386,28 @@ window.Tuesday3D = (() => {
         gl.uniform3fv(loc.uFog,rgb(opt.fog||"#675186"));gl.uniform1f(loc.uDensity,opt.density??.014);
         gl.uniform1f(loc.uNacre,scene.node.nacreSideB?1:0);gl.uniform1f(loc.uOutside,opt.exterior?1:0);gl.uniform1f(loc.uTime,opt.time||0);gl.uniform1f(loc.uStorm,opt.storm?1:0);
         gl.uniform1f(loc.uRainbow,opt.rainbow||0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texture("nacreous-rainbow"));gl.uniform1i(loc.uRainbowTex,1);gl.activeTexture(gl.TEXTURE0);
+        const mood=opt.mood||{},moons=opt.moons||[],ma=moons[0]||[0,1,0,0],mb=moons[1]||[0,1,0,0];
+        gl.uniform4f(loc.uSkyMood,mood.energy||0,mood.swirl||0,mood.hue||0,mood.kick||0);
+        gl.uniform4f(loc.uMoonA,ma[0]||0,ma[1]||0,ma[2]||0,ma[3]||0);gl.uniform4f(loc.uMoonB,mb[0]||0,mb[1]||0,mb[2]||0,mb[3]||0);
+        gl.uniform3f(loc.uTint,1,1,1);
+        // Draw the procedural sky first as a full background layer, centred on
+        // the camera and without depth. It can no longer be clipped by the far
+        // plane or pop in and out as the camera moves around the park.
+        if(hasSky&&opt.sky!==false){
+          gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
+          gl.uniformMatrix4fv(loc.uModel,false,new Float32Array([100,0,0,0, 0,100,0,0, 0,0,100,0, eye[0],eye[1],eye[2],1]));
+          gl.uniform1f(loc.uKind,6);gl.uniform1f(loc.uOpacity,1);
+          gl.bindTexture(gl.TEXTURE_2D,texture("sky"));gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);
+          for(const [i,size,offset] of attrs)gl.vertexAttribPointer(i,size,gl.FLOAT,false,48,offset*4);
+          gl.drawArrays(gl.TRIANGLES,0,36);
+          gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
+        }
         const transparent=[];
         function paint(part,parent,pass=false){
           if(!part.node.visible)return;
-          const opacity=part.node.opacity??1;if(opacity<1&&!pass){transparent.push([part,parent]);return;}gl.uniform1f(loc.uOpacity,opacity);
+          const opacity=part.node.opacity??1;if(opacity<1&&!pass){transparent.push([part,parent]);return;}gl.uniform1f(loc.uOpacity,opacity);const tint=part.node.tint||whiteTint;gl.uniform3f(loc.uTint,tint[0],tint[1],tint[2]);
           const model=multiply(multiply(parent,part.pre),local(part.node));gl.uniformMatrix4fv(loc.uModel,false,model);
-          for(const g of part.groups){gl.uniform1f(loc.uKind,g.kind);gl.bindTexture(gl.TEXTURE_2D,g.t);
+          for(const g of part.groups){if(g.kind===6)continue;gl.uniform1f(loc.uKind,g.kind);gl.bindTexture(gl.TEXTURE_2D,g.t);
             if(g.neon){const cv=pattern(g.key),rev=cv._nacreRevision||0;if(g.revision!==rev){gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,cv);g.revision=rev;}}
             gl.bindBuffer(gl.ARRAY_BUFFER,g.b);
             for(const [i,size,offset] of attrs)gl.vertexAttribPointer(i,size,gl.FLOAT,false,48,offset*4);
@@ -405,7 +465,7 @@ window.Tuesday3D = (() => {
             }
             for(let k=1;k<clipped.length-1;k++){const tri=[clipped[0],clipped[k],clipped[k+1]],pts=tri.map(q=>[(q[0]/q[2]*.5+.5)*w,(.5-q[1]/q[2]*.5)*h]);
               if(pts.every(p=>p[0]<0)||pts.every(p=>p[0]>w)||pts.every(p=>p[1]<0)||pts.every(p=>p[1]>h))continue;
-            const f=Math.min(1,.77+.2*Math.abs(a[i+4])+.22*a[i+9]);let color=[6,7,8].map(j=>Math.round(255*(a[i+j]+a[i+j+12]+a[i+j+24])/3*f));if(scene.node.nacreSideB&&!key.startsWith("sign|nacre-"))color=softwareNacre(color,a,i,model);
+            const f=Math.min(1,.77+.2*Math.abs(a[i+4])+.22*a[i+9]);let color=[6,7,8].map(j=>Math.round(255*(a[i+j]+a[i+j+12]+a[i+j+24])/3*f));if(part.node.tint)color=color.map((v,j)=>Math.min(255,Math.round(v*part.node.tint[j])));if(scene.node.nacreSideB&&!key.startsWith("sign|nacre-"))color=softwareNacre(color,a,i,model);
             const sign=key.startsWith("sign|")?textures.get(key):null;
               const depth=tri.reduce((n,q)=>n+q[2],0),texCoords=sign?tri.map(q=>[q[3]*sign.width,q[4]*sign.height]):null;
               faces.push({pts,depth,layer:opt.coast?(ground??10):10,opacity:part.node.opacity??1,color:"rgb("+color.join(",")+")",sign,texCoords,optical:key==="sign|optical-discovery-rc9"||key==="sign|nacre-wall",neon:key.startsWith("sign|nacre-")});

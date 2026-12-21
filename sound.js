@@ -9,7 +9,7 @@ window.TuesdaySound = (() => {
   let thunderBuffer,stormClock=0,carrierA,carrierB,carrierGain,lineCount=0,voiceLine=null,scoreStep=0;
   let levels={volume:.65,music:.45,environment:.62,notifications:true,dialogueSounds:true,dialogueVolume:.85};
   const FIJI_VOICE_GAIN=.75; // Fiji only; other speakers keep their level.
-  const outside=()=>scene==="quay"||scene==="roof";
+  const outside=()=>scene==="quay"||scene==="roof"||scene==="freeride";
   function create() {
     const Context = window.AudioContext || window.webkitAudioContext;
     if (!Context) throw new Error("Audio unavailable");

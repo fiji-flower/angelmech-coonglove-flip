@@ -1,7 +1,7 @@
 /* Rigid articulated meshes. Fiji faces local -Z, merchandise faces +Z. */
 window.TuesdayModels = (() => {
   "use strict";
-  const tau=Math.PI*2;
+  const tau=Math.PI*2,smooth01=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
   const ink="#271c3c", plum="#553261", lilac="#b39ad9", mint="#94e4e5", pink="#f080c2", gold="#ffd492";
   const light={glow:.55}, cloth={texture:"fabric"}, shell={texture:"glass",glow:.16};
   function joint(G,p,x,y,z){const n=G.group(p,x,y,z);n.dynamic=true;return n;}
@@ -120,8 +120,41 @@ window.TuesdayModels = (() => {
     }
     for(const [x,tip] of [[-.093,-.099],[-.037,-.061],[.047,.026],[.111,.094]])lock(G,head,[x,.155,-.075],[tip,.057+(x<0?.014:0),-.149],.046,dyes[2],rose);
     const flower=G.group(head,.162,.112,.066);flower.r[1]=.68;hibiscus(G,flower,0,0,0,.133);
-    let cycle=0,previous=0;
-    return {root,head,arms,animate(t,speed,still){
+    let cycle=0,previous=0,rideTime=0,driveCrouch=0,ballMix=0,backMix=0,luxBackMix=0;
+    return {root,head,arms,ridePose(s,id,still){
+      const st=s.time||0,dt=Math.min(.1,Math.max(0,st-rideTime));rideTime=st;
+      const drive=!still&&(s.telemetry?.thrust||0)>0&&!s.reverse&&!s.airborne&&!s.wall&&!s.rail;
+      driveCrouch=still?0:driveCrouch+((drive?1:0)-driveCrouch)*(1-Math.exp(-(drive?7:5)*dt));
+      // Ball tuck for Moonball carve and the Moonloop backflip; swept-back arms for Seraph Sling.
+      // Moonloop mixes the powerslide ball tuck with the cartwheel orbit (in integration pose).
+      const moonFlip=!still&&!!s.flip&&s.flip.kind==='moonloop'&&!s.flip.flipGrab;
+      const moonP=moonFlip?Math.max(0,Math.min(1,s.flip.progress||0)):0;
+      const moonTuck=moonFlip?smooth01(Math.min(1,moonP/.16))*smooth01(Math.min(1,(1-moonP)/.16)):0;
+      const ballWant=still?0:((s.ballPose??((s.carveActive||s.telemetry?.carveActive)?1:0))>.35||moonFlip?1:0);
+      const backWant=still?0:((s.grabBack??s.flipGrabMix??(s.flipGrab?1:0))>.3?1:0);
+      const luxWant=still?0:((s.luxuryCombo??s.telemetry?.luxuryCombo)?1:0);
+      ballMix+=(ballWant-ballMix)*(1-Math.exp(-14*dt));backMix+=(backWant-backMix)*(1-Math.exp(-14*dt));
+      luxBackMix+=(luxWant-luxBackMix)*(1-Math.exp(-5.5*dt));
+      const ball=Math.max(ballMix,moonTuck),ballArm=ball>.06?ball:0,back=backMix>.06?backMix:0,lux=luxBackMix;
+      const air=s.airborne?1:0,grab=s.grabPose||0,slide=s.driftBlend||0,baseCrouch=.045+(id==="thornscript"?.045:0)+.07*air+.10*grab+.11*slide+.13*driveCrouch,halo=s.overheadLift>0.4;
+      const code=(s.maneuver&&s.maneuver.code)||'';
+      const cart=!!s.rimCartwheel,cw=cart?(s.rimCartwheel.progress||0):0,cwSin=cart?Math.sin(cw*tau):0;
+      const wing=!!s.maneuver&&(code.startsWith('1')||code.includes('6')),tuck=!!s.retro||!!s.latchSpin||(!!s.maneuver&&/^[24]/.test(code));
+      const crouch=baseCrouch+(.42-baseCrouch)*ball+.13*(tuck&&!ball?1:0);
+      torso.p[1]=.92-crouch;torso.r[0]=-.10-slide*.14-.06*driveCrouch-.62*ball+.16*back-.12*(cart?1:0);head.r[2]=-(s.lean||0)*.22;head.r[0]=.42*ball-.10*(cart?1:0);
+      legs.forEach((leg,i)=>{const sign=i?1:-1;leg.r=[.12+crouch*1.5+ball*.92+back*.18+cart*.24*cwSin*sign,sign*.14,sign*(.24+ball*.34+(cart?.20+.24*Math.abs(cwSin):0))];leg.p[0]=sign*(.14-.032*ball);leg.p[1]=.80-crouch*.65+ball*.04;});
+      arms.forEach((arm,i)=>{const sign=i?1:-1;let r=[halo?2.35:-.20-grab*.48,0,sign*(halo?.53:id==="moonmilk"?.78:.52)],override=halo;
+        if(cart&&!halo&&!back&&!ballArm){r=[.08+.22*cwSin,0,sign*1.48];override=true;}
+        else if(back){r=[-1.55,0,sign*.30];override=true;}
+        else if(ballArm){r=[.88,0,-sign*.36];override=true;}
+        else if(wing&&!halo){r=[-.08,0,sign*1.15];override=true;}
+        else if(tuck&&!halo){r=[.55,0,-sign*.28];override=true;}
+        else if(s.grab&&!halo){r=[1.02,0,sign*.26];if(s.grab.dir==="a"?i===0:i===1)r=[1.14,0,sign*.28];override=true;}
+        // Luxury Combo: relaxed arms rest behind her back like the lucky G-grab
+        // quirk, then release smoothly. Active grabs and tricks override it.
+        if(!override&&lux>.001){const tx=-1.55,tz=sign*.30;r=[r[0]+(tx-r[0])*lux,0,r[2]+(tz-r[2])*lux];}
+        arm.r=r;});
+    },resetRidePose(){driveCrouch=0;rideTime=0;ballMix=0;backMix=0;luxBackMix=0;torso.r[0]=0;torso.p[1]=.92;head.r[2]=0;head.r[0]=0;legs.forEach((leg,i)=>{leg.r=[0,0,0];leg.p[0]=(i?1:-1)*.105;leg.p[1]=.80;});arms.forEach(arm=>arm.r=[0,0,0]);},animate(t,speed,still){
       const dt=Math.min(.1,Math.max(0,t-previous));previous=t;cycle+=dt*speed*10;
       const wave=Math.sin(cycle)*speed;
       torso.p[1]=.92+(still?0:Math.sin(t*2.1)*.006+Math.abs(wave)*.022);

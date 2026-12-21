@@ -27,7 +27,9 @@ const ctx = {
     try {
       const dv = new DataView(data);
       const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
-      if (magic !== 'RIFF') throw new Error('not a WAV file');
+      // The skatepark tracks are MP3s; the passage stems stay WAV.
+      if (/\.mp3$/.test(data.__name || '')) { ok({ name: data.__name || '', duration: /thorn/.test(data.__name || '') ? 114.3 : /pirate/.test(data.__name || '') ? 50.2 : /illegal/.test(data.__name || '') ? 168.05 : 144, sampleRate: 44100, channels: 2 }); return; }
+      if (magic !== 'RIFF') throw new Error('not a WAV or MP3 file');
       const sr = dv.getUint32(24, true), ch = dv.getUint16(22, true), bits = dv.getUint16(34, true);
       ok({ name: data.__name || '', duration: (dv.byteLength - 44) / (sr * ch * (bits / 8)), sampleRate: sr, channels: ch });
     } catch (e) { bad(e); }
@@ -37,8 +39,10 @@ global.window = global;
 global.document = { get hidden() { return hidden; } };
 global.setInterval = fn => { timerFn = fn; return 1; };
 global.clearInterval = () => {};
+const fetched = [];
 global.fetch = async url => {
-  const name = String(url).split('/').pop(), file = path.join(assets, name);
+  fetched.push(String(url));
+  const name = String(url).split('/').pop(), file = String(url).includes('/skatepark/') ? path.join(dir, 'assets', 'skatepark', name) : path.join(assets, name);
   if (!fs.existsSync(file)) return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) };
   const buf = fs.readFileSync(file), ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
   ab.__name = name;
@@ -120,6 +124,29 @@ const windowStats = (w, a, b) => {
   assert(windowStats(latchCueWav, 0, lcLen).peak > .2 && windowStats(latchCueWav, 0, lcLen).peak < .98);
   for (const off of [0, .45, 1.35]) assert(windowStats(latchCueWav, off, off + .1).peak > .2, 'latch cue hit at ' + off + ' s');
   assert(Math.abs(latchCueWav.pcm[latchCueWav.pcm.length - 1]) < .01, 'latch cue fades out');
+  // Skatepark tracklist: Thorn Theory (Sugarbyte Mix — Intercept), 114.3 s 320 kb/s 44.1 kHz stereo MP3, the After Dark placeholder (PFL-001-AD01, 144 s) and its rebuild kit, plus Illegal Frequencies (Sugarbyte Arrangement), 168 s 320 kb/s 44.1 kHz stereo MP3 encoded from the owner's WAV.
+  const thornFile = path.join(dir, 'assets', 'skatepark', 'thorn-theory-sugarbyte-intercept.mp3'), thornStat = fs.statSync(thornFile), thornBuf = fs.readFileSync(thornFile);
+  assert(thornStat.size > 3000000 && thornStat.size < 6000000, 'skatepark Thorn Theory MP3 present (' + thornStat.size + ' bytes)');
+  const thornHead = thornBuf.subarray(0, 200), thornSync = thornHead.indexOf(Buffer.from([0xFF, 0xFB]));
+  assert.equal(thornBuf.toString('ascii', 0, 3), 'ID3', 'Thorn Theory MP3 has an ID3 tag');
+  assert(thornSync >= 0 && thornHead[thornSync + 2] === 0xE0 && (thornHead[thornSync + 3] >> 6) === 0, 'Thorn Theory MP3 is 44100 Hz 320 kb/s stereo (' + thornSync + ')');
+  assert(thornBuf.toString('utf8', 0, 200).includes('Thorn Theory'), 'Thorn Theory title tag');
+  const skateFile = path.join(dir, 'assets', 'skatepark', 'the-aquarium-after-dark.mp3'), skateStat = fs.statSync(skateFile);
+  assert(skateStat.size > 1500000 && skateStat.size < 6000000, 'skatepark After Dark MP3 present (' + skateStat.size + ' bytes)');
+  const illegalFile = path.join(dir, 'assets', 'skatepark', 'illegal-frequencies-sugarbyte-arrangement.mp3'), illegalStat = fs.statSync(illegalFile), illegalBuf = fs.readFileSync(illegalFile);
+  assert(illegalStat.size > 6000000 && illegalStat.size < 8000000, 'skatepark Illegal Frequencies MP3 present (' + illegalStat.size + ' bytes)');
+  const illegalHead = illegalBuf.subarray(0, 200), illegalSync = illegalHead.indexOf(Buffer.from([0xFF, 0xFB]));
+  assert.equal(illegalBuf.toString('ascii', 0, 3), 'ID3', 'Illegal Frequencies MP3 has an ID3 tag');
+  assert(illegalSync >= 0 && illegalHead[illegalSync + 2] === 0xE0 && (illegalHead[illegalSync + 3] >> 6) === 0, 'Illegal Frequencies MP3 is 44100 Hz 320 kb/s stereo (' + illegalSync + ')');
+  assert(illegalBuf.toString('utf8', 0, 200).includes('Illegal Frequencies'), 'Illegal Frequencies title tag');
+  // Station identity between tracks: owner-supplied Pirate Frequency FM MP3 (256 kb/s, 44.1 kHz stereo).
+  const identFile = path.join(dir, 'assets', 'skatepark', 'pirate-frequency-fm-station-identity-audition-fm-clear-repeat.mp3'), identStat = fs.statSync(identFile), identBuf = fs.readFileSync(identFile);
+  assert(identStat.size > 1000000 && identStat.size < 3000000, 'skatepark station identity MP3 present (' + identStat.size + ' bytes)');
+  const identHead = identBuf.subarray(0, 200), identSync = identHead.indexOf(Buffer.from([0xFF, 0xFB]));
+  assert.equal(identBuf.toString('ascii', 0, 3), 'ID3', 'station identity MP3 has an ID3 tag');
+  assert(identSync >= 0 && identHead[identSync + 2] === 0xD0 && (identHead[identSync + 3] >> 6) === 0, 'station identity MP3 is 44100 Hz 256 kb/s stereo (' + identSync + ')');
+  assert(identBuf.toString('utf8', 0, 200).includes('Pirate Frequency FM'), 'station identity title tag');
+  for (const kit of ['README.md', 'render-after-dark.cjs', 'PFL-001-engine.cjs', 'PFL-001-asphalt-aquarium.patch.json', 'After-Dark-Arrangement-Parameters.json']) assert(fs.existsSync(path.join(dir, 'assets', 'skatepark', 'source', kit)), 'skatepark source kit ' + kit);
   console.log('PASS recorded stems: six 12 s passage loops (music and surf), real rail/latch/taps in passages, rail continuation loop, 10 s glass phrase, 18 s arcade loop, latch cue');
 
   // 2. Spatial zones along the coast walk.
@@ -133,7 +160,15 @@ const windowStats = (w, a, b) => {
   const approach = C.zonesFor({ room: 'quay', x: 56, z: 21 }); near(approach, 5);
   const inside = C.zonesFor({ room: 'coonglove', x: 62, z: 21 }); assert.deepEqual(inside, [0, 0, 0, 0, 0, 1]);
   assert.deepEqual(C.zonesFor({ room: 'shop', x: 2, z: -4 }), [0, 0, 0, 0, 0, 0]);
-  assert.deepEqual(C.zonesFor({ room: 'quay', x: -10, z: -13 }), [0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(C.zonesFor({ room: 'quay', x: -100, z: -100 }), [0, 0, 0, 0, 0, 0]);
+  // The whole quay, the eastern pier and the wide ride strip keep the symphony.
+  for (const [x, z] of [[25.2, -13.75], [30, -10], [38, 30], [49, 36.74], [51.35, 24], [60, 20]]) {
+    const w = C.zonesFor({ room: 'quay', x, z });
+    assert(Math.abs(w.reduce((a, b) => a + b, 0) - 1) < .06, `quay/pier coverage at ${x},${z}: ${w}`);
+  }
+  // The Freeride Pier (skatepark) plays no Coastal Symphony passages: it has its own tracklist.
+  const pier = C.zonesFor({ room: 'freeride', x: 0, z: 0 });
+  assert.deepEqual(pier, [0, 0, 0, 0, 0, 0], 'freeride pier (skatepark) asks for no Symphony passages ' + pier);
   assert.equal(C.zonesFor(null).reduce((a, b) => a + b, 0), 0);
   for (const p of [[2.83, -4], [0, 0], [0, 13.71], [15, 13.71], [38, 13.71], [49.44, 19], [53, 23.2], [56, 21], [62, 21]]) {
     const w = C.zonesFor({ room: 'quay', x: p[0], z: p[1] });
@@ -145,8 +180,18 @@ const windowStats = (w, a, b) => {
   // 3. Transport with the mock Web Audio context and real WAV assets.
   const root = new Node('out');
   C.attach(ctx, root); C.setLevels(.45, .62); C.setEnabled(true);
-  for (let i = 0; i < 20 && !C.debug().ready; i++) await flush();
+  for (let i = 0; i < 40 && !(C.debug().ready && C.debug().skateReady); i++) await flush();
   assert.equal(C.debug().ready, true, 'stem assets decoded: ' + C.debug().loadError);
+  assert.equal(C.debug().skateReady, true, 'skatepark tracklist decoded');
+  // Every stem must be requested under assets/coastal/ (ASSETS.map(loadBuffer) once
+  // passed the array index as the "full path" flag and broke every stem after the first).
+  const stemUrls = fetched.filter(u => /passage-\d|glass-phrase|rail-continue|arcade-loop|latch-cue/.test(u));
+  assert.equal(stemUrls.length, 16, 'sixteen stem requests');
+  for (const u of stemUrls) assert(u.startsWith('assets/coastal/'), 'stem URL keeps its folder: ' + u);
+  assert(fetched.includes('assets/skatepark/thorn-theory-sugarbyte-intercept.mp3'), 'Thorn Theory uses its own folder path');
+  assert(fetched.includes('assets/skatepark/the-aquarium-after-dark.mp3'), 'After Dark uses its own folder path');
+  assert(fetched.includes('assets/skatepark/illegal-frequencies-sugarbyte-arrangement.mp3'), 'Illegal Frequencies uses its own folder path');
+  assert(fetched.includes('assets/skatepark/pirate-frequency-fm-station-identity-audition-fm-clear-repeat.mp3'), 'station identity uses its own folder path');
   let d = C.debug();
   assert.equal(d.loopsRunning, true, 'passage loops start once stems are ready');
   const passageLoops = () => started.filter(s => s.loop && s.buffer && (s.buffer.startsWith('passage-') || s.buffer === 'rail-continue.wav'));
@@ -162,6 +207,57 @@ const windowStats = (w, a, b) => {
   assert.equal(arcadeLoops().length, 1, 'Arcade loop source');
   const firstArcade = arcadeLoops()[0];
   assert(Math.abs(firstArcade.offset - (((firstArcade.when % 18) + 18) % 18)) < 1e-9, 'Arcade loop starts on its own phase');
+  // Skatepark tracklist: Thorn Theory -> identity -> After Dark -> identity -> Illegal Frequencies -> identity -> Thorn Theory.
+  const identName = 'pirate-frequency-fm-station-identity-audition-fm-clear-repeat.mp3', illegalName = 'illegal-frequencies-sugarbyte-arrangement.mp3';
+  const skateTracks = () => started.filter(s => s.kind === 'buffer' && (s.buffer === 'thorn-theory-sugarbyte-intercept.mp3' || s.buffer === 'the-aquarium-after-dark.mp3' || s.buffer === illegalName || s.buffer === identName));
+  assert.equal(skateTracks().length, 1, 'one skatepark track source at a time: ' + JSON.stringify(skateTracks().map(s => s.buffer)));
+  assert.equal(skateTracks()[0].buffer, 'thorn-theory-sugarbyte-intercept.mp3', 'the skatepark tracklist starts with Thorn Theory');
+  assert.equal(skateTracks()[0].offset, 0, 'the first skatepark track starts at its beginning');
+  assert.equal(skateTracks()[0].loop, false, 'each track ends so the next one can start');
+  assert.equal(C.debug().skateIdentReady, true, 'station identity decoded');
+  const skateLevel = skateTracks()[0].node.targets[0];
+  assert.equal(skateLevel.kind, 'gain', 'the track feeds its level node');
+  assert(Math.abs(skateLevel.gain.value - (.40 / .7)) < 1e-9, 'Thorn Theory gain .40 rides on a .7 layer (' + skateLevel.gain.value.toFixed(3) + ')');
+  assert.equal(skateLevel.targets[0].kind, 'gain', 'the track level node feeds the skatepark layer');
+  const skateLayerNode = skateLevel.targets[0];
+  assert.equal(C.debug().skateTrack, 'Thorn Theory (Sugarbyte Mix — Intercept)', 'debug names the current track');
+  skateTracks()[0].node.onended(); // natural end of Thorn Theory
+  assert.equal(skateTracks().length, 2, 'station identity starts when Thorn Theory ends');
+  assert.equal(skateTracks()[1].buffer, identName, 'the interlude is the Pirate Frequency FM identity');
+  assert.equal(skateTracks()[1].offset, 0, 'the identity starts at its beginning');
+  assert.equal(skateTracks()[1].loop, false, 'the identity ends so the next track can start');
+  assert.equal(skateTracks()[1].node.targets[0].targets[0], skateLayerNode, 'the identity feeds the same skatepark layer');
+  assert(Math.abs(skateTracks()[1].node.targets[0].gain.value - (.56 / .7)) < 1e-9, 'identity gain .56 rides on the .7 layer');
+  assert.equal(C.debug().skateTrack, 'Pirate Frequency FM — Station Identity', 'debug names the identity');
+  skateTracks()[1].node.onended(); // natural end of the identity
+  assert.equal(skateTracks().length, 3, 'After Dark starts when the identity ends');
+  assert.equal(skateTracks()[2].buffer, 'the-aquarium-after-dark.mp3', 'the second track is After Dark');
+  assert.equal(skateTracks()[2].offset, 0, 'After Dark starts at its beginning');
+  assert.equal(skateTracks()[2].loop, false, 'After Dark also advances the list');
+  assert.equal(skateTracks()[2].node.targets[0].targets[0], skateLayerNode, 'all tracks feed the same skatepark layer');
+  assert(Math.abs(skateTracks()[2].node.targets[0].gain.value - 1) < 1e-9, 'After Dark gain .7 rides on the .7 layer');
+  assert.equal(C.debug().skateTrack, 'The Aquarium After Dark');
+  skateTracks()[2].node.onended(); // natural end of After Dark
+  assert.equal(skateTracks().length, 4, 'station identity plays again after After Dark');
+  assert.equal(skateTracks()[3].buffer, identName, 'the interlude repeats between tracks');
+  assert.equal(skateTracks()[3].loop, false, 'the second identity ends too');
+  skateTracks()[3].node.onended(); // natural end of the second identity
+  assert.equal(skateTracks().length, 5, 'Illegal Frequencies starts when the second identity ends');
+  assert.equal(skateTracks()[4].buffer, illegalName, 'the third track is Illegal Frequencies');
+  assert.equal(skateTracks()[4].offset, 0, 'Illegal Frequencies starts at its beginning');
+  assert.equal(skateTracks()[4].loop, false, 'Illegal Frequencies also advances the list');
+  assert.equal(skateTracks()[4].node.targets[0].targets[0], skateLayerNode, 'Illegal Frequencies feeds the same skatepark layer');
+  assert(Math.abs(skateTracks()[4].node.targets[0].gain.value - (.36 / .7)) < 1e-9, 'Illegal Frequencies gain .36 rides on the .7 layer');
+  assert.equal(C.debug().skateTrack, 'Illegal Frequencies (Sugarbyte Arrangement)', 'debug names Illegal Frequencies');
+  skateTracks()[4].node.onended(); // natural end of Illegal Frequencies
+  assert.equal(skateTracks().length, 6, 'station identity plays again after Illegal Frequencies');
+  assert.equal(skateTracks()[5].buffer, identName, 'the third identity follows Illegal Frequencies');
+  assert.equal(skateTracks()[5].loop, false, 'the third identity ends too');
+  skateTracks()[5].node.onended(); // natural end of the third identity
+  assert.equal(skateTracks().length, 7, 'the tracklist loops back after the third identity');
+  assert.equal(skateTracks()[6].buffer, 'thorn-theory-sugarbyte-intercept.mp3', 'the tracklist loops to its first track');
+  assert.equal(skateTracks()[6].node.targets[0].targets[0], skateLayerNode, 'the looped track feeds the same skatepark layer');
+  assert.equal(C.debug().skateTrack, 'Thorn Theory (Sugarbyte Mix — Intercept)');
   const advance = sec => { const steps = Math.max(1, Math.round(sec / .05)); for (let i = 0; i < steps; i++) { now += .05; timerFn(); } };
   const waitPhase = phase => { const target = Math.floor(now / 12) * 12 + phase; advance((target > now + 1e-6 ? target : target + 12) - now); };
   C.setListener({ room: 'quay', x: 20, z: 13.8 }); // silver frames
@@ -305,5 +401,20 @@ const windowStats = (w, a, b) => {
   const cueRec = started.filter(s => s.buffer === 'latch-cue.wav').pop();
   assert(cueRec && Math.abs(cueRec.when - (now + 1.0)) < 1e-6 && cueRec.offset === 0, 'latch cue scheduled at the requested time');
   assert.deepEqual(cue.src.targets, [cue.gain]); assert.deepEqual(cue.gain.targets, [cueDest]);
+  // 11. Freeride Pier (skatepark): no Coastal Symphony passages, placeholder track only.
+  C.setListener({ room: 'freeride', x: 0, z: 0 });
+  advance(12); // the previous passage fades out over its 1.4 s release, then stays shut
+  d = C.debug();
+  assert.deepEqual(d.zones, [0, 0, 0, 0, 0, 0], 'skatepark asks for no Symphony passages');
+  assert.equal(d.weights.reduce((a, b) => a + b, 0), 0, 'no Symphony passage layer opens at the skatepark');
+  assert(d.railGain < .05 && d.arcadeGain < .05, 'no rail or arcade stem at the skatepark');
+  assert(d.skateGain > .25, 'placeholder track opens at the skatepark (' + d.skateGain.toFixed(3) + ')');
+  assert.equal(C.presence(), 1, 'placeholder holds the park so the legacy synth stays quiet');
+  assert(skateTracks().slice(-1)[0].node.targets[0].targets[0].gain.value > .25, 'skatepark track source feeds its open layer');
+  C.setListener({ room: 'quay', x: 20, z: 13.8 });
+  advance(1.5);
+  d = C.debug();
+  assert(d.skateGain < .02, 'placeholder closes away from the skatepark (' + d.skateGain.toFixed(3) + ')');
+  console.log('PASS skatepark: the Coastal Symphony is silent in freeride; the tracklist (Thorn Theory, station identity, After Dark, station identity, Illegal Frequencies, station identity, looping) opens only there');
   console.log('PASS recorded-stem transport: shared clock, rail/latch/taps counts, clock-aligned debounced glass phrase, tail bus, Jelly Ghost rail continuation, muffled indoor ocean, arcade loop, latch cue, arcade release, mute and hidden-tab pause');
 })().catch(error => { console.error(error); process.exit(1); });
