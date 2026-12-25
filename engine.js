@@ -98,15 +98,17 @@ window.Tuesday3D = (() => {
   }
   const textures=new Map(), colors=new Map();
   /* Live-art and group culling (25 Dec 2026): the frustum planes come from the WebGL camera on each draw. Animated canvases and groups that are fully off screen skip their repaint, texture upload and draw until they can be seen. Bounds are padded so a culled group can never touch the view. */
-  const frustum=new Float32Array(24);let frustumOn=false;
-  function updateFrustum(m){
-    const rows=[[m[3]+m[0],m[7]+m[4],m[11]+m[8],m[15]+m[12]],[m[3]-m[0],m[7]-m[4],m[11]-m[8],m[15]-m[12]],[m[3]+m[1],m[7]+m[5],m[11]+m[9],m[15]+m[13]],[m[3]-m[1],m[7]-m[5],m[11]-m[9],m[15]-m[13]],[m[3]+m[2],m[7]+m[6],m[11]+m[10],m[15]+m[14]],[m[3]-m[2],m[7]-m[6],m[11]-m[10],m[15]-m[14]]];
-    for(let i=0;i<6;i++){const p=rows[i],l=Math.hypot(p[0],p[1],p[2])||1;frustum[i*4]=p[0]/l;frustum[i*4+1]=p[1]/l;frustum[i*4+2]=p[2]/l;frustum[i*4+3]=p[3]/l;}
-    frustumOn=true;
+  // Each WebGL renderer owns its view: preview renderers (board and item inspection, loading ghost) never hide park art.
+  const liveViews=[];
+  function makeView(){return {on:false,planes:new Float32Array(24),bounds:new Map()};}
+  function updateFrustum(v,m){
+    const rows=[[m[3]+m[0],m[7]+m[4],m[11]+m[8],m[15]+m[12]],[m[3]-m[0],m[7]-m[4],m[11]-m[8],m[15]-m[12]],[m[3]+m[1],m[7]+m[5],m[11]+m[9],m[15]+m[13]],[m[3]-m[1],m[7]-m[5],m[11]-m[9],m[15]-m[13]],[m[3]+m[2],m[7]+m[6],m[11]+m[10],m[15]+m[14]],[m[3]-m[2],m[7]-m[6],m[11]-m[10],m[15]-m[14]]],f=v.planes;
+    for(let i=0;i<6;i++){const p=rows[i],l=Math.hypot(p[0],p[1],p[2])||1;f[i*4]=p[0]/l;f[i*4+1]=p[1]/l;f[i*4+2]=p[2]/l;f[i*4+3]=p[3]/l;}
+    v.on=true;
   }
-  function sphereCulled(x,y,z,r){
-    if(!frustumOn)return false;
-    for(let i=0;i<24;i+=4)if(frustum[i]*x+frustum[i+1]*y+frustum[i+2]*z+frustum[i+3]<-r)return true;
+  function sphereCulled(v,x,y,z,r){
+    if(!v.on)return false;const f=v.planes;
+    for(let i=0;i<24;i+=4)if(f[i]*x+f[i+1]*y+f[i+2]*z+f[i+3]<-r)return true;
     return false;
   }
   function groupBound(data){
@@ -115,19 +117,24 @@ window.Tuesday3D = (() => {
     if(!(x0<=x1&&y0<=y1&&z0<=z1))return null;
     return {x:(x0+x1)/2,y:(y0+y1)/2,z:(z0+z1)/2,r:Math.hypot(x1-x0,y1-y0,z1-z0)/2};
   }
-  function groupCulled(b,m){
-    if(!frustumOn)return false;
+  function groupCulled(v,b,m){
+    if(!v.on)return false;
     const wx=m[0]*b.x+m[4]*b.y+m[8]*b.z+m[12],wy=m[1]*b.x+m[5]*b.y+m[9]*b.z+m[13],wz=m[2]*b.x+m[6]*b.y+m[10]*b.z+m[14];
     const sx=m[0]*m[0]+m[1]*m[1]+m[2]*m[2],sy=m[4]*m[4]+m[5]*m[5]+m[6]*m[6],sz=m[8]*m[8]+m[9]*m[9]+m[10]*m[10],sc=Math.sqrt(Math.max(sx,sy,sz));
-    return sphereCulled(wx,wy,wz,b.r*sc*1.12+.5);
+    return sphereCulled(v,wx,wy,wz,b.r*sc*1.12+.5);
   }
-  function noteArtBounds(name,bound){
-    if(!bound||!name.startsWith("sign|art-"))return;const cv=textures.get(name);if(!cv)return;
-    const b=cv._bounds;if(!b){cv._bounds={x:bound.x,y:bound.y,z:bound.z,r:bound.r};return;}
+  function addArtBound(map,cv,bound){
+    const b=map.get(cv);if(!b){map.set(cv,{x:bound.x,y:bound.y,z:bound.z,r:bound.r});return;}
     const dx=bound.x-b.x,dy=bound.y-b.y,dz=bound.z-b.z,d=Math.hypot(dx,dy,dz);
     if(d+bound.r<=b.r)return;
     if(d+b.r<=bound.r){b.x=bound.x;b.y=bound.y;b.z=bound.z;b.r=bound.r;return;}
     const nr=(d+b.r+bound.r)/2,k=d>0?(nr-b.r)/d:0;b.x+=dx*k;b.y+=dy*k;b.z+=dz*k;b.r=nr;
+  }
+  // A live art canvas repaints only when every WebGL view whose scene holds it has it off screen.
+  function artHidden(cv){
+    let known=false;
+    for(const v of liveViews){const b=v.bounds.get(cv);if(!b)continue;known=true;if(!sphereCulled(v,b.x,b.y,b.z,b.r*1.3+3))return false;}
+    return known;
   }
   function canvasOf(w,h) {const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;return canvas;}
   function sign(p,x,y,z,w,h,text,bg,fg,opt={}) {
@@ -176,7 +183,7 @@ window.Tuesday3D = (() => {
     const cv=textures.get("sign|art-"+id);
     if(!cv||typeof cv._draw!=="function")return false;
     // Off-screen live boards keep their last texture and repaint from the current time when they come back into view.
-    if(!still&&cv._bounds){const b=cv._bounds;if(sphereCulled(b.x,b.y,b.z,b.r*1.3+3))return true;}
+    if(!still&&artHidden(cv))return true;
     const g=cv._g||cv.getContext("2d");
     cv._draw(g,cv.width,cv.height,t||0,!!still);
     cv._nacreRevision=(cv._nacreRevision||0)+1;
@@ -293,8 +300,8 @@ window.Tuesday3D = (() => {
     return colors.get(value);
   }
   const uv=[[0,1],[1,1],[1,0],[0,1],[1,0],[0,0]];
-  function batch(root,buffer) {
-    function part(node,pre,joint) {
+  function batch(root,buffer,artBounds) {
+    function part(node,pre,joint,artBounds) {
       const buffers=new Map(), joints=[];
       function collect(n,m) {
         if(n.vertices) {
@@ -312,15 +319,15 @@ window.Tuesday3D = (() => {
           }
         }
         for(const child of n.children){
-          if(child.dynamic)joints.push(part(child,m,true));
+          if(child.dynamic)joints.push(part(child,m,true,artBounds));
           else if(child.visible!==false)collect(child,multiply(m,local(child)));
         }
       }
       collect(node,identity());
-      const groups=[...buffers].map(([name,v])=>{const data=new Float32Array(v),bound=groupBound(data);if(!joint)noteArtBounds(name,bound);return buffer(name,data,bound);});
+      const groups=[...buffers].map(([name,v])=>{const data=new Float32Array(v),bound=groupBound(data);if(!joint&&artBounds&&bound&&name.startsWith("sign|art-")){const cv=textures.get(name);if(cv)addArtBound(artBounds,cv,bound);}return buffer(name,data,bound);});
       return {node,pre,groups,joints};
     }
-    return part(root,identity());
+    return part(root,identity(),false,artBounds);
   }
   const vertex = `attribute vec3 aP,aN,aC;attribute float aE;attribute vec2 aT;
     uniform mat4 uModel,uVP;uniform vec3 uTint;varying vec4 color;varying vec2 uv;varying vec3 world;varying vec3 vNacreNormal;
@@ -474,7 +481,7 @@ window.Tuesday3D = (() => {
     const attrs=[["aP",3,0],["aN",3,3],["aC",3,6],["aE",1,9],["aT",2,10]].map(([n,size,offset])=>[gl.getAttribLocation(prog,n),size,offset]);
     attrs.forEach(([i])=>gl.enableVertexAttribArray(i));
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
-    let scene=null,buffers=[],hasSky=false,whiteTint=[1,1,1],skyBuf=gl.createBuffer();
+    let scene=null,buffers=[],hasSky=false,whiteTint=[1,1,1],skyBuf=gl.createBuffer();const view=makeView();liveViews.push(view);
     const skyModel=new Float32Array([100,0,0,0, 0,100,0,0, 0,0,100,0, 0,0,0,1]);
     const matA=new Float32Array(16),matB=new Float32Array(16),matC=new Float32Array(16);
     gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);gl.bufferData(gl.ARRAY_BUFFER,skyCube(),gl.STATIC_DRAW);
@@ -484,12 +491,12 @@ window.Tuesday3D = (() => {
       const wrap=key.startsWith("sign|")||key==="nacreous-rainbow"?gl.CLAMP_TO_EDGE:gl.REPEAT;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);tex.set(key,t);return t;}
     return {
       mode:"WebGL",
-      setRoot(root){buffers.forEach(b=>gl.deleteBuffer(b));buffers=[];hasSky=false;frustumOn=false;
-        scene=batch(root,(key,data,bound)=>{const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);if(key==="sky")hasSky=true;return {b,t:texture(key),key,bound,neon:key.startsWith("sign|nacre-"),live:key.startsWith("sign|art-")||key.startsWith("floor|"),revision:-1,kind:key.startsWith("sign|nacre-")?-1:key.startsWith("floor|")?7:(({water:1,pavers:2,glass:3,metal:4,tile:5,"nacre-floor":5,sky:6})[key]||0),count:data.length/12};});},
+      setRoot(root){buffers.forEach(b=>gl.deleteBuffer(b));buffers=[];hasSky=false;view.on=false;view.bounds=new Map();
+        scene=batch(root,(key,data,bound)=>{const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);if(key==="sky")hasSky=true;return {b,t:texture(key),key,bound,neon:key.startsWith("sign|nacre-"),live:key.startsWith("sign|art-")||key.startsWith("floor|"),revision:-1,kind:key.startsWith("sign|nacre-")?-1:key.startsWith("floor|")?7:(({water:1,pavers:2,glass:3,metal:4,tile:5,"nacre-floor":5,sky:6})[key]||0),count:data.length/12};},view.bounds);},
       draw(eye,aim,opt={}) {
         if(!scene||gl.isContextLost())return;
         gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-        const vp=camera(eye,aim,canvas.width/canvas.height,opt.fov||.94,opt.roll||0);gl.uniformMatrix4fv(loc.uVP,false,vp);updateFrustum(vp);gl.uniform3fv(loc.uEye,eye);
+        const vp=camera(eye,aim,canvas.width/canvas.height,opt.fov||.94,opt.roll||0);gl.uniformMatrix4fv(loc.uVP,false,vp);updateFrustum(view,vp);gl.uniform3fv(loc.uEye,eye);
         gl.uniform3fv(loc.uFog,rgb(opt.fog||"#675186"));gl.uniform1f(loc.uDensity,opt.density??.014);
         gl.uniform1f(loc.uNacre,scene.node.nacreSideB?1:0);gl.uniform1f(loc.uOutside,opt.exterior?1:0);gl.uniform1f(loc.uTime,opt.time||0);gl.uniform1f(loc.uStorm,opt.storm?1:0);
         gl.uniform1f(loc.uRainbow,opt.rainbow||0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texture("nacreous-rainbow"));gl.uniform1i(loc.uRainbowTex,1);gl.activeTexture(gl.TEXTURE0);
@@ -516,7 +523,7 @@ window.Tuesday3D = (() => {
           const ns=part.node.s;if(ns&&ns[0]===0&&ns[1]===0&&ns[2]===0)return;
           const opacity=part.node.opacity??1;if(opacity<1&&!pass){transparent.push([part,parent]);return;}gl.uniform1f(loc.uOpacity,opacity);const tint=part.node.tint||whiteTint;gl.uniform3f(loc.uTint,tint[0],tint[1],tint[2]);
           const model=part.world||(part.world=new Float32Array(16));multiplyInto(matA,parent,part.pre);multiplyInto(model,matA,localInto(matC,part.node));gl.uniformMatrix4fv(loc.uModel,false,model);
-          for(const g of part.groups){if(g.kind===6)continue;if(g.bound&&groupCulled(g.bound,model))continue;gl.uniform1f(loc.uKind,g.kind);gl.bindTexture(gl.TEXTURE_2D,g.t);
+          for(const g of part.groups){if(g.kind===6)continue;if(g.bound&&groupCulled(view,g.bound,model))continue;gl.uniform1f(loc.uKind,g.kind);gl.bindTexture(gl.TEXTURE_2D,g.t);
             if(g.neon||g.live){const cv=pattern(g.key),rev=cv._nacreRevision||0;if(g.revision!==rev){gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,cv);g.revision=rev;}}
             gl.bindBuffer(gl.ARRAY_BUFFER,g.b);
             for(const [i,size,offset] of attrs)gl.vertexAttribPointer(i,size,gl.FLOAT,false,48,offset*4);

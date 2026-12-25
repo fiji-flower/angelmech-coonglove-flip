@@ -4963,12 +4963,16 @@ Changed files: `mobility/integration.js`, `explorer.js`, `tests/rc24-controls-un
 
 ## Off-screen culling, lighter live boards and a faster ride overlay (25 Dec 2026)
 
-The WebGL renderer now extracts the six camera frustum planes on every draw
+Each WebGL renderer keeps its own view and extracts the six camera frustum
+planes on every draw
 (`updateFrustum` in `engine.js`), gives each batched group a padded bounding
 sphere (`groupBound`, `groupCulled`), and skips the draw call and the live
 texture upload for any group that is fully off screen. The sky group, the
 software renderer and scenes without a frustum are untouched: `setRoot` clears
-the frustum so the first frame after a room change paints and draws everything.
+the view so the first frame after a room change paints and draws everything.
+Each renderer owns its frustum and art bounds, so preview renderers (board and
+item inspection, loading ghost) never hide park art; a live board repaints when
+any view that draws it can see it.
 
 Live painted canvases (`paintArt`) skip their 14 Hz repaint while their billboard
 is outside the frustum. The test uses the previous frame's planes with a 30 % + 3
@@ -4983,11 +4987,12 @@ closes each open subpath implicitly, so the union and every pixel are the same.
 `matchMedia` on every `reduced()` call.
 
 Headless Chrome bench (1280×720, WebGL, 8-10 s pier rides, old and new builds on
-the same bench): JS busy time per second 337-364 → 231-263 ms, `texSubImage2D`
-337-381 → 72-104 ms per run, billboard canvas paint 798-885 → 269-305 ms,
-`drawImage` 309-372 → 151-201 ms, main-thread busy per game frame 16.1-17.0 →
-8.9-14.6 ms. Still-mode freeride screenshots of the old and new builds differ in
-50 pixels above 8/255 (max 11) out of 921,600. `index.html` now sets `og:image`
+the same bench, including a 10 s run with the per-renderer views): JS busy time
+per second 337-364 → 180-263 ms, `texSubImage2D` 337-381 → 72-104 ms per run,
+billboard canvas paint 798-885 → 238-305 ms, `drawImage` 309-372 → 122-201 ms,
+main-thread busy per game frame 16.1-17.0 → 6.2-13.1 ms. Still-mode freeride
+screenshots of the old and new builds differ in fewer than 100 pixels above
+8/255 (max 11) out of 921,600. `index.html` now sets `og:image`
 and `twitter:image` to
 `https://fiji-flower.github.io/angelmech-coonglove-flip/assets/share.jpg` for the
 GitHub Pages release. All nine root suites keep their PASS counts (rc24 67) and
