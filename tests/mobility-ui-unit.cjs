@@ -12,15 +12,15 @@ const p=txt=>body.append(el('p',txt)),actionRow=()=>{const n=el('div');body.appe
 const page=()=>{panel.open=true;body.children=[];buttons.length=0;},closePanel=()=>{panel.open=false;};
 const save=()=>calls.push(['save',state.mobility.board]),visit=(...v)=>calls.push(['visit',...v]),toast=()=>{},updatePrompt=()=>{},reduced=()=>false,requestAnimationFrame=f=>f(0);
 const previewSurface=()=>{},modelCanvas=el('canvas'),modelRenderer={setRoot(){},draw(){}};
-let inspection=null,inGame=true,transition=null,speech=null,dance=null,ride=false;
-const explorer={refresh(){},isRiding:()=>ride,startQuayRide(){ride=true;return true},endQuayRide(){ride=false;return true},resetRide(){},key(){}};
+let inspection=null,inGame=true,transition=null,speech=null,dance=null,ride=false,carrying=false;
+const explorer={refresh(){},isRiding:()=>ride,isCarrying:()=>carrying,mountBoard(){ride=true;return true},stepOffBoard(){ride=false;return true},parkRide(){ride=false;return true},pickUpWallBoard(){carrying=true;return true},pickUpParked(){carrying=true;return true},parkCarried(){carrying=false;return true},nearParked(){return false},syncBoard(){carrying=!!state.mobility?.carrying;},resetRide(){},key(){}};
 global.Tuesday3D={group(p){const n={s:[1,1,1],p:[0,0,0],r:[0,0,0],children:[]};p?.children.push(n);return n;},tri(){}};
 const state=Mob.init({room:'coonglove',coonglove:{accessUnlocked:true}});
 const ui=read('interface.js'),code=ui.slice(ui.indexOf('  // Personal boards are scene objects'),ui.indexOf('  function ensureClawHolo(){'));
 eval(code+`
  const prefs={volume:.65,audioEnabled:false};
  const setting=(k,v)=>{prefs[k]=v;if(k==="rideTutorial"&&!v)finishTutOffer();};
- boardPanel('moonmilk');assert(panel.open);buttons.find(b=>b.textContent==='Select Moonmilk').click();assert.equal(state.mobility.board,'moonmilk');assert(!panel.open);
+ boardPanel('moonmilk');assert(panel.open);buttons.find(b=>b.textContent==='Take Moonmilk off the mount').click();assert.equal(state.mobility.board,'moonmilk');assert.equal(state.mobility.carrying,true);assert(!panel.open);
  boardPanel('thornscript');buttons.find(b=>b.textContent==='Ride at Freeride Pier').click();assert.equal(state.mobility.board,'thornscript');assert.deepEqual(calls.at(-1),['visit','freeride',false,Mob.pad('thornscript','flow')]);
  state.room='freeride';ride=true;rideToggle();assert.equal(calls.at(-1)[1],'coonglove');assert.deepEqual(calls.at(-1)[3],Mob.mounts[1].approach);
  state.room='quay';ride=false;rideToggle();assert(ride);rideToggle();assert(!ride);
@@ -41,7 +41,7 @@ eval(code+`
  sim.telemetry.luxuryCombo=true;sim.telemetry.luxuryChain=3;sim.telemetry.luxuryNeed=3;sim.telemetry.luxuryProgress=1;sim.telemetry.luxuryParts=[true,true,true];sim.flowTags=[];rideHUD({profile:Mob.profiles.moonmilk,sim,route:'freestyle',notice:''});assert.equal($('mob-mode').textContent,'LUXURY COMBO');assert($('mob-cues').children.some(n=>n.textContent.includes('LUXURY COMBO · ARMS BEHIND BACK')&&n.textContent.includes('3 CLEAN CHAIN')));assert.equal($('mob-flow').textContent,'LUXURY COMBO · 3 CLEAN CHAIN');
  sim.telemetry.luxuryCombo=false;sim.telemetry.luxuryChain=1;sim.telemetry.luxuryProgress=1/3;sim.telemetry.luxuryParts=[true,false,false];rideHUD({profile:Mob.profiles.moonmilk,sim,route:'freestyle',notice:''});assert.equal($('mob-mode').textContent,'HOVER');assert($('mob-cues').children.some(n=>n.textContent.includes('LUXURY COMBO · 1/3 · [AIR] · CARVE · C/X LOCK')));assert.equal($('mob-flow').textContent,'LUXURY COMBO 1/3 · [AIR] · CARVE · C/X LOCK');
  rideHUD(null);assert.equal($('mobility-hud').hidden,true);assert.equal($('move-tip').hidden,false,'walking hint returns after the ride');assert($('move-tip').textContent.includes('hold K + L for 2 seconds to mount'),'walking hint explains the K + L mount hold');assert.equal($('mob-hud-toggle').hidden,true);assert.equal($('mob-tip-toggle').hidden,true);
- const hudInfo={profile:Mob.profiles.moonmilk,sim,route:'freestyle',notice:''};rideHUD(hudInfo);assert($('move-tip').textContent.includes('Hold K + L for 2 seconds: step off and carry the board under her arm at her side'),'ride controls guide explains the K + L step-off hold');
+ const hudInfo={profile:Mob.profiles.moonmilk,sim,route:'freestyle',notice:''};rideHUD(hudInfo);assert($('move-tip').textContent.includes('Hold K + L for 2 seconds: step off at a full stop with polarity lock (W + S) and park the board in the world'),'ride controls guide explains the K + L step-off hold');
  assert.equal($('mobility-hud').hidden,true,'ride panel starts closed');assert.equal($('move-tip').hidden,true,'bottom control guide starts closed');
  assert.equal($('mob-hud-toggle').hidden,false,'side icon shows while riding');assert.equal($('mob-tip-toggle').hidden,false,'bottom toggle shows while riding');
  assert.equal($('mob-hud-toggle').attributes['aria-expanded'],'false');assert.equal($('mob-tip-toggle').attributes['aria-expanded'],'false');assert.equal(frame.classList.contains('mob-hud-open'),false);

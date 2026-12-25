@@ -3073,13 +3073,12 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
   }
 }
 
-// 2w-carry. Walk with the board under her arm (22 Dec 2026): holding K + L
-// together for two seconds on the coast steps Fiji off the hoverboard. She then
-// walks normally with the board under her right arm at her side (makeCarry in
-// integration.js, the right arm hold in models.js animate, liftCarry / dropCarry
-// in explorer.js) and holds K + L for two seconds again on the wide eastern
-// coast to mount. K and L have no other binding; the collapsible ride panel and
-// the ride controls guide explain the hold.
+// 2w-board. Board in the world, carry under her arm and the K / K + L holds
+// (25 Dec 2026): K + L for two seconds parks the board on the ground or mounts a
+// parked or carried board outside; K alone for two seconds takes the board off
+// its wall mount or a parked spot and carries it under her arm, or sets it down.
+// Indoors she walks with the board under her arm; the board stays in the world
+// where she left it; she must stop fully with polarity lock to step off.
 {
   const rd = f => fs.readFileSync(path.join(dir, f), 'utf8');
   const iface = rd('interface.js'), html = rd('index.html'), exSrc = rd('explorer.js'), modelSrc = rd('models.js'), integ = rd('mobility/integration.js'), mcss = rd('mobility/mobility.css'), readme = rd('README.md'), doc = rd('docs/BUILD-002-RC24-CONTROLS-SOUND.md');
@@ -3087,8 +3086,8 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
   assert(!/"k"|"l"/.test(rk), 'K and L are not ride inputs');
   assert.equal(Mob.KEYMAP.k, undefined); assert.equal(Mob.KEYMAP.l, undefined);
   assert(!/k==="k"[^}]*explorer\.key|k==="l"[^}]*explorer\.key/.test(iface), 'K and L never reach the ride or walk key maps');
-  assert(/const stepOff=\{ms:2000,keys:new Set\(\),start:0,fired:false,frame:0\};/.test(iface) && /now-stepOff\.start>=stepOff\.ms/.test(iface) && /stepOff\.keys\.size===2&&!stepOff\.fired&&!stepOff\.start/.test(iface), 'K and L must both be held for 2000 ms before the step-off fires');
-  assert(/\(k==="k"\|\|k==="l"\)&&stepOffReady\(\)/.test(iface) && /k==="k"\|\|k==="l"\)stepOffKey\(k,false\)/.test(iface) && /window\.addEventListener\("blur",\(\)=>\{stopInspectRotation\(\);stepOffClear\(\);\}\)/.test(iface), 'the main key handlers route K and L to the step-off hold and clear it on blur');
+  assert(/const stepOff=\{ms:2000,keys:new Set\(\),mode:"",start:0,fired:false,frame:0\};/.test(iface) && /now-stepOff\.start>=stepOff\.ms/.test(iface) && /function stepOffMode\(\)/.test(iface) && /if\(fire==="both"\)mountToggle\(\);else carryToggle\(\);/.test(iface), 'K + L and K alone each wait for a 2000 ms hold before they fire');
+  assert(/\(k==="k"\|\|k==="l"\)&&stepOffReady\(\)/.test(iface) && /k==="k"\|\|k==="l"\)stepOffKey\(k,false\)/.test(iface) && /window\.addEventListener\("blur",\(\)=>\{stopInspectRotation\(\);stepOffClear\(\);\}\)/.test(iface), 'the main key handlers route K and L to the hold and clear it on blur');
   // Carried board model: child of Fiji, upright at her right side, deck facing out.
   const root = G.group(), actor = TuesdayModels.fiji(G, root);
   const carry = Mob.makeCarry(G, actor, 'moonmilk');
@@ -3100,47 +3099,90 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
   const thorn = Mob.makeCarry(G, actor, 'thornscript'); assert.equal(thorn.id, 'thornscript');
   thorn.dispose(); assert(!actor.root.children.includes(thorn.node), 'dispose removes the carried board');
   carry.dispose(); assert(!actor.root.children.includes(carry.node));
-  assert(/function makeCarry\(G,actor,id\)\{/.test(integ) && /board\(G,q,validId,'low'\)\.s=\[\.47,\.47,\.47\];/.test(integ) && /makeCarry,KEYMAP/.test(integ), 'integration exports the carried board builder');
+  assert(/function makeCarry\(G,actor,id\)\{/.test(integ) && /board\(G,q,validId,'low'\)\.s=\[\.47,\.47,\.47\];/.test(integ) && /makeCarry,makeParked/.test(integ), 'integration exports the carried and parked board builders with the same .47 board scale');
+  // Parked board: same board at the same scale, resting at the spot in the world.
+  const scene = G.group(), parked = Mob.makeParked(G, scene, 'thornscript', { room: 'quay', x: 1.5, z: 2.5, yaw: .4 });
+  const parkBoard = scene.children.at(-1);
+  assert(parked.id === 'thornscript' && parkBoard.r[1] === .4 - Math.PI && parkBoard.p[0] === 1.5 && parkBoard.p[2] === 2.5 && Math.abs(parkBoard.p[1] - .12) < 1e-9 && parked.node.children.length === 1, 'the parked board sits in the world at her step-off spot with the same look and size');
+  parked.update(1.2, false); assert(Number.isFinite(parkBoard.p[1]));
+  parked.update(1.2, true); assert(Math.abs(parkBoard.p[1] - .12) < 1e-9, 'the parked board is still in reduced motion');
+  const pscene = G.group(), p2 = Mob.makeParked(G, pscene, 'moonmilk', { room: 'quay', x: 0, z: 0, yaw: 0 });
+  p2.dispose(); assert(!pscene.children.includes(p2.node), 'dispose removes the parked board');
+  assert(Mob.parkY('quay', 0, 0) === 0 && Number.isFinite(Mob.parkY('freeride', RooftopCourse.starts.freestyle.x * Mob.PARK_SCALE, RooftopCourse.starts.freestyle.z * Mob.PARK_SCALE)), 'the parked board rests on the room floor or the park terrain');
+  const bowl0 = RooftopCourse.bowls[0].points[0];
+  assert(Mob.freerideWalk({}, 0, 0) === true && Mob.freerideWalk({}, bowl0[0] * Mob.PARK_SCALE, bowl0[1] * Mob.PARK_SCALE) === false && Mob.freerideWalk({}, 1e6, 1e6) === false, 'freeride walking allows the park hills within bounds and blocks the bowls');
+  // Saved board state: parked spot and carried flag are validated from the card.
+  const cardA = Mob.init({ room: 'quay' }, { mobility: { board: 'moonmilk', parked: { room: 'quay', x: 1, z: 2, yaw: .5 }, carrying: true } });
+  assert(cardA.mobility.parked.room === 'quay' && cardA.mobility.parked.x === 1 && cardA.mobility.carrying === false, 'a valid parked spot is restored and a carried flag cannot overlap it');
+  const cardB = Mob.init({ room: 'quay' }, { mobility: { board: 'moonmilk', carrying: true, parked: { room: 'quay', x: 1e6, z: 0, yaw: 0 } } });
+  assert(cardB.mobility.parked === null && cardB.mobility.carrying === true, 'an out-of-bounds parked spot is dropped and the carried board stays in her arm');
+  const cardC = Mob.init({ room: 'quay' }, { mobility: { board: 'moonmilk' } });
+  assert(cardC.mobility.parked === null && cardC.mobility.carrying === false, 'a fresh card has the board on its wall mount');
   // Right arm hold while the rest of the walk cycle stays normal.
   assert(/animate\(t,speed,still,carry\)\{/.test(modelSrc) && /carryMix\+=\(\(carry\?1:0\)-carryMix\)\*\(1-Math\.exp\(-12\*dt\)\)/.test(modelSrc) && /arm\.r\[2\]=\.56\*carryMix;/.test(modelSrc) && /torso\.r\[2\]=-\.055\*carryMix;/.test(modelSrc) && /carryMix=0;torso\.r\[0\]=0;torso\.r\[2\]=0;/.test(modelSrc), 'the right arm holds the board against her side and the left arm, head and legs keep the normal walk cycle');
-  // Explorer carries after dismount, drops the board on mount and clears it on room change.
-  assert(/let sceneRoot=null,ride=null,carry=null,/.test(exSrc) && /function liftCarry\(\)\{dropCarry\(\);if\(!Mob\?\.makeCarry\|\|!actor\|\|state\.room!=="quay"\)return null;carry=Mob\.makeCarry\(G,actor,state\.mobility\?\.board\);return carry;\}/.test(exSrc), 'explorer lifts the carried board for the quay room');
-  assert(/ride\?\.dispose\(\);ride=null;carry=null;/.test(exSrc) && /actor\.resetRidePose\?\.\(\);actor\.root\.r=\[0,state\.face,0\];liftCarry\(\);eye=null/.test(exSrc) && /dropCarry\(\);clearKeys\(\);skyPrev=null;ride=Mob\.create\(G,sceneRoot,state,\{quay:true\}\);/.test(exSrc) && /actor\.animate\(clock,walkSpeed,reduced\(\),!!carry\);carry\?\.update\?\.\(clock,walkSpeed,reduced\(\)\);/.test(exSrc) && /isRiding\(\)\{return !!ride;\},isCarrying\(\)\{return !!carry;\}/.test(exSrc), 'explorer lifts the board under her arm when she steps off, puts it back when she mounts and clears it when she leaves the room');
-  // Interface: panel instructions, hold readout, ride guide, walking hint, manual.
-  assert(/id="mob-help">Hold <b>K \+ L<\/b> for 2 seconds to step off the board: Fiji walks normally with it under her arm at her side\. Hold <b>K \+ L<\/b> for 2 seconds on the eastern coast to mount again\. In the Freeride Pier, hold <b>K \+ L<\/b> for 2 seconds to step off and return to Coonglove &amp; Glass\.<\/p>/.test(html), 'the collapsible ride panel explains the K + L hold and the carried board');
-  assert(/id="step-off" hidden role="status" aria-live="polite"/.test(html) && /n\.textContent=\(riding\?"Step off":"Mount"\)\+" · hold K \+ L · "/.test(iface) && /--p/.test(iface), 'the step-off readout shows the hold progress and the action');
-  assert(/Hold K \+ L for 2 seconds: step off and carry the board under her arm at her side/.test(iface) && /hold K \+ L for 2 seconds to mount/.test(iface) && /board carried at her side/.test(iface) && /Stepped off · "\+Mob\.profiles\[state\.mobility\.board\]\.name\+" carried under her arm"/.test(iface), 'the ride guide, the walking hint and the toast explain the step-off and mount hold');
-  assert(/Hold K and L together for two seconds to step off the board on the coast/.test(iface) && /K and L have no other binding/.test(iface), 'the instruction manual explains the bind');
+  // Explorer: carry in every room, parked board in the world, mount outside near the board.
+  assert(/let sceneRoot=null,ride=null,carry=null,parkedB=null,/.test(exSrc) && /function liftCarry\(\)\{dropCarry\(\);if\(!Mob\?\.makeCarry\|\|!actor\|\|ride\|\|!state\.mobility\?\.carrying\)return null;/.test(exSrc) && /function liftParked\(\)/.test(exSrc) && /function syncBoard\(\)/.test(exSrc), 'explorer carries the board under her arm in every room and shows a parked board in its room');
+  assert(/function pickUpWallBoard\(\)\{if\(ride\|\|state\.room!=="coonglove"/.test(exSrc) && /function pickUpParked\(\)/.test(exSrc) && /function parkCarried\(\)/.test(exSrc) && /function mountBoard\(\)\{if\(ride\|\|!Mob\|\|!state\.mobility\?\.selected\)return false;if\(state\.room!=="quay"&&state\.room!=="freeride"\)return false;if\(!state\.mobility\.carrying&&!nearParked\(\)\)return false;/.test(exSrc), 'explorer picks the board up from the wall or ground, sets it down, and mounts only outside near a parked or carried board');
+  assert(/function rideStopReady\(\)\{const s=ride\?\.status\?\.\(\)\?\.sim;return !!s&&!s\.airborne&&s\.grounded!==false&&Math\.abs\(s\.speed\|\|0\)<=\.08&&s\.telemetry\?\.mode==="Polarity lock";\}/.test(exSrc) && /function stepOffBoard\(\)\{if\(!ride\)return false;if\(ride\.status&&!rideStopReady\(\)\)return false;return parkRide\(\);\}/.test(exSrc), 'she must be at a full stop with polarity lock on to step off');
+  assert(/function parkRide\(\)\{if\(!ride\)return false;/.test(exSrc) && /state\.mobility\.parked=\{room:state\.room,x:bx,z:bz,yaw:byaw\};/.test(exSrc) && /const off=\[\[Math\.cos\(f\)\*\.68/.test(exSrc) && /liftParked\(\);eye=null/.test(exSrc) && /parkedB\?\.update\?\.\(clock,reduced\(\)\);/.test(exSrc) && /startQuayRide\(\)\{return mountBoard\(\);\},endQuayRide\(\)\{return stepOffBoard\(\);\},parkRide,mountBoard,stepOffBoard,pickUpWallBoard,pickUpParked,parkCarried,nearParked,syncBoard,rideStopReady,/.test(exSrc), 'stepping off parks the board in the world at her spot and mounting removes it from the world');
+  assert(!/if\(Mob&&s\.room==="freeride"\)\{ride=Mob\.create/.test(exSrc) && /actor\.root\.p=\[s\.x,floorAt\(s\.x,s\.z\),s\.z\];actor\.root\.r\[1\]=s\.face;syncBoard\(\);/.test(exSrc) && /actor\.root\.p=\[state\.x,floorAt\(state\.x,state\.z\),state\.z\]/.test(exSrc) && /if\(state\.room==="freeride"&&!Mob\?\.freerideWalk\?\.\(state,x,z\)\)return true;/.test(exSrc) && /if\(r==="freeride"\)\{const fy=floorAt\(state\.x,state\.z\),dist=4\.6;/.test(exSrc), 'the Freeride Pier starts on foot, walks the terrain with its own camera and has no auto ride');
+  // Interface: panel instructions, hold readout, ride guide, walking hint, manual, pier entry on foot.
+  assert(/id="mob-help">Hold <b>K \+ L<\/b> for 2 seconds at a full stop with polarity lock \(<b>W \+ S<\/b>\) to step off: Fiji walks normally and the board stays in the world at that spot\./.test(html) && /Hold <b>K<\/b> for 2 seconds to take the board off its wall mount or pick it up/.test(html), 'the collapsible ride panel explains the K and K + L holds and the parked board');
+  assert(/id="step-off" hidden role="status" aria-live="polite"/.test(html) && /n\.textContent=act\+" · hold "\+\(mode==="both"\?"K \+ L":"K"\)/.test(iface) && /--p/.test(iface), 'the step-off readout shows the hold progress, the key and the action');
+  assert(/btn\("Take "\+spec\.name\+" off the mount"/.test(iface) && /state\.mobility\.carrying=true;save\(\);explorer\?\.syncBoard\?\.\(\)/.test(iface), 'taking the board off the wall mount in Coonglove & Glass defaults to the under-arm carry');
+  assert(/Hold K \+ L for 2 seconds: step off at a full stop with polarity lock \(W \+ S\) and park the board in the world/.test(iface) && /hold K \+ L for 2 seconds to mount · hold K for 2 seconds to carry or set down/.test(iface) && /board carried at her side/.test(iface) && /function carryToggle\(\)/.test(iface) && /function mountToggle\(\)/.test(iface), 'the ride guide, walking hint and hold actions cover carry, park and mount');
+  assert(/function launchPier\(id=state\.mobility\?\.board\)\{[\s\S]*?const yaw=spawn\[2\]\|\|0,spots=\[\[spawn\[0\]\+Math\.cos\(yaw\)\*\.85,spawn\[1\]-Math\.sin\(yaw\)\*\.85\],\[spawn\[0\]-Math\.cos\(yaw\)\*\.85,spawn\[1\]\+Math\.sin\(yaw\)\*\.85\],\[spawn\[0\]-Math\.sin\(yaw\)\*\.9,spawn\[1\]-Math\.cos\(yaw\)\*\.9\]\],spot=spots\.find\(\(\[x,z\]\)=>Mob\.freerideWalk\?\.\(state,x,z\)\)\|\|\[spawn\[0\],spawn\[1\]\];\s*state\.mobility\.parked=\{room:"freeride",x:spot\[0\],z:spot\[1\],yaw\};[\s\S]*?visit\("freeride",false,spawn\);/.test(iface) && /\(state\.room==="quay"\|\|state\.room==="freeride"\)\)\{e\.preventDefault\(\);rideToggle\(\);return;\}/.test(iface), 'the pier opens on foot with the parked board at the pad, and B in the pier returns to the atelier');
+  assert(/Hoverboards · Take Moonmilk or Thornscript off the wall mount/.test(iface) && /Hold K for two seconds near a board on its mount or parked on the ground/.test(iface) && /Indoors she walks with the board under her arm; she does not ride there/.test(iface) && /K and L have no other binding/.test(iface), 'the instruction manual explains the K and K + L holds, the wall mount and indoor walking');
   assert(/#step-off\{position:absolute;/.test(mcss) && /#step-off\[hidden\]\{display:none!important\}/.test(mcss) && /\.mob-help\{/.test(mcss), 'the step-off readout and the panel help line are styled');
-  assert(/K \+ L/.test(readme) && /K \+ L/.test(doc) && /under her arm/.test(readme) && /under her arm/.test(doc) && /makeCarry/.test(readme) && /makeCarry/.test(doc) && /stepOffKey/.test(doc), 'README and doc cover the carried board and the K + L hold');
-  assert(/state\.room==="quay"\|\|\(state\.room==="freeride"&&explorer\?\.isRiding\?\.\(\)\)/.test(iface) && /in the Freeride Pier, holding K and L together for two seconds leaves the ride and returns her to Coonglove & Glass/.test(iface) && /back at Coonglove & Glass"\);visit\("coonglove",false,m\.approach\)/.test(iface), 'the K + L hold also works while riding in the Freeride Pier and returns her to Coonglove & Glass');
-  // Behaviour: run the real step-off closure with stub timers, readout and toggle.
+  assert(/K \+ L/.test(readme) && /K \+ L/.test(doc) && /under her arm/.test(readme) && /under her arm/.test(doc) && /makeParked/.test(readme) && /makeParked/.test(doc) && /stepOffKey/.test(doc) && /parked/.test(readme) && /parked/.test(doc), 'README and doc cover the parked board, the under-arm carry and the K / K + L holds');
+  // Behaviour: run the real hold closure with stub timers, readout and toggles.
   const soA = iface.indexOf('  const stepOff={ms:2000'), soB = iface.indexOf('  function boardPanel(id){');
-  assert(soA > 0 && soB > soA, 'the step-off closure can be sliced out of interface.js');
+  assert(soA > 0 && soB > soA, 'the hold closure can be sliced out of interface.js');
   const soSrc = iface.slice(soA, soB) + '\nreturn {stepOff,stepOffReady,stepOffKey};';
-  const makeHold = (room, riding) => {
-    let clock = 1000, raf = null, fired = 0;
+  const makeHold = (room, riding, carrying) => {
+    let clock = 1000, raf = null, mountFired = 0, carryFired = 0;
     const box = () => ({ hidden: true, textContent: '', style: { setProperty(k, v) { this[k] = v; }, removeProperty(k) { delete this[k]; } } });
-    const args = { Mob: {}, inGame: true, panel: { open: false }, speech: null, transition: null, dance: null, clawOpen: false, state: { room }, explorer: { isRiding: () => riding }, $: box, performance: { now: () => clock }, requestAnimationFrame: fn => (raf = fn), cancelAnimationFrame: () => { raf = null; }, rideToggle: () => { fired++; } };
+    const args = { Mob: {}, inGame: true, panel: { open: false }, speech: null, transition: null, dance: null, clawOpen: false, state: { room, mobility: { parked: { room, x: 1, z: 1 } } }, explorer: { isRiding: () => riding, isCarrying: () => carrying }, $: box, performance: { now: () => clock }, requestAnimationFrame: fn => (raf = fn), cancelAnimationFrame: () => { raf = null; }, mountToggle: () => { mountFired++; }, carryToggle: () => { carryFired++; } };
     const run = new Function(...Object.keys(args), soSrc)(...Object.values(args));
-    return { run, raf: () => raf, fired: () => fired, tick(n) { for (let k = 0; k < n && raf; k++) { clock += 100; const f = raf; raf = null; f(); } }, key(k, down) { return run.stepOffKey(k, down); } };
+    return { run, raf: () => raf, mount: () => mountFired, carry: () => carryFired, tick(n) { for (let k = 0; k < n && raf; k++) { clock += 100; const f = raf; raf = null; f(); } }, key(k, down) { return run.stepOffKey(k, down); } };
   };
-  const qh = makeHold('quay', true);
-  qh.key('k', true); assert(!qh.raf(), 'one key alone does not start the hold');
-  qh.tick(3); qh.key('l', true); qh.tick(10);
-  assert(qh.fired() === 0 && qh.raf(), 'the coast hold does not fire before 2 s');
-  qh.tick(15);
-  assert(qh.fired() === 1 && !qh.raf() && qh.run.stepOff.keys.size === 2, 'the coast hold steps off after 2 s');
-  qh.key('l', false); qh.key('k', false);
-  const qr = makeHold('quay', true); qr.key('k', true); qr.key('l', true); qr.tick(8); qr.key('k', false); qr.tick(15);
-  assert(qr.fired() === 0 && !qr.raf(), 'releasing either key cancels the hold');
-  const qm = makeHold('quay', false); qm.key('k', true); qm.key('l', true); qm.tick(25);
-  assert(qm.fired() === 1, 'the hold mounts on the eastern coast on foot');
-  const fh = makeHold('freeride', true); fh.key('k', true); fh.key('l', true); fh.tick(25);
-  assert(fh.fired() === 1, 'the same hold steps off in the Freeride Pier ride');
-  const fn2 = makeHold('freeride', false);
-  assert(fn2.key('k', true) === false && !fn2.raf(), 'the hold is idle in the Freeride Pier when she is not riding');
-  console.log('PASS RC24 carry the board: K and L are free keys, hold K + L for 2 s to step off the board on the coast and walk with it under her right arm at her side, hold K + L again on the eastern coast to mount, ride panel and guide explain it');
+  const kl = makeHold('quay', true, false);
+  kl.key('k', true); kl.key('l', true); kl.tick(10);
+  assert(kl.mount() === 0 && kl.carry() === 0 && kl.raf(), 'K + L does not fire before 2 s');
+  kl.tick(15);
+  assert(kl.mount() === 1 && kl.carry() === 0 && !kl.raf(), 'K + L parks or mounts the board after 2 s');
+  kl.key('l', false); kl.key('k', false);
+  const klCancel = makeHold('quay', true, false);
+  klCancel.key('k', true); klCancel.key('l', true); klCancel.tick(8); klCancel.key('k', false); klCancel.tick(25);
+  assert(klCancel.carry() === 0 && klCancel.mount() === 0 && !klCancel.raf(), 'releasing K from K + L cancels the hold');
+  const kOnly = makeHold('coonglove', false, false);
+  kOnly.key('k', true); kOnly.tick(10);
+  assert(kOnly.carry() === 0 && kOnly.raf(), 'K alone waits before it picks the board up');
+  kOnly.tick(15);
+  assert(kOnly.carry() === 1 && kOnly.mount() === 0, 'K alone takes the board off the wall mount or picks it up after 2 s');
+  kOnly.key('k', false);
+  const kThenL = makeHold('quay', false, false);
+  kThenL.key('k', true); kThenL.tick(10); kThenL.key('l', true); kThenL.tick(10);
+  assert(kThenL.mount() === 0 && kThenL.carry() === 0 && kThenL.raf(), 'adding L restarts the hold as K + L');
+  kThenL.tick(15);
+  assert(kThenL.mount() === 1 && kThenL.carry() === 0, 'K + L then mounts after a fresh 2 s');
+  kThenL.key('l', false); kThenL.tick(25);
+  assert(kThenL.carry() === 1, 'releasing L while K stays held starts the K carry hold');
+  const carryOut = makeHold('quay', false, true);
+  carryOut.key('k', true); carryOut.tick(25);
+  assert(carryOut.carry() === 1 && carryOut.mount() === 0, 'K alone sets a carried board down after 2 s');
+  const fr = makeHold('freeride', true, false);
+  fr.key('k', true); fr.key('l', true); fr.tick(25);
+  assert(fr.mount() === 1, 'K + L parks the board in the Freeride Pier ride');
+  const frWalk = makeHold('freeride', false, false);
+  frWalk.key('k', true); frWalk.key('l', true); frWalk.tick(25);
+  assert(frWalk.mount() === 1, 'K + L mounts a parked board on foot in the Freeride Pier');
+  const indoor = makeHold('shop', false, false);
+  indoor.key('k', true); indoor.tick(25);
+  assert(indoor.carry() === 1, 'K picks the board up indoors');
+  indoor.key('k', false); indoor.key('l', false); indoor.key('k', true); indoor.key('l', true); indoor.tick(25);
+  assert(indoor.mount() === 1, 'K + L acts in indoor rooms through mountToggle');
+  console.log('PASS RC24 board in the world: K alone carries or sets down after 2 s, K + L parks or mounts after 2 s, the board keeps its .47 look and stays parked where she steps off, wall mount defaults to the under-arm carry, indoor rooms hold the board under her arm, full stop with polarity lock to step off, freeride walks hills but not bowls');
 }
 
 // 2z. Magnet wall fall fix (22 Dec 2026): the Dream District sky decks overhang
@@ -5200,7 +5242,7 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
     const readme = fs.readFileSync(path.join(dir, 'README.md'), 'utf8'), doc = fs.readFileSync(path.join(dir, 'docs/BUILD-002-RC24-CONTROLS-SOUND.md'), 'utf8'), html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
     const off = raw => Mob.init({ room: 'freeride' }, raw).mobility.tutOffer;
     assert(off(undefined) === 0 && off({ mobility: {} }) === 0 && off({ mobility: { tutOffer: 1 } }) === 1 && off({ mobility: { tutOffer: 2 } }) === 2 && off({ mobility: { tutOffer: 7 } }) === 0 && Mob.init({ room: 'quay' }).mobility.tutOffer === 0, 'the End tutorial offer state (0 none, 1 pending, 2 removed) is stored in the memory card');
-    assert(integ.includes('// tutOffer (24 Dec 2026): 0 not offered, 1 pending (the offer stays in the tutorial panel until the player removes it), 2 removed for good.') && integ.includes('rideTime:Number.isFinite(m.rideTime)&&m.rideTime>0?Math.round(m.rideTime*100)/100:0,tutOffer:m.tutOffer===1||m.tutOffer===2?m.tutOffer:0}'), 'integration.js init restores tutOffer from the saved card next to rideTime and names the three states');
+    assert(integ.includes('// tutOffer (24 Dec 2026): 0 not offered, 1 pending (the offer stays in the tutorial panel until the player removes it), 2 removed for good.') && integ.includes('rideTime:Number.isFinite(m.rideTime)&&m.rideTime>0?Math.round(m.rideTime*100)/100:0,tutOffer:m.tutOffer===1||m.tutOffer===2?m.tutOffer:0,...parkedFields(m)}'), 'integration.js init restores tutOffer from the saved card next to rideTime and validates the parked board and carried flag');
     assert(!ui.includes('tutorialSnooze') && ui.includes('function finishTutOffer(){if(state.mobility&&state.mobility.tutOffer!==2){state.mobility.tutOffer=2;if(typeof save==="function")save();}}') && ui.includes('function setting(k,v){prefs[k]=v;if(k==="rideTutorial"&&!v)finishTutOffer();applyPrefs();Memory.savePrefs(prefs);}') && ui.includes('if(typeof setting==="function")setting("rideTutorial",on);else if(!on)finishTutOffer();'), 'finishTutOffer runs once from the Settings toggle; the old session snooze is gone');
     assert(html.includes('>Keep tutorial</button>') && html.includes('id="cue-end-no"') && html.includes('This offer shows only once.'), 'the second End tutorial button reads Keep tutorial and the box says the offer shows only once');
     const root = G.group(); collectBoxes = true; BOX.length = 0; Mob.makeMounts(G, root, true); collectBoxes = false;

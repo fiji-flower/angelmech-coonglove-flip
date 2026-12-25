@@ -104,14 +104,19 @@ window.TuesdayMobility=(()=>{
    for(const b of C.bowls){let made=0;for(let tries=0;tries<400&&made<54;tries++){const p=b.points[Math.floor(rnd()*b.points.length)],a=rnd()*Math.PI*2,rr=p[2]*(.3+.62*rnd()),x=p[0]+Math.cos(a)*rr,z=p[1]+Math.sin(a)*rr,h=C.terrain(x,z).height;if(h>-2.5)continue;out.push({x,z,y:h+.12,hue:182+rnd()*110,phase:rnd()*6.28,size:.8+rnd()*1.4});made++;}}
    return out;
  }
+ function parkedFields(m){
+   const p=m.parked&&typeof m.parked==='object'?m.parked:null,room=p&&typeof p.room==='string'?D.rooms[p.room]:null,b=room?.bounds;
+   const parked=p&&room&&[p.x,p.z,p.yaw].every(Number.isFinite)&&p.x>=b[0]&&p.x<=b[1]&&p.z>=b[2]&&p.z<=b[3]?{room:p.room,x:p.x,z:p.z,yaw:p.yaw}:null;
+   return {parked,carrying:!parked&&m.carrying===true};
+ }
  function init(s,raw={}){
    const m=raw.mobility||{},board=valid(m.board)?m.board:'',look=validTerrainLook(m.terrainLook)?m.terrainLook:DEFAULT_TERRAIN_LOOK;activeTerrainLook=look;radioStation=m.station==='echoddt'?'echoddt':'aquarium';
    // tutOffer (24 Dec 2026): 0 not offered, 1 pending (the offer stays in the tutorial panel until the player removes it), 2 removed for good.
-   s.mobility={board,selected:!!board,route:routes.some(([id])=>id===m.route)?m.route:(profiles[board]?.route||'freestyle'),terrainLook:look,best:Math.max(0,Math.min(1e7,Number.isFinite(m.best)?Math.round(m.best):0)),camera:m.camera==='far'?'far':'near',station:m.station==='echoddt'?'echoddt':'aquarium',rideTime:Number.isFinite(m.rideTime)&&m.rideTime>0?Math.round(m.rideTime*100)/100:0,tutOffer:m.tutOffer===1||m.tutOffer===2?m.tutOffer:0};
+   s.mobility={board,selected:!!board,route:routes.some(([id])=>id===m.route)?m.route:(profiles[board]?.route||'freestyle'),terrainLook:look,best:Math.max(0,Math.min(1e7,Number.isFinite(m.best)?Math.round(m.best):0)),camera:m.camera==='far'?'far':'near',station:m.station==='echoddt'?'echoddt':'aquarium',rideTime:Number.isFinite(m.rideTime)&&m.rideTime>0?Math.round(m.rideTime*100)/100:0,tutOffer:m.tutOffer===1||m.tutOffer===2?m.tutOffer:0,...parkedFields(m)};
    // Existing saves are left alone; in-flight saves return to a dry practice start.
    if(s.room==='freeride'){
      if(!board){s.mobility.board='moonmilk';s.mobility.selected=true;}
-     [s.x,s.z,s.yaw]=pad(s.mobility.board,s.mobility.route);s.face=s.yaw;
+     if(!Number.isFinite(s.x)||!Number.isFinite(s.z)){[s.x,s.z,s.yaw]=pad(s.mobility.board,s.mobility.route);s.face=s.yaw;}
    }
    return s;
  }
@@ -3340,6 +3345,19 @@ function create(G,root,state,{quay=false}={}){
      update(t,speed,still){const w=still?0:speed;q.p[1]=rig.y+(still?0:Math.sin(t*2.1)*.004)-.012*w;q.r[0]=rig.rx+(still?0:Math.sin(t*4.4)*.028*w);q.r[2]=rig.rz+(still?0:Math.sin(t*2.1)*.018*w);},
      dispose(){const i=actor.root.children.indexOf(q);if(i>=0)actor.root.children.splice(i,1);}};
  }
+ // Parked board (25 Dec 2026): the board stays in the world at the spot where she
+ // stepped off, the same low board mesh at the same .47 scale, resting on the room
+ // floor (the park terrain surface in the Freeride Pier).
+ function parkY(room,x,z){if(room!=='freeride'||!C.terrain)return 0;return C.terrain(x/PARK_SCALE,z/PARK_SCALE).height*PARK_SCALE;}
+ // On-foot park movement: hills and slopes yes, bowls no, inside the park bounds.
+ function freerideWalk(s,x,z){if(!C.bounds)return false;const lx=x/PARK_SCALE,lz=z/PARK_SCALE,B=C.bounds;if(lx<-B.x+.5||lx>B.x-.5||lz<B.z0+.5||lz>B.z1-.5)return false;return !C.bowlAt(lx,lz);}
+ function makeParked(G,root,id,spot){
+   const q=G.group(root);q.dynamic=true;q.p=[spot.x,parkY(spot.room,spot.x,spot.z)+.12,spot.z];q.r[1]=(spot.yaw||0)-Math.PI;
+   board(G,q,valid(id)?id:'moonmilk','low').s=[.47,.47,.47];
+   return {node:q,id:valid(id)?id:'moonmilk',spot,
+     update(t,still){q.p[1]=parkY(spot.room,spot.x,spot.z)+.12+(still?0:.010*Math.sin(t*1.6));},
+     dispose(){const i=root.children.indexOf(q);if(i>=0)root.children.splice(i,1);}};
+ }
  let drive=null;
  function audio(prefs,enabled){
    if(!drive&&window.HoverboardAudio)drive=new HoverboardAudio.Engine(window.AudioContext||window.webkitAudioContext);
@@ -3352,5 +3370,5 @@ function create(G,root,state,{quay=false}={}){
  function echoHint(level){if(drive)drive.setEchoHint?.(level);}
  // Start the board audio inside a mount or ride gesture so the browser lets it play.
  function unlock(prefs){const e=audio(prefs,true);if(e&&(!e.ctx||e.ctx.state!=="running"))e.unlock?.();return e;}
- return {SCALE,PARK_SCALE,profiles,routes,mounts,dock,valid,params,init,select,available,pad,board,makeMounts,makeDock,buildCourse,create,makeCarry,KEYMAP,audio,unlock,silence,echoHint,setStation,station,terrainLooks,setTerrainLook,terrainLook};
+ return {SCALE,PARK_SCALE,profiles,routes,mounts,dock,valid,params,init,select,available,pad,board,makeMounts,makeDock,buildCourse,create,makeCarry,makeParked,parkY,freerideWalk,KEYMAP,audio,unlock,silence,echoHint,setStation,station,terrainLooks,setTerrainLook,terrainLook};
 })();

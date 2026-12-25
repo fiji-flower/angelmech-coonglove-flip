@@ -5062,3 +5062,78 @@ the EchoDDT TV stack prompt in the live game and the full ride-through were not
 played.
 
 Changed files: `mobility/sign-art.js`, `mobility/integration.js`, `interface.js`, `tests/rc24-controls-unit.cjs`, `README.md`, `docs/BUILD-002-RC24-CONTROLS-SOUND.md`.
+
+**Board in the world, under-arm carry and the K / K + L holds (25 Dec 2026).**
+Fiji can walk with the selected hoverboard under her right arm at her side in
+every room. The board keeps the same look and the same .47 scale as the ride
+board. `makeCarry` in `mobility/integration.js` keeps the under-arm rig, and
+`makeParked` builds the same `board(G,q,id,'low')` mesh at the parked spot in
+its room, resting on the room floor or on the park terrain height (`parkY`).
+Board state is saved in the memory card as `state.mobility.parked`
+(`{room,x,z,yaw}`) or `state.mobility.carrying`; `Mob.init` validates the
+parked spot against the room bounds through `parkedFields` and never allows
+both at once.
+
+Taking a board off its wall mount in Coonglove & Glass (the inspect panel
+button, or hold K beside it) now selects it and puts it under her arm; she
+does not mount from the wall. Hold **K** for two seconds to pick up the board
+from its wall mount or a parked spot, or to set a carried board down
+(`carryToggle` in `interface.js`; `pickUpWallBoard`, `pickUpParked`,
+`parkCarried` in `explorer.js`). Hold **K + L** for two seconds to park the
+board in the world or mount it again (`mountToggle`): beside a parked board
+(within 1.8 m, no facing check) or while carrying it, outside in the Coastal
+Alley room or the Freeride Pier. Inside the other rooms she walks with the
+board under her arm and does not ride. On the quay she can now ride anywhere
+the walk geometry allows, not only east of x 25.20. To step off she must be
+at a full stop with polarity lock on (W + S): `rideStopReady` in `explorer.js`
+checks `speed <= 0.08`, grounded and `telemetry.mode === "Polarity lock"`;
+`stepOffBoard` then parks the board at her spot and `syncBoard` shows the
+parked board there. A parked board stays in the world when she leaves the
+room, on return and after a reload.
+
+The Freeride Pier now opens on foot with the parked board at the pad (from the
+dock, the launch panel or the launch sign). B still returns to Coonglove &
+Glass, and parks the board at her spot first if she was riding. On foot in the
+pier `Mob.freerideWalk` allows the hills and slopes inside the park bounds and
+blocks the bowls; she walks on the terrain surface height with her own camera.
+`explorer.js` no longer auto-rides in the pier. The step-off readout shows K
+or K + L and the action; releasing a key cancels the hold and starts a new one
+for the remaining key (`stepOffKey`). The ride panel help in `index.html`, the
+walking hint, ride guide and instruction manual in `interface.js` are updated.
+Section 2w of `tests/rc24-controls-unit.cjs` is rewritten for the parked board,
+the wall mount carry, the K and K + L holds, the saved parked state, the stop
+rule and the pier walking rules; `tests/mobility-ui-unit.cjs` and
+`tests/mobility-unit.cjs` are updated. Checked in Node unit tests and source
+checks only; not viewed in the browser. Changed files: `explorer.js`,
+`interface.js`, `mobility/integration.js`, `index.html`, `tests/rc24-controls-unit.cjs`,
+`tests/mobility-ui-unit.cjs`, `tests/mobility-unit.cjs`, `README.md`,
+`docs/BUILD-002-RC24-CONTROLS-SOUND.md`. `coonglove-flip.zip` was rebuilt.
+All nine root suites keep their PASS counts (rc24 67).
+
+**Playtest fixes for the board carry, parked board and pier launch (25 Dec 2026).**
+A browser playtest of the new controls found and fixed four things.
+`pickUpWallBoard` in `explorer.js` no longer needs a selected board: holding
+K at a wall mount works from a fresh card and selects the nearest wall board
+(Moonmilk or Thornscript). `syncBoard` now calls `render.setRoot(sceneRoot)`,
+so the under-arm board and the parked board are batched and visible when they
+appear or disappear at runtime (before this they were never drawn). Stepping
+off (`parkRide`) moves Fiji 0.68 m to her right (or left, then forward, when
+blocked) and parks the board at the spot she stopped, so she stands beside it;
+setting a carried board down (`parkCarried`) places it 0.8 m in front of her
+(or right, left, back when blocked) instead of under her feet; `launchPier` in
+`interface.js` parks the board 0.85 m to the side of the pad spawn (or the
+other side, then in front) so she does not arrive on top of it. The walking
+hint now updates right after a carry, set-down or pick-up (`rideHUD(null)` in
+`carryToggle` and the mount panel button); the indoor hint says "set down the
+board"; the K + L readout says "Mount" indoors and the toast explains that
+riding is for outside; the K readout says "Pick up" only near a mount or a
+parked board; the B toast in the pier says whether she was riding, carrying or
+leaving the board. The `parkRide` and `launchPier` source pins in
+`tests/rc24-controls-unit.cjs` match the new code. Playtested in headless
+Chrome (GPU WebGL) with real key holds and screenshots: wall take-off with both
+boards, under-arm carry in Coonglove & Glass and across the door, indoor and
+coast set-down, coast mount, step-off with and without polarity lock, remount
+beside the parked board, pier hill walking, hill set-down, pier mount and
+step-off, launch pad arrival, B back to the atelier and parked board
+persistence after reload. rc24 67 PASS and mobility-ui 2 PASS;
+`coonglove-flip.zip` is rebuilt.

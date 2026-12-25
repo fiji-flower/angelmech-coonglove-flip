@@ -503,8 +503,9 @@
     const n=$("mobility-hud"),touch=$("mob-touch"),quay=state.room==="quay";
     mobInfo=info||null;if(!info)mobPanel=null;
     renderMobPanels(mobInfo);touch.hidden=!info;frame.classList.toggle("mob-riding",!!info);
-    if(info)$("move-tip").textContent="W/S drive · air: release W, tap W for a hover burst, then F: Moonloop backflip (F works for 0.65s after the burst) · S: hold to brake at any speed; S tap under 18 km/h: reverse; S double-tap: fast reverse up to 100 km/h; S + A or S + D at 18 km/h and over: Moonball carve; S held at stop: reverse · W+S polarity lock (emergency brake at any speed) · A/D steer · Q thrust, hold in air to lift · F/G flip/grab · F+G: Seraph Sling · 1–6 air tricks, pair digits to fuse · Shift+F halo · E latch, E+C/X rail/magnet spin · E+R at a bowl rim: Moonwheel (press early or in the air; faster at high speed, magnetized to the rim, dives back in) · C/X spin, Space+C/X perfect landing sync · R Ophanim Retrospin · V Vanity Split: only in the air just after an R spin (Ophanim Retrospin), a Halo spin or a Moonloop — hold V for the splits with the board behind her back; let go before she gets too close to the ground to score the held seconds, hold too long and she falls and gets back up · Space hop/brace · Luxury Combo: land a Halo spin, Moonloop or Moonwheel perfectly, complete a Moonball carve and lock a C/X landing spin with Space at LOCK NOW while the flow is live (arms behind back, extra chromatic trails and sparks) · J reset route · follow the glowing dive arrows into the bowls · Lido Sunwheel (the spinning wheel on the checkered dance floor): it launches her up in a fast spin, W flies forward in the air, and a Vanity Split there has no timer and no high score · B "+(quay?"dismount":"return")+(quay?" · Hold K + L for 2 seconds: step off and carry the board under her arm at her side":"");
-    else if(state.room==="quay"&&state.mobility?.selected)$("move-tip").textContent="W A S D / scroll to walk · B ride on eastern coast · hold K + L for 2 seconds to mount"+(explorer?.isCarrying?.()?" · board carried at her side":"");
+    if(info)$("move-tip").textContent="W/S drive · air: release W, tap W for a hover burst, then F: Moonloop backflip (F works for 0.65s after the burst) · S: hold to brake at any speed; S tap under 18 km/h: reverse; S double-tap: fast reverse up to 100 km/h; S + A or S + D at 18 km/h and over: Moonball carve; S held at stop: reverse · W+S polarity lock (emergency brake at any speed) · A/D steer · Q thrust, hold in air to lift · F/G flip/grab · F+G: Seraph Sling · 1–6 air tricks, pair digits to fuse · Shift+F halo · E latch, E+C/X rail/magnet spin · E+R at a bowl rim: Moonwheel (press early or in the air; faster at high speed, magnetized to the rim, dives back in) · C/X spin, Space+C/X perfect landing sync · R Ophanim Retrospin · V Vanity Split: only in the air just after an R spin (Ophanim Retrospin), a Halo spin or a Moonloop — hold V for the splits with the board behind her back; let go before she gets too close to the ground to score the held seconds, hold too long and she falls and gets back up · Space hop/brace · Luxury Combo: land a Halo spin, Moonloop or Moonwheel perfectly, complete a Moonball carve and lock a C/X landing spin with Space at LOCK NOW while the flow is live (arms behind back, extra chromatic trails and sparks) · J reset route · follow the glowing dive arrows into the bowls · Lido Sunwheel (the spinning wheel on the checkered dance floor): it launches her up in a fast spin, W flies forward in the air, and a Vanity Split there has no timer and no high score · B "+(quay?"dismount":"return to atelier")+" · Hold K + L for 2 seconds: step off at a full stop with polarity lock (W + S) and park the board in the world";
+    else if((state.room==="quay"||state.room==="freeride")&&state.mobility?.selected)$("move-tip").textContent="W A S D / scroll to walk · hold K + L for 2 seconds to mount · hold K for 2 seconds to carry or set down"+(explorer?.isCarrying?.()?" · board carried at her side":"");
+    else if(explorer?.isCarrying?.()||(state.mobility?.parked&&state.mobility.parked.room===state.room))$("move-tip").textContent="W A S D / scroll to walk · hold K for 2 seconds to "+(explorer?.isCarrying?.()?"set down":"pick up")+" the board"+(state.room==="quay"||state.room==="freeride"?" · hold K + L to mount":"");
     else $("move-tip").innerHTML='W A S D / scroll to walk <span>·</span> drag to look';
     if(!info){judgeHidden=false;renderRideCues(null);updatePrompt();return;}
     const {profile,sim:t,notice,route}=info,tele=t.telemetry,gs=t.groundSpin,airLiftBoard=(Mob.params(profile.id)?.airLiftTime||0)>0;
@@ -562,58 +563,97 @@
   }
   function launchPier(id=state.mobility?.board){
     if(!Mob||!Mob.valid(id))return;
-    if(state.mobility.board!==id)Mob.select(state,id);
+    if(state.mobility.board!==id){Mob.select(state,id);state.mobility.parked=null;state.mobility.carrying=false;}
+    const spawn=Mob.pad(id,state.mobility?.route);
+    if(!(state.mobility.parked&&state.mobility.parked.room==="freeride")){
+      const yaw=spawn[2]||0,spots=[[spawn[0]+Math.cos(yaw)*.85,spawn[1]-Math.sin(yaw)*.85],[spawn[0]-Math.cos(yaw)*.85,spawn[1]+Math.sin(yaw)*.85],[spawn[0]-Math.sin(yaw)*.9,spawn[1]-Math.cos(yaw)*.9]],spot=spots.find(([x,z])=>Mob.freerideWalk?.(state,x,z))||[spawn[0],spawn[1]];
+      state.mobility.parked={room:"freeride",x:spot[0],z:spot[1],yaw};
+    }
+    state.mobility.carrying=false;
     save();if(panel.open)closePanel(false);
     Mob.unlock?.(prefs);
-    visit("freeride",false,Mob.pad(id,state.mobility.route));
+    visit("freeride",false,spawn);
+  }
+  function nearParked(){const p=state.mobility?.parked;return !!(p&&p.room===state.room&&Math.hypot(state.x-p.x,state.z-p.z)<=1.8);}
+  function boardName(){return Mob?.profiles?.[state.mobility?.board]?.name||"Board";}
+  function carryToggle(){
+    if(!Mob||!inGame||transition||speech||panel.open||dance||explorer?.isRiding?.())return;
+    if(explorer.isCarrying?.()){
+      if(explorer.parkCarried?.()){save();world.focus({preventScroll:true});rideHUD(null);toast("Board set down · hold K + L beside it to mount");}
+      return;
+    }
+    if(explorer.pickUpWallBoard?.()){save();world.focus({preventScroll:true});rideHUD(null);toast(boardName()+" · under her arm at her side");return;}
+    if(explorer.pickUpParked?.()){save();world.focus({preventScroll:true});rideHUD(null);toast(boardName()+" · under her arm at her side");return;}
+    if(state.room==="coonglove")toast("Stand by a board on its wall mount and hold K to take it off.");
+    else toast("Walk up to the board and hold K to carry it under her arm.");
+  }
+  function mountToggle(){
+    if(!Mob||!inGame||transition||speech||panel.open||dance)return;
+    if(explorer.isRiding?.()){
+      if(explorer.stepOffBoard?.()){save();world.focus({preventScroll:true});toast("Stepped off · "+boardName()+" parked here · hold K + L beside it to mount");}
+      else toast("Full stop with polarity lock (W + S) to step off.");
+      return;
+    }
+    if(state.room==="quay"||state.room==="freeride"){
+      if(state.mobility?.selected&&explorer.mountBoard?.()){Mob.unlock?.(prefs);world.focus({preventScroll:true});save();toast(boardName()+" · "+Mob.profiles[state.mobility.board].style);return;}
+      if(!state.mobility?.selected)toast("Take a board off the wall in Coonglove & Glass first.");
+      else if(!explorer.isCarrying?.()&&!nearParked())toast("Stand beside the parked board or carry it, then hold K + L to mount.");
+      else toast("She cannot mount here.");
+      return;
+    }
+    if(explorer.isCarrying?.())toast("Fiji carries the board indoors. Hold K to set it down, or go outside to ride.");
+    else if(nearParked())toast("Hold K to pick up the board. Riding is for outside.");
+    else toast("Take the board off its wall mount in Coonglove & Glass, or carry it outside and hold K + L to mount.");
   }
   function rideToggle(){
     if(!Mob||!inGame||transition||speech||panel.open||dance)return;
     if(state.room==="freeride"){
-      const m=Mob.mounts.find(m=>m.id===state.mobility.board)||Mob.mounts[0];
-      Mob.silence();toast("Stepped off · "+Mob.profiles[state.mobility.board].name+" back at Coonglove & Glass");visit("coonglove",false,m.approach);return;
+      const m=Mob.mounts.find(m=>m.id===state.mobility.board)||Mob.mounts[0],wasRiding=!!explorer.isRiding?.(),carried=!!explorer.isCarrying?.();
+      if(wasRiding)explorer.parkRide?.();
+      Mob.silence();toast(wasRiding?"Stepped off · "+boardName()+" parked on the pier · back at Coonglove & Glass":carried?"Back at Coonglove & Glass · "+boardName()+" comes with her":"Back at Coonglove & Glass");visit("coonglove",false,m.approach);return;
     }
-    if(explorer.isRiding?.()){
-      if(explorer.endQuayRide()){save();world.focus({preventScroll:true});toast("Stepped off · "+Mob.profiles[state.mobility.board].name+" carried under her arm");}
-      return;
-    }
-    if(state.room==="quay"&&state.mobility?.selected&&explorer.startQuayRide?.()){
-      Mob.unlock?.(prefs);
-      world.focus({preventScroll:true});toast(Mob.profiles[state.mobility.board].name+" · "+Mob.profiles[state.mobility.board].style);return;
-    }
-    if(state.room==="quay")toast(state.mobility?.selected?"Mount on the wide eastern coast, beyond the gold seam.":"Select a board at Coonglove & Glass first.");
+    mountToggle();
   }
-  // Hold K + L together for two seconds to step off the board (or to mount again).
-  // K and L have no other binding. While riding on the coast she steps off and
-  // walks normally with the board under her arm at her side; holding K + L again
-  // on the wide eastern coast mounts the board; in the Freeride Pier the same hold leaves the ride and returns to the atelier. Releasing either key cancels.
-  const stepOff={ms:2000,keys:new Set(),start:0,fired:false,frame:0};
-  function stepOffReady(){return !!(Mob&&inGame&&!panel.open&&!speech&&!transition&&!dance&&!(typeof clawOpen!=="undefined"&&clawOpen)&&state&&(state.room==="quay"||(state.room==="freeride"&&explorer?.isRiding?.())));}
+  // Hold K + L together for two seconds to park the board or mount it again; hold
+  // K alone for two seconds to take the board off its wall mount or a parked spot
+  // and carry it under her arm at her side, or to set it down. Indoors she always
+  // walks with the board under her arm. K and L have no other binding. Releasing a
+  // key cancels the hold and starts a new hold for the remaining key.
+  const stepOff={ms:2000,keys:new Set(),mode:"",start:0,fired:false,frame:0};
+  function stepOffReady(){return !!(Mob&&inGame&&!panel.open&&!speech&&!transition&&!dance&&!(typeof clawOpen!=="undefined"&&clawOpen)&&state);}
+  function stepOffMode(){const k=stepOff.keys.has("k"),l=stepOff.keys.has("l");return k&&l?"both":k?"carry":"";}
   function stepOffHide(){const n=$("step-off");if(n){n.hidden=true;n.style.removeProperty("--p");}}
-  function stepOffClear(){stepOff.keys.clear();stepOff.start=0;stepOff.fired=false;if(stepOff.frame){cancelAnimationFrame(stepOff.frame);stepOff.frame=0;}stepOffHide();}
+  function stepOffClear(){stepOff.keys.clear();stepOff.mode="";stepOff.start=0;stepOff.fired=false;if(stepOff.frame){cancelAnimationFrame(stepOff.frame);stepOff.frame=0;}stepOffHide();}
   function stepOffPaint(now){
-    const n=$("step-off");if(!n)return;
-    if(!stepOffReady()||!stepOff.keys.has("k")||!stepOff.keys.has("l")){n.hidden=true;return;}
-    const p=stepOff.start?Math.max(0,Math.min(1,(now-stepOff.start)/stepOff.ms)):0,riding=!!explorer?.isRiding?.();
+    const n=$("step-off");if(!n)return;const mode=stepOffMode();
+    if(!stepOffReady()||!mode){n.hidden=true;return;}
+    const p=stepOff.start?Math.max(0,Math.min(1,(now-stepOff.start)/stepOff.ms)):0,riding=!!explorer?.isRiding?.(),carrying=!!explorer?.isCarrying?.(),outside=state.room==="quay"||state.room==="freeride";
+    const act=mode==="both"?(riding?"Step off":"Mount"):(carrying?"Set down":state.room==="coonglove"||explorer?.nearParked?.()?"Pick up":"Carry");
     n.hidden=false;n.style.setProperty("--p",p.toFixed(3));
-    n.textContent=(riding?"Step off":"Mount")+" · hold K + L · "+(p*stepOff.ms/1000).toFixed(1)+" / "+(stepOff.ms/1000).toFixed(1)+" s";
+    n.textContent=act+" · hold "+(mode==="both"?"K + L":"K")+" · "+(p*stepOff.ms/1000).toFixed(1)+" / "+(stepOff.ms/1000).toFixed(1)+" s";
   }
   function stepOffLoop(){
-    stepOff.frame=0;const now=performance.now();
-    if(!stepOffReady()||!stepOff.keys.has("k")||!stepOff.keys.has("l")){stepOff.start=0;stepOff.fired=false;stepOffHide();return;}
-    if(stepOff.start&&now-stepOff.start>=stepOff.ms){stepOff.start=0;stepOff.fired=true;stepOffHide();rideToggle();return;}
+    stepOff.frame=0;const now=performance.now(),mode=stepOffMode();
+    if(!stepOffReady()||!mode||mode!==stepOff.mode){stepOff.start=0;stepOff.fired=false;stepOffHide();return;}
+    if(!stepOff.start)stepOff.start=now;
+    if(now-stepOff.start>=stepOff.ms){const fire=stepOff.mode;stepOff.start=0;stepOff.fired=true;stepOffHide();if(fire==="both")mountToggle();else carryToggle();return;}
     stepOffPaint(now);stepOff.frame=requestAnimationFrame(stepOffLoop);
   }
   function stepOffKey(k,down){
     if(k!=="k"&&k!=="l")return false;
     if(!down){
-      if(stepOff.keys.delete(k)&&stepOff.keys.size<2){stepOff.start=0;stepOff.fired=false;if(stepOff.frame){cancelAnimationFrame(stepOff.frame);stepOff.frame=0;}stepOffPaint(performance.now());}
+      if(stepOff.keys.delete(k)){
+        const mode=stepOffMode();
+        if(mode){stepOff.mode=mode;stepOff.start=0;stepOff.fired=false;stepOffPaint(performance.now());if(!stepOff.frame)stepOff.frame=requestAnimationFrame(stepOffLoop);}
+        else{stepOff.mode="";stepOff.start=0;stepOff.fired=false;if(stepOff.frame){cancelAnimationFrame(stepOff.frame);stepOff.frame=0;}stepOffHide();}
+      }
       return true;
     }
     if(!stepOffReady()){stepOffClear();return false;}
     if(stepOff.keys.has(k))return true;
     stepOff.keys.add(k);
-    if(stepOff.keys.size===2&&!stepOff.fired&&!stepOff.start){stepOff.start=performance.now();stepOffPaint(stepOff.start);if(!stepOff.frame)stepOff.frame=requestAnimationFrame(stepOffLoop);}
+    const mode=stepOffMode();
+    if(mode&&!stepOff.fired){stepOff.mode=mode;stepOff.start=performance.now();stepOffPaint(stepOff.start);if(!stepOff.frame)stepOff.frame=requestAnimationFrame(stepOffLoop);}
     return true;
   }
   function boardPanel(id){
@@ -632,7 +672,7 @@
     modelCanvas.onpointerup=modelCanvas.onlostpointercapture=()=>{drag=null;};modelCanvas.onwheel=e=>{e.preventDefault();change(0,-Math.sign(e.deltaY)*.08);};
     p(spec.description);p(spec.mount+" · Magnetic suspension / "+spec.owner,"small");
     const row=actionRow();
-    row.append(btn("Select "+spec.name,()=>{Mob.select(state,id);save();closePanel();explorer.refresh();toast(spec.name+" selected. B mounts on the eastern coast.");},"primary"),btn("Ride at Freeride Pier",()=>{Mob.select(state,id);launchPier(id);}),btn("Leave on mount",()=>closePanel()));
+    row.append(btn("Take "+spec.name+" off the mount",()=>{Mob.select(state,id);state.mobility.parked=null;state.mobility.carrying=true;save();explorer?.syncBoard?.();closePanel();rideHUD(null);toast(spec.name+" · under her arm at her side");},"primary"),btn("Ride at Freeride Pier",()=>launchPier(id)),btn("Leave on mount",()=>closePanel()));
     requestAnimationFrame(draw);
   }
   if(Mob&&$("mob-route")){
@@ -906,7 +946,7 @@
     controls.forEach(([key,label])=>{const row=el("div",null,"row");row.append(el("span",key),el("span",label));body.append(row);});
     p("On touchscreens, hold the directional buttons to walk and drag the world to look around. Touch the nearby action to use it.","muted");
     p("The memory card records your position, items and journal in this browser. You can also save from the pause menu.","small");
-    if(Mob){p("Hoverboards · Select Moonmilk or Thornscript at the two Coonglove & Glass workstations. B mounts or dismounts on the wide eastern coast; in the Freeride Pier, B returns to the atelier. Hold K and L together for two seconds to step off the board on the coast: she stands up and walks normally with the board under her arm at her side, and holds K + L for two seconds again on the wide eastern coast to get back on. K and L have no other binding; in the Freeride Pier, holding K and L together for two seconds leaves the ride and returns her to Coonglove & Glass. Access the pier from either board or the launch sign by the cove, and pick a practice route or press J to restart it in the corner panel. W propels; release W to coast. Tap S while going under 18 km/h to reverse; she brakes to a stop, then reverses at normal speed without holding S. Tap S twice to reverse faster, up to 100 km/h. At or above 18 km/h, tap S for a Moonball carve: a powerslide and quick body spin in place, not a 180, with no brake and no speed loss; she crouches into a ball as a placeholder. Holding S at a stop still reverses, and holding S after a double-tap brakes until she stops, then reverses. W+S locks polarity without reverse. A/D carve. F flips and G grabs, and both arms reach for the board; on G the board tilts forward. Hold a direction for W front / nose, S back / tail, A heel / left rail, D 360 shuvit / right rail, or no direction for Kickflip / Indy. Press F and G together in the air for the Seraph Sling flip grab: she holds the board behind her in a backflip. Shift+F spins the halo overhead when clearance and air time allow; the spin fits the air she has left. For the Moonloop backflip, release W, tap W in the air for a hover burst, then press F within the Moonloop window (0.65 seconds after the burst); she pitches backward through a full inversion and balls up in a tuck. Moonloop and Halo spin show a large chrome gothic trick title with Y2K sparkles and the key combination below it. Q gives a hop, vertical thrust, timed corner boost or a wall/rail vault; hold Q for a stronger jump. In the air, hold Q to turn your momentum upward: the board rises and slows its outward speed, so you get a lot of air without flying far. E is the magnetic latch: hold E for a wall ride or rail grind, and release E to leave. At the top rim of any bowl, press E + R for a Moonwheel: the hover field pins the board magnetically to the rim edge, cancels outward flight, and sweeps her feet up and over her head and back down onto the board; higher entry speed makes the spin much faster, and the clean trick scores 260 points plus a speed bonus. Press E + R a little early or while airborne: Moonwheel arms for half a second or catches from farther away and higher up, then dives nose-down back into the bowl faster than she entered. Shift+A/D powerslides; steer opposite when the countersteer cue lights. Tap or hold A for left and D for right before C (180°) or X (360°); the last press wins, a new ride starts RIGHT, and Space at LOCK NOW earns a perfect spin. Press C/X in the air with Space at LAND NOW to sync the spin onto a perfect landing; the queued spin also works after an air R retrospin or any other trick. While latched on a rail or magnet wall with E, C is a super tight 180 (Seraph Rail Whip or Ophanim Magnet Whip) and X is a tight 360 (Mecha Rail Rotor or Roswell Magnet Rotor); these latch combos only work while latched. R is the Ophanim Retrospin: on the ground she spins twice without losing speed; in the air she fires counterpropulsion thrust against her horizontal speed, lifts a little, and spins so she does not fly out of a bowl. It needs speed, clearance and enough air time. V is the Vanity Split: only in the air just after an air R spin (Ophanim Retrospin), a Halo spin or a Moonloop (a short 0.55-second window). Hold V for the splits with the board held flat behind her back while a timer runs; let go before she gets too close to the ground and the held seconds and milliseconds appear on screen in big chrome Y2K numerals (like the 2000 poster). If she still holds V when she is too close to the ground, she falls and has to get back up before she can ride again. Press 1–6 in the air for themed tricks when the clearance, air time and speed gates pass: 1 Seraph Wingover, 2 Mecha Corkscrew, 3 Vapor Moon Drift, 4 Saucer Tractor Spin, 5 Chrome Sunset Double, 6 Nephilim Skyhook. Press a second number within a fifth of a second to fuse the pair; there are 15 combinations, such as 12 Archangel Overdrive or 56 Chrome Nephilim. Space also hops high and short and braces a landing at LAND NOW. On touch screens use the arrow pad to move and the 21-button ride pad for A, W, S, D, F, G, Hop, Q, Halo, Slide, E, C, X, R, V Splits and 1–6.","small");}
+    if(Mob){p("Hoverboards · Take Moonmilk or Thornscript off the wall mount at the two Coonglove & Glass workstations, and Fiji walks with the board under her arm at her side. Hold K for two seconds near a board on its mount or parked on the ground to pick it up and carry it under her arm; hold K for two seconds again to set it down. Hold K + L together for two seconds to mount a parked or carried board outside (the coast and the Freeride Pier), and hold K + L for two seconds at a full stop with polarity lock (W + S) to step off: the board stays in the world at that spot and she walks normally. Indoors she walks with the board under her arm; she does not ride there. K and L have no other binding. In the Freeride Pier, B returns to the atelier. Access the pier from either board or the launch sign by the cove, and pick a practice route or press J to restart it in the corner panel. W propels; release W to coast. Tap S while going under 18 km/h to reverse; she brakes to a stop, then reverses at normal speed without holding S. Tap S twice to reverse faster, up to 100 km/h. At or above 18 km/h, tap S for a Moonball carve: a powerslide and quick body spin in place, not a 180, with no brake and no speed loss; she crouches into a ball as a placeholder. Holding S at a stop still reverses, and holding S after a double-tap brakes until she stops, then reverses. W+S locks polarity without reverse. A/D carve. F flips and G grabs, and both arms reach for the board; on G the board tilts forward. Hold a direction for W front / nose, S back / tail, A heel / left rail, D 360 shuvit / right rail, or no direction for Kickflip / Indy. Press F and G together in the air for the Seraph Sling flip grab: she holds the board behind her in a backflip. Shift+F spins the halo overhead when clearance and air time allow; the spin fits the air she has left. For the Moonloop backflip, release W, tap W in the air for a hover burst, then press F within the Moonloop window (0.65 seconds after the burst); she pitches backward through a full inversion and balls up in a tuck. Moonloop and Halo spin show a large chrome gothic trick title with Y2K sparkles and the key combination below it. Q gives a hop, vertical thrust, timed corner boost or a wall/rail vault; hold Q for a stronger jump. In the air, hold Q to turn your momentum upward: the board rises and slows its outward speed, so you get a lot of air without flying far. E is the magnetic latch: hold E for a wall ride or rail grind, and release E to leave. At the top rim of any bowl, press E + R for a Moonwheel: the hover field pins the board magnetically to the rim edge, cancels outward flight, and sweeps her feet up and over her head and back down onto the board; higher entry speed makes the spin much faster, and the clean trick scores 260 points plus a speed bonus. Press E + R a little early or while airborne: Moonwheel arms for half a second or catches from farther away and higher up, then dives nose-down back into the bowl faster than she entered. Shift+A/D powerslides; steer opposite when the countersteer cue lights. Tap or hold A for left and D for right before C (180°) or X (360°); the last press wins, a new ride starts RIGHT, and Space at LOCK NOW earns a perfect spin. Press C/X in the air with Space at LAND NOW to sync the spin onto a perfect landing; the queued spin also works after an air R retrospin or any other trick. While latched on a rail or magnet wall with E, C is a super tight 180 (Seraph Rail Whip or Ophanim Magnet Whip) and X is a tight 360 (Mecha Rail Rotor or Roswell Magnet Rotor); these latch combos only work while latched. R is the Ophanim Retrospin: on the ground she spins twice without losing speed; in the air she fires counterpropulsion thrust against her horizontal speed, lifts a little, and spins so she does not fly out of a bowl. It needs speed, clearance and enough air time. V is the Vanity Split: only in the air just after an air R spin (Ophanim Retrospin), a Halo spin or a Moonloop (a short 0.55-second window). Hold V for the splits with the board held flat behind her back while a timer runs; let go before she gets too close to the ground and the held seconds and milliseconds appear on screen in big chrome Y2K numerals (like the 2000 poster). If she still holds V when she is too close to the ground, she falls and has to get back up before she can ride again. Press 1–6 in the air for themed tricks when the clearance, air time and speed gates pass: 1 Seraph Wingover, 2 Mecha Corkscrew, 3 Vapor Moon Drift, 4 Saucer Tractor Spin, 5 Chrome Sunset Double, 6 Nephilim Skyhook. Press a second number within a fifth of a second to fuse the pair; there are 15 combinations, such as 12 Archangel Overdrive or 56 Chrome Nephilim. Space also hops high and short and braces a landing at LAND NOW. On touch screens use the arrow pad to move and the 21-button ride pad for A, W, S, D, F, G, Hop, Q, Halo, Slide, E, C, X, R, V Splits and 1–6.","small");}
   }
   function archives(from=null){
     page("archive","Disc booklet","World Archive",from);const grid=el("div",null,"cards");body.append(grid);
@@ -1137,7 +1177,7 @@
       if(rideKeys.has(k)){if(k===" "&&e.target.closest?.("button"))return;e.preventDefault();explorer.key(k,true);return;}
       if(k==="b"&&!e.repeat){e.preventDefault();rideToggle();return;}
     }
-    if(Mob&&k==="b"&&!e.repeat&&state.room==="quay"){e.preventDefault();rideToggle();return;}
+    if(Mob&&k==="b"&&!e.repeat&&(state.room==="quay"||state.room==="freeride")){e.preventDefault();rideToggle();return;}
     if(movement.has(k)){e.preventDefault();explorer.key(k,true);return;}
     if(e.repeat&&!["[","]"].includes(k))return;
     const fn={e:interact," ":()=>{if(deckFocus||nearby[nearIndex]?.id==="receiver")activateDeck();},q:cycle,r:()=>explorer.recenter(),"[":()=>explorer.orbit(.13),"]":()=>explorer.orbit(-.13),i:inventory,j:()=>journal(),m:map,escape:pause}[k];

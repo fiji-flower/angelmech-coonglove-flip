@@ -8,7 +8,7 @@ window.TuesdayExplorer = (() => {
     const render=G.renderer(canvas), keys=new Set();
     const trailCanvas=document.getElementById("ride-trail"), trailCtx=trailCanvas?.getContext("2d");
     let state=null,prefs,active=false,blocked=false,focus=null,near=[],keyStr="",room,env,actor,ghost,animal,charm,actorShadow=null;
-    let sceneRoot=null,ride=null,carry=null,mountUpdate=null,dockModel=null,rideReportAt=0;
+    let sceneRoot=null,ride=null,carry=null,parkedB=null,mountUpdate=null,dockModel=null,rideReportAt=0;
     let keeper=null, cups=[],receiver=null,pressAt=-Infinity,strikeAt=-Infinity,pressure=false,captureReady=false,captureAt=0,currentFov=null,alleyManual=false,alleyWas=false;
     let nullo=null,expression="focus",expressionAt=0,cinematic=null,tideAt=-Infinity,tideCamera=false,petAt=-Infinity;
     const PET_TIME=3.4;
@@ -20,7 +20,7 @@ window.TuesdayExplorer = (() => {
       const obj=M.object(G,root,id);obj.p=[x,y,z];obj.s=[size,size,size];obj.r[1]=yaw;return obj;
     }
     function blockedAt(x,z) {
-      if(state.room==="quay"&&!window.TuesdayExpansion.walkable(x,z,state))return true;
+      if(state.room==="quay"&&!window.TuesdayExpansion.walkable(x,z,state))return true;if(state.room==="freeride"&&!Mob?.freerideWalk?.(state,x,z))return true;
       if(state.room==="coonglove"&&!window.TuesdayCoast.interiorWalk(x,z))return true;
       return room.walls.some(([x0,x1,z0,z1])=>x>x0-.13&&x<x1+.13&&z>z0-.13&&z<z1+.13);
     }
@@ -41,16 +41,44 @@ window.TuesdayExplorer = (() => {
       if(force||next!==keyStr){keyStr=next;hooks.near(near);}
       if(state.room==="quay"&&Math.hypot(state.x-2.83,state.z+4)<4.45&&!state.entries.includes("signal"))hooks.signal();
     }
-    // Carried board: after stepping off on the quay she keeps the hoverboard under
-    // her arm at her side while she walks normally. Mounting puts it back under her.
+    // Board states (25 Dec 2026): carried under her right arm, parked in the world,
+    // or ridden. A carried board follows her into every room. A parked board stays
+    // in its room at the spot she left it.
+    function floorAt(x,z){return state.room==="freeride"&&Mob?.parkY?Mob.parkY("freeride",x,z):0;}
     function dropCarry(){if(carry){carry.dispose?.();carry=null;}}
-    function liftCarry(){dropCarry();if(!Mob?.makeCarry||!actor||state.room!=="quay")return null;carry=Mob.makeCarry(G,actor,state.mobility?.board);return carry;}
+    function dropParked(){if(parkedB){parkedB.dispose?.();parkedB=null;}}
+    function liftCarry(){dropCarry();if(!Mob?.makeCarry||!actor||ride||!state.mobility?.carrying)return null;carry=Mob.makeCarry(G,actor,state.mobility?.board);return carry;}
+    function liftParked(){dropParked();const p=state.mobility?.parked;if(!Mob?.makeParked||!sceneRoot||ride||!p||p.room!==state.room)return null;parkedB=Mob.makeParked(G,sceneRoot,state.mobility?.board,p);return parkedB;}
+    function syncBoard(){dropCarry();dropParked();if(state?.mobility&&!ride){if(state.mobility.carrying)liftCarry();else if(state.mobility.parked&&state.mobility.parked.room===state.room)liftParked();}if(sceneRoot)render.setRoot(sceneRoot);}
+    const nearParked=()=>{const p=state.mobility?.parked;return !!(p&&p.room===state.room&&Math.hypot(state.x-p.x,state.z-p.z)<=1.8);};
+    function pickUpWallBoard(){if(ride||state.room!=="coonglove"||state.mobility.carrying)return false;
+      const m=(Mob?.mounts||[]).filter(v=>Math.hypot(state.x-v.approach[0],state.z-v.approach[1])<=2.4).sort((a,b)=>Math.hypot(state.x-a.approach[0],state.z-a.approach[1])-Math.hypot(state.x-b.approach[0],state.z-b.approach[1]))[0];
+      if(!m)return false;if(state.mobility.board!==m.id)Mob.select(state,m.id);state.mobility.carrying=true;state.mobility.parked=null;syncBoard();return true;}
+    function pickUpParked(){if(ride||!state.mobility||state.mobility.carrying||!nearParked())return false;state.mobility.parked=null;state.mobility.carrying=true;syncBoard();return true;}
+    function parkCarried(){if(ride||!state.mobility?.carrying)return false;
+      const f=state.face,b=room.bounds,free=(x,z)=>x>=b[0]&&x<=b[1]&&z>=b[2]&&z<=b[3]&&!blockedAt(x,z);
+      const spot=[[state.x-Math.sin(f)*.8,state.z-Math.cos(f)*.8],[state.x+Math.cos(f)*.75,state.z-Math.sin(f)*.75],[state.x-Math.cos(f)*.75,state.z+Math.sin(f)*.75],[state.x+Math.sin(f)*.8,state.z+Math.cos(f)*.8]].find(([x,z])=>free(x,z))||[state.x,state.z];
+      state.mobility.carrying=false;state.mobility.parked={room:state.room,x:spot[0],z:spot[1],yaw:state.face};syncBoard();return true;}
+    function mountBoard(){if(ride||!Mob||!state.mobility?.selected)return false;if(state.room!=="quay"&&state.room!=="freeride")return false;if(!state.mobility.carrying&&!nearParked())return false;if(blockedAt(state.x,state.z))return false;
+      const px=state.x,pz=state.z,pyaw=state.face;dropCarry();dropParked();clearKeys();skyPrev=null;state.mobility.carrying=false;state.mobility.parked=null;
+      ride=state.room==="quay"?Mob.create(G,sceneRoot,state,{quay:true}):Mob.create(G,sceneRoot,state);
+      if(state.room==="freeride")ride.reset(state.mobility.route,{x:px/Mob.PARK_SCALE,z:pz/Mob.PARK_SCALE,yaw:pyaw+Math.PI});
+      ride.attach(actor);if(actorShadow)actorShadow.visible=false;if(prefs?.audioEnabled)Mob.unlock?.(prefs);focus=null;cinematic=null;eye=null;look=null;render.setRoot(sceneRoot);findNear(true);rideReportAt=0;hooks.ride?.(ride.status());return true;}
+    // Stop rule (25 Dec 2026): she must be at a full stop with polarity lock on to step off.
+    function rideStopReady(){const s=ride?.status?.()?.sim;return !!s&&!s.airborne&&s.grounded!==false&&Math.abs(s.speed||0)<=.08&&s.telemetry?.mode==="Polarity lock";}
+    function parkRide(){if(!ride)return false;
+      ride.dispose();ride=null;Mob.silence();if(actorShadow)actorShadow.visible=true;clearKeys();skyPrev=null;skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};actor.resetRidePose?.();actor.root.r=[0,state.face,0];
+      const bx=state.x,bz=state.z,byaw=state.yaw,f=state.face,b=room.bounds,free=(x,z)=>x>=b[0]&&x<=b[1]&&z>=b[2]&&z<=b[3]&&!blockedAt(x,z);
+      const off=[[Math.cos(f)*.68,-Math.sin(f)*.68],[-Math.cos(f)*.68,Math.sin(f)*.68],[Math.sin(f)*.68,Math.cos(f)*.68]].find(([dx,dz])=>free(bx+dx,bz+dz));
+      if(off){state.x=bx+off[0];state.z=bz+off[1];}actor.root.p=[state.x,floorAt(state.x,state.z),state.z];
+      if(state.mobility){state.mobility.carrying=false;state.mobility.parked={room:state.room,x:bx,z:bz,yaw:byaw};}
+      liftParked();eye=null;look=null;render.setRoot(sceneRoot);findNear(true);hooks.ride?.(null);return true;}
+    function stepOffBoard(){if(!ride)return false;if(ride.status&&!rideStopReady())return false;return parkRide();}
     function setRoom(s){
-      keeper?.clear();keeper=null;ride?.dispose();ride=null;carry=null;Mob?.silence();mountUpdate=null;dockModel=null;skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};skyPrev=null;state=s;room=D.rooms[s.room];relocateIfNecessary();const root=sceneRoot=G.group();
+      keeper?.clear();keeper=null;ride?.dispose();ride=null;dropCarry();dropParked();Mob?.silence();mountUpdate=null;dockModel=null;skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};skyPrev=null;state=s;room=D.rooms[s.room];relocateIfNecessary();const root=sceneRoot=G.group();
       env=window.TuesdayPlaces.build(G,root,s.room);actor=M.fiji(G,root);
       if(Mob&&["quay","coonglove"].includes(s.room))mountUpdate=Mob.makeMounts(G,root,s.room==="coonglove");
       if(Mob&&s.room==="quay"&&Mob.available(s,Mob.dock.id))dockModel=Mob.makeDock(G,root);
-      if(Mob&&s.room==="freeride"){ride=Mob.create(G,root,state);ride.attach(actor);rideReportAt=0;if(prefs?.audioEnabled)Mob.unlock?.(prefs);}
       if(window.Jelly&&["quay","coonglove"].includes(s.room))env.jelly=Jelly.build(G,root);ghost=null;animal=null;charm=null;cups=[];nullo=null;receiver=null;pressAt=-Infinity;strikeAt=-Infinity;pressure=false;captureReady=false;captureAt=0;currentFov=null;alleyManual=false;alleyWas=false;cinematic=null;tideAt=-Infinity;tideCamera=false;expression="focus";petAt=-Infinity;
       if(s.room==="quay"){animal=place(root,"raccoon",-1.65,.036,2,.88,.16);nullo=place(root,"signalGhost",14.45,1.16,-5.10,1,Math.PI);receiver=place(root,"receiver",15.15,.83,-5.75,1,Math.PI);G.box(root,15.15,.36,-5.75,.50,.72,.43,"#60516d");}
       if(s.room==="shop"){
@@ -65,7 +93,7 @@ window.TuesdayExplorer = (() => {
       // Fiji's round ground shadow (25 Dec 2026): hidden while she rides, so it never sits
       // on top of the board as a dark disc on the deck.
       actorShadow=G.cylinder(actor.root,0,.015,0,.28,.28,.008,12,"#57445e");actorShadow.s[2]=.71;actorShadow.visible=!ride;
-      if(!ride){actor.root.p=[s.x,0,s.z];actor.root.r[1]=s.face;}env.door&&(env.door.r[1]=0);
+      actor.root.p=[s.x,floorAt(s.x,s.z),s.z];actor.root.r[1]=s.face;syncBoard();env.door&&(env.door.r[1]=0);
       render.setRoot(root);last=0;walkSpeed=0;eye=null;look=null;doorTime=null;focus=null;vertical=0;clearKeys();
       hooks.ride?.(ride?.status()||null);canvas.dataset.friendshipCue="false";canvas.dataset.captureCue="false";canvas.dataset.renderer=render.mode;canvas.dataset.room=s.room;findNear(true);resize();frameOnce(0,true);
     }
@@ -82,7 +110,7 @@ window.TuesdayExplorer = (() => {
     function walk(dt) {
       if(ride){
         walkSpeed=0;if(blocked||doorTime!==null)return;
-        const a=Mob.audio(prefs,active&&!document.hidden),allowed=(x,z)=>x>=25.20&&x<=room.bounds[1]&&z>=room.bounds[2]&&z<=room.bounds[3]&&!blockedAt(x,z);
+        const a=Mob.audio(prefs,active&&!document.hidden),allowed=(x,z)=>{const b=room.bounds;return x>=b[0]&&x<=b[1]&&z>=b[2]&&z<=b[3]&&!blockedAt(x,z);};
         if(a&&prefs.audioEnabled&&(!a.ctx||a.ctx.state!=="running"))a.unlock?.();
         ride.step(dt,keys,allowed,reduced(),a);if(clock>=rideReportAt){rideReportAt=clock+.12;hooks.ride?.(ride.status());hooks.moved();}return;
       }
@@ -165,6 +193,7 @@ window.TuesdayExplorer = (() => {
         const lift=(1-dist/desired)*1.05;
         return [[state.x+sin*dist,(indoors?(state.z>25.71?3.15:2.6):2.95)+lift+vertical*.75,state.z+cos*dist],[state.x-sin*.26,1.15+vertical*.3,state.z-cos*.26]];
       }
+      if(r==="freeride"){const fy=floorAt(state.x,state.z),dist=4.6;return [[state.x+sin*dist,fy+2.72+vertical*.65,state.z+cos*dist],[state.x-sin*.42,fy+1.12+vertical*.25,state.z-cos*.42]];}
       const aim=[state.x-sin*.58,1.26+vertical,state.z-cos*.58];
       let dist=window.innerWidth<560?3.82:3.47;
       // Ceiling-less rooms have a cutaway on the entry side. Keep the lens
@@ -227,7 +256,7 @@ window.TuesdayExplorer = (() => {
         state.x=doorStart[0]+(3.12-doorStart[0])*smooth;state.z=doorStart[1]+(-4-doorStart[1])*smooth;walkSpeed=step>0&&step<1?.85:0;
         state.yaw=angle(state.yaw,-Math.PI/2,Math.min(1,dt*8));state.face=angle(state.face,-Math.PI/2,dt*10);
       }
-      if(ride){ride.pose(actor,clock,reduced());}else{actor.root.p=[state.x,0,state.z];actor.root.r[1]=state.face;actor.animate(clock,walkSpeed,reduced(),!!carry);carry?.update?.(clock,walkSpeed,reduced());}
+      if(ride){ride.pose(actor,clock,reduced());}else{actor.root.p=[state.x,floorAt(state.x,state.z),state.z];actor.root.r[1]=state.face;actor.animate(clock,walkSpeed,reduced(),!!carry);carry?.update?.(clock,walkSpeed,reduced());}parkedB?.update?.(clock,reduced());
       mountUpdate?.(clock,reduced(),state);
       window.TuesdaySound?.setListener?.(state);
       const storm=window.TuesdayExpansion.stormActive(state),wet=window.TuesdayExpansion.wetness(state);
@@ -400,9 +429,7 @@ window.TuesdayExplorer = (() => {
     return {keeperStart(done=false){keeper?.start(clock,done);},keeperCue(v){keeper?.cue(v);},keeperAge(){return keeper?.age(clock)??20;},setRoom,preferences(p){prefs=p;resize();},setActive(v){if(!v){keeper?.clear();Mob?.silence();}active=v;last=0;clearKeys();},setBlocked(v){blocked=v;if(v)Mob?.silence();clearKeys();},
       key(k,down){if(down&&active&&!blocked){if(ride&&!keys.has(k)){ride.remember(k);if(prefs.audioEnabled)Mob.audio(prefs,true)?.unlock();}keys.add(k);}else keys.delete(k);},
       isRiding(){return !!ride;},isCarrying(){return !!carry;},rideStatus(){return ride?.status()||null;},
-      startQuayRide(){if(!Mob||ride||state.room!=="quay"||state.x<25.20||!state.mobility?.selected||blockedAt(state.x,state.z))return false;
-        dropCarry();clearKeys();skyPrev=null;ride=Mob.create(G,sceneRoot,state,{quay:true});ride.attach(actor);if(actorShadow)actorShadow.visible=false;if(prefs?.audioEnabled)Mob.unlock?.(prefs);focus=null;cinematic=null;eye=null;look=null;render.setRoot(sceneRoot);findNear(true);rideReportAt=0;hooks.ride?.(ride.status());return true;},
-      endQuayRide(){if(!ride?.quay)return false;ride.dispose();ride=null;Mob.silence();if(actorShadow)actorShadow.visible=true;clearKeys();skyPrev=null;skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};actor.resetRidePose?.();actor.root.r=[0,state.face,0];liftCarry();eye=null;look=null;render.setRoot(sceneRoot);findNear(true);hooks.ride?.(null);return true;},
+      startQuayRide(){return mountBoard();},endQuayRide(){return stepOffBoard();},parkRide,mountBoard,stepOffBoard,pickUpWallBoard,pickUpParked,parkCarried,nearParked,syncBoard,rideStopReady,
       resetRide(route){if(!ride||ride.quay)return false;clearKeys();skyPrev=null;skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};ride.reset(route);eye=null;look=null;hooks.ride?.(ride.status());return true;},
       refresh(){findNear(true);},optical(v){if(receiver?.optical)receiver.optical.visible=!!v;if(receiver?.monitor)receiver.monitor.visible=!v;if(actor?.root)actor.root.visible=!v;},pressReceiver(){pressAt=clock;},receiverPressure(v){pressure=v;},receiverReady(v){if(v&&!captureReady)captureAt=clock;captureReady=!!v;},discharge(){strikeAt=clock;},tideVictory(){if(state.room!=="shop"||!env.tideRings)return;tideAt=clock;cinematic={eye:[-1.15,2.38,3.5],look:[-3.76,2.13,1.62],fov:.91};tideCamera=true;},expression(v){expression=v;expressionAt=clock;},cinematic(v){tideCamera=false;cinematic=v;if(actor?.root)actor.root.visible=!v?.hideActor&&!receiver?.optical?.visible;},
       focus(o){if(tideCamera){cinematic=null;tideCamera=false;}focus=o||null;if(!o){cinematic=null;expression="focus";if(actor?.root)actor.root.visible=true;}if(o){state.face=Math.atan2(state.x-o.x,state.z-o.z);if(o.id==="raccoon"||o.id==="roofRaccoon")petAt=clock;}},
