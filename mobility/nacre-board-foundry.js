@@ -21,7 +21,7 @@ const models=[
  mats:{core:M('#e8e2e3',.24,.92,0,.3),edge:M('#e8cda4',.81,.43,0,.18),armor:M('#c6e0de',.29,.96),detail:M('#fff5e7',.32,.78,.08,.2),accent:M('#e1bce6',.38,.83),glow:M('#d5ffff',.09,.72,.65),grip:M('#d2d3e5',.18,.44),under:M('#aeabbc',.48,.82)},style:'pearl'},
  {id:'thornscript',code:'NMF-05',name:'Thornscript',family:'Cybersigilism',tag:'Obsidian · razor silver · acid chartreuse',description:'A ritual glyph in physical form. Forked talons, interlocking silver strokes and a narrow phosphor spine trace an original mirrored cybersigil.',trail:'#d8ffa2',wakeHue:83,accent:'#dbffc0',
  profile:[[-1.48,.045,.12],[-1.28,.27,.07],[-1.02,.67,.035],[-.88,.39,.01],[-.58,.53,0],[-.25,.36,0],[.25,.36,0],[.58,.53,0],[.88,.39,.01],[1.02,.67,.035],[1.28,.27,.07],[1.48,.045,.12]],
- mats:{core:M('#1d202a',.46),edge:M('#c3cbd2',.95,.03,0,.12),armor:M('#525866',.86),detail:M('#e7eaf2',.9,0,0,.13),accent:M('#d6a8e4',.42,.18),glow:M('#d7ff9c',.13,.07,.95),grip:M('#33363f',.16),under:M('#303642',.79)},style:'sigil'}
+ mats:{core:M('#1d202a',.46),edge:M('#c3cbd2',.95,.03,0,.12),armor:M('#525866',.86),detail:M('#e7eaf2',.9,0,0,.13),accent:M('#d6a8e4',.42,.18),glow:M('#d7ff9c',.13,.07,.95),grip:M('#33363f',.16),under:M('#5cc4a2',.5,.2)},style:'sigil'}
 ];
 const byId=Object.fromEntries(models.map(m=>[m.id,m]));
 const defaults={boardId:models[0].id,reflection:1,iridescence:1,glow:1};

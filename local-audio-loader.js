@@ -1,10 +1,12 @@
 // Local-file audio fallback. Browsers block fetch() on file:// pages, so the
 // downloadable build carries assets/local-audio.js with base64 copies of the
-// Coastal Symphony stems, skatepark tracks and UFO sample. Web builds keep
-// using normal fetch() and never load the pack.
+// Coastal Symphony stems, skatepark tracks and UFO sample, plus
+// assets/local-audio-echo.js with the ten EchoDDT tracks. The EchoDDT pack is
+// a second script that loads only when an assets/echo-ddt/ key is read. Web
+// builds keep using normal fetch() and never load either pack.
 window.TuesdayLocalAudio = (() => {
   "use strict";
-  let dataPromise = null;
+  let dataPromise = null, echoPromise = null;
   function isFile() {
     return typeof location !== "undefined" && location.protocol === "file:";
   }
@@ -25,6 +27,23 @@ window.TuesdayLocalAudio = (() => {
     }
     return dataPromise;
   }
+  function loadEcho() {
+    if (window.__COONGLOVE_ECHO_AUDIO__) return Promise.resolve(window.__COONGLOVE_ECHO_AUDIO__);
+    if (!echoPromise) {
+      echoPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "assets/local-audio-echo.js";
+        script.onload = () => {
+          const map = window.__COONGLOVE_ECHO_AUDIO__;
+          if (map) resolve(map);
+          else { echoPromise = null; reject(new Error("Local EchoDDT audio data is empty")); }
+        };
+        script.onerror = () => { echoPromise = null; reject(new Error("Local EchoDDT audio data unavailable")); };
+        document.head.appendChild(script);
+      });
+    }
+    return echoPromise;
+  }
   function toArrayBuffer(base64) {
     const binary = atob(base64);
     const bytes = new Uint8Array(binary.length);
@@ -32,9 +51,10 @@ window.TuesdayLocalAudio = (() => {
     return bytes.buffer;
   }
   async function read(key) {
-    const map = await loadData();
+    let map = await loadData();
+    if (!map[key] && /^assets\/echo-ddt\//.test(key)) map = await loadEcho();
     if (!map[key]) throw new Error(key + " is missing from the local audio pack");
     return toArrayBuffer(map[key]);
   }
-  return { isFile, loadData, read };
+  return { isFile, loadData, loadEcho, read };
 })();

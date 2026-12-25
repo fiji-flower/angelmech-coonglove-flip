@@ -24,6 +24,11 @@
 #mob-cues{display:grid;gap:3px}#mob-cues div{padding:3px 5px;border:1px solid #5a0f4338;color:#4a1b3b;background:#fff0e659;box-shadow:inset 0 1px 0 #ffffff66}
 #mob-cues .mob-ready{color:#2c0826;border-color:#5a0f43;background:#fff8ef99;box-shadow:0 0 10px #fff6,inset 0 0 9px #8d275455;font-weight:700}
 #mob-reward{font-size:10px;font-weight:700;color:#65113f;margin-top:6px;min-height:13px}#mob-flow{color:#4b0d37;font-size:9px}
+.mob-scores{margin-top:6px;border:1px solid #5a0f4338;background:#fff0e659;padding:3px 5px}
+.mob-scores summary{cursor:pointer;color:#65113f;font-weight:700;font-size:9px;letter-spacing:.06em;text-transform:uppercase;outline:none}
+.mob-scores summary:focus-visible{outline:1px solid #5a0f43;outline-offset:1px}
+.mob-scores p{display:flex;justify-content:space-between;gap:6px;margin:4px 0 1px;color:#4b0d37;font-size:9px}
+.mob-scores b{color:#2c0826;white-space:nowrap}
 .mob-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.mob-actions label{display:grid;gap:3px;width:100%;color:#4b0d37}.mob-actions select,.mob-actions button{background:#45133a;color:#ffe8da;font:10px var(--mono);border:1px solid #7c2c5d;padding:4px 5px;min-width:0}.mob-actions select{width:100%}.mob-actions button:hover,.mob-actions select:hover{border-color:#ffe8da}
 .mob-riding .placeplate{bottom:calc(clamp(13px,3.4vh,48px) + 46px)}
 .mob-riding.mob-hud-open .placeplate{visibility:hidden}
@@ -36,6 +41,11 @@
 }
 .mob-riding .move-tip span{color:#7a0f4f}
 .mob-board-stage{background:radial-gradient(ellipse at 50% 55%,#b7a5c3,#45405f 58%,#242132 100%)}
+#step-off{position:absolute;z-index:7;left:50%;bottom:clamp(56px,11vh,110px);transform:translateX(-50%);min-width:190px;padding:7px 12px 10px;pointer-events:none;text-align:center;color:var(--mob-ink);background:var(--mob-crt);border:var(--mob-edge);border-left:3px solid var(--mob-bar);box-shadow:var(--mob-glow);font:700 10px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;text-shadow:0 1px 0 #ffe9dc99}
+#step-off[hidden]{display:none!important}
+#step-off::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#5a0f43 calc(var(--p,0)*100%),#5a0f4355 0)}
+.mob-help{margin:6px 0 0;padding:4px 6px;border:1px dashed #5a0f4366;background:#fff0e659;color:#4b0d37;font:9px/1.4 var(--mono)}
+.mob-help b{color:#2c0826;font-weight:700}
 #mob-touch{display:none}
 @media(pointer:coarse),(max-width:720px){#mob-hud-toggle{top:80px;left:12px;width:36px;height:36px}#mob-tip-toggle{display:none!important}#mobility-hud{top:122px;left:12px;width:160px;padding:5px;max-height:calc(100% - 180px)}.mob-title strong{font-size:16px}.mob-title span,.mob-title small{font-size:8px}.mob-speed{padding:3px 0}.mob-speed strong{font-size:20px}#mob-cues div{font-size:8px;padding:2px}#mob-flow,#mob-reward{font-size:8px}.mob-actions button,.mob-actions select{font-size:8px;padding:3px}
 #mob-touch:not([hidden]){position:absolute;display:grid;grid-template-columns:repeat(4,minmax(29px,1fr));bottom:59px;right:12px;gap:4px;max-width:250px;z-index:2}
@@ -44,3 +54,92 @@
 .mob-riding .placeplate{bottom:118px;max-width:40%}.mob-riding .move-tip{display:none}
 }
 @media(max-height:580px){.mob-title strong{font-size:16px}.mob-speed strong{font-size:20px}#mob-cues div{padding:2px}.mob-actions{margin-top:3px}}
+/* Ride cues (24 Dec 2026): Level 1 learn cues and the Level 2 judge feed share the CRT
+   look of the ride panels in cool hues (cyan, sky blue, indigo, violet glass). */
+#hud{--cue-ink:#0c1233;--cue-edge:#d8f4ff;--cue-bar:#1b2a78;--cue-glow:inset 0 0 0 2px #ffffff59,inset 0 0 24px #2a3fb066,0 0 18px #4fb8ff66,0 4px 16px #07122e80;--cue-glass:repeating-linear-gradient(0deg,#0c1a4a2e 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,#ffffff40 0 1px,transparent 1px 3px),radial-gradient(ellipse at 18% 0%,#d6f4ffe0,transparent 58%),linear-gradient(140deg,#79dcffe0 0%,#86b8ffd6 42%,#9a9bffd2 74%,#c2a6ffd8 100%)}
+#ride-cues{position:absolute;left:0;right:0;margin:0 auto;bottom:clamp(13px,3.4vh,48px);z-index:6;display:flex;flex-direction:column;gap:6px;width:min(560px,calc(100vw - 2*(clamp(12px,2.5vw,48px) + 232px)));pointer-events:none}
+#ride-cues[hidden],#cue-tutorial[hidden],#cue-judge[hidden],#cue-tut-end[hidden],#cue-tut-sub[hidden],#cue-tut-main[hidden],#cue-idle[hidden],#cue-live[hidden],#mob-cam-toggle[hidden],#cue-feed .cue-feed-row[hidden]{display:none!important}
+.cue-panel{pointer-events:auto;color:var(--cue-ink);background:var(--cue-glass);border:1px solid var(--cue-edge);border-left:3px solid var(--cue-bar);box-shadow:var(--cue-glow);font:10px/1.35 var(--mono);text-shadow:0 1px 0 #ffffff80;padding:6px 9px 7px;opacity:var(--panel-alpha,.75)}
+.cue-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px;border-bottom:1px solid #1b2a7855;padding-bottom:3px}
+.cue-level{font:700 8.5px/1 var(--mono);letter-spacing:.12em;color:#16246b;text-transform:uppercase}
+.cue-pips{font-size:8px;letter-spacing:3px;color:#2a48b8;opacity:.7}
+.cue-main{font:700 clamp(12px,1.25vw,15px)/1.15 var(--mono);letter-spacing:.03em;color:#0a1038;text-transform:uppercase}
+.cue-sub{display:block;margin-top:2px;font:9.5px/1.3 var(--mono);color:#1b2a6b;text-transform:uppercase;letter-spacing:.03em}
+#cue-tutorial:not([hidden]){animation:cue-in .22s ease-out}
+@keyframes cue-in{from{opacity:0;transform:translateY(4px)}to{opacity:var(--panel-alpha,.75);transform:none}}
+#cue-judge{background:var(--cue-glass)}
+.cue-end{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;padding-top:5px;border-top:1px dashed #1b2a7866}
+.cue-end>span{display:grid;gap:1px;flex:1 1 180px;min-width:0}
+.cue-end b{font:700 11px/1.2 var(--mono);letter-spacing:.04em;color:#0a1038;text-transform:uppercase}
+.cue-end small{font:9px/1.3 var(--mono);color:#1b2a6b}
+.cue-btn{cursor:pointer;padding:4px 8px;min-height:26px;color:#f2f8ff;background:#1a2a78;border:1px solid #cfeaff;box-shadow:inset 0 0 0 1px #ffffff33;font:700 9px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;text-shadow:none}
+.cue-btn:hover,.cue-btn:focus-visible{background:#263aa0;outline:1px solid #d8f4ff;outline-offset:1px}
+#cue-end-yes{background:#1f3fae}
+#cue-judge-close{cursor:pointer;width:20px;height:20px;flex:none;display:grid;place-items:center;padding:0;color:#0c1233;background:#ffffff59;border:1px solid #1b2a78;box-shadow:inset 0 0 0 1px #ffffff80;font:700 13px/1 var(--mono);text-shadow:none}
+#cue-judge-close:hover,#cue-judge-close:focus-visible{background:#ffffffa6;outline:1px solid #d8f4ff;outline-offset:1px}
+.cue-feed{display:grid;gap:3px}
+.cue-feed-row{display:grid;grid-template-columns:auto auto 1fr auto;align-items:baseline;gap:6px;min-height:13px}
+.cue-feed-row .cue-mini-tag,.cue-live .cue-mini-tag{font:700 8.5px/1 var(--mono);letter-spacing:.08em;color:#16246b;text-transform:uppercase;white-space:nowrap}
+.cue-feed-row .cue-text,.cue-live .cue-text{font:700 10.5px/1.2 var(--mono);color:#0a1038;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.cue-feed-row .cue-detail,.cue-live .cue-detail{font:9px/1.25 var(--mono);color:#1b2a6b;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cue-feed-row.cue-perfect .cue-text{color:#0b2a8a;text-shadow:0 0 8px #ffffffd9,0 1px 0 #ffffff}
+.cue-feed-row.cue-rough .cue-text{color:#8a1038}
+.cue-record{font:700 8px/1 var(--mono);letter-spacing:.08em;padding:2px 4px;color:#0c1233;background:#fff7b8;border:1px solid #1b2a78;box-shadow:0 0 8px #fff9a8;white-space:nowrap}
+.cue-live{display:flex;align-items:baseline;gap:6px;margin-top:4px;padding-top:4px;border-top:1px solid #1b2a7855;min-height:13px}
+.cue-idle{min-height:13px;font:700 8.5px/1.35 var(--mono);letter-spacing:.08em;color:#16246b99;text-transform:uppercase}
+/* Cue panel move and resize (24 Dec 2026): the Level 1 and Level 2 panels can be
+   dragged by their body or title bar and resized from the bottom-right grip. */
+.cue-panel{position:relative}
+.cue-can-move{cursor:move;touch-action:none}
+.cue-placed{display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box}
+.cue-placed .cue-head{cursor:grab;flex:none}
+.cue-placed .cue-main,.cue-placed .cue-sub{flex:none}
+.cue-placed .cue-feed{flex:1 1 auto;min-height:0;overflow:auto;align-content:start;padding-right:10px}
+.cue-placed .cue-end{flex:0 1 auto;min-height:0;overflow:auto}
+.cue-placed .cue-idle,.cue-placed .cue-live{flex:none}
+.cue-dragging{cursor:grabbing;user-select:none}
+.cue-dragging .cue-head{cursor:grabbing}
+.cue-grip{position:absolute;right:1px;bottom:1px;width:16px;height:16px;padding:0;cursor:nwse-resize;touch-action:none;border:0;background:linear-gradient(135deg,transparent 0 46%,#1b2a78 46% 54%,transparent 54% 64%,#1b2a78 64% 72%,transparent 72%);opacity:.72}
+.cue-grip:hover,.cue-grip:focus-visible{opacity:1;outline:1px solid #d8f4ff;outline-offset:1px}
+/* Bottom tools: Controls and the separate Camera toggle panel side by side, far left. */
+.mob-bottom-tools{position:absolute;left:clamp(12px,2.5vw,48px);bottom:clamp(13px,3.4vh,48px);z-index:6;display:flex;align-items:flex-end;gap:6px;pointer-events:none}
+.mob-bottom-tools>button{pointer-events:auto}
+.mob-bottom-tools #mob-tip-toggle{position:relative;left:auto;bottom:auto}
+#mob-cam-toggle{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;height:36px;padding:0 10px;cursor:pointer;color:var(--mob-ink);background:var(--mob-crt);border:var(--mob-edge);border-left:3px solid var(--mob-bar);box-shadow:var(--mob-glow);font:700 9px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;text-shadow:0 1px 0 #ffe9dc99}
+#mob-cam-toggle:hover,#mob-cam-toggle:focus-visible{filter:brightness(1.07) saturate(1.06);border-color:#fff;box-shadow:inset 0 0 0 2px #ffffff99,inset 0 0 18px #a52d6366,0 0 22px #ff86b0aa,0 4px 14px #35102e66}
+#mob-cam-toggle[aria-pressed=true]{filter:brightness(1.05) saturate(1.08);border-color:#fff;box-shadow:inset 0 2px 8px #4a163880,inset 0 0 0 2px #ffffffcc,0 0 20px #ff86b0aa}
+#mob-cam-toggle svg{display:block;width:18px;height:18px;flex:none}
+#step-off{top:clamp(12px,2.6vh,28px);bottom:auto}
+/* The open Controls guide keeps to the space left of the cue column so they never overlap. */
+.mob-riding .move-tip{width:min(700px,max(220px,calc(100vw - 2*(clamp(12px,2.5vw,48px) + 248px))));max-width:calc(100vw - 2*(clamp(12px,2.5vw,48px) + 248px))}
+@media(prefers-reduced-motion:reduce){#cue-tutorial:not([hidden]){animation:none}}
+@media(pointer:coarse),(max-width:720px){
+  .mob-riding .touchpad{display:none!important}
+  .mob-bottom-tools{left:12px;bottom:12px;gap:4px}
+  #mob-cam-toggle{height:34px;padding:0 8px;font-size:8px}
+  #ride-cues{top:10px;bottom:auto;left:10px;right:10px;width:auto;transform:none;max-height:44vh;overflow:auto;pointer-events:auto;z-index:8}
+  #cue-tutorial{padding:5px 8px 6px}
+  .cue-main{font-size:12px}
+}
+
+/* CRT sync glitch on the ride panels (24 Dec 2026): the same horizontal sync bars
+   and panel jitter as the disc.css CRT skin (crtRoll / crtJitter, 7.4 s cycle,
+   staggered with --crt-d). #step-off uses ::before because ::after is its step-off
+   bar. The Level 1 / Level 2 cue panels jitter too; #cue-tutorial keeps its one-shot
+   cue-in entrance animation and adds crtJitter after it. #mobility-hud and the open
+   controls guide keep their own scroll (overflow: auto); the other hosts clip the
+   bar layer so it cannot poke past the border. */
+#mobility-hud,#mob-hud-toggle,#mob-tip-toggle,#mob-cam-toggle,.mob-riding .move-tip,#step-off,.cue-panel,#cue-judge{animation:crtJitter 7.4s linear infinite;animation-delay:var(--crt-d,0s)}
+#cue-tutorial:not([hidden]){animation:cue-in .22s ease-out,crtJitter 7.4s linear infinite;animation-delay:0s,var(--crt-d,0s)}
+#mob-hud-toggle,#mob-tip-toggle,#mob-cam-toggle,#step-off,.cue-panel{overflow:clip}
+#mobility-hud::after,#mob-hud-toggle::after,#mob-tip-toggle::after,#mob-cam-toggle::after,.mob-riding .move-tip::after,#step-off::before,.cue-panel::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;background:var(--crt-roll);background-size:100% 72px;background-repeat:repeat-y;background-position:0 -96px;animation:crtRoll 7.4s linear infinite;animation-delay:var(--crt-d,0s)}
+#mobility-hud{--crt-d:-1.1s}#mob-hud-toggle{--crt-d:-2.7s}#mob-tip-toggle{--crt-d:-4.1s}#mob-cam-toggle{--crt-d:-5.9s}.mob-riding .move-tip{--crt-d:-3.2s}#step-off{--crt-d:-.5s}.cue-panel{--crt-d:-2.3s}#cue-judge{--crt-d:-5.2s}
+#step-off::before{z-index:2}
+.still #mobility-hud,.still #mob-hud-toggle,.still #mob-tip-toggle,.still #mob-cam-toggle,.still .mob-riding .move-tip,.still #step-off,.still .cue-panel,.still #cue-judge,.still #cue-tutorial:not([hidden]),.still #mobility-hud::after,.still #mob-hud-toggle::after,.still #mob-tip-toggle::after,.still #mob-cam-toggle::after,.still .mob-riding .move-tip::after,.still #step-off::before,.still .cue-panel::after{animation:none!important}
+.still #mobility-hud::after,.still #mob-hud-toggle::after,.still #mob-tip-toggle::after,.still #mob-cam-toggle::after,.still .mob-riding .move-tip::after,.still #step-off::before,.still .cue-panel::after{opacity:0}
+@media(prefers-reduced-motion:reduce){#mobility-hud,#mob-hud-toggle,#mob-tip-toggle,#mob-cam-toggle,.mob-riding .move-tip,#step-off,.cue-panel,#cue-judge,#cue-tutorial:not([hidden]){animation:none!important}#mobility-hud::after,#mob-hud-toggle::after,#mob-tip-toggle::after,#mob-cam-toggle::after,.mob-riding .move-tip::after,#step-off::before,.cue-panel::after{animation:none!important;opacity:0}}
+
+/* Panel opacity (24 Dec 2026): the pink / orange / yellow ride panels fade
+   with --panel-alpha from the Settings slider (.75 by default). The blue
+   Level 1 / Level 2 cue panels set the same opacity in their .cue-panel rule. */
+#mobility-hud,#mob-hud-toggle:not(:disabled),#mob-tip-toggle:not(:disabled),#mob-cam-toggle:not(:disabled),.mob-riding .move-tip,#step-off{opacity:var(--panel-alpha,.75)}

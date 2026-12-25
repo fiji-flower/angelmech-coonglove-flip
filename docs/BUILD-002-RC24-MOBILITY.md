@@ -36,7 +36,7 @@ baseline: HBL-007-RC1B
 > - W: propulsion; S: brake, then reverse at rest; A/D: carving.
 > - Q: upward propulsion and corner impulses; F/G with steering direction: flips/grabs. Shift+F: overhead Halo Spin.
 > - E: magnetic wall and rail latch; Shift+A/D: powerslide/countersteer.
-> - Z/X: 180°/360° grounded spin. Tap or hold A/D to choose side; the latest steer is remembered. Space locks a perfect spin or braces a landing.
+> - C/X: 180°/360° grounded spin. Tap or hold A/D to choose side; the latest steer is remembered. Space locks a perfect spin or braces a landing.
 > - The HUD reports speed, trick readiness, direction, score/drive reward and flow links.
 > - Practice route selector / R: restart the chosen practice route.
 >

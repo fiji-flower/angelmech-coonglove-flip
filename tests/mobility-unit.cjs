@@ -24,7 +24,7 @@ function newRide(id,route){const s=M.fresh();B.select(s,id);s.room='freeride';s.
 function step(r,keys,seconds){for(let j=0;j<Math.round(seconds*120);j++)r.step(1/120,new Set(keys),()=>true,true,null);}
 for(const id of ['moonmilk','thornscript']){
  const {r,s}=newRide(id,'reversal');step(r,['w'],3);
- step(r,['w','a'],.10);step(r,['w'],.2);step(r,['z'],1/120);assert.equal(r.status().sim.groundSpin.sign,1);
+ step(r,['w','a'],.10);step(r,['w'],.2);step(r,['c'],1/120);assert.equal(r.status().sim.groundSpin.sign,1);
  for(let i=0;i<260&&r.status().sim.groundSpin;i++)step(r,r.status().sim.telemetry.spinLockReady?[' ']:[],1/120);
  assert(r.status().sim.spinCount===1&&r.status().sim.spinRetention>.96);
  r.reset('reversal');step(r,['w'],3);r.remember('d');step(r,['x'],1/120);assert.equal(r.status().sim.groundSpin.sign,-1);
@@ -45,7 +45,7 @@ let now=1000;const frames=(n=1)=>{for(let i=0;i<n;i++){now+=33;next(now);}};
 const character=M.fresh();character.cg001.stage='complete';character.coonglove.accessUnlocked=true;B.select(character,'thornscript');Object.assign(character,{room:'coonglove',x:69.28,z:21.56,yaw:-Math.PI/2,face:-Math.PI/2});ex.setRoom(character);
 assert(near.some(o=>o.id==='mobThornscript'));assert(!ex.isRiding());assert(lastRender.children.length>0);
 Object.assign(character,{room:'freeride',mobility:{...character.mobility,route:'reversal'}});ex.setRoom(character);assert(ex.isRiding());assert.equal(info.profile.id,'thornscript');ex.key('w',true);frames(100);assert(ex.rideStatus().sim.speed>15);
-ex.key('a',true);frames(5);ex.key('a',false);frames(7);ex.key('z',true);frames(2);ex.key('z',false);assert.equal(ex.rideStatus().sim.groundSpin.sign,1);
+ex.key('a',true);frames(5);ex.key('a',false);frames(7);ex.key('c',true);frames(2);ex.key('c',false);assert.equal(ex.rideStatus().sim.groundSpin.sign,1);
 const t=ex.rideStatus().sim.time;ex.setBlocked(true);frames(10);assert.equal(ex.rideStatus().sim.time,t);ex.setBlocked(false);
 M.save(character);const restored=M.readCard();assert.equal(restored.room,'freeride');assert.equal(restored.mobility.board,'thornscript');assert.equal(restored.x,B.pad('thornscript','reversal')[0]);assert.equal(restored.z,B.pad('thornscript','reversal')[1]);
 Object.assign(character,{room:'quay',x:46.5,z:13.7,yaw:-Math.PI/2,face:-Math.PI/2});ex.setRoom(character);assert(!ex.isRiding());assert(ex.startQuayRide());ex.key('w',true);frames(250);assert(walk(character.x,character.z,character));assert(character.x<=51.35);assert(ex.endQuayRide());assert(!ex.isRiding());assert.equal(info,null);assert(walk(character.x,character.z,character));

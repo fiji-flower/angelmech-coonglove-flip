@@ -4,10 +4,11 @@ window.TuesdayMobility=(()=>{
  "use strict";
  const P=window.HoverboardPhysics,C=window.RooftopCourse,F=window.NacreBoardFoundry,D=window.TuesdayDisc;
  const SCALE=.28,PARK_SCALE=SCALE*1.5,TAU=Math.PI*2,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+ let sunwheelHeat=0;
  // Same input model as the RC1B ride lab: every host key is passed through,
  // a tap or hold of A/D remembers the spin side, the latest deliberate press
  // wins, and one held steering key takes priority.
- const KEYMAP={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d',' ':'hop',hop:'hop',z:'turn180',x:'turn360',overhead:'overhead',r:'r','1':'1','2':'2','3':'3','4':'4','5':'5','6':'6'};
+ const KEYMAP={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d',' ':'hop',hop:'hop',c:'turn180',x:'turn360',overhead:'overhead',r:'r','1':'1','2':'2','3':'3','4':'4','5':'5','6':'6',v:'v'};
  // Owner tuning from the HBL-007 lab settings (20 Dec 2026), used by Moonmilk only.
  // Moonmilk thrust is raised above the lab 720 N to 900 N (20 Dec 2026) so her
  // acceleration happens faster, as in the Angelboard lab. Propulsion and Q lift
@@ -21,7 +22,7 @@ window.TuesdayMobility=(()=>{
  // and countersteer values. Thornscript keeps its original RC1B Magnetic Precision
  // overrides with lower drag and higher carve grip so it feels less sluggish;
  // the two boards ride differently.
- const labTuning={mass:76,thrust:1500,topSpeed:46,drag:.02,slopeGain:1.4,hoverHeight:.78,spring:2450,damping:.82,fieldRange:1.5,brakeForce:875,reverseSpeed:6.5,reverseThrust:.55,reverseDelay:.08,lockForce:2200,turnRate:3.3,grip:7.9,carveGrip:1.6,driftMinSpeed:12.5,driftTurnGain:2,driftBrakeFactor:.75,driftMaxAngle:1.05,driftRecover:9.5,counterGrip:2.1,driftMomentum:1,spinMinSpeed:10.5,spin180Time:.55,spin360Time:1.08,spinDrag:.4,spinLockWindow:.27,spinCooldown:.3,transferReach:2.7,transferRedirect:.95,transferLandingRetention:.98,airWallReach:1.55,flowWindow:5.75,trickBuffTime:2.5,trickBuffPower:.43,perfectBuffPower:.59,boostSpeed:10.9,boostAccel:19,boostDuration:.46,cornerBonus:4.7,cornerMinSpeed:14.5,cornerGrace:.2,wallMinSpeed:13.5,wallClimbAccel:21,wallHoldTime:1.7,wallFieldG:4.2,wallPopSpeed:6.5,wallCaptureRange:4.4,wallCaptureAccel:17,wallAutoClimb:.8,railMinSpeed:5,railReach:1.18,railDrag:.05,railPopSpeed:8.6,railThrust:.78,landingWindow:.39,perfectRetention:1,cleanRetention:.91,hardRetention:.72,hopSpeed:8.1,hopForward:.35,airControl:.65,flipTime:.82,gravity:18,overheadMinHeight:2.4,overheadTime:1.3,airLiftAccel:10,airLiftDrag:4.5,airLiftConvert:.25,airLiftTime:.8,coastHoldTime:5,airBursts:5,airBurstAccel:28,airBurstTime:.18,airBurstLift:6,airBurstSpeed:52,trickBuffer:.16,fusionWindow:.20,grabMinHold:.14,grabPitch:.42,flipGrabTime:.78,flipGrabPitch:.24,flipGrabBack:.62,doubleTapWindow:.32,tapHoldTime:.18,tapCarveMinSpeed:6,tapCarveTime:.72,retroMinSpeed:9,retroMinAirSpeed:8,retroMinHeight:.9,retroTime:.62,retroCooldown:1,retroAirCancel:.62,retroLift:1.8,retroThrust:22,retroThrustTime:.26,retroPoints:260,maneuverMaxVy:8,fusionClearanceBonus:.35,fusionTimeBonus:.10,moonloopWindow:.65,reverseDoubleSpeed:13,reverseDoubleThrust:.8,latchSpinMinSpeed:7,latchSpinCooldown:.55,railWhipTime:.20,railRotorTime:.34,wallWhipTime:.24,wallRotorTime:.38};
+ const labTuning={mass:76,thrust:1500,topSpeed:46,drag:.02,slopeGain:1.4,hoverHeight:.78,spring:2450,damping:.82,fieldRange:1.5,brakeForce:875,reverseSpeed:6.5,reverseThrust:.55,reverseDelay:.08,reverseTapMaxSpeed:18/3.6,lockForce:2200,turnRate:3.3,grip:7.9,carveGrip:1.6,driftMinSpeed:12.5,driftTurnGain:2,driftBrakeFactor:.75,driftMaxAngle:1.05,driftRecover:9.5,counterGrip:2.1,driftMomentum:1,spinMinSpeed:10.5,spin180Time:.55,spin360Time:1.08,spinDrag:.4,spinLockWindow:.27,spinCooldown:.3,transferReach:3.0,transferRedirect:.95,transferLandingRetention:.98,airWallReach:1.55,flowWindow:5.75,trickBuffTime:2.5,trickBuffPower:.43,perfectBuffPower:.59,boostSpeed:10.9,boostTapSpeed:10.35,boostTapHold:.12,boostAccel:19,boostDuration:.46,cornerBonus:4.7,cornerMinSpeed:14.5,cornerGrace:.2,wallMinSpeed:13.5,wallClimbAccel:21,wallHoldTime:1.7,wallFieldG:4.2,wallPopSpeed:6.5,wallCaptureRange:4.4,wallCaptureAccel:17,wallAutoClimb:.8,railMinSpeed:5,railReach:1.30,railDrag:.05,railPopSpeed:8.6,railThrust:.78,landingWindow:.39,perfectRetention:1,cleanRetention:.91,hardRetention:.72,hopSpeed:8.1,hopForward:.35,airControl:.65,flipTime:.82,gravity:18,overheadMinHeight:2.4,overheadTime:1.3,airLiftAccel:10,airLiftDrag:4.5,airLiftConvert:.25,airLiftTime:.8,coastHoldTime:5,airBursts:5,airBurstAccel:28,airBurstTime:.18,airBurstLift:6,airBurstSpeed:52,trickBuffer:.16,fusionWindow:.20,grabMinHold:.14,grabPitch:.42,flipGrabTime:.78,flipGrabPitch:.24,flipGrabBack:.62,doubleTapWindow:.32,tapHoldTime:.18,tapCarveMinSpeed:5,tapCarveTime:.72,retroMinSpeed:9,retroMinAirSpeed:8,retroMinHeight:.9,retroTime:.62,retroCooldown:1,retroAirCancel:.62,retroLift:1.8,retroThrust:22,retroThrustTime:.26,retroPoints:260,maneuverMaxVy:8,fusionClearanceBonus:.35,fusionTimeBonus:.10,moonloopWindow:.65,reverseDoubleSpeed:100/3.6,reverseDoubleThrust:.8,latchSpinMinSpeed:7,latchSpinCooldown:.55,railWhipTime:.20,railRotorTime:.34,wallWhipTime:.24,wallRotorTime:.38};
  const CAMERA_MOTION=.9;
  const profiles={
   moonmilk:{id:'moonmilk',name:'Moonmilk',owner:'Fiji',style:'Aerial Freestyle',color:'#d5ffff',trim:'#e8cda4',mount:'Tidal Halo',route:'freestyle',
@@ -29,9 +30,25 @@ window.TuesdayMobility=(()=>{
     overrides:{...labTuning}},
   thornscript:{id:'thornscript',name:'Thornscript',owner:'Lance',style:'Magnetic Precision',color:'#d7ff9c',trim:'#c3cbd2',mount:'The Sigil Reliquary',route:'flow',
     description:'Measured, surgical momentum. Stronger magnetic engagement, grip recovery and glide along rails. Geometry, carve, reverse and vault with intention.',
-    overrides:{drag:.07,carveGrip:1.0,grip:5.0,counterGrip:1.55,railReach:1.28,railDrag:.043,wallCaptureRange:4.55}}
+    overrides:{drag:.07,carveGrip:1.0,grip:5.0,counterGrip:1.55,railReach:1.42,railDrag:.043,wallCaptureRange:4.55}}
  };
  const routes=[['freestyle','Freestyle kicker'],['bowl','Venice bowls'],['reversal','Reversal court'],['flow','Wall → rail → roof'],['speed','Longline speedway'],['ridge','Breakwater descent'],['carve','Carving court'],['cable','Pearl cable'],['promenade','Coral railing'],['moonspire','Moonspire roof'],['lantern','Lantern balcony'],['balcony','Balcony grind'],['moonwall','Moon Basin wall'],['seam','Pearl seam'],['riviera','Nacre Riviera'],['lido','Lido Nacre beach']];
+ // Freeride Pier terrain screen looks (23 Dec 2026): visual-only floor paints.
+ // 'original' keeps the pastel pavers deck; every other id is painted by
+ // mobility/terrain-screen.js on one live canvas mapped across the park floor.
+ const terrainLooks=[['original','Original deck'],['black-water','Black Water'],['static-choir','Static Choir'],['prism-tear','Prism Tear'],['chroma-ripple','Chroma Ripple'],['bitrot-tide','Bitrot Tide'],['blue-hour','Blue Hour'],['angelwire','Angelwire'],['velvet-static','Velvet Static']];
+ const DEFAULT_TERRAIN_LOOK='black-water';
+ const validTerrainLook=id=>terrainLooks.some(([v])=>v===id);
+ let activeTerrainLook=DEFAULT_TERRAIN_LOOK;
+ // World-mapped UVs for the park floor screen: one 1024 tile repeats evenly in
+ // world X/Z (6.4 texels per world unit, about 2.7 per course metre).
+ const TERRAIN_SCREEN_UV={s:1/160,ou:.5,ov:1.37};
+ // The same live screen paint climbs the ramps and magnet walls: curved wall
+ // strips share the deck's world X/Z mapping, vertical faces map Z/Y and ramp
+ // risers map X/Y at 32 world units per repeat.
+ const TERRAIN_CURVE_UV={s:1/160,ou:.5,ov:1.37,u:'x',v:'z'};
+ const TERRAIN_WALL_UV={s:1/32,ou:.5,ov:1.37,u:'z',v:'y'};
+ const TERRAIN_RAMP_UV={s:1/32,ou:.5,ov:1.37,u:'x',v:'y'};
  // Two existing east-side work tables: local x=13.675 and z=4.20 / 7.85.
  // Facing the central aisle (-X), suspended above existing tools, within tabletop footprints.
  const mounts=[
@@ -79,8 +96,9 @@ window.TuesdayMobility=(()=>{
    return out;
  }
  function init(s,raw={}){
-   const m=raw.mobility||{},board=valid(m.board)?m.board:'';
-   s.mobility={board,selected:!!board,route:routes.some(([id])=>id===m.route)?m.route:(profiles[board]?.route||'freestyle'),best:Math.max(0,Math.min(1e7,Number.isFinite(m.best)?Math.round(m.best):0))};
+   const m=raw.mobility||{},board=valid(m.board)?m.board:'',look=validTerrainLook(m.terrainLook)?m.terrainLook:DEFAULT_TERRAIN_LOOK;activeTerrainLook=look;
+   // tutOffer (24 Dec 2026): 0 not offered, 1 pending (the offer stays in the tutorial panel until the player removes it), 2 removed for good.
+   s.mobility={board,selected:!!board,route:routes.some(([id])=>id===m.route)?m.route:(profiles[board]?.route||'freestyle'),terrainLook:look,best:Math.max(0,Math.min(1e7,Number.isFinite(m.best)?Math.round(m.best):0)),camera:m.camera==='far'?'far':'near',station:m.station==='echoddt'?'echoddt':'aquarium',rideTime:Number.isFinite(m.rideTime)&&m.rideTime>0?Math.round(m.rideTime*100)/100:0,tutOffer:m.tutOffer===1||m.tutOffer===2?m.tutOffer:0};
    // Existing saves are left alone; in-flight saves return to a dry practice start.
    if(s.room==='freeride'){
      if(!board){s.mobility.board='moonmilk';s.mobility.selected=true;}
@@ -89,6 +107,8 @@ window.TuesdayMobility=(()=>{
    return s;
  }
  function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobility.board=id;s.mobility.selected=true;s.mobility.route=profiles[id].route;return true;}
+ function setTerrainLook(id){if(!validTerrainLook(id))return false;activeTerrainLook=id;return true;}
+ function terrainLook(){return activeTerrainLook;}
  function available(s,id){if(id===dock.id)return !!s.mobility?.selected&&!!s.coonglove?.accessUnlocked;return true;}
  function register(){
    for(const m of mounts)D.rooms.coonglove.objects.push({id:m.anchor,name:'Inspect '+profiles[m.id].name+' · '+profiles[m.id].owner+'’s workstation',x:70.15,z:m.z,y:m.y,reach:2.05});
@@ -97,6 +117,15 @@ window.TuesdayMobility=(()=>{
  }
  register();
  const glow=v=>({glow:v}), hex=c=>'#'+c.map(v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0')).join(''),rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+// Lido Nacre beach sand (24 Dec 2026): one palette and hash for the sand overlay
+// and the dune cells of the ground mesh, so the two always match.
+ const LIDO_SAND={dry:['#f7e7d4','#f5ddd9','#f3d6e1','#efe2ca'],wet:['#e4cee9','#dcc4e3','#ead4e6'],hash:(x,z,s)=>{const v=Math.sin(x*.37+z*.53+s*1.7)*43758.5453;return v-Math.floor(v);}};
+// Lido shore extension (24 Dec 2026): the purple sand slope past the beach edge is
+// 8 units longer toward the sea (the sand skirt runs 22 units, was 14). The three
+// pastel foam wave lines, the six water glints and the opal sun rings move out by
+// the same 8 units, so the LED sun, the waves and the reflection keep their exact
+// look and spacing; only the purple sand right before the waves gets more room.
+ const LIDO_SHORE_EXTRA=8;
  function triQuad(G,p,a,b,c,d,col,o){G.tri(p,[a,b,c,a,c,d],col,o);}
  function beam(G,p,a,b,r,col,o){const delta=b.map((x,j)=>x-a[j]),l=Math.hypot(...delta);if(l<1e-6)return;const d=delta.map(x=>x/l),h=Math.hypot(d[0],d[2]),u=h>.001?[d[2]/h,0,-d[0]/h]:[1,0,0],v=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]],ends=s=>[[1,1],[-1,1],[-1,-1],[1,-1]].map(([i,j])=>s.map((x,k)=>x+r*(u[k]*i+v[k]*j))),A=ends(a),B=ends(b),pts=[];for(let i=0;i<4;i++){const j=(i+1)%4;pts.push(A[i],B[i],B[j],A[i],B[j],A[j]);}return G.tri(p,pts,col,o);}
  // Original faces/materials, grouped by material for the native batched renderer.
@@ -115,13 +144,55 @@ window.TuesdayMobility=(()=>{
    for(const {pts,colors,mat} of batches.values())G.tri(model,pts,hex(mat.color),{glow:(mat.emissive||0)*.82,vertexColors:colors,...(mat.metal>.75?{texture:'metal',repeat:[2,2]}:{})});
    return model;
  }
+  // Underglow under the ride board and a tiny float lift (22 Dec 2026, faded
+  // down 23 Dec 2026, Living Spectrum palette 23 Dec 2026). The Moonmilk board
+  // floats on a small soft gradient around its underside that cycles through
+  // the seven Living Spectrum colours of Chromatic Resonance (rose, peach,
+  // custard, mint, sky, lilac, orchid); the Thornscript board keeps its static
+  // phosphorescent green glow. The ground reflection in the ride overlay now
+  // carries almost all of the light, so the board keeps only five stacked ovals
+  // that fade out to translucent at the rim and two tiny inner touches just
+  // under the deck. The old rail strips and pods (rectangular pieces) are gone.
+  // Every piece is an emissive dynamic joint under the board pivot, sits at or
+  // below local y -0.19 and is very faint. Physics, hoverHeight values and the
+  // foundry meshes are unchanged.
+  const RIDE_HOVER_LIFT=.15,MOON_CYCLE=.13,THORN_GLOW=[.56,1,.34];
+  // Chromatic Resonance Living Spectrum (arcade / high energy): ROSE #FF83B9,
+  // PEACH #FFB77B, CUSTARD #FFF3A0, MINT #8BF5BD, SKY #7CDBFF, LILAC #A6A0FF,
+  // ORCHID #E4A1FF. The Moonmilk underglow cycles through these seven colours.
+  const LIVING=['#ff83b9','#ffb77b','#fff3a0','#8bf5bd','#7cdbff','#a6a0ff','#e4a1ff'].map(rgbOf);
+  const living=u=>{const n=LIVING.length,f=((u%1)+1)%1*n,i=Math.floor(f),a=f-i,c0=LIVING[i],c1=LIVING[(i+1)%n];return [0,1,2].map(j=>c0[j]+(c1[j]-c0[j])*a);};
+  function boardUnderglow(G,pivot,id){
+    const moon=id==='moonmilk',under=G.group(pivot);under.dynamic=true;under.s=[.47,.47,.47];
+    const piece=(n,op)=>{n.opacity=op;n.tint=[1,1,1];n.dynamic=true;return n;};
+    const disc=(y,rx,rz,op)=>{const n=piece(G.cylinder(under,0,y,0,1,1,.014,26,'#ffffff',{glow:1}),op);n.s=[rx,1,rz];return n;};
+    // Small gradient: wide and nearly clear at the rim, a little stronger inward.
+    const bloom=[disc(-.262,1.16,2.3,.014),disc(-.258,.98,2.04,.022),disc(-.254,.8,1.76,.032),disc(-.25,.62,1.46,.044),disc(-.246,.44,1.14,.06)];
+    // Inner touch: two faint discs just under the deck.
+    const core=[disc(-.214,.3,.62,.09),disc(-.206,.17,.36,.13)];
+    function update(t,still){
+      if(!moon){
+        for(const n of bloom)n.tint=THORN_GLOW.slice();for(const n of core)n.tint=THORN_GLOW.slice();return;
+      }
+      const h=(still?0:t)*MOON_CYCLE,pulse=still?0:.5+.5*Math.sin((still?0:t)*4.6);
+      // Seven pieces spread around the Living Spectrum wheel, cycling with time.
+      bloom.forEach((n,i)=>{n.tint=living(h+i/7);});
+      core[0].tint=living(h+.5);core[1].tint=living(h+.5+.14);
+      if(!still){bloom[0].opacity=.01+.006*pulse;core[1].opacity=.11+.04*pulse;}
+    }
+    update(0,true);return update;
+ }
  function makeMounts(G,root,inside){
    const items=[];
    for(const m of mounts){
-     const q=G.group(root,m.x,m.y,m.z),moon=m.id==='moonmilk',p=profiles[m.id],metal=moon?'#e7d1af':'#828894',dark=moon?'#897486':'#262432';q.dynamic=true;
-     // Rear plate anchors into the existing east bench, front toward aisle.
-     const back=G.group(q,.23,0,0);G.box(back,0,0,0,.13,1.64,.14,dark);
-     G.box(back,.02,-.81,0,.25,.12,.70,dark);G.box(back,.02,.81,0,.25,.12,.70,dark);
+     const q=G.group(root,m.x,m.y,m.z),moon=m.id==='moonmilk',p=profiles[m.id],metal=moon?'#e7d1af':'#828894';q.dynamic=true;
+     // Rear spine anchors into the existing east bench, front toward aisle. (24 Dec 2026)
+     // The old rear plate was an H of three dark boxes (a 1.64-tall post and two 0.70-wide
+     // crossbars at y +-0.81). The crossbars peeked out at the top and under the tail of
+     // the sculpted board as a dark rectangle, hiding the shape and the glow behind it.
+     // Only a slim spine in the mount metal is left: hidden behind the deck from the aisle
+     // front view, and only a slim post from the side.
+     const back=G.group(q,.23,0,0);G.box(back,0,0,0,.10,1.24,.10,metal);
      const radius=moon?.40:.44,vertical=.89;
      if(moon){
        for(let k=0;k<32;k++){let a=k*TAU/32,b=(k+1)*TAU/32;
@@ -188,28 +259,32 @@ window.TuesdayMobility=(()=>{
    // Painted billboard art (mobility/sign-art.js) on a linear-filtered plane.
    const bb=(x,y,z,w,h,id,rot=0,opt)=>{if(!G.art||!window.NacreSignArt)return null;const [width,height]=window.NacreSignArt.size(id);const n=G.art(p,x*K,y*K,z*K,w*K,h*K,id,window.NacreSignArt.painter(id),{width,height,...(opt||{})});if(n)n.r[1]=rot;return n;};
    const addBeacon=(x,y,z,color,phase,amp=.16,size=.34)=>{const gx=x*K,gy=y*K,gz=z*K,g=G.group(p,gx,gy,gz);g.dynamic=true;g.tint=[1,1,1];G.ball(g,0,0,0,size*K,size*K,size*K,color,8,5,gl(.9));dyn.beacons.push({g,bx:gx,by:gy,bz:gz,phase,amp});return g;};
-   const atArr=a=>[a[0]*K,a[1]*K,a[2]*K],dyn={rings:[],glints:[],prisms:[],beacons:[]};
+   const atArr=a=>[a[0]*K,a[1]*K,a[2]*K],dyn={rings:[],glints:[],prisms:[],beacons:[],hgLast:-100,motelLast:-100};
    // --- Lido Nacre beach: pale sand overlay, shoreline skirt and glowing foam ---
    {
-     const pts=[],cols=[],dry=['#f7e7d4','#f5ddd9','#f3d6e1','#efe2ca'],wet=['#e4cee9','#dcc4e3','#ead4e6'];
-     const hash=(x,z,s)=>{const v=Math.sin(x*.37+z*.53+s*1.7)*43758.5453;return v-Math.floor(v);};
-     const step=4.5,bowlAtCorner=(x,z)=>!!C.terrain(x,z).bowl;
+     const pts=[],cols=[],dry=LIDO_SAND.dry,wet=LIDO_SAND.wet,hash=LIDO_SAND.hash;
+// 24 Dec 2026: sand heights use terrainBase, so the Lido opal pavilion's tiled
+// plinth floor (terrain() height 1.0) stays bare brick and no sand covers it.
+     const TerBase=C.terrainBase||C.terrain,step=4.5,bowlAtCorner=(x,z)=>!!C.terrain(x,z).bowl;
      for(let x=beach.x0;x<beach.x1;x+=step)for(let z=beach.z0+1.5;z<beach.z1;z+=step){
        const X=Math.min(beach.x1,x+step),Z=Math.min(beach.z1,z+step);
        if(bowlAtCorner(x,z)||bowlAtCorner(X,z)||bowlAtCorner(x,Z)||bowlAtCorner(X,Z))continue;
-       const A=[x*K,(C.terrain(x,z).height+.05)*K,z*K],B=[x*K,(C.terrain(x,Z).height+.05)*K,Z*K],E=[X*K,(C.terrain(X,Z).height+.05)*K,Z*K],Q=[X*K,(C.terrain(X,z).height+.05)*K,z*K];
+       const A=[x*K,(TerBase(x,z).height+.05)*K,z*K],B=[x*K,(TerBase(x,Z).height+.05)*K,Z*K],E=[X*K,(TerBase(X,Z).height+.05)*K,Z*K],Q=[X*K,(TerBase(X,z).height+.05)*K,z*K];
        const mx=(x+X)/2,mz=(z+Z)/2,pool=mz<beach.shoreZ-3?wet:dry,c1=rgbOf(pool[Math.floor(hash(mx,mz,1)*pool.length)%pool.length]),c2=rgbOf(pool[Math.floor(hash(mx+.8,mz+.5,2)*pool.length)%pool.length]);
        pts.push(A,B,E,A,E,Q);cols.push(c1,c1,c1,c2,c2,c2);
      }
      if(pts.length)G.tri(p,pts,'#ffffff',{vertexColors:cols,texture:'plain'});
      // Sand skirt from the shore edge down to the sea, then three pastel foam lines.
-     const zEdge=beach.z0+1.5,zFar=zEdge-14,sk=[],skc=[];
+     // 24 Dec 2026: the skirt is 8 units longer (LIDO_SHORE_EXTRA), a longer purple
+     // slope past the beach edge down to the water line; the foam lines move out
+     // with the skirt tip so they keep lapping at the same spot on the sand.
+     const zEdge=beach.z0+1.5,zFar=zEdge-14-LIDO_SHORE_EXTRA,sk=[],skc=[];
      for(let x=beach.x0;x<beach.x1;x+=6){const X=Math.min(beach.x1,x+6),y0=(C.terrain(x,zEdge).height+.05)*K,y1=(C.terrain(X,zEdge).height+.05)*K;
        const A=[x*K,y0,zEdge*K],B=[X*K,y1,zEdge*K],E=[X*K,-.925,zFar*K],Q=[x*K,-.925,zFar*K],c=rgbOf('#dcc6e6'),d=rgbOf('#c9b6df');
        sk.push(A,B,E,A,E,Q);skc.push(c,c,c,d,d,d);}
      if(sk.length)G.tri(p,sk,'#ffffff',{vertexColors:skc,texture:'plain'});
      for(let i=0;i<3;i++){const col=['#fff7fb','#c8f7ff','#ffd9f0'][i];
-       for(let x=beach.x0;x<beach.x1-12;x+=12){const z1=zEdge-12.6-i*2+1.1*Math.sin(x*.11+i*1.9),z2=zEdge-12.6-i*2+1.1*Math.sin((x+12)*.11+i*1.9);
+       for(let x=beach.x0;x<beach.x1-12;x+=12){const z1=zFar+1.4-i*2+1.1*Math.sin(x*.11+i*1.9),z2=zFar+1.4-i*2+1.1*Math.sin((x+12)*.11+i*1.9);
          beam(G,p,[x*K,(-.89+i*.02),z1*K],[(x+12)*K,(-.89+i*.02),z2*K],.085,col,gl(.85));}}
    }
    // --- Checkered Lido terrace with a pastel sunburst medallion ---
@@ -219,26 +294,62 @@ window.TuesdayMobility=(()=>{
      for(let i=0;i<18;i++)for(let j=0;j<7;j++)bx(tc.x0+(i+.5)*tw,.075,tc.z0+(j+.5)*td,tw-.08,.05,td-.08,tcols[(i+j*2)%4],gl(.22));
      for(const [r,col] of [[4.8,'#fff0b8'],[3.6,'#ffc2de'],[2.5,'#d5b8ff'],[1.4,'#a9ecff']])cy(0,.13,-460,r,r,.06,26,col,gl(.6));
      for(let i=0;i<12;i++){const a=i*TAU2/12;bl(Math.cos(a)*5.9,.21,-460+Math.sin(a)*5.9,.28,.18,.28,['#ffe9a8','#ffb3de','#b8f2ff'][i%3],6,3,gl(.88));}
-     // Giant 80s sunset marquee over the Lido terrace, lit with a neon edge.
-     for(const px of [-6.6,6.6]){bx(px,2.9,-445.35,.28,5.8,.28,'#7a6a9c');tb([px,5.9,-445.35],[px,8.5,-445.35],.06,'#ff7ad9',gl(.8));}
-     bx(0,5.1,-445.35,13.8,.36,.36,'#3a2a66',gl(.2));
-     bx(0,5.8,-445.25,14.4,7.4,.55,'#1c0e38',{texture:'tile',repeat:[3,2],glow:.1});
-     bb(0,5.8,-444.9,14,7,'lido-nacre',0);
-     tb([-7.2,9.36,-444.9],[7.2,9.36,-444.9],.12,'#ffb9df',gl(.88));tb([-7.2,2.24,-444.9],[7.2,2.24,-444.9],.1,'#a9f1f4',gl(.84));
-     addBeacon(-7.2,9.55,-444.9,'#ffe9a8',.4,.14,.3);addBeacon(7.2,9.55,-444.9,'#ffb3de',1.7,.14,.3);
+     // Spinning wheel overlay on the sunburst medallion (22 Dec 2026): eight pastel
+     // spokes and a hub turn all the time, and whirl fast while a rider is launched.
+     {const sp=G.group(p,0,.185*K,-460*K);sp.dynamic=true;dyn.spinner={g:sp,angle:0,last:null};
+       for(let i=0;i<8;i++){const a=i*TAU2/8,spoke=G.box(sp,Math.cos(a)*2.5*K,0,Math.sin(a)*2.5*K,.2*K,.05*K,4.6*K,i%2?'#fff0b8':'#ffb3de',gl(.88));spoke.r[1]=Math.PI/2-a;}
+       G.cylinder(sp,0,.03*K,0,.8*K,.8*K,.06*K,18,'#a9ecff',gl(.9));
+       for(let i=0;i<8;i++){const a=i*TAU2/8;G.ball(sp,Math.cos(a)*4.55*K,.02*K,Math.sin(a)*4.55*K,.17*K,.12*K,.17*K,i%2?'#ffb3de':'#fff0b8',6,3,gl(.9));}}
+     // Live Lido Nacre marquee: moved off the terrace centre to the west (left)
+     // side of the checkered terrace, facing east across the sunburst medallion.
+     // It is a live screen (lido-nacre in sign-art.js): sunset sign with the 3
+     // attraction cards, scrolling marquee ticker, header "Lido NACRE" at the
+     // bottom, then it glitches through the two angel images and "still here?",
+     // which glitches and melts away back to the sign, and the sign stays much
+     // longer. Posts stand on the flat west sand (terrain height 0).
+     // Both faces of the board now carry the live screen (22 Dec 2026): the east
+     // face (seen from the terrace) and the west back face, each with its own
+     // tubes and beacons, with the tile cabinet between the two planes.
+     {
+       const lx0=-45.5,lz0=-460,ly0=5.8;
+       for(const pz of [lz0-6.6,lz0+6.6]){bx(lx0-.35,2.9,pz,.34,5.8,.34,'#7a6a9c');tb([lx0-.35,5.9,pz],[lx0-.35,8.5,pz],.06,'#ff7ad9',gl(.8));}
+       bx(lx0-.35,5.1,lz0,.36,.36,13.8,'#3a2a66',gl(.2));
+       bx(lx0-.35,ly0,lz0,.55,7.4,14.4,'#1c0e38',{texture:'tile',repeat:[2,3],glow:.1});
+       bb(lx0,ly0,lz0,14,7,'lido-nacre',Math.PI/2);
+       bb(lx0-.7,ly0,lz0,14,7,'lido-nacre',-Math.PI/2);
+       tb([lx0+.1,9.36,lz0-7.2],[lx0+.1,9.36,lz0+7.2],.12,'#ffb9df',gl(.88));tb([lx0+.1,2.24,lz0-7.2],[lx0+.1,2.24,lz0+7.2],.1,'#a9f1f4',gl(.84));
+       tb([lx0-.8,9.36,lz0-7.2],[lx0-.8,9.36,lz0+7.2],.12,'#ffb9df',gl(.88));tb([lx0-.8,2.24,lz0-7.2],[lx0-.8,2.24,lz0+7.2],.1,'#a9f1f4',gl(.84));
+       addBeacon(lx0+.1,9.55,lz0-7.2,'#ffe9a8',.4,.14,.3);addBeacon(lx0+.1,9.55,lz0+7.2,'#ffb3de',1.7,.14,.3);
+       addBeacon(lx0-.8,9.55,lz0-7.2,'#ffe9a8',1.3,.14,.3);addBeacon(lx0-.8,9.55,lz0+7.2,'#ffb3de',2.6,.14,.3);
+     }
    }
-   // --- Entry gateway NACRE RIVIERA (column x = -8 and 24, centred on the route start) ---
+   // --- Nacre Riviera gateway board: giant 2x live screen (44 x 11, twice the old
+   // 22 x 5.5) on two 46-block pastel towers (column top 43.7) flanking it at
+   // x -107.5 and -62.5, behind the Breakwater hill (mound x -104..-66,
+   // z -340..-250, crest 23). Frame top 43.55, art top 43.35, centre y 37.85,
+   // so the board keeps its top edge at the same height over the hill. A
+   // blue-green Sky Rail track (#bdf8e8, the Slush House roof rail colour) caps
+   // the whole 44-wide top edge and curls up past both corners as two launch
+   // horns that reach 3.4 past the board. The gateway coaster rail
+   // (riviera-gate-coaster in rooftop-course.js) now starts at a catch lip at the
+   // south foot of the Breakwater hill (-85, 36.5, -339.5), swoops up in front of
+   // this board and passes over the top edge at (-85, 44.15, -344.35). The board is
+   // a live hgCompose screen with its own NACRE RIVIERA title.
    {
-     const gz=-244.5,gcols=['#f7c9e3','#ffd9b0','#c9b6ff','#a9f1f4','#b8ffd9'];
-     for(const gx of [-8,24]){for(let k=0;k<5;k++)bx(gx,.5+k*.95,gz,.9,.9,.9,gcols[k],gl(.36));bl(gx,5.02,gz,.62,.62,.62,'#fff0c2',10,6,gl(.88));}
-     beam(G,p,[-8*K,4.75*K,gz*K],[24*K,4.75*K,gz*K],.30,'#b9a5ff',gl(.45));
-     beam(G,p,[-8*K,4.78*K,gz*K],[24*K,4.78*K,gz*K],.11,'#fff0b8',gl(.92));
-     // Giant vaporwave sunset gateway board above the columns.
-     for(const px of [1.4,14.6])bx(px,8.0,gz+.4,.26,6.8,.26,'#6f608c');
-     bx(8,8.3,gz+.4,22.6,5.9,.5,'#241640',{texture:'tile',repeat:[5,2],glow:.1});
-     bb(8,8.3,gz+.72,22,5.5,'nacre-riviera-gate',0);
-     tb([-3.05,11.1,gz+.82],[19.05,11.1,gz+.82],.12,'#ff7ad9',gl(.88));tb([-3.05,5.5,gz+.82],[19.05,5.5,gz+.82],.1,'#63e9ff',gl(.84));
-     addBeacon(-3.15,11.35,gz+.82,'#fff0c2',.2,.14,.3);addBeacon(19.15,11.35,gz+.82,'#ffd0e4',1.5,.14,.3);
+     const gx0=-85,gz=-345.2,gcols=['#f7c9e3','#ffd9b0','#c9b6ff','#a9f1f4','#b8ffd9'],nBlk=46,top=.5+(nBlk-1)*.95+.45,BW=44,BH=11,bTop=top-.15,by=bTop-(BH+.4)/2;
+     for(const cxx of [gx0-22.5,gx0+22.5]){for(let k=0;k<nBlk;k++)bx(cxx,.5+k*.95,gz,.9,.9,.9,gcols[k%5],gl(.36));bl(cxx,top+.27,gz,.62,.62,.62,'#fff0c2',10,6,gl(.88));}
+     // Giant calm gateway board clamped between the towers: 2x art in a tile cabinet.
+     bx(gx0,by,gz+.4,BW+.6,BH+.4,.5,'#241640',{texture:'tile',repeat:[10,3],glow:.1});
+     bb(gx0,by,gz+.72,BW,BH,'nacre-riviera-gate',0);
+     // Blue-green rail track across the full top edge: dark tube with a bright
+     // #bdf8e8 core, curling up past both top corners as two launch horns.
+     const rl=(a,b)=>{tb(a,b,.21,'#3a2a66',gl(.18));tb([a[0],a[1]+.025,a[2]],[b[0],b[1]+.025,b[2]],.085,'#bdf8e8',gl(.95));};
+     const rz=gz+.86,ry=bTop+.2,xl=gx0-BW/2,xr=gx0+BW/2;
+     rl([xl-3.4,ry+1.9,rz],[xl-1.9,ry+.7,rz]);rl([xl-1.9,ry+.7,rz],[xl-.4,ry,rz]);rl([xl-.4,ry,rz],[xr+.4,ry,rz]);
+     rl([xr+.4,ry,rz],[xr+1.9,ry+.7,rz]);rl([xr+1.9,ry+.7,rz],[xr+3.4,ry+1.9,rz]);
+     tb([gx0-BW/2+.05,by-(BH+.4)/2-.05,gz+.82],[gx0+BW/2-.05,by-(BH+.4)/2-.05,gz+.82],.1,'#63e9ff',gl(.84));
+     addBeacon(gx0-22.6,bTop+.55,gz+.82,'#fff0c2',.2,.14,.3);addBeacon(gx0+22.6,bTop+.55,gz+.82,'#bdf8e8',1.5,.14,.3);
+     addBeacon(xl-3.25,bTop+2.1,rz,'#bdf8e8',.8,.12,.26);addBeacon(xr+3.25,bTop+2.1,rz,'#bdf8e8',2.2,.12,.26);
    }
    // --- Motel Nacre: pastel tile body, lit windows, neon roof sign and forecourt ---
    {
@@ -250,28 +361,179 @@ window.TuesdayMobility=(()=>{
      bx(mx,1.5,m.z1-2.88,4.4,2.3,.14,'#ffe0bf',gl(.52));bx(mx,2.95,m.z1-1.3,10,.28,1.8,'#ffb9df',gl(.4));
      for(let c=0;c<7;c++)bx(mx-4.7+c*1.58,2.95,m.z1-1.28,.8,.3,1.84,c%2?'#a9f3ee':'#ffb9df',gl(.55));
      // Giant double-sided 80s retro-wave roof billboard: readable from the bowls
-     // (north face) and from the Lido launch ramp (south face). It hangs just
-     // outside the north roof edge (z 1 = -348) so the playable roof deck stays
-     // clear, with short struts tying the posts back to the roof slab.
-     for(const px of [mx-9.6,mx+9.6]){bx(px,10.1,mz+22.55,.32,6.2,.32,'#6f608c');tb([px,7.2,mz+22.55],[px,13.4,mz+22.55],.075,'#ff5bd0',gl(.82));tb([px,7.15,mz+21.5],[px,7.15,mz+22.9],.1,'#6f608c',gl(.1));}
-     for(const px of [mx-9.6,mx+9.6]){tb([px,11.6,mz+22.55],[px+2.2,13.1,mz+22.55],.07,'#ffb347',gl(.72));}
-     bx(mx,13.9,mz+22.55,24.8,12.6,.9,'#1c0e38',{texture:'tile',repeat:[4,2],glow:.1});
-     bb(mx,13.9,mz+23.05,24,12,'motel-nacre-retrowave',0);
-     bb(mx,13.9,mz+21.95,24,12,'motel-nacre-retrowave',Math.PI);
-     tb([mx-12.1,19.95,mz+23.12],[mx+12.1,19.95,mz+23.12],.13,'#ff5bd0',gl(.9));tb([mx-12.1,7.85,mz+23.12],[mx+12.1,7.85,mz+23.12],.11,'#ffe6a8',gl(.86));
-     tb([mx-12.1,19.95,mz+21.88],[mx+12.1,19.95,mz+21.88],.13,'#ff5bd0',gl(.9));tb([mx-12.1,7.85,mz+21.88],[mx+12.1,7.85,mz+21.88],.11,'#ffe6a8',gl(.86));
-     addBeacon(mx-12.2,20.25,mz+22.55,'#ffe9a8',.3,.16,.34);addBeacon(mx+12.2,20.25,mz+22.55,'#ff7ad9',1.6,.16,.34);
-     // Classic roadside pylon sign in the forecourt, lit with pink and amber tubes.
-     bx(54.6,1.05,mz+28.6,1.5,2.1,1.5,'#3a2a66',{texture:'tile',repeat:[1,1],glow:.16});
-     for(const dz of [-2.2,2.2])cy(54.6,8.2,mz+28.6+dz,.16,.22,15.2,6,'#6f608c');
-     bx(54.6,12.6,mz+28.6,7.3,13.6,.5,'#1c0e38',{texture:'tile',repeat:[1,3],glow:.1});
-     bb(54.6,12.6,mz+28.9,7,14,'motel-nacre-pylon',0);
-     bb(54.6,12.6,mz+28.3,7,14,'motel-nacre-pylon',Math.PI);
-     for(const px of [50.85,58.35])tb([px,5.6,mz+28.6],[px,19.6,mz+28.6],.09,'#ffb347',gl(.86));
-     addBeacon(54.6,19.85,mz+28.6,'#ffe9a8',.9,.18,.36);
-     // Side plaque on the east wall, in the same retro-wave style.
-     bx(m.x1-1.2,5.4,mz+10,.6,5.1,10.2,'#1c0e38',{texture:'tile',repeat:[1,3],glow:.1});
-     const sideSg=bb(m.x1-.85,5.4,mz+10,9.6,4.8,'motel-nacre-side',Math.PI/2);
+     // (north face) and from the Lido launch ramp (south face). It is raised high
+     // like a real billboard above the north roof edge (board bottom 18.9 on the
+     // 7-high roof, 11.9 of open air) so the motel body, roofline and its
+     // silhouette with the beach stay clear and the board draws the eye to it.
+     // Two tall posts rise from the roof slab with tie arms, diagonal back braces,
+     // a crossbar and a narrow catwalk under the board.
+     for(const px of [mx-9.6,mx+9.6]){
+       bx(px,15.95,mz+22.55,.34,17.9,.34,'#6f608c');
+       tb([px,7.2,mz+22.55],[px,18.6,mz+22.55],.075,'#ff5bd0',gl(.82));
+       tb([px,7.15,mz+21.5],[px,7.15,mz+22.9],.1,'#6f608c',gl(.1));
+       tb([px,7.1,mz+19.3],[px,19.4,mz+22.35],.11,'#6f608c',gl(.1));
+       tb([px,7.1,mz+19.3],[px,19.4,mz+22.35],.045,'#ffb347',gl(.72));
+     }
+     tb([mx-9.6,14.6,mz+22.55],[mx+9.6,14.6,mz+22.55],.1,'#6f608c',gl(.1));
+     bx(mx,18.62,mz+22.1,23.4,.12,1.1,'#51456e',gl(.12));
+     for(const px of [mx-11.4,mx+11.4])tb([px,18.68,mz+21.65],[px,19.6,mz+21.65],.05,'#ffb347',gl(.7));
+     tb([mx-11.4,19.6,mz+21.65],[mx+11.4,19.6,mz+21.65],.05,'#ffb347',gl(.7));
+     bx(mx,24.9,mz+22.55,24.8,12.6,.9,'#1c0e38',{texture:'tile',repeat:[4,2],glow:.1});
+     bb(mx,24.9,mz+23.05,24,12,'motel-nacre-retrowave',0);
+     bb(mx,24.9,mz+21.95,24,12,'motel-nacre-retrowave',Math.PI);
+     tb([mx-12.1,30.95,mz+23.12],[mx+12.1,30.95,mz+23.12],.13,'#ff5bd0',gl(.9));tb([mx-12.1,18.85,mz+23.12],[mx+12.1,18.85,mz+23.12],.11,'#ffe6a8',gl(.86));
+     tb([mx-12.1,30.95,mz+21.88],[mx+12.1,30.95,mz+21.88],.13,'#ff5bd0',gl(.9));tb([mx-12.1,18.85,mz+21.88],[mx+12.1,18.85,mz+21.88],.11,'#ffe6a8',gl(.86));
+     addBeacon(mx-12.2,31.25,mz+22.55,'#ffe9a8',.3,.16,.34);addBeacon(mx+12.2,31.25,mz+22.55,'#ff7ad9',1.6,.16,.34);
+     // Roadside VACANCY pylons (24 Dec 2026, third pass): each face is its own
+     // display unit in front of its pole on both faces (8 x 16 on the same
+     // 512 x 1024 shape) with a tile cabinet, amber side tubes and a beacon, set
+     // just in front of its pole (bz = pz ± 2.75). The whole unit sits 6 higher
+     // than the second pass so people can see it from farther away: the two grey
+     // poles are 44 tall (centre y 22.6, bottom 0.6 as before, tops at 44.6) and
+     // the board centre rose from y 16.0 to y 22.0 (y 14.0..30.0), so the poles
+     // still sit behind the display and rise 14.6 above the board top, never
+     // cross the painted face, and only show below or above the board or from
+     // the side. The base box (1.5 x 2.1 x 1.5) is unchanged. The forecourt pylon
+     // stays at (54.6, mz + 34.2) = (54.6, -335.8) with the 'motel-nacre-pylon'
+     // art and gets a retro Googie arrow over the board pointing at the motel
+     // building. The second sign ('motel-nacre-pylon-ahead': "1 MILE AHEAD" in
+     // the empty sky at the top) moved again on 24 Dec 2026: it stood at
+     // (96, -129.3) by the Signalwave Signal Spire side screen, in among the
+     // palms. It now stands at (4, 112) on the open plaza just north of the
+     // Rooftop deck (roof x -12..12, z 36..102), 10 north of the deck edge and
+     // 4 east of the centre lane line, between the Magnetic rail and Drift deck
+     // lanes. It gets no arrow (the forecourt arrow stays the only one): a mast
+     // above its board carries five different-size balls with a big gold ball
+     // on top and three red LED amenity boards hang under the VACANCY board.
+     // A chill pastel bench with a side table now sits where the sign stood.
+     {
+       const pylonFace=2.2+.22+.08+.25;
+       const vacancyPylon=(cx,pz,art,ph=44)=>{
+         bx(cx,1.05,pz,1.5,2.1,1.5,'#3a2a66',{texture:'tile',repeat:[1,1],glow:.16});
+         for(const dz of [-2.2,2.2])cy(cx,.6+ph/2,pz+dz,.16,.22,ph,6,'#6f608c');
+         const W=8,H=16,sy=22.0,cab=.5,face=.3;
+         for(const f of [1,-1]){
+           const bz=pz+f*pylonFace;
+           bx(cx,sy,bz,W+.3,H+.3,cab,'#1c0e38',{texture:'tile',repeat:[1,3],glow:.1});
+           bb(cx,sy,bz+f*face,W,H,art,f>0?0:Math.PI);
+           for(const px of [cx-W/2-.25,cx+W/2+.25])tb([px,sy-H/2,bz],[px,sy+H/2,bz],.09,'#ffb347',gl(.86));
+           addBeacon(cx,sy+H/2+.25,bz,'#ffe9a8',.9,.18,.36);
+         }
+       };
+       const pylons=[[54.6,mz+34.2,'motel-nacre-pylon'],[4,112,'motel-nacre-pylon-ahead',29.4]];
+       for(const [cx,pz,art,ph] of pylons)vacancyPylon(cx,pz,art,ph);
+       // Retro neon arrow over the forecourt sign (24 Dec 2026): a Googie arrow
+       // (indigo tile shaft, indigo arrowhead, pink tail and head tubes, amber
+       // shaft tubes, marquee bulbs and two beacons) between the board top (30.0)
+       // and the pole tops (44.6), tilted about 17 degrees down and pointing
+       // right (+x) at the Motel Nacre building from the north approach, with its
+       // outline tubes repeated on the back for the south view. The group sits
+       // at z = pz + 2.9, so the back tubes (z - .32 - .14 = pz + 2.44) stay
+       // clear of the north pole face (pz + 2.42).
+       {
+         const tilt=-.3,cs=Math.cos(tilt),sn=Math.sin(tilt),ax=54.6+3.0,ay=37.3,az=mz+34.2+2.9,g=G.group(p,ax*K,ay*K,az*K);g.r[2]=tilt;
+         const gb=(x,y,z,w,h,d,c,o)=>G.box(g,x*K,y*K,z*K,w*K,h*K,d*K,c,o);
+         const gt=(pts,col,o)=>G.tri(g,pts.flat().map(v=>v*K),col,o);
+         const gr=(a,b,r,c,o)=>beam(G,g,[a[0]*K,a[1]*K,a[2]*K],[b[0]*K,b[1]*K,b[2]*K],r*K,c,o);
+         const gbulb=(x,y,z,r,c,o)=>G.ball(g,x*K,y*K,z*K,r*K,r*K,r*K,c,8,5,o);
+         gb(-3.3,0,0,12.6,2.7,.5,'#1c0e38',{texture:'tile',repeat:[4,1],glow:.1});
+         gt([[3,3,.25],[3,-3,.25],[8.4,0,.25]],'#1c0e38',{glow:.12});
+         gt([[3,-3,-.25],[3,3,-.25],[8.4,0,-.25]],'#1c0e38',{glow:.12});
+         gt([[3,3,.25],[8.4,0,.25],[8.4,0,-.25],[3,3,.25],[8.4,0,-.25],[3,3,-.25]],'#1c0e38',{glow:.12});
+         gt([[3,-3,.25],[3,-3,-.25],[8.4,0,-.25],[3,-3,.25],[8.4,0,-.25],[8.4,0,.25]],'#1c0e38',{glow:.12});
+         gt([[3,3,.25],[3,3,-.25],[3,1.35,-.25],[3,3,.25],[3,1.35,-.25],[3,1.35,.25]],'#1c0e38',{glow:.12});
+         gt([[3,-3,.25],[3,-1.35,.25],[3,-1.35,-.25],[3,-3,.25],[3,-1.35,-.25],[3,-3,-.25]],'#1c0e38',{glow:.12});
+         for(const s of [1,-1]){
+           const z=s*.32;
+           gr([-9.3,-1.55,z],[-9.3,1.55,z],.12,'#ff5bd0',gl(.86));
+           gr([-9.3,1.55,z],[3.0,1.55,z],.12,'#ffb347',gl(.86));
+           gr([-9.3,-1.55,z],[3.0,-1.55,z],.12,'#ffb347',gl(.86));
+           gr([3.0,1.55,z],[3.0,3.0,z],.1,'#ff5bd0',gl(.86));
+           gr([3.0,-1.55,z],[3.0,-3.0,z],.1,'#ff5bd0',gl(.86));
+           gr([3.0,3.0,z],[8.4,0,z],.14,'#ff5bd0',gl(.9));
+           gr([3.0,-3.0,z],[8.4,0,z],.14,'#ff5bd0',gl(.9));
+         }
+         for(let i=0;i<6;i++)gbulb(-7.9+i*1.85,0,.26,.2,i%2?'#fff0c2':'#ffb3e2',gl(.92));
+         for(const [hx,hr,hc] of [[4.4,.3,'#fff0c2'],[5.7,.24,'#ffb3e2'],[6.9,.18,'#fff0c2']])gbulb(hx,0,.26,hr,hc,gl(.92));
+         addBeacon(ax+8.4*cs,ay+8.4*sn,az+.3,'#fff0c2',1.4,.16,.3);
+         addBeacon(ax-9.3*cs,ay-9.3*sn,az+.3,'#ffb3e2',2.2,.16,.28);
+       }
+       // Rooftop deck roadside sign, the moved second pylon (cx 4, pz 112): its
+       // grey poles are 29.4 tall (top 30.0) so they end hidden behind the top of
+       // its VACANCY board (cabinet top 30.15) and a slim grey mast rises alone
+       // from the board top (30.0) into the top ball. It carries five
+       // different-size balls (El Camino Motel finial, no pole crosses them from
+       // either face): lime .45 at y 33.2, violet .62 at 34.7, pink .88 at
+       // 36.75, cyan 1.15 at 39.45 and the big gold ball 1.75 at y 43.45, whose
+       // top (45.2) rises 4.2 above the board. Each ball has a gold cup collar
+       // under it and a small white glint on top. Under the VACANCY board three
+       // red LED amenity mini boards hang in the same display-in-front-of-the-
+       // poles way as the main board (own tile cabinet and art plane on both
+       // faces at pz +- 2.75, pink side tubes): KITCHENETTE (7.0 wide, centre
+       // y 12.55), FREE TV (5.4 wide, y 10.25) and AIR CONDITIONING (7.8 wide,
+       // y 8.1).
+       {
+         const rx=pylons[1][0],rz=pylons[1][1];
+         cy(rx,36.85,rz,.16,.2,13.7,8,'#6f608c');
+         for(const [by,br,bc,bg] of [[33.2,.45,'#8dff6a',.5],[34.7,.62,'#8f6bff',.5],[36.75,.88,'#ff5fc8',.5],[39.45,1.15,'#3fd6f2',.5],[43.45,1.75,'#ffd23f',.62]]){
+           bl(rx,by,rz,br,br,br,bc,16,10,gl(bg));
+           bl(rx-.14*br,by+.8*br,rz,br*.2,br*.07,br*.2,'#ffffff',8,5,gl(.9));
+         }
+         for(const [sy0,sr] of [[32.77,.28],[34.1,.38],[35.89,.55],[38.32,.71],[41.72,1.08]])cy(rx,sy0,rz,sr,sr*.34,.16,14,'#ffe0a7',gl(.5));
+         for(const [id,w,sy] of [['motel-nacre-mini-kitchenette',7.0,12.55],['motel-nacre-mini-tv',5.4,10.25],['motel-nacre-mini-ac',7.8,8.1]]){
+           const [cw,ch]=window.NacreSignArt.size(id),hh=w*ch/cw;
+           for(const f of [1,-1]){
+             const bz=rz+f*pylonFace;
+             bx(rx,sy,bz,w+.3,hh+.3,.5,'#1c0e38',{texture:'tile',repeat:[1,3],glow:.1});
+             bb(rx,sy,bz+f*.3,w,hh,id,f>0?0:Math.PI);
+             for(const px of [rx-w/2-.22,rx+w/2+.22])tb([px,sy-hh/2,bz],[px,sy+hh/2,bz],.07,'#ff5bd0',gl(.86));
+           }
+         }
+       }
+       // Signalwave corner chill bench (24 Dec 2026): where the pylon stood at
+       // (96, -129.3), in front of the Signal Spire side screen, a puffy pastel
+       // two-seat bench now sits at (96.2, -130.6), turned .9 rad (north-east)
+       // toward the side screen: tiled lilac plinth, cyan rim, chrome feet,
+       // pink and cyan neon tubes, puffy rose seat and back cushions with
+       // three cyan tufting buttons, a gold top tube, tiled armrests, two throw
+       // pillows and a little round side table with a gold orb lamp, all on a
+       // round pastel rug (lilac, pale pink and a cyan centre disc). It clears
+       // the spire wall (z -124) and the palms at (102, -136) and (102, -142).
+       {
+         const bch=G.group(p,96.2*K,.02*K,-130.6*K);bch.r[1]=.9;
+         const gx=(x,y,z,w,h,d,c,o)=>G.box(bch,x*K,y*K,z*K,w*K,h*K,d*K,c,o);
+         const gc=(x,y,z,rt,rb,h,sides,c,o)=>G.cylinder(bch,x*K,y*K,z*K,rt*K,rb*K,h*K,sides,c,o);
+         const gb=(x,y,z,rx,ry,rz,c,sides=12,rings=7,o)=>G.ball(bch,x*K,y*K,z*K,rx*K,ry*K,rz*K,c,sides,rings,o);
+         const gt=(a,b,r,c,o)=>beam(G,bch,[a[0]*K,a[1]*K,a[2]*K],[b[0]*K,b[1]*K,b[2]*K],r*K,c,o);
+         gc(0,.02,.25,4.3,4.3,.05,24,'#9c8ad8');
+         gc(0,.04,.25,3.4,3.4,.05,24,'#e3bfe4');
+         gc(0,.06,.25,1.3,1.3,.05,20,'#9ff4ff',gl(.35));
+         for(const fx of [-2.2,2.2])for(const fz of [-.6,.6])gc(fx,.12,fz,.09,.12,.24,8,'#6f608c');
+         gx(0,.37,0,5.1,.36,1.7,'#d8b6e6',{texture:'tile',repeat:[3,1],glow:.14});
+         gx(0,.57,0,5.16,.05,1.76,'#a9f1f4',gl(.3));
+         gt([-2.4,.17,.87],[2.4,.17,.87],.05,'#ff5bd0',gl(.86));
+         gt([-2.4,.17,-.87],[2.4,.17,-.87],.05,'#62f4ff',gl(.8));
+         gb(0,.86,0,2.1,.34,.6,'#ffb9df',16,9,gl(.2));
+         gb(0,1.46,-.5,2.1,.6,.26,'#ffb9df',16,9,gl(.2));
+         for(const bxr of [-1.15,0,1.15])gb(bxr,1.18,.02,.07,.05,.07,'#a9f1f4',8,5,gl(.7));
+         gt([-2.05,2.08,-.55],[2.05,2.08,-.55],.06,'#ffe0a7',gl(.82));
+         for(const ax of [-2.42,2.42]){gx(ax,.9,-.05,.24,.7,1.5,'#d8b6e6',{texture:'tile',repeat:[1,1],glow:.14});gx(ax,1.28,-.05,.32,.07,1.58,'#a9f1f4',gl(.45));}
+         gb(-1.3,1.3,-.3,.42,.4,.17,'#9ff4ff',12,7,gl(.3));
+         gb(1.25,1.28,-.3,.38,.36,.16,'#ffe9a8',12,7,gl(.3));
+         gc(3.2,.5,.3,.07,.1,.92,8,'#6f608c');
+         gc(3.2,1.0,.3,.62,.62,.1,16,'#d8b6e6',gl(.2));
+         gc(3.2,1.06,.3,.5,.5,.03,16,'#a9f1f4',gl(.45));
+         gb(3.2,1.32,.3,.23,.23,.23,'#ffd23f',14,8,gl(.85));
+       }
+     }
+     // Side plaque on the east wall, in the same retro-wave style. It is smaller
+     // (7.6 x 3.8 on an 8.1 x 4.1 cabinet), lower and shifted to the left when
+     // facing the wall (north, +z): art top 5.72 and bottom 1.92 (cabinet 5.87 to
+     // 1.77), 2.9 from the north wall end, 0.78 below the tile wall top and 1.16
+     // below the roof underside, so it fits fully on the wall with wall space on
+     // every side and clears the roof edge and wall ends.
+     bx(m.x1-1.2,3.82,mz+12.3,.6,4.1,8.1,'#1c0e38',{texture:'tile',repeat:[1,3],glow:.1});
+     const sideSg=bb(m.x1-.85,3.82,mz+12.3,7.6,3.8,'motel-nacre-side',Math.PI/2);
      // Pink and cyan street glow along the motel roof line and forecourt.
      tb([m.x0+1.2,7.06,m.z1-1.2],[m.x1-1.2,7.06,m.z1-1.2],.1,'#ff5bd0',gl(.86));
      tb([m.x0+1.2,7.06,m.z0+1.2],[m.x1-1.2,7.06,m.z0+1.2],.1,'#ffb347',gl(.84));
@@ -282,28 +544,237 @@ window.TuesdayMobility=(()=>{
      for(const [fx,fz,col] of [[54.2,-351.2,'#ffe9a8'],[54.2,-389.2,'#ffb3de'],[86.4,-351.2,'#b8f2ff']])bl(fx,7.48,fz,.36,.36,.36,col,8,5,gl(.85));
      for(let i=0;i<8;i++)for(let j=0;j<3;j++)bx(56+i*4,.035,-345.75-j*3.9,3.86,.05,3.72,['#ffc6e4','#a9f3ee','#ffe9b0','#d5c2ff'][(i+j)%4],gl(.22));
    }
-   // --- Lido opal pavilion: tile plinth, pastel colonnade, roof deck, floating opal dome and sign ---
-   // The dome floats above the walkable roof deck (6.2) so a landing on the pavilion does not clip it.
+// --- Lido opal pavilion: brick plinth, pastel colonnade, roof deck and floating opal dome ---
+// The dome floats above the walkable roof deck so a landing on the pavilion does not clip it.
+// The OPAL PAVILION board moved off this face to the pier edge (see the next block).
+// 24 Dec 2026: the pastel colonnade is taller (8.74 -> 11.14, centre y 6.03 -> 7.23)
+// so the walkable roof deck rises 6.2 -> 8.6 and the floating dome roof sits higher.
+// 24 Dec 2026, second pass: the pavilion is a hollow two-storey colonnade that Fiji
+// can ride through. The plinth top drops to 1.0 (was 1.66) so the ground floor
+// under the deck has head room for her and a hop; the deck stays at 8.6
+// (pavilionRoof, hollow:true, in mobility/rooftop-course.js) and its pad stays at
+// 8.6. The 18 pastel columns grow to 15.8 tall (centre 8.9, from the plinth top
+// 1.0 to 16.8; were 11.14 tall from 1.66 to 12.8) and a pastel crown ring joins
+// their tops at 16.8. The floating opal dome roof is 4.0 higher (outer centre
+// 16.2 -> 20.2, bottom 13.0 -> 17.0, top 23.4; inner dome 16.3 -> 20.3, bottom
+// 18.0, top 22.6), so the roof deck has 8.4 above it (was 4.4) and her head on
+// the deck sits at about 14.2. The gold orb on top goes 19.55 -> 23.55 (and its
+// aura group with it) and the prism crystal 22.4 -> 26.4.
+// Stack and kept gaps: plinth top 1.0 -> column top 16.8 (15.8 tall, centre 8.9) ->
+// gap .2 -> outer dome bottom 17.0 (centre 20.2, ry 3.2, top 23.4); inner dome
+// bottom 18.0 (1.2 above the column tops), top 22.6 -> gap .15 -> gold orb 23.55
+// (r .8, top 24.35) -> gap 1.5 -> prism crystal at 26.4.
+// Floor dressing under the deck: a pastel mosaic medallion inlaid on the brick
+// floor at (61, 1.0, -491) and opal dew lights hanging under the deck between
+// the outer columns (their stems meet the deck underside at 8.03).
    {
      const pv=riv.pavilion,pcx=(pv.x0+pv.x1)/2,pcz=(pv.z0+pv.z1)/2,cols=['#f6cbe0','#c2f0f3','#dcc8ff','#fbe8bc'];
-     bx(pcx,.16,pcz,(pv.x1-pv.x0)+2,3.0,pv.z1-pv.z0,'#ead5ea',{texture:'tile',repeat:[8,5],glow:.08});
-     let ci=0;for(let i=0;i<7;i++){for(const z of [pv.z1-2.5,pv.z0+2.5])cy(pv.x0+2+i*5.6,6.03,z,.42,.52,8.74,8,cols[ci++%4],gl(.28));}
-     for(const z of [pcz-6,pcz+6])for(const x of [pv.x0+1.6,pv.x1-1.6])cy(x,6.03,z,.42,.52,8.74,8,cols[ci++%4],gl(.28));
-     bl(pcx,13.8,pcz,15.8,3.2,10.8,'#e6d2ff',14,7,gl(.3));bl(pcx,13.9,pcz,10.6,2.3,7.2,'#ffd9ec',12,6,gl(.28));bl(pcx,17.15,pcz,.8,.8,.8,'#fff2c2',10,6,gl(.92));
-     for(const px of [pcx-7.2,pcx+7.2])bx(px,9.2,pv.z1-.8,.34,6.0,.34,'#6f608c');
-     bx(pcx,11.9,pv.z1-.75,20.6,10.4,.6,'#221540',{texture:'tile',repeat:[3,2],glow:.1});
-     bb(pcx,11.9,pv.z1-.35,20,10,'opal-pavilion',0);
-     tb([pcx-10.2,17.1,pv.z1-.3],[pcx+10.2,17.1,pv.z1-.3],.12,'#ff7ad9',gl(.88));tb([pcx-10.2,6.7,pv.z1-.3],[pcx+10.2,6.7,pv.z1-.3],.1,'#8fe6ff',gl(.84));
-     addBeacon(pcx-10.3,17.35,pv.z1-.3,'#ffe9a8',.6,.14,.3);addBeacon(pcx+10.3,17.35,pv.z1-.3,'#ffd0e4',2.0,.14,.3);
-   }
-   // --- Lido lifeguard tower ---
+// 24 Dec 2026: the pavilion bottom floor is all brick. The plinth base is a brick
+// box up to 0.985, and a thin brick slab on top brings the floor to exactly 1.0
+// (pavilionFloor). The plaza ground mesh leaves the plinth footprint to these
+// bricks, so the live floor screen never shows through or fights the floor.
+     bx(pcx,-.1775,pcz,C.pavilionFloor.x1-C.pavilionFloor.x0,2.325,C.pavilionFloor.z1-C.pavilionFloor.z0,'#dfa9a4',{texture:'brick',repeat:[21,1.25],glow:.08});
+     bx(pcx,.9925,pcz,C.pavilionFloor.x1-C.pavilionFloor.x0,.015,C.pavilionFloor.z1-C.pavilionFloor.z0,'#dfa9a4',{texture:'brick',repeat:[21,14],glow:.08});
+// The 18 pastel columns are drawn from the same list as their round colliders
+// (C.pavilionColumns: radius .5, y 1.0..16.8), so the look and the physics share
+// one source and can never drift apart.
+     let ci=0;for(const c of C.pavilionColumns)cy(c.x,(c.y0+c.y1)/2,c.z,.42,.52,c.y1-c.y0,8,cols[ci++%4],gl(.28));
+// pastel crown ring on the column tops at 16.8: a lilac beam on each side with a
+// thin pink glow tube above it.
+      for(const z of [pv.z1-2.5,pv.z0+2.5]){tb([pv.x0+2,16.8,z],[pv.x1-2,16.8,z],.17,'#e8d4ff',gl(.4));tb([pv.x0+2,17.0,z],[pv.x1-2,17.0,z],.07,'#ffd9ec',gl(.7));}
+      for(const x of [pv.x0+2,pv.x1-2]){tb([x,16.8,pv.z1-2.5],[x,16.8,pv.z0+2.5],.17,'#e8d4ff',gl(.4));tb([x,17.0,pv.z1-2.5],[x,17.0,pv.z0+2.5],.07,'#ffd9ec',gl(.7));}
+// floor mosaic under the deck: four pastel rings and a warm centre bead, each
+// ring a hair higher than the one below it so the tops never z-fight.
+      [[5.5,'#fbe8bc'],[4.3,'#f6cbe0'],[3.1,'#dcc8ff'],[1.8,'#c2f0f3']].forEach((rc,i)=>cy(pcx,1.015+i*.006,pcz,rc[0],rc[0],.03,26,rc[1],gl(.5)));
+      bl(pcx,1.05,pcz,.6,.05,.6,'#fff2c2',10,4,gl(.85));
+// opal dew lights under the deck, hung between the outer columns from the slab.
+      for(let i=0;i<6;i++){const x=pv.x0+4.8+i*5.6;for(const z of [pv.z1-2.5,pv.z0+2.5]){bx(x,7.86,z,.045,.34,.045,'#6f608c');bl(x,7.6,z,.17,.2,.17,['#fff2c2','#ffd0e4','#a9e8ff','#d6c2ff'][i%4],7,4,gl(.85));}}
+      bl(pcx,20.2,pcz,15.8,3.2,10.8,'#e6d2ff',14,7,gl(.3));bl(pcx,20.3,pcz,10.6,2.3,7.2,'#ffd9ec',12,6,gl(.28));bl(pcx,23.55,pcz,.8,.8,.8,'#fff2c2',10,6,gl(.92));
+}
+// --- Opal deck spin pad (24 Dec 2026): a small sunburst wheel on the pavilion roof ---
+// The same look as the Lido Sunwheel medallion at smaller scale: four pastel rings,
+// eight glow beads, eight turning spokes and a cyan hub at (46.8, 8.6, -482.75) on
+// the north-west part of the roof deck, clear of the 18 columns, of the crown rail
+// and of the floating dome. parkTerrain in mobility/integration.js marks the disc
+// (radius 2.5) wheel:true and roofWheel:true, so the physics launches her only when
+// she rides onto it on the roof: a fast spin up, +7, with W flying forward, and the
+// Vanity Split has no timer while she spins on it.
    {
-     const lg=riv.lifeguard,lcx=(lg.x0+lg.x1)/2,lcz=(lg.z0+lg.z1)/2;
-     for(const [lx,lz] of [[lg.x0+1.4,lg.z0+1],[lg.x0+1.4,lg.z1-1],[lg.x1-1.4,lg.z0+1],[lg.x1-1.4,lg.z1-1]])bx(lx,lg.height/2-.2,lz,.45,lg.height-.4,.45,'#8b79a8');
-     bx(lcx,lg.height-.78,lcz,(lg.x1-lg.x0)-2.4,1.5,(lg.z1-lg.z0)-4,'#ffd0e3',{texture:'tile',repeat:[4,3],glow:.15});
-     bx(lcx,lg.height-.58,lg.z1-1.9,6.4,.72,.14,'#a9f4ff',gl(.88));bx(lcx,lg.height+.08,lcz,(lg.x1-lg.x0)-1,.24,(lg.z1-lg.z0)-2.5,'#b8f2e8',gl(.32));
-     sg(lcx,lg.height+.9,lg.z1-.5,6,1.4,'LIDO','#2a2244','#c6ffe7',{glow:.9});bl(lcx,lg.height+1.5,lcz,.38,.42,.38,'#ffb3de',8,5,gl(.85));
+// The medallion is drawn at OPALWHEEL.x/z (the same disc parkTerrain uses), radius 2.5.
+     const wx=OPALWHEEL.x,wz=OPALWHEEL.z,wy=8.6;
+      [[2.75,'#fff0b8'],[2.05,'#ffc2de'],[1.4,'#d5b8ff'],[.8,'#a9ecff']].forEach((rc,i)=>cy(wx,wy+.03+i*.007,wz,rc[0],rc[0],.06,22,rc[1],gl(.6)));
+      for(let i=0;i<8;i++){const a=i*TAU2/8;bl(wx+Math.cos(a)*2.42,wy+.10,wz+Math.sin(a)*2.42,.15,.09,.15,['#ffe9a8','#ffb3de','#b8f2ff'][i%3],6,3,gl(.88));}
+      const sp=G.group(p,wx*K,(wy+.105)*K,wz*K);sp.dynamic=true;dyn.opalSpinner={g:sp,angle:0,last:null};
+      for(let i=0;i<8;i++){const a=i*TAU2/8,spoke=G.box(sp,Math.cos(a)*1.25*K,0,Math.sin(a)*1.25*K,.12*K,.035*K,2.2*K,i%2?'#fff0b8':'#ffb3de',gl(.88));spoke.r[1]=Math.PI/2-a;}
+      G.cylinder(sp,0,.022*K,0,.4*K,.4*K,.045*K,16,'#a9ecff',gl(.9));
+}
+   // --- Opal Pavilion sign: flipped to the east seaward corner of the pier (22 Dec 2026) ---
+   // The pavilion keeps its brick plinth, pastel colonnade, roof deck and floating
+   // opal dome uncovered. The OPAL PAVILION board moves to the east side of the
+   // pavilion at the seaward corner of the pier (x 94, z -510.8, y 6.1), 16 x 8
+   // on two posts, with the same 0.25 rad turn kept: face west and 0.25 rad
+   // north (orot = -Math.PI/2 + .25), so it looks at the pavilion from the
+   // corner of the pier and reads from the open sand, the checkered terrace and
+   // the seaward edge. The whole board footprint stays on the beach.
+   {
+     const ox=94,oz=-510.8,oy=6.1,orot=-Math.PI/2+.25,ow=16,oh=8,oc=Math.cos(orot),osn=Math.sin(orot);
+     const at=(s,d)=>[ox+oc*s+osn*d,oz-osn*s+oc*d];
+     for(const s of [-1,1]){const [px,pz]=at(s*(ow/2-1.6),0);const post=bx(px,(oy-1.2)/2,pz,.36,oy+1.2,.36,'#7a6a9c');if(post)post.r[1]=orot;}
+     {const [ax,az]=at(-(ow/2-1.6),-.42),[ex,ez]=at(ow/2-1.6,-.42);tb([ax,oy-oh/2-.45,az],[ex,oy-oh/2-.45,ez],.14,'#3a2a66',gl(.2));}
+     const cab=bx(ox-osn*.3,oy,oz-oc*.3,ow+.4,oh+.4,.55,'#1c0e38',{texture:'tile',repeat:[3,2],glow:.1});if(cab)cab.r[1]=orot;
+     bb(ox,oy,oz,ow,oh,'opal-pavilion',orot);
+     {const [ax,az]=at(-(ow/2+.2),.16),[ex,ez]=at(ow/2+.2,.16);tb([ax,oy+oh/2+.26,az],[ex,oy+oh/2+.26,ez],.11,'#ff7ad9',gl(.88));tb([ax,oy-oh/2-.3,az],[ex,oy-oh/2-.3,ez],.1,'#8fe6ff',gl(.84));}
    }
+// --- Opal Pavilion sign soft animation and opal ball aura (23 Dec 2026; aura and orb raised to 19.55 on 24 Dec 2026, then to 23.55 later the same day with the taller colonnade) ---
+   // A small animation on the corner OPAL PAVILION sign: two soft pastel bloom
+   // bars behind the pink and cyan tubes and a slow glow halo behind the board.
+   // The three little balls that sat on top of the sign (two corner beacons and
+   // a warm gem) are removed (23 Dec 2026). The opal ball on top of the floating
+   // dome still gives off a pastel aura: three faint halo shells, two tilted
+   // orbits of glow beads and seven wisps that lift off the ball and fade. The
+   // sign board, tubes, posts and cabinet are unchanged; reduced motion holds
+   // it all still.
+   // posts, cabinet and beacons are unchanged; reduced motion holds it all still.
+   {
+     const ox=94,oz=-510.8,oy=6.1,orot=-Math.PI/2+.25,ow=16,oh=8;
+     const sg=G.group(p,ox*K,oy*K,oz*K);sg.dynamic=true;sg.r=[0,orot,0];sg.tint=[1,1,1];
+     const bTop=G.box(sg,0,(oh/2+.26)*K,.24*K,(ow+.9)*K,.5*K,.04*K,'#ff9fe3',{glow:.5});bTop.opacity=.12;bTop.dynamic=true;bTop.tint=[1,1,1];
+     const bBot=G.box(sg,0,-(oh/2+.3)*K,.24*K,(ow+.9)*K,.46*K,.04*K,'#8fe6ff',{glow:.5});bBot.opacity=.1;bBot.dynamic=true;bBot.tint=[1,1,1];
+     const halo=G.box(sg,0,0,.32*K,(ow+1.2)*K,(oh+1.2)*K,.02*K,'#e7d2ff',{glow:.35});halo.opacity=.07;halo.dynamic=true;halo.tint=[1,1,1];
+     dyn.opalSign={g:sg,bTop,bBot,halo};
+     const pv=riv.pavilion,pcx=(pv.x0+pv.x1)/2,pcz=(pv.z0+pv.z1)/2,cols=['#fff2c2','#ffd0e4','#a9e8ff','#d6c2ff'];
+     const g=G.group(p,pcx*K,23.55*K,pcz*K);g.dynamic=true;g.tint=[1,1,1];
+     const shells=[1.15,1.7,2.25].map((r,i)=>{const n=G.ball(g,0,0,0,r*K,r*K,r*K,cols[i],12,7,gl(.5));n.opacity=.16-i*.04;n.tint=[1,1,1];n.dynamic=true;return {n,base:[r*K,r*K,r*K],op:.16-i*.04};});
+     const wisps=[0,1,2,3,4,5,6].map(i=>{const n=G.ball(g,0,0,0,.13*K,.13*K,.13*K,cols[i%4],6,4,gl(.85));n.opacity=.5;n.tint=[1,1,1];n.dynamic=true;return {n,base:[.13*K,.13*K,.13*K]};});
+     const rings=[[10,1.9,.32],[6,2.45,-.32]].map(([n,r,tilt],ri)=>{const rg=G.group(g,0,0,0);rg.dynamic=true;rg.tint=[1,1,1];const beads=[];for(let k=0;k<n;k++){const a=k/n*TAU2,b=G.ball(rg,Math.cos(a)*r*K,0,Math.sin(a)*r*K,.1*K,.1*K,.1*K,cols[(k+ri)%4],6,4,gl(.9));b.tint=[1,1,1];beads.push({n:b});}return {g:rg,beads,tilt};});
+     dyn.opal={g,shells,wisps,rings};
+   }
+    // --- Lido lifeguard tower ---
+    // Retro pink beach lifeguard tower (22 Dec 2026, raised to 3x height 23 Dec
+    // 2026): four thick pink legs with four tiers of X cross-braces and cyan
+    // light bars up to a mid lookout landing at y 10.5 and a railed deck at the
+    // 21.0 solid roof height (raised from 6.8, about 3.1 times as tall), a cyan
+    // light belt under the deck, a taller pink cabin with a cyan window strip and
+    // big painted 60 on the north and west walls, a wide overhanging pink shade
+    // roof, a tall mast with a lamp and beacon, and a long open staircase with
+    // pink railings down the west side onto the sand between the tower and the
+    // Lido marquee. The roof keeps the same 12 x 12 rect; physics uses the new
+    // 21.0 height.
+    {
+      const lg=riv.lifeguard,lcx=(lg.x0+lg.x1)/2,lcz=(lg.z0+lg.z1)/2,dy=lg.height,pk='#f29dbe',pkD='#e07ea6',pkL='#ffc4da',rail='#ff9cc4',ink='#3d3552',mid=dy/2;
+      // Four thick pink legs, two tiers of X cross-braces on each of four levels,
+      // and pale cyan light bars on the legs so the height reads from the pier.
+      for(const [lx,lz] of [[lg.x0+1.3,lg.z0+1.3],[lg.x0+1.3,lg.z1-1.3],[lg.x1-1.3,lg.z0+1.3],[lg.x1-1.3,lg.z1-1.3]]){
+        bx(lx,dy/2,lz,.72,dy,.72,pk,gl(.12));
+        bx(lx-.375,(mid+dy)/2,lz,.05,dy-mid-1.2,.2,'#a9f4ff',gl(.74));
+        bx(lx+.375,mid/2,lz,.05,mid-1.0,.2,'#a9f4ff',gl(.74));
+      }
+      for(const [ax,az,ex,ez] of [[lg.x0+1.3,lg.z0+1.3,lg.x1-1.3,lg.z0+1.3],[lg.x1-1.3,lg.z0+1.3,lg.x1-1.3,lg.z1-1.3],[lg.x1-1.3,lg.z1-1.3,lg.x0+1.3,lg.z1-1.3],[lg.x0+1.3,lg.z1-1.3,lg.x0+1.3,lg.z0+1.3]]){
+        for(let ti=0;ti<4;ti++){
+          const y0=ti*mid/2+.5,y1=(ti+1)*mid/2-.5;
+          tb([ax,y0,az],[ex,y1,ez],.13,pkL,gl(.5));tb([ax,y1,az],[ex,y0,ez],.13,pkL,gl(.5));
+          tb([ax,y1+.35,az],[ex,y1+.35,ez],.1,pk,gl(.34));
+        }
+      }
+      // Mid lookout landing at half height: tiled slab, pale rim and a cyan belt.
+      bx(lcx,mid-.09,lcz,10.8,.18,10.6,pk,{texture:'tile',repeat:[4,4],glow:.12});
+      bx(lcx,mid+.005,lcz,11.0,.05,10.8,pkL,gl(.4));
+      bx(lcx,mid-.24,lcz-.1,10.2,.08,9.6,'#a9f4ff',gl(.72));
+      // Deck slab (top exactly at the 21.0 roof height) with a lighter rim and a
+      // cyan light belt under it.
+      bx(lcx,dy-.11,lcz,11.8,.22,11.6,pk,{texture:'tile',repeat:[5,5],glow:.14});
+      bx(lcx,dy-.005,lcz,12.0,.06,11.8,pkL,gl(.4));
+      bx(lcx,dy-.32,lcz,11.4,.09,11.2,'#a9f4ff',gl(.8));
+      // Deck railings all round, 1.05 high, with the stair opening on the west side.
+      const ry=dy+1.0,rz0=lg.z0+.35,rz1=lg.z1-.35,rx0=lg.x0+.25,rx1=lg.x1-.25,gz0=lcz-1.4,gz1=lcz+1.4;
+      const rpost=(x,z)=>{bx(x,dy+.525,z,.13,1.05,.13,pk,gl(.3));bl(x,dy+1.12,z,.11,.11,.11,rail,6,4,gl(.82));};
+      for(const x of [rx0,lcx-2.6,lcx,lcx+2.6,rx1]){rpost(x,rz0);rpost(x,rz1);}
+      rpost(rx0,gz0);rpost(rx0,gz1);rpost(rx1,lcz);
+      const rg=(ax,az,ex,ez)=>{tb([ax,ry,az],[ex,ry,ez],.07,rail,gl(.65));tb([ax,ry-.48,az],[ex,ry-.48,ez],.05,rail,gl(.55));};
+      rg(rx0,rz0,rx1,rz0);rg(rx0,rz1,rx1,rz1);rg(rx1,rz0,rx1,rz1);rg(rx0,rz0,rx0,gz0);rg(rx0,gz1,rx0,rz1);
+      // Long open staircase down the west side onto the sand, with pink railings.
+      const sX0=rx0,sX1=rx0-11.0,sr=(sX0-sX1)/16,srise=dy/16;
+      for(const z of [gz0,gz1])tb([sX0,dy-.28,z],[sX1,-.2,z],.13,pkD,gl(.18));
+      for(let i=0;i<16;i++){
+        const tx=sX0-(i+.5)*sr,ty=dy-(i+1)*srise;
+        bx(tx,ty-.05,lcz,sr+.06,.1,2.84,pkL,gl(.28));
+        if(i%2===0)for(const z of [gz0-.06,gz1+.06])bx(tx,ty+.5,z,.1,1.0,.1,pk,gl(.3));
+      }
+      for(const z of [gz0-.06,gz1+.06]){
+        tb([sX0,dy+.98,z],[sX1,.98,z],.07,rail,gl(.65));tb([sX0,dy+.5,z],[sX1,.5,z],.05,rail,gl(.55));
+        bx(sX1,.5,z,.14,1.0,.14,pk,gl(.3));bl(sX1,1.08,z,.13,.13,.13,rail,6,4,gl(.82));
+      }
+      bx(sX1-.5,.06,lcz,1.2,.12,3.0,pkL,gl(.3));
+      // Hollow pink cabin on the deck: Fiji fits inside. `lg.cabin` in
+      // rooftop-course.js holds the shared dimensions: 8.0 x 8.2 outer, 5.7 tall,
+      // 0.32 walls, a 0.18 raised floor, an open 2.1 x 4.75 doorway facing the
+      // plaza and a 0.78 deep bench. Clear inside is 7.36 x 7.56 x 5.52 (about
+      // 3.1 x 3.2 x 2.3 m at park scale); the doorway is about 0.88 x 2.0 m.
+      const cab=lg.cabin,cx=lcx,cz=lcz,cw=cab.w,cd=cab.d,ch=cab.h,wt=cab.wall,fl=cab.floor,dx0=cx+cab.doorX-cab.doorW/2,dx1=cx+cab.doorX+cab.doorW/2,doorTop=dy+fl+cab.doorH,nz=cz+cd/2,surf=cz-cd/2,wx=cx-cw/2,exx=cx+cw/2;
+      const triR=(pts,col,o={})=>G.tri(p,pts.flatMap(q=>[q[0]*K,q[1]*K,q[2]*K]),col,{glow:.16,...o});
+      // Raised tiled floor inside, open doorway and deck threshold.
+      bx(cx,dy+fl-.08,cz,cw-wt*2,.16,cd-wt*2,'#ffe1ec',{texture:'tile',repeat:[4,4],glow:.16});
+      bx(cx+cab.doorX,dy+.04,nz+.24,cab.doorW+.5,.08,.72,pkL,gl(.34));
+      // Hollow walls: full west, east and south walls, a split north wall with a real
+      // open doorway on its west half, and a header above it.
+      bx(wx+wt/2,dy+ch/2,cz,wt,ch,cd,pk,gl(.14));
+      bx(exx-wt/2,dy+ch/2,cz,wt,ch,cd,pk,gl(.14));
+      bx(cx,dy+ch/2,surf+wt/2,cw-wt*2,ch,wt,pk,gl(.14));
+      bx((wx+wt+dx0)/2,dy+ch/2,nz-wt/2,dx0-(wx+wt),ch,wt,pk,gl(.14));
+      bx((dx1+exx-wt)/2,dy+ch/2,nz-wt/2,(exx-wt)-dx1,ch,wt,pk,gl(.14));
+      bx(cx+cab.doorX,(doorTop+dy+ch)/2,nz-wt/2,cab.doorW,dy+ch-doorTop,wt,pk,gl(.14));
+      // Pale corner trims, panel grooves and a waist rail.
+      for(const [tx,tz] of [[wx,cz-cd/2],[wx,nz],[exx,cz-cd/2],[exx,nz]])bx(tx,dy+ch/2,tz,.16,ch,.16,pkL,gl(.42));
+      for(const gz of [cz-2.8,cz-.9,cz+1.0,cz+2.8])bx(wx-.015,dy+ch/2,gz,.04,ch-.2,.07,'#d4799f',gl(.1));
+      for(const gz of [cz-2.8,cz+1.0])bx(exx+.015,dy+ch/2,gz,.04,ch-.2,.07,'#d4799f',gl(.1));
+      for(const y of [dy+1.25,dy+3.85]){bx(cx,y,surf-.015,cw-.2,.05,.04,pkL,gl(.26));bx(cx,y,nz+.015,cw-.2,.05,.04,pkL,gl(.26));}
+      // Door frame, transom light and two pink doors swung open against the wall.
+      for(const fx of [dx0-.07,dx1+.07])bx(fx,dy+fl+cab.doorH/2,nz+.02,.15,cab.doorH+.18,.16,pkL,gl(.46));
+      bx(cx+cab.doorX,doorTop+.07,nz+.02,cab.doorW+.29,.15,.16,pkL,gl(.46));
+      bx(cx+cab.doorX,dy+fl+cab.doorH+.29,nz+.02,cab.doorW-.2,.2,.08,'#a9f4ff',gl(.86));
+      const leafW=cab.doorW/2,leafH=cab.doorH-.12;
+      const dL=bx(dx0-.09,dy+fl+leafH/2,nz+.52,.11,leafH,leafW,pk,gl(.22));dL.r[1]=.14;
+      const dR=bx(dx1+.09,dy+fl+leafH/2,nz+.52,.11,leafH,leafW,pk,gl(.22));dR.r[1]=-.14;
+      bl(dx0-.16,dy+fl+2.2,nz+.72,.09,.11,.09,'#ffe0ea',6,4,gl(.4));bl(dx1+.16,dy+fl+2.2,nz+.72,.09,.11,.09,'#ffe0ea',6,4,gl(.4));
+      // Glowing cyan side windows with pale frames: east wall two, south wall one,
+      // and the inside back-wall light strip seen through the doorway.
+      for(const wz of [cz-1.9,cz+1.7]){
+        bx(exx+.02,dy+3.38,wz,.08,1.38,1.62,'#a9f4ff',gl(.86));
+        bx(exx+.04,dy+4.12,wz,.11,.12,1.82,pkL,gl(.4));bx(exx+.04,dy+2.64,wz,.11,.12,1.82,pkL,gl(.4));
+        for(const fz of [wz-.86,wz+.86])bx(exx+.04,dy+3.38,fz,.11,1.5,.12,pkL,gl(.4));
+      }
+      bx(cx-1.7,dy+3.38,surf-.02,2.9,1.32,.08,'#a9f4ff',gl(.84));
+      bx(cx-1.7,dy+4.1,surf-.04,3.1,.12,.11,pkL,gl(.4));bx(cx-1.7,dy+2.66,surf-.04,3.1,.12,.11,pkL,gl(.4));
+      for(const fx of [cx-3.2,cx-.2])bx(fx,dy+3.38,surf-.04,.12,1.44,.11,pkL,gl(.4));
+      bx(cx-1.6,dy+2.35,surf+wt+.045,3.4,.18,.08,'#a9f4ff',gl(.82));
+      // Interior bench along the back wall and a ceiling lamp; the middle stays clear.
+      bx(cx+1.1,dy+fl+.31,surf+wt+cab.bench/2,3.7,.22,cab.bench,pkL,gl(.3));
+      bx(cx+1.1,dy+fl+.55,surf+wt+.12,3.9,.18,.16,'#fff0f5',gl(.34));
+      for(const bxr of [cx-.55,cx+2.75])bx(bxr,dy+fl+.12,surf+wt+cab.bench/2,.14,.24,cab.bench-.12,pkD,gl(.16));
+      cy(cx+1.2,dy+ch-.22,cz+.8,.035,.035,.42,6,ink,gl(.14));bl(cx+1.2,dy+ch-.56,cz+.8,.2,.15,.2,'#fff0c2',8,4,gl(.92));
+      // Big painted 60 plates on the right of the north wall (facing the plaza) and
+      // the west wall, sized 4:1 for the sign textures; vent slots above the north 60.
+      sg(cx+1.75,dy+2.82,nz+.03,3.4,.85,'60',pk,ink,{glow:.25});
+      const n60w=sg(wx-.09,dy+2.82,cz-2.3,3.4,.85,'60',pk,ink,{glow:.25});if(n60w)n60w.r[1]=-Math.PI/2;
+      for(const gy of [dy+3.62,dy+3.76])bx(cx+1.75,gy,nz+.03,3.0,.05,.06,'#b96a8e',gl(.12));
+      // Accurate beach-tower roof: a shallow hipped roof with a wide overhanging
+      // soffit, pale fascia and pink hip ribs (low slope like the pink reference).
+      const ex=cw/2+1.1,ez=cd/2+1.0,eaveY=dy+ch+.17,ridgeY=dy+ch+1.08,ridgeZ=ez-ex*.55;
+      bx(cx,dy+ch+.09,cz,ex*2,.18,ez*2,pkD,gl(.28));
+      bx(cx,dy+ch+.005,cz,cw+.45,.06,cd+.45,pkL,gl(.34));
+      const cornerA=[cx-ex,eaveY,cz-ez],cornerB=[cx+ex,eaveY,cz-ez],cornerC=[cx+ex,eaveY,cz+ez],cornerD=[cx-ex,eaveY,cz+ez],ridgeS=[cx,ridgeY,cz-ridgeZ],ridgeN=[cx,ridgeY,cz+ridgeZ];
+      triR([cornerA,cornerD,ridgeN,cornerA,ridgeN,ridgeS],'#e77fa8');
+      triR([cornerC,cornerB,ridgeS,cornerC,ridgeS,ridgeN],pk);
+      triR([cornerD,cornerC,ridgeN],'#ef8eb6');triR([cornerB,cornerA,ridgeS],'#e985af');
+      for(const [a,b] of [[cornerA,cornerD],[cornerD,cornerC],[cornerC,cornerB],[cornerB,cornerA],[cornerA,ridgeS],[cornerB,ridgeS],[cornerC,ridgeN],[cornerD,ridgeN],[ridgeS,ridgeN]])tb(a,b,.07,rail,gl(.55));
+      // Tall mast at the west-front roof edge with a yard arm, warm lamp and beacon.
+      const mX=cx-3.9,mZ=cz+2.4;
+      cy(mX,dy+5.25,mZ,.06,.11,10.5,6,pkD,gl(.25));
+      tb([mX-1.15,dy+9.1,mZ],[mX+1.15,dy+9.1,mZ],.045,pkD,gl(.3));
+      tb([mX,dy+9.1,mZ],[mX,dy+10.1,mZ],.04,pkD,gl(.3));
+      bl(mX,dy+10.35,mZ,.17,.17,.17,'#fff0c2',8,4,gl(.92));
+      addBeacon(mX,dy+10.42,mZ,'#ffe9a8',.8,.09,.24);
+    }
    // --- Chromatide serpentine and Pearl pool: pastel rim lights and crystal spires ---
    {
      const rcols=['#fff0b8','#ffc2de','#d5b8ff','#a9ecff','#b6ffd9'];
@@ -334,24 +805,40 @@ window.TuesdayMobility=(()=>{
          G.tri(p,[crown,m1,tip,crown,tip,m2].map(atArr),palmCols[(seed+j)%4],{glow:.4,texture:'plain'});}
        bl(crown[0],crown[1]-.35,crown[2],.5,.5,.5,'#8b6f9a',7,4,{});bl(crown[0]+.5,crown[1]-.55,crown[2]+.2,.3,.3,.3,'#ffe6b8',6,4,gl(.55));
      };
-     for(const [x,z,h,lean,seed] of [[-52,-440,13,1.2,1],[-66,-436,11,-.8,2],[-88,-436,14,.4,3],[46,-440,12,-.6,4],[52,-456,14,.9,5],[-46,-480,12,1.0,6],[40,-490,13,-.5,7],[-52,-502,11,.7,8],[38,-508,12,-.9,9],[-100,-434,12,.5,10],[-44,-506,12,.6,11],[-16,-514,12,-.5,12],[14,-512,13,.7,13],[40,-462,12,-.6,14],[-98,-506,12,.4,15],[88,-432,13,-.7,16]])palm(x,z,h,lean,seed);
+     // 25 Dec 2026: one more pastel palm stands on the park-facing shoulder of the
+     // Breakwater hill at (-77, -287), where the hill is 13.2 high: 8 east of the hill
+     // riding line (x -85), below the gateway coaster's new front lip and its crown
+     // at about y 27 against the lower edge of the sign.
+     for(const [x,z,h,lean,seed] of [[-52,-440,13,1.2,1],[-66,-436,11,-.8,2],[-88,-436,14,.4,3],[46,-440,12,-.6,4],[52,-456,14,.9,5],[-46,-480,12,1.0,6],[40,-490,13,-.5,7],[-52,-502,11,.7,8],[38,-508,12,-.9,9],[-100,-434,12,.5,10],[-44,-506,12,.6,11],[-16,-514,12,-.5,12],[14,-512,13,.7,13],[40,-462,12,-.6,14],[-98,-506,12,.4,15],[88,-432,13,-.7,16],[-77,-287,14,-.9,17]])palm(x,z,h,lean,seed);
    }
    // --- Animated chromatic resonance: opal sun rings, water glints and prism crystals ---
    {
-     const sunZ=-556,bands=[[7,11,'#fff3c2'],[11.6,15,'#ffd0e2'],[15.6,18.6,'#ffb6d2'],[19.2,21.8,'#d6b8ff'],[22.4,24.8,'#b3c4ff'],[25.4,27.6,'#a8ecff'],[28.2,30.1,'#b5ffd9']],slot=[0,0,1,1,1,2,2];
+     // 24 Dec 2026: the sun rings, the glints and the foam lines sit LIDO_SHORE_EXTRA
+     // (8 units) further out with the longer sand slope; sizes, bands, colours and
+     // spacing are unchanged.
+     const sunZ=-556-LIDO_SHORE_EXTRA,bands=[[7,11,'#fff3c2'],[11.6,15,'#ffd0e2'],[15.6,18.6,'#ffb6d2'],[19.2,21.8,'#d6b8ff'],[22.4,24.8,'#b3c4ff'],[25.4,27.6,'#a8ecff'],[28.2,30.1,'#b5ffd9']],slot=[0,0,1,1,1,2,2];
      const groups=[0,1,2].map(()=>{const g=G.group(p,0,1.2*K,sunZ*K);g.dynamic=true;g.tint=[1,1,1];dyn.rings.push(g);return g;});
      const steps=44;
      bands.forEach(([r0,r1,col],bi)=>{const g=groups[slot[bi]],pts=[];for(let k=0;k<steps;k++){const a0=Math.PI*k/steps,a1=Math.PI*(k+1)/steps,ca0=Math.cos(a0),sa0=Math.sin(a0),ca1=Math.cos(a1),sa1=Math.sin(a1);
        const A=[r0*ca0*K,r0*sa0*K,0],B=[r1*ca0*K,r1*sa0*K,0],D=[r1*ca1*K,r1*sa1*K,0],E=[r0*ca1*K,r0*sa1*K,0];pts.push(A,B,D,A,D,E);}
        G.tri(g,pts,col,{glow:.86,texture:'plain'});});
-     for(let i=0;i<6;i++){const gz=-534-i*2.8,gw=17-i*2.2,g=G.group(p,0,-.905,gz*K);g.dynamic=true;
+     for(let i=0;i<6;i++){const gz=-534-LIDO_SHORE_EXTRA-i*2.8,gw=17-i*2.2,g=G.group(p,0,-.905,gz*K);g.dynamic=true;
        G.box(g,0,0,0,gw*K,.04*K,(1.1-i*.08)*K,bands[5-i][2],{glow:.8});dyn.glints.push({g,bx:0,by:-.905,bz:gz*K});}
      const prismCols=['#d5b8ff','#ffe0a8','#a9ecff','#ffb3de'];
-     [[8,12.8,-244.5],[70,13.8,-348],[0,10.6,-460],[61,20.0,-491],[22,8.6,-482],[8,7.6,-488]].forEach(([x,y,z],i)=>{const g=G.group(p,x*K,y*K,z*K);g.dynamic=true;g.tint=[1,1,1];g.baseY=y*K;
+     [[-85,47.4,-345.2],[70,13.8,-348],[0,10.6,-460],[61,26.4,-491],[22,8.6,-482],[8,7.6,-488]].forEach(([x,y,z],i)=>{const g=G.group(p,x*K,y*K,z*K);g.dynamic=true;g.tint=[1,1,1];g.baseY=y*K;
        G.cylinder(g,0,.55*K,0,.02*K,.6*K,1.1*K,6,prismCols[i%4],{glow:.9});G.cylinder(g,0,-.55*K,0,.6*K,.02*K,1.1*K,6,prismCols[i%4],{glow:.9});dyn.prisms.push(g);});
    }
    function animate(t,still,mood){
+     // Live calm billboard: the NACRE RIVIERA gateway board shares the Nacre Heights
+     // and Moon Basin Apartments sun cycle and marquee, repainted at up to 14 Hz.
+     // The Lido Nacre live marquee (lido-nacre) repaints on the same 14 Hz clock.
+     if(still){if(dyn.hgStill!==true){dyn.hgStill=true;G.paintArt('nacre-riviera-gate',0,true);G.paintArt('lido-nacre',0,true);G.paintArt('motel-nacre-retrowave',0,true);}}
+     else{dyn.hgStill=false;if(t-dyn.hgLast>=1/14){dyn.hgLast=t;G.paintArt('nacre-riviera-gate',t,false);G.paintArt('lido-nacre',t,false);G.paintArt('motel-nacre-retrowave',t,false);}}
      const m=mood||{grow:1,swirl:0,hue:0},open=clamp((m.grow??1)-1,0,1.4),hue=m.hue||0;
+     // Spinner overlays (Lido Sunwheel medallion and the opal deck spin pad, 24 Dec
+// 2026): their spokes turn all the time and whirl fast with the same sunwheel
+// heat while she spins on either wheel.
+     for(const spin of [dyn.spinner,dyn.opalSpinner])if(spin){if(still){spin.angle=0;spin.last=null;}else{const sd=spin.last===null?0:Math.max(0,Math.min(.1,t-spin.last));spin.last=t;spin.angle=(spin.angle+sd*(.8+sunwheelHeat*9))%(TAU2*8);}spin.g.r=[0,spin.angle,0];}
      dyn.beacons.forEach((d,i)=>{const g=d.g;if(still){g.p=[d.bx,d.by,d.bz];g.s=[1,1,1];g.tint=[1,1,1];return;}g.p=[d.bx,d.by+Math.sin(t*1.6+d.phase)*d.amp*K,d.bz];const sc=1+.16*Math.sin(t*2.2+d.phase)+open*.12;g.s=[sc,sc,sc];});
      dyn.rings.forEach((g,i)=>{if(still){g.r=[0,0,0];g.tint=[1,1,1];g.s=[1,1,1];return;}
        const h=hue*.32+t*.10+i*.24;
@@ -363,6 +850,24 @@ window.TuesdayMobility=(()=>{
      dyn.prisms.forEach((g,i)=>{if(still){g.r=[0,0,0];g.tint=[1,1,1];g.p[1]=g.baseY;return;}
        g.r=[0,t*(.55+.25*(i%2?1:-1))+i*1.1,.12*Math.sin(t*.9+i)];g.p[1]=g.baseY+.22*Math.sin(t*1.3+i*1.8);
        const h=t*.22+i*1.05;g.tint=[.92+.16*Math.cos(h),.92+.16*Math.cos(h-2.0944),.92+.16*Math.cos(h-4.18879)];});
+     const tt=still?0:t;
+     if(dyn.opalSign){const sg=dyn.opalSign,p1=.5+.5*Math.sin(tt*1.35),p2=.5+.5*Math.sin(tt*1.35+2.4),h1=hue*.25+tt*.16,h2=h1+1.9,h4=h1+3.3;
+       sg.bTop.opacity=still?.12:.09+.07*p1;sg.bBot.opacity=still?.1:.08+.06*p2;sg.halo.opacity=still?.07:.05+.04*(.5+.5*Math.sin(tt*1.1+1.1));
+       sg.bTop.tint=[.92+.16*Math.cos(h1),.92+.16*Math.cos(h1-2.0944),.92+.16*Math.cos(h1-4.18879)];
+       sg.bBot.tint=[.92+.16*Math.cos(h2),.92+.16*Math.cos(h2-2.0944),.92+.16*Math.cos(h2-4.18879)];
+       sg.halo.tint=[.94+.1*Math.cos(h4),.94+.1*Math.cos(h4-2.0944),.94+.1*Math.cos(h4-4.18879)];
+     }
+     if(dyn.opal){const op=dyn.opal;
+       op.g.r=[0,still?0:.18*Math.sin(tt*.35),0];
+       op.shells.forEach((s,i)=>{const ph=tt*.9+i*1.3,sc=1+.1*Math.sin(ph),h=hue*.25+tt*.13+i*.7;
+         s.n.s=[s.base[0]*sc,s.base[1]*sc,s.base[2]*sc];s.n.opacity=s.op*(.75+.25*Math.sin(ph+.6));
+         s.n.tint=[.86+.22*Math.cos(h),.86+.22*Math.cos(h-2.0944),.86+.22*Math.cos(h-4.18879)];});
+       op.wisps.forEach((w,i)=>{const u=still?(i/7):((tt*.26+i/7)%1+1)%1,a=i*TAU2/7+tt*.42,r=(1.05+u*1.25)*K,sc=(1-u)*.85+.2,h=hue*.3+tt*.22+i*.42;
+         w.n.p=[Math.cos(a)*r,(-.55+u*3.5)*K,Math.sin(a)*r];w.n.s=[w.base[0]*sc,w.base[1]*sc,w.base[2]*sc];w.n.opacity=.08+.54*(1-u);
+         w.n.tint=[.9+.2*Math.cos(h),.9+.2*Math.cos(h-2.0944),.9+.2*Math.cos(h-4.18879)];});
+       op.rings.forEach((rg,i2)=>{rg.g.r=[rg.tilt,still?0:(i2?-tt*.34:tt*.46),still?0:(i2?1:-1)*.1*Math.sin(tt*.6+i2)];
+         rg.beads.forEach((b,k)=>{const h=hue*.2+tt*.3+k*.5+i2*1.1;b.n.tint=[.88+.24*Math.cos(h),.88+.24*Math.cos(h-2.0944),.88+.24*Math.cos(h-4.18879)];});});
+     }
    }
    return {dyn,animate};
  }
@@ -379,7 +884,8 @@ window.TuesdayMobility=(()=>{
    const tb=(a,b,r,c,o)=>beam(G,p,[a[0]*K,a[1]*K,a[2]*K],[b[0]*K,b[1]*K,b[2]*K],r*K,c,o);
    const sg=(x,y,z,w,h,text,bg,fg,opt)=>G.sign?.(p,x*K,y*K,z*K,w*K,h*K,text,bg,fg,opt);
    const bb=(x,y,z,w,h,id,rot=0,opt)=>{if(!G.art||!window.NacreSignArt)return null;const [width,height]=window.NacreSignArt.size(id);const n=G.art(p,x*K,y*K,z*K,w*K,h*K,id,window.NacreSignArt.painter(id),{width,height,...(opt||{})});if(n)n.r[1]=rot;return n;};
-   const atArr=a=>[a[0]*K,a[1]*K,a[2]*K],dyn={lanterns:[],beacons:[],palms:0};
+   const sgr=(x,y,z,w,h,text,bg,fg,rot=0,opt={})=>{const n=G.sign?.(p,x*K,y*K,z*K,w*K,h*K,text,bg,fg,opt);if(n)n.r[1]=rot;return n;};
+   const atArr=a=>[a[0]*K,a[1]*K,a[2]*K],dyn={lanterns:[],beacons:[],palms:0,hgLast:-100,hgStill:false};
    const palA=['#f4c8dc','#f7d9b8','#c9b9ff','#a9eef0','#b8f6d9','#ffd3ea'],winCols=['#9ff4ff','#ffb3e2','#ffeaa6','#c9b8ff'];
    // --- Shared pastel vaporwave palm ---
    const palmCols=['#9ff2df','#ffb9df','#c9b6ff','#aee8ff'];
@@ -393,21 +899,30 @@ window.TuesdayMobility=(()=>{
        G.tri(p,[crown,m1,tip,crown,tip,m2].map(atArr),palmCols[(seed+j)%4],{glow:.4,texture:'plain'});}
      bl(crown[0],crown[1]-.35,crown[2],.5,.5,.5,'#8b6f9a',7,4,{});bl(crown[0]+.5,crown[1]-.55,crown[2]+.2,.3,.3,.3,'#ffe6b8',6,4,gl(.55));
    };
-   // --- Moon Basin Apartments: tall rectangular tile block above the magnet ramp ---
+   // --- Moon Basin Apartments: tall pastel tile tower above the magnet ramp.
+   // The ground floor is a real hollow hotel lobby (furniture, pillars, door and
+   // three open fly-in windows); its physics colliders live in
+   // mobility/rooftop-course.js (H.lobby / H.colliders) and are shared with the
+   // hoverboard physics, so the decor here follows the same layout. ---
    {
      const ax0=ap.x0,ax1=ap.x1,az0=ap.z0,az1=ap.z1,ah=ap.top,acx=(ax0+ax1)/2,acz=(az0+az1)/2,aw=ax1-ax0,ad=az1-az0;
-     bx(acx,ah/2,acz,aw,ah,ad,'#efc6d8',{texture:'tile',repeat:[7,13],glow:.06});
+     const lob=H.lobby,lcx=(lob.x0+lob.x1)/2,lcz=(lob.z0+lob.z1)/2,lw=lob.x1-lob.x0,ld=lob.z1-lob.z0,ceil=lob.ceil;
+     const wood='#c98a6a',woodD='#a86a52',woodL='#e2a883',brass='#ffe0a8',cream='#fbe7f1',plaster='#f6d7e3',carpet='#e0569e';
+     // Upper tower (solid slab above the lobby ceiling) and roof cornice.
+     bx(acx,(ceil+ah)/2,acz,aw,ah-ceil,ad,'#efc6d8',{texture:'tile',repeat:[7,9],glow:.06});
      bx(acx,ah-.35,acz,aw+.9,.7,ad+.9,'#f8d7e8',{texture:'tile',repeat:[7,1],glow:.2});
-     // Vertical pastel pilasters on the park-facing east face.
-     for(let i=0;i<=12;i++){const z=az0+2+i*(ad-4)/12;bx(ax1+.27,ah/2,z,.58,ah-1.2,1.05,palA[i%6],gl(.24));}
+     // Vertical pastel pilasters on the upper park-facing east face.
+     for(let i=0;i<=12;i++){const z=az0+2+i*(ad-4)/12;bx(ax1+.27,(ceil+.3+ah-.6)/2,z,.58,ah-ceil-.9,1.05,palA[i%6],gl(.24));}
      // Rooftop parapet and water tower.
      bx(acx,ah+.55,acz,aw+.4,.55,ad+.4,'#f9dce9',gl(.28));
-     for(const [fx,fz,col] of [[ax1-.2,az0+2,'#ffe9a8'],[ax1-.2,az1-2,'#ffb3de'],[ax0+2,az0+2,'#a9f4ff'],[ax0+2,az1-2,'#c9b8ff']])bl(fx,ah+1.15,fz,.48,.48,.48,col,8,5,gl(.88));
+     // Roof corner lamps: the two east corners sit on the front bottom corners of the
+     // giant Moon Basin billboard cabinet (they used to sit inside it).
+     for(const [fx,fy,fz,col] of [[ax1+2.15,ah+2.15,acz-61.4,'#ffe9a8'],[ax1+2.15,ah+2.15,acz+61.4,'#ffb3de'],[ax0+2,ah+1.15,az0+2,'#a9f4ff'],[ax0+2,ah+1.15,az1-2,'#c9b8ff']])bl(fx,fy,fz,.48,.48,.48,col,8,5,gl(.88));
      cy(ax0+7,ah+2.4,az0+26,3.0,3.35,4.4,10,'#e8b6cf',{texture:'tile',repeat:[2,2],glow:.1});
      cy(ax0+7,ah+5.1,az0+26,.35,3.75,1.8,10,'#b9a5df',gl(.28));
      for(const [lx,lz] of [[ax0+4.8,az0+23.8],[ax0+9.2,az0+23.8],[ax0+4.8,az0+28.2],[ax0+9.2,az0+28.2]])cy(lx,ah+1.1,lz,.18,.2,1.9,6,'#6f608c');
-     // Lit window grid, pastel awnings and balconies on the east face.
-     for(let r=0;r<8;r++){
+     // Lit window grid (floors 1..7), pastel awnings and balconies on the east face.
+     for(let r=1;r<8;r++){
        const y=12.4+r*3.28;
        for(let c=0;c<15;c++){
          const z=az0+4.5+c*(ad-9)/14;
@@ -422,18 +937,24 @@ window.TuesdayMobility=(()=>{
        }
      }
      // Ground-floor lobby band and podium neon around the lower facade line.
-     bx(ax1+.22,10.2,acz,.5,2.2,ad-6,'#ffe0bf',gl(.4));
-     for(let z=az0+5;z<az1-4;z+=9)bx(ax1+.5,10.1,z,.36,1.55,5.4,winCols[Math.round(z)%4],gl(.7));
+     bx(ax1+.24,9.78,acz,.5,1.55,ad-6,'#ffe0bf',gl(.4));
+     for(let z=az0+5;z<az1-4;z+=9)bx(ax1+.52,9.78,z,.36,1.15,5.4,winCols[Math.round(z)%4],gl(.7));
      // Corner neon seams.
      tb([ax1+.42,1,az0+1],[ax1+.42,ah+.7,az0+1],.12,'#a9f4ff',gl(.85));
      tb([ax1+.42,1,az1-1],[ax1+.42,ah+.7,az1-1],.12,'#ffb3e0',gl(.85));
      tb([ax1+.42,ah+.5,az0+1],[ax1+.42,ah+.5,az1-1],.11,'#ffe9a8',gl(.82));
-     // Giant lit rooftop billboard for Moon Basin Apartments, facing the park (+X).
-     bx(ax1+.15,ah+5.4,acz,.8,12.6,24.8,'#1c1038',{texture:'tile',repeat:[4,2],glow:.1});
-     bb(ax1+.62,ah+5.4,acz,24,12,'moon-basin-apartments',Math.PI/2);
-     for(const dz of [-10.6,10.6]){cy(ax1+.15,ah+3.2,acz+dz,.18,.22,6.4,6,'#6f608c');bl(ax1+.75,ah+11.25,acz+dz,.34,.34,.34,'#fff0c2',8,5,gl(.9));}
-     tb([ax1+.75,ah+11.45,acz-11.6],[ax1+.75,ah+11.45,acz+11.6],.12,'#ff7ad9',gl(.88));
-     tb([ax1+.75,ah-.55,acz-11.6],[ax1+.75,ah-.55,acz+11.6],.1,'#63e9ff',gl(.84));
+     // Giant lit rooftop billboard for Moon Basin Apartments, facing the park (+X):
+     // 5x the old 24 x 12 board (120 x 60), same 2:1 canvas, Nacre Heights billboard
+     // design with its own MOON BASIN APARTMENTS marquee title. The frame cabinet,
+     // strobes, neon trim and back struts scale with it and stand on the roof (ah 38).
+     const mbH=60,mbW=120,mbTop=ah+.85+mbH+3.1,mbY=ah+.85+(mbH+3.1)/2;
+     bx(ax1+.5,mbY,acz,2.5,mbH+3.1,mbW+4,'#1c1038',{texture:'tile',repeat:[14,7],glow:.1});
+     bb(ax1+1.85,mbY,acz,mbW,mbH,'moon-basin-apartments',Math.PI/2);
+     for(const dz of [-48,-16,16,48]){cy(ax1-.95,ah+(mbTop-ah)/2,acz+dz,.5,.62,mbTop-ah,8,'#6f608c');}
+     for(const dz of [-52,-18,18,52])bl(ax1+2.0,mbTop-.45,acz+dz,.62,.62,.62,'#fff0c2',8,5,gl(.92));
+     tb([ax1+1.9,mbY+mbH/2+1.55,acz-mbW/2-1.6],[ax1+1.9,mbY+mbH/2+1.55,acz+mbW/2+1.6],.34,'#ff7ad9',gl(.88));
+     tb([ax1+1.9,mbY-mbH/2-1.55,acz-mbW/2-1.6],[ax1+1.9,mbY-mbH/2-1.55,acz+mbW/2+1.6],.3,'#63e9ff',gl(.84));
+     for(const dz of [-mbW/2-1.25,mbW/2+1.25])tb([ax1+1.9,mbY-mbH/2-1.3,acz+dz],[ax1+1.9,mbY+mbH/2+1.3,acz+dz],.28,'#ffe9a8',gl(.8));
      // Pastel tile podium skin flush on the existing faceted facility wall face
      // (about 6 cm proud at world scale, so a wall ride keeps its clearance).
      const mw=C.walls.find(w=>w.building);if(mw){const face=mw.x0+(mw.side||-1)*mw.radius,mid=(mw.z0+mw.z1)/2;
@@ -442,6 +963,129 @@ window.TuesdayMobility=(()=>{
        tb([face+.115,11.02,mw.z0],[face+.115,11.02,mw.z1],.03,'#ffb7df',gl(.86));
        tb([face+.115,8.25,mw.z0],[face+.115,8.25,mw.z1],.024,'#a9f4ff',gl(.8));
      }
+     // ---- Ground-floor facade shell (hollow inside: door z 263..273, three open windows) ----
+     const panel=(x,z,w,d,y0,y1,c,o)=>bx(x,(y0+y1)/2,z,w,y1-y0,d,c,o),dz0=lob.door.z0,dz1=lob.door.z1,dy=lob.door.y1,dzc=(dz0+dz1)/2;
+     for(const [z0,z1] of [[az0,196],[203,217.5],[224.5,239],[246,dz0],[dz1,az1]])panel(ax1-.16,(z0+z1)/2,.34,z1-z0,0,ceil,plaster,{glow:.07});
+     panel(ax1-.16,dzc,.34,dz1-dz0,dy,ceil,plaster,{glow:.07});
+     for(const [z0,z1] of lob.windows)panel(ax1-.16,(z0+z1)/2,.34,z1-z0,0,lob.winY0,plaster,{glow:.07});
+     panel(acx,az0+.16,aw,.34,0,ceil,plaster,{glow:.07});panel(acx,az1-.16,aw,.34,0,ceil,plaster,{glow:.07});panel(ax0+.16,acz,.34,ad,0,ceil,plaster,{glow:.07});
+     // Plinths and glowing base trim.
+     bx(acx,.65,az0-.02,aw+.16,1.3,.14,'#e8b3c6',gl(.12));bx(acx,.65,az1+.02,aw+.16,1.3,.14,'#e8b3c6',gl(.12));bx(ax0-.02,.65,acz,.14,1.3,ad,'#e8b3c6',gl(.12));
+     bx(ax1+.04,.5,(az0+196)/2,.14,1.0,196-az0,'#e8b3c6',gl(.12));bx(ax1+.04,.5,(196+dz0)/2,.14,1.0,dz0-196,'#e8b3c6',gl(.12));bx(ax1+.04,.5,(dz1+az1)/2,.14,1.0,az1-dz1,'#e8b3c6',gl(.12));
+     // Open fly-in windows: trim, 3-unit reveals, tied-back curtains, lantern marker.
+     for(const [z0,z1] of lob.windows){const zc=(z0+z1)/2,wc=(ax1+lob.x1)/2,wl=ax1-lob.x1+.5;
+       for(const zz of [z0-.13,z1+.13]){bx(ax1+.14,11.94,zz,.34,2.72,.26,'#fff0d8',gl(.75));bx(lob.x1-.18,11.94,zz,.36,2.72,.26,'#fff0d8',gl(.5));}
+       bx(ax1+.16,13.28,zc,.36,.22,z1-z0+.52,'#fff0d8',gl(.75));bx(lob.x1-.2,13.28,zc,.36,.22,z1-z0+.52,'#fff0d8',gl(.4));
+       bx(ax1+.3,10.58,zc,.7,.14,z1-z0+.7,'#fbe2ec',gl(.4));
+       bx(wc,10.5,zc,wl,.2,z1-z0,'#f3c9d9',gl(.14));bx(wc,13.3,zc,wl,.2,z1-z0,'#f3c9d9',gl(.14));
+       for(const cz of [z0+.38,z1-.38])bx(lob.x1-.34,11.9,cz,.16,2.0,.55,'#ffd3ea',gl(.3));
+       bl(ax1+.34,13.78,zc,.24,.24,.24,'#a9f4ff',7,4,gl(.9));
+     }
+     // Glazed lobby windows (fixed, lit) on the rest of the ground-floor east face.
+     for(const [z0,z1] of [[185,191],[206.5,212.5],[228,234.5],[250,256.5],[275.5,281.5]]){const zc=(z0+z1)/2,wi=Math.round(zc);
+       bx(ax1+.1,12.1,zc,.22,1.7,z1-z0,winCols[Math.abs(wi)%4],gl(.84));
+       for(const zz of [z0-.08,z1+.08])bx(ax1+.16,12.1,zz,.32,1.95,.2,'#fff0d8',gl(.55));
+       bx(ax1+.16,13.06,zc,.32,.16,z1-z0+.3,'#fff0d8',gl(.55));bx(ax1+.3,11.12,zc,.6,.14,z1-z0+.5,'#fbe2ec',gl(.38));
+       bx(ax1+.22,12.1,zc,.12,1.7,.1,'#fff0d8',gl(.4));
+     }
+     // ---- Grand forecourt entrance: porch pillars, marquee canopy, carpet, EXIT signs ----
+     for(const zz of [dz0+.12,dz1-.12])panel((ax1+lob.x1)/2,zz,ax1-lob.x1+.6,.24,0,dy,'#fff0d8',{glow:.55});
+     bx((ax1+lob.x1)/2,dy+.12,dzc,ax1-lob.x1+.6,.24,dz1-dz0,'#fff0d8',gl(.55));
+     bx((ax1+lob.x1)/2,.04,dzc,ax1-lob.x1+.8,.08,dz1-dz0,'#e8b3c6',gl(.2));
+     for(const zz of [dz0+.02,dz1-.02])tb([ax1+.12,.25,zz],[ax1+.12,dy-.1,zz],.07,'#63e9ff',gl(.86));
+     tb([ax1+.12,dy+.05,dz0+.1],[ax1+.12,dy+.05,dz1-.1],.07,'#ff8ce0',gl(.86));
+     for(const [px,pz] of lob.porch){cy(px,.3,pz,.62,.72,.6,8,woodD,gl(.1));cy(px,3.3,pz,.5,.56,5.4,8,wood,{texture:'tile',repeat:[1,3],glow:.1});for(const ry of [1.4,3.3,5.2])cy(px,ry,pz,.62,.62,.2,8,brass,gl(.6));cy(px,6.1,pz,.76,.56,.42,8,'#fbe2ec',gl(.3));}
+     bx(-108.8,6.62,dzc,2.9,.44,dz1-dz0+3.4,woodD,{texture:'tile',repeat:[1,6],glow:.1});
+     bx(-108.1,6.86,dzc,1.5,.14,dz1-dz0+3.6,'#ffb9df',gl(.55));
+     bx(-107.33,6.62,dzc,.2,.66,dz1-dz0+3.0,'#2a2244',{texture:'tile',repeat:[1,3],glow:.1});
+     sgr(-107.2,6.62,dzc,11.4,.72,'MOON BASIN','#2a2244','#ffe1ef',Math.PI/2,{glow:.9});
+     for(let z=dz0-1.2;z<=dz1+1.2;z+=1.6)bl(-108.2,6.32,z,.17,.14,.17,'#ffe9a8',6,4,gl(.9));
+     for(const [px,pz] of lob.porch)tb([px,5.6,pz],[-107.6,6.5,pz],.07,woodL,gl(.12));
+     sgr(-107.12,7.9,dzc,3.2,.95,'EXIT','#0e2a1e','#b8ffd9',Math.PI/2,{glow:.95});sgr(-107.2,7.9,dzc,3.2,.95,'EXIT','#0e2a1e','#b8ffd9',-Math.PI/2,{glow:.95});
+     sgr(lob.x1+.32,4.9,dzc,2.6,.8,'EXIT','#0e2a1e','#b8ffd9',-Math.PI/2,{glow:.95});sgr(lob.x1+.4,4.9,dzc,2.6,.8,'EXIT','#0e2a1e','#b8ffd9',Math.PI/2,{glow:.95});
+     // Red carpet runner from the door out across the forecourt and into the lobby.
+     bx(-105.4,.07,dzc,9.6,.06,4.6,carpet,gl(.26));bx(-105.4,.085,dzc,9.2,.04,3.7,'#ff86bf',gl(.22));
+     for(const dz of [-2.2,2.2])tb([-110,.09,dzc+dz],[-100.6,.09,dzc+dz],.045,'#ffe0a8',gl(.6));
+     bx(-119,.06,dzc,12.0,.05,4.6,carpet,gl(.26));bx(-118.9,.075,dzc,11.4,.04,3.7,'#ff86bf',gl(.22));
+     for(const dz of [-2.2,2.2])tb([-125,.085,dzc+dz],[-112.9,.085,dzc+dz],.045,'#ffe0a8',gl(.6));
+     bx(-112.4,.07,dzc,1.6,.05,5.0,'#7c5aa8',gl(.16));
+     // ---- Lobby interior shell: checker floor, linings, wainscot, ceiling coffers ----
+     const floorCols=['#f9e4ee','#f2d0de'];
+     for(let i=0;i<6;i++)for(let j=0;j<34;j++)bx(lob.x0+1.5+i*3,.035,lob.z0+1.5+j*3,2.94,.05,2.94,floorCols[(i+j)%2],gl(.14));
+     panel(lob.x0+.08,lcz,.16,ld,0,ceil,'#f9deea',{glow:.1});panel(lcx,lob.z0+.08,lw,.16,0,ceil,'#f9deea',{glow:.1});panel(lcx,lob.z1-.08,lw,.16,0,ceil,'#f9deea',{glow:.1});
+     for(const [z0,z1] of [[lob.z0,196],[203,217.5],[224.5,239],[246,dz0],[dz1,lob.z1]])panel(lob.x1-.08,(z0+z1)/2,.16,z1-z0,0,ceil,'#f9deea',{glow:.1});
+     panel(lob.x1-.08,dzc,.16,dz1-dz0,dy,ceil,'#f9deea',{glow:.1});
+     for(const [z0,z1] of lob.windows)panel(lob.x1-.08,(z0+z1)/2,.16,z1-z0,0,lob.winY0,'#f9deea',{glow:.1});
+     panel(lob.x0+.16,lcz,.12,ld,.1,1.5,'#dcb1cf',{glow:.14});panel(lcx,lob.z0+.16,lw,.12,.1,1.5,'#dcb1cf',{glow:.14});panel(lcx,lob.z1-.16,lw,.12,.1,1.5,'#dcb1cf',{glow:.14});
+     for(const [z0,z1] of [[lob.z0,196],[203,217.5],[224.5,239],[246,dz0],[dz1,lob.z1]])panel(lob.x1-.16,(z0+z1)/2,.12,z1-z0,.1,1.5,'#dcb1cf',{glow:.14});
+     bx(lcx,ceil-.05,lcz,lw,.16,ld,cream,gl(.2));
+     for(let z=lob.z0+6;z<lob.z1;z+=12)bx(lcx,ceil-.16,z,lw-5,.08,.7,'#fff3d8',gl(.75));
+     cy(-127.4,.065,251.5,3.1,3.1,.03,16,'#c9b6ff',gl(.2));cy(-127.4,.08,251.5,2.2,2.2,.02,14,'#e6d9ff',gl(.18));
+     cy(-121.5,.06,206.5,2.3,2.3,.03,14,'#a9e6ee',gl(.2));
+     // ---- Lobby furniture (matching the colliders in H.colliders) and cute details ----
+     // Reception desk with bell, terminal, key rack and CHECK-IN wall sign.
+     bx(-128.15,.64,273,4.5,1.2,9.7,woodD,{texture:'tile',repeat:[2,4],glow:.1});bx(-128.15,1.32,273,4.9,.18,10.1,brass,gl(.45));
+     for(let k=0;k<6;k++)bx(-125.86,.62,268.8+k*1.68,.1,.9,.9,palA[k%6],gl(.4));
+     tb([-125.8,1.42,268.2],[-125.8,1.42,277.8],.045,'#ffd9a8',gl(.8));
+     cy(-126.9,1.52,270.3,.2,.26,.14,8,brass,gl(.85));bl(-126.9,1.68,270.3,.12,.12,.12,'#fff2c2',6,4,gl(.9));
+     bx(-129.0,1.78,275.6,.12,.6,.9,'#9ff4ff',gl(.85));bx(-129.0,1.42,275.6,.16,.14,.3,'#6f608c');
+     bx(-130.78,2.35,273,.12,.9,9.0,'#7a4b62',gl(.12));
+     for(let k=0;k<9;k++){bx(-130.7,2.5,269+k,.2,.3,.08,'#ffe0a8',gl(.7));bl(-130.62,2.32,269+k,.07,.1,.07,'#ffd0e4',5,3,gl(.8));}
+     sgr(lob.x0+.2,3.45,272.6,4.6,1.0,'CHECK-IN','#2a2244','#ffe1ef',Math.PI/2,{glow:.85});
+     // Brass elevator doors on the west wall (z 228..236) with call button and dial.
+     bx(-130.8,2.2,232,.18,4.4,8.0,'#6f4d69',gl(.14));
+     for(const zc of [230,234]){bx(-130.68,2.2,zc,.14,4.2,3.8,brass,gl(.32));tb([-130.58,1.3,zc-1.6],[-130.58,1.3,zc+1.6],.03,'#fff2d0',gl(.7));}
+     tb([-130.56,.6,231.93],[-130.56,4.3,231.93],.04,'#7a4b62',gl(.1));tb([-130.56,.6,232.07],[-130.56,4.3,232.07],.04,'#7a4b62',gl(.1));
+     bx(-130.66,4.75,232,.16,.5,2.2,'#2a2244',gl(.2));bl(-130.56,4.75,232,.14,.14,.14,'#ffd0e4',6,4,gl(.9));bl(-130.6,2.3,237.0,.12,.16,.12,'#ffb3de',6,4,gl(.9));
+     // Lounge sofa (z 247..256), moon-window screen, coffee table with candle.
+     bx(-130.84,1.75,251.5,.16,2.3,4.8,'#6f5a94',gl(.16));bx(-130.72,1.7,251.5,.1,1.6,3.6,winCols[1],gl(.86));
+     bx(-129.7,.46,251.5,2.1,.7,9.0,'#7c6aa8',gl(.14));bx(-130.5,1.02,251.5,.36,1.3,9.0,'#8f7fc0',gl(.16));
+     for(const zz of [247.2,255.8])bx(-129.7,.86,zz,2.1,.96,.36,'#8f7fc0',gl(.16));
+     for(let k=0;k<3;k++)bx(-129.62,.9,249+k*2.5,1.85,.2,2.05,k%2?'#ffd3ea':'#ffe6a8',gl(.32));
+     for(const zz of [247.4,255.6])for(const xx of [-130.4,-129.0])cy(xx,.12,zz,.07,.09,.24,6,'#5c4a7a');
+     bl(-129.2,1.3,248.2,.22,.22,.22,'#ffd0e4',7,4,gl(.8));bl(-129.2,1.3,254.8,.22,.22,.22,'#a9f4ff',7,4,gl(.8));
+     bx(-126.1,.62,251.5,1.8,.14,5.0,'#fff0dc',gl(.28));
+     for(const [xx,zz] of [[-126.8,249.3],[-125.4,249.3],[-126.8,253.7],[-125.4,253.7]])cy(xx,.3,zz,.07,.09,.6,6,woodD);
+     bx(-126.1,.75,251.2,.8,.08,1.1,'#c9b6ff',gl(.3));bl(-126.1,.86,251.2,.12,.12,.12,'#ffe6a0',6,4,gl(.9));
+     // Waiting nook sofa (z 202..211), side table and lamp.
+     bx(-129.7,.46,206.5,2.1,.7,9.0,'#7c6aa8',gl(.14));bx(-130.5,1.02,206.5,.36,1.3,9.0,'#8f7fc0',gl(.16));
+     for(const zz of [202.2,210.8])bx(-129.7,.86,zz,2.1,.96,.36,'#8f7fc0',gl(.16));
+     for(let k=0;k<3;k++)bx(-129.62,.9,204+k*2.5,1.85,.2,2.05,k%2?'#b8f2ff':'#ffd3ea',gl(.32));
+     for(const zz of [202.4,210.6])for(const xx of [-130.4,-129.0])cy(xx,.12,zz,.07,.09,.24,6,'#5c4a7a');
+     cy(-126.9,.44,206.7,.16,.7,.88,8,woodD,gl(.1));cy(-126.9,.93,206.7,.7,.7,.12,10,brass,gl(.4));cy(-126.9,1.12,206.7,.2,.28,.3,8,'#ffe6b8',gl(.75));bl(-126.9,1.38,206.7,.3,.3,.3,'#fff0c2',8,5,gl(.9));
+     // Bench (z 238..244.5) and console bench (z 192..197).
+     bx(-130.1,.5,241.25,1.4,.56,6.5,'#dcb1cf',gl(.16));bx(-130.72,.98,241.25,.16,.95,6.5,'#c79bc0',gl(.16));bx(-130.1,.82,241.25,1.3,.14,6.2,'#ffe6c8',gl(.3));
+     for(const zz of [238.4,244.1])for(const xx of [-130.6,-129.6])cy(xx,.1,zz,.06,.08,.2,6,'#7a4b62');
+     bx(-130.1,.5,194.5,1.4,.56,5.0,'#dcb1cf',gl(.16));bx(-130.72,.98,194.5,.16,.95,5.0,'#c79bc0',gl(.16));bx(-130.1,.82,194.5,1.3,.14,4.8,'#ffe6c8',gl(.3));
+     bx(-129.95,1.0,193.4,.5,.3,.7,'#c9b6ff',gl(.3));bl(-129.95,1.22,193.4,.14,.16,.14,'#ffd0e4',6,4,gl(.85));
+     // Glowing snack vending machine (z 186..190) and brass luggage cart (z 184..186.2).
+     bx(-129.9,1.22,188,2.0,2.32,4.0,'#6a4fa0',gl(.14));bx(-128.84,1.4,188,.1,1.5,3.2,'#ffd6ec',gl(.85));
+     for(let r=0;r<3;r++)for(let c=0;c<4;c++)bx(-128.76,1.9-r*.42,186.95+c*.7,.06,.22,.4,['#ff8ce0','#8fe9ff','#ffe6a0','#b8ffd9'][(r+c)%4],gl(.9));
+     bx(-129.9,2.55,188,2.1,.34,4.1,'#ffe0bf',gl(.45));bx(-128.84,2.32,188,.08,.3,1.6,'#8fe9ff',gl(.8));bl(-128.82,1.05,189.3,.1,.14,.1,'#ffe6a0',6,4,gl(.85));
+     for(const xx of [-126.1,-123.9])for(const zz of [184.15,186.05])bl(xx,.16,zz,.14,.16,.14,'#3f3358',6,4,{});
+     bx(-125.0,.34,185.1,2.4,.1,2.1,'#7a6a9c',gl(.14));
+     for(const xx of [-126.15,-123.85])for(const zz of [184.1,186.1])tb([xx,.3,zz],[xx,1.6,zz],.04,brass,gl(.6));
+     tb([-126.15,1.58,184.1],[-123.85,1.58,184.1],.045,brass,gl(.7));tb([-126.15,1.58,186.1],[-123.85,1.58,186.1],.045,brass,gl(.7));tb([-126.15,1.58,184.1],[-126.15,1.58,186.1],.045,brass,gl(.7));
+     bx(-125.5,.82,185.1,1.05,.86,.62,'#ffb3de',gl(.28));bx(-125.5,1.48,185.1,.8,.4,.5,'#a9f1f4',gl(.28));bx(-124.35,.68,185.1,.6,1.0,.5,'#ffe08a',gl(.28));
+     // Four wooden lobby pillars with brass rings and hanging lamps.
+     for(const [px,pz] of lob.pillars){
+       cy(px,.3,pz,.6,.72,.6,8,woodD,gl(.1));cy(px,6.65,pz,.44,.5,12.1,8,wood,{texture:'tile',repeat:[1,4],glow:.1});
+       for(const ry of [1.5,4.8,8.2,11.4])cy(px,ry,pz,.56,.56,.2,8,brass,gl(.62));
+       cy(px,12.9,pz,.74,.56,.5,8,'#fbe2ec',gl(.32));bl(px,12.2,pz,.22,.22,.22,'#fff0c2',7,4,gl(.88));
+     }
+     // Potted plants in the corners (colliders in H.colliders.rounds).
+     for(const [px,pz,pr] of lob.plants){
+       cy(px,.38,pz,pr*.62,pr*.5,.76,8,'#e6a9c0',gl(.16));cy(px,.8,pz,pr*.68,pr*.62,.12,8,brass,gl(.4));
+       bl(px,1.35,pz,pr*.95,pr*1.15,pr*.95,'#8fe6b8',7,5,gl(.42));
+       for(let k=0;k<5;k++){const a=k*TAU2/5+px;bl(px+Math.cos(a)*pr*.55,1.62+.22*Math.sin(k*2+px),pz+Math.sin(a)*pr*.55,pr*.5,pr*.7,pr*.5,k%2?'#a9f4d4':'#7fdcb0',6,4,gl(.5));}
+     }
+     // Pendant lamps along the lane, moon chandelier in the center, wall art.
+     for(const z of [190,211,253,274]){const xx=-118.6;tb([xx,ceil-.16,z],[xx,10.3,z],.035,'#6f608c');cy(xx,10.2,z,.5,.64,.34,10,['#f7c9e3','#ffe6b8','#c9b6ff'][z%3],gl(.4));bl(xx,9.95,z,.22,.26,.22,'#fff0c2',7,4,gl(.9));}
+     tb([-121.5,ceil-.16,232],[-121.5,11.2,232],.05,brass,gl(.7));bl(-121.5,10.75,232,.62,.46,.62,'#fff0c2',10,6,gl(.92));
+     for(let k=0;k<8;k++){const a=k*TAU2/8,ex=-121.5+Math.cos(a)*1.9,ez=232+Math.sin(a)*1.9;tb([-121.5,10.6,232],[ex,10.5,ez],.04,brass,gl(.55));bl(ex,10.32,ez,.24,.28,.24,['#ffd0e4','#a9f4ff','#ffe6a0'][k%3],7,4,gl(.9));}
+     for(const [az,acol] of [[221,'#ffb3de'],[199,'#a9f4ff']]){bx(lob.x0+.2,4.6,az,.12,1.9,2.6,'#6f5a94',gl(.16));bx(lob.x0+.28,4.6,az,.08,1.5,2.2,acol,gl(.7));}
+     sgr(lcx,10.6,lob.z1-.22,9.5,1.5,'MOON BASIN','#2a2244','#ffe1ef',Math.PI,{glow:.88});
+     sgr(-122,7.2,lob.z0+.22,5.2,1.1,'LOBBY  ·  EXIT →','#2a2244','#b8ffd9',0,{glow:.85});
    }
    // --- Nacre Heights city entrance: pastel checkered boulevard, gateway and lamps ---
    {
@@ -527,6 +1171,12 @@ window.TuesdayMobility=(()=>{
    // --- More pastel palms: park corners, apartment front and the city avenue ---
    for(const [x,z,h,lean,seed] of H.palms)palm(x,z,h,lean,seed);
    function animate(t,still,mood){
+     if(typeof G.paintArt==='function'){
+       // The Nacre Heights gate and the 5x Moon Basin Apartments rooftop board share
+       // one calm billboard design, loop and marquee speed, so both repaint together.
+       if(still){if(dyn.hgStill!==true){dyn.hgStill=true;G.paintArt('nacre-heights-gate',0,true);G.paintArt('moon-basin-apartments',0,true);}}
+       else{dyn.hgStill=false;if(t-dyn.hgLast>=1/14){dyn.hgLast=t;G.paintArt('nacre-heights-gate',t,false);G.paintArt('moon-basin-apartments',t,false);}}
+     }
      const m=mood||{grow:1,swirl:0,hue:0},hue=m.hue||0;
      dyn.lanterns.forEach((d,i)=>{const g=d.g;if(still){g.p[1]=d.baseY;g.s=[1,1,1];return;}g.p[1]=d.baseY+d.amp*K*Math.sin(t*1.7+d.phase);const sc=1+.08*Math.sin(t*2.2+d.phase);g.s=[sc,sc,sc];});
      dyn.beacons.forEach((d,i)=>{const g=d.g;if(still){g.p[1]=d.baseY;g.s=[1,1,1];return;}g.p[1]=d.baseY+d.amp*K*Math.sin(t*1.15+i*1.7);const sc=1+.12*Math.sin(t*1.9+i*1.3);g.s=[sc,sc,sc];});
@@ -550,9 +1200,269 @@ window.TuesdayMobility=(()=>{
    const qb=(par,x,y,z,rx,ry,rz,c,sides=8,rings=5,o)=>G.ball(par,x*K,y*K,z*K,rx*K,ry*K,rz*K,c,sides,rings,o);
    const qc=(par,x,y,z,rt,rb,h,sides,c,o)=>G.cylinder(par,x*K,y*K,z*K,rt*K,rb*K,h*K,sides,c,o);
    const qx=(par,x,y,z,w,h,d,c,o)=>G.box(par,x*K,y*K,z*K,w*K,h*K,d*K,c,o);
-   const dyn={rings:[],beacons:[],bars:[],clouds:[],halos:[],dishes:[],cubes:[],dolphins:[],splashes:[],murals:[],towers:[],palms:0};
+   const dyn={rings:[],beacons:[],bars:[],clouds:[],halos:[],dishes:[],cubes:[],dolphins:[],splashes:[],murals:[],towers:[],palms:0,tvLast:-100,tvStill:false,mgLast:-100,mgStill:false,slLast:-100,slStill:false,slRev:-1,ncRev:-1};
    const winCols=['#9ff4ff','#ffb3e2','#ffeaa6','#c9b8ff'],palA=[{body:'#f2c8db',trim:'#a9f1f4',neon:'#ffb3e2',cream:'#ffe2a8'},{body:'#d7c7ff',trim:'#ffe7b2',neon:'#a9f1f4',cream:'#ffc8e0'},{body:'#bfe9e5',trim:'#ffc8e0',neon:'#ffe9a8',cream:'#d5b8ff'},{body:'#f7d6b8',trim:'#c9b6ff',neon:'#ffb3de',cream:'#a9f1f4'}];
    const addBeacon=(x,y,z,color,phase,amp=.16,size=.36)=>{const gx=x*K,gy=y*K,gz=z*K,g=G.group(p,gx,gy,gz);g.dynamic=true;g.tint=[1,1,1];qb(g,0,0,0,size,size,size,color,8,5,gl(.9));dyn.beacons.push({g,bx:gx,by:gy,bz:gz,phase,amp});return g;};
+   // --- Secret rooms inside the four magnet wall towers ---------------------
+   // The freeride camera sits about 13 park units behind and 8 above the board,
+   // so a wall climb can swing the lens through the solid tower shell. Instead
+   // of an empty tile box, the inside of every Dream District climb tower is a
+   // finished little room to find: lining walls, floor and ceiling, furniture,
+   // props and glowing signs along the whole length. It is inner decor only:
+   // the outer shell, roofs, wall physics and colliders do not change, and no
+   // tile-textured box or painted billboard plane is added.
+   const towerInterior=(cl,w,bld,pal)=>{
+     const S=w.side||1,bx0=bld.x0,bx1=bld.x1,bz0=bld.z0,bz1=bld.z1,h=bld.top;
+     const fx=S>0?bx0+S*.18:bx1+S*.18,bk=S>0?bx1-S*.18:bx0-S*.18,faceRot=S>0?Math.PI/2:-Math.PI/2,backRot=-faceRot;
+     const mx=(bx0+bx1)/2,cz=(bz0+bz1)/2,F=3.18,CEIL=h-1.04,za=bz0+.18,zb=bz1-.18,LW=bx1-bx0,LD=bz1-bz0;
+     const look={
+       'signal-spire':{wall:'#3a2a72',floor:'#2b1f56',ceil:'#241a48',base:'#ff7ac8',trim:'#8fe9ff',low:'#3a2a66',shade:'#4a3890'},
+       'pirate-tv':{wall:'#27335a',floor:'#1c2744',ceil:'#161f38',base:'#ffb3e2',trim:'#8fe9ff',low:'#27335a',shade:'#33437a'},
+       'slush-house':{wall:'#bdf3e0',floor:'#ffe6f2',ceil:'#d8f7ef',base:'#ff8ce0',trim:'#8fe6ff',low:'#ffd3ea',shade:'#fff0f6'},
+       'dream-relay':{wall:'#3a2a72',floor:'#2b1f56',ceil:'#241a48',base:'#ffe6a8',trim:'#c9a6ff',low:'#3a2a66',shade:'#4a3890'}
+     }[cl.id];
+     if(!look)return;
+     // Shell: wall linings, upper floor over the lobby band, ceiling under the roof trim.
+     const wallH=CEIL+.12-.05,wallY=(.05+CEIL+.12)/2;
+     bx(mx,wallY,bz0+.10,LW,wallH,.16,look.wall,gl(.1));
+     bx(mx,wallY,bz1-.10,LW,wallH,.16,look.wall,gl(.1));
+     bx(bx0+.10,wallY,cz,.16,wallH,LD,look.wall,gl(.1));
+     bx(bx1-.10,wallY,cz,.16,wallH,LD,look.wall,gl(.1));
+     bx(mx,3.12,cz,LW-.30,.12,LD-.30,look.floor,gl(.14));
+     bx(mx,.10,cz,LW-.30,.10,LD-.30,look.low,gl(.06));
+     bx(mx,h-.98,cz,LW-.34,.12,LD-.34,look.ceil,gl(.16));
+     for(const d of [1,-1]){const wx=d>0?fx+S*.03:bk-S*.03;bx(wx,F+.36,cz,.06,.72,LD-.40,look.base,gl(.34));bx(wx,CEIL-.34,cz,.06,.14,LD-.40,look.trim,gl(.86));}
+     // Room-local helpers: dx is the distance into the room from a wall.
+     const bxr=(dx,y,z,wd,ht,dd,c,o)=>bx(fx+S*dx,y,z,wd,ht,dd,c,o);
+     const bkr=(dx,y,z,wd,ht,dd,c,o)=>bx(bk-S*dx,y,z,wd,ht,dd,c,o);
+     const cyr=(dx,y,z,rt,rb,hh,sides,c,o)=>cy(fx+S*dx,y,z,rt,rb,hh,sides,c,o);
+     const blr=(dx,y,z,rx,ry,rz,c,sides,rings,o)=>bl(fx+S*dx,y,z,rx,ry,rz,c,sides,rings,o);
+     const cyb=(dx,y,z,rt,rb,hh,sides,c,o)=>cy(bk-S*dx,y,z,rt,rb,hh,sides,c,o);
+     const sgn=(x,y,z,wd,ht,text,bg,fg,o,rot)=>{const n=sg(x,y,z,wd,ht,text,bg,fg,o);if(n)n.r[1]=rot;return n;};
+     const fs=(z,y,wd,ht,text,bg,fg,o)=>sgn(fx+S*.10,y,z,wd,ht,text,bg,fg,o,faceRot);
+     const ez=(z,y,wd,ht,text,bg,fg,o)=>sgn(mx,y,z,wd,ht,text,bg,fg,o,z<cz?0:Math.PI);
+     const hang=(x,y,z,r,col)=>{tb([x,CEIL,z],[x,y+.42,z],.035,'#6f608c',gl(.1));cy(x,y,z,r,r*.78,.44,10,col,gl(.42));bl(x,y-.36,z,r*.36,r*.4,r*.36,'#fff0c2',7,4,gl(.9));};
+     if(cl.id==='signal-spire'){
+       // A) Transmitter coil (z -118)
+       bxr(1.7,4.0,-118,2.6,1.6,2.6,look.shade,gl(.2));
+       bxr(1.7,4.82,-118,2.8,.14,2.8,pal.cream,gl(.4));
+       cyr(1.7,8.9,-118,.42,.72,8.2,10,'#c9b6ff',gl(.3));
+       for(let i=0;i<3;i++)cyr(1.7,6.6+i*2.1,-118,1.9+i*.3,1.6+i*.25,.34,12,['#ff7ac8','#8fe9ff','#ffe2a8'][i],gl(.78));
+       blr(1.7,13.5,-118,.66,.66,.66,'#fff0c2',8,5,gl(.92));
+       for(let i=0;i<6;i++){const a=i*TAU2/6;tb([fx+S*1.7,13.5,-118],[fx+S*1.7+Math.cos(a)*1.2,14.1+Math.sin(i*1.7)*.2,-118+Math.sin(a)*1.2],.05,i%2?'#8fe9ff':'#ffb3e2',gl(.9));}
+       fs(-118,15.6,9.0,2.2,'TRANSMITTER\nDO NOT TOUCH','#2a2244','#ffb3e2',{glow:.9});
+       // B) On-air radio booth with the sleeping station cat (z -106)
+       bxr(.95,4.35,-106,1.4,1.0,9.2,look.shade,gl(.16));
+       bxr(.95,4.92,-106,1.7,.14,9.6,pal.cream,gl(.4));
+       bxr(1.66,4.15,-106,.08,.2,8.6,'#ff7ac8',gl(.88));
+       for(let i=0;i<3;i++){const z=-108.6+i*2.6;bxr(.85,5.75,z,1.0,.95,1.5,'#1b1036',gl(.1));bxr(1.36,5.78,z,.06,.62,.95,['#8fe9ff','#ffb3e2','#ffe2a8'][i],gl(.88));}
+       cyr(1.28,5.6,-103.4,.07,.09,.6,6,'#6f608c',gl(.2));blr(1.28,6.2,-103.4,.26,.32,.26,'#c9b6ff',7,4,gl(.5));
+       cyr(1.35,5.14,-101.6,.2,.17,.4,8,'#ffe2a8',gl(.5));
+       blr(.9,5.3,-110.9,.42,.3,.62,'#ffd0a0',8,5,gl(.22));blr(.98,5.52,-110.45,.3,.28,.28,'#ffd0a0',8,5,gl(.22));
+       bxr(.9,5.78,-110.52,.1,.16,.1,'#ffd0a0',gl(.2));bxr(1.02,5.78,-110.38,.1,.16,.1,'#ffd0a0',gl(.2));
+       tb([fx+S*.66,5.24,-111.4],[fx+S*.5,5.42,-110.7],.07,'#ffd0a0',gl(.18));
+       sgn(fx+S*.3,7.1,-110.7,1.9,.8,'z Z z','#2a2244','#ffe2a8',{glow:.85},faceRot);
+       bxr(2.45,4.52,-105,1.0,.18,1.1,'#ff7ac8',gl(.32));bxr(2.9,5.35,-105,.16,1.5,1.1,'#ff7ac8',gl(.32));
+       cyr(2.45,4.0,-105,.1,.14,.8,6,'#6f608c',gl(.2));cyr(2.45,3.46,-105,.5,.56,.12,8,look.shade,gl(.2));
+       fs(-106,13.0,15.4,3.6,'SIGNALWAVE 88.8 FM\nPIRATE RADIO · ON AIR','#2a2244','#ff7ac8',{glow:.92});
+       sgn(fx+S*.14,9.6,-110.6,4.2,1.5,'ON AIR','#5a0e2e','#ffe2e8',{glow:.95},faceRot);
+       // C) Mixtape vault shelf and a big vinyl disc (z -94)
+       bkr(.35,8.3,-94,.7,9.8,11.0,look.shade,gl(.14));
+       for(let r=0;r<5;r++){bkr(.98,4.0+r*2.2,-94,.55,.14,10.6,pal.cream,gl(.4));for(let c=0;c<6;c++)bkr(1.05,4.75+r*2.2,-98.4+c*1.76,.5,1.25,.3,['#ff7ac8','#8fe9ff','#ffe2a8','#c9b6ff','#a9f4d4','#ffb3de'][(r+c*2)%6],gl(.44));}
+       const d1=cyr(.34,11.0,-94,2.6,2.6,.12,18,'#1b1036',gl(.16));d1.r=[0,0,Math.PI/2];
+       const d2=cyr(.42,11.0,-94,.95,.95,.14,14,'#ff7ac8',gl(.8));d2.r=[0,0,Math.PI/2];
+       fs(-94,14.9,9.6,1.6,'MIXTAPE VAULT · 88.8','#2a2244','#8fe9ff',{glow:.88});
+       // D) DJ nap corner (z -82)
+       bxr(1.05,3.7,-82,1.9,.5,6.6,look.shade,gl(.14));
+       bxr(1.05,4.1,-82,1.75,.44,6.2,'#ffb3e2',gl(.3));
+       bxr(1.05,4.45,-84.5,1.25,.3,1.4,'#fff0c2',gl(.42));
+       bxr(1.05,4.38,-80.6,1.8,.22,3.6,'#8fe9ff',gl(.34));
+       cyr(2.7,4.02,-85.4,.22,.3,.9,8,look.shade,gl(.2));blr(2.7,4.92,-85.4,.34,.7,.34,'#ff7ac8',8,5,gl(.8));cyr(2.7,5.72,-85.4,.14,.22,.5,8,look.shade,gl(.2));
+       fs(-82,11.8,10.6,2.2,'NO SLEEP TILL SEND-OFF\nRADIO OR BUST','#2a2244','#ffe2a8',{glow:.9});
+       hang(mx,12.9,-86.2,.8,'#ff7ac8');hang(mx,12.9,-78.4,.8,'#8fe9ff');
+       // E) Giant retro radio, boombox and a stack of tapes (z -70 to -60)
+       bxr(1.35,5.2,-70,1.8,3.0,5.2,'#ffb3e2',gl(.3));
+       bxr(2.27,5.95,-70,.08,.8,3.0,'#ffe2a8',gl(.82));
+       blr(2.32,5.3,-71.2,.22,.22,.22,'#2a2244',7,4,gl(.3));blr(2.32,5.3,-68.8,.22,.22,.22,'#2a2244',7,4,gl(.3));
+       tb([fx+S*1.35,6.7,-71.6],[fx+S*1.35,10.6,-73.0],.07,'#c9b6ff',gl(.6));blr(1.35,10.75,-73.05,.2,.2,.2,'#fff0c2',7,4,gl(.9));
+       fs(-70,12.8,12.4,3.2,'KEEP THE SIGNAL ALIVE\nREQUEST LINE 88.8','#2a2244','#ff7ac8',{glow:.9});
+       bkr(1.3,4.5,-65.5,1.6,1.8,4.4,look.shade,gl(.2));
+       for(const dz of [-1.15,1.15]){const sp=cyb(2.14,4.7,-65.5+dz,.62,.62,.12,12,'#1b1036',gl(.1));sp.r=[0,0,Math.PI/2];}
+       bkr(2.12,4.85,-65.5,.08,.42,1.5,'#8fe9ff',gl(.86));
+       tb([bk-S*1.3,5.45,-67.2],[bk-S*1.3,5.45,-63.8],.09,'#c9b6ff',gl(.4));
+       for(let i=0;i<4;i++)bkr(1.5,3.5+i*.42,-60.2,1.3,.38,2.15,['#ff7ac8','#8fe9ff','#ffe2a8','#c9b6ff'][i],gl(.42));
+       // F) Coffee counter and mug shelf (z -58)
+       bxr(1.0,4.2,-58,1.6,1.0,8.0,look.shade,gl(.14));bxr(1.0,4.78,-58,1.9,.14,8.4,pal.cream,gl(.4));
+       bxr(1.0,5.55,-60.6,1.0,1.3,1.5,'#2a2244',gl(.2));bxr(1.53,5.6,-60.6,.06,.7,1.0,'#8fe9ff',gl(.86));
+       bkr(.62,6.1,-58,.8,.14,8.2,pal.cream,gl(.4));
+       for(let i=0;i<5;i++)cyb(.72,6.5,-61.3+i*1.65,.23,.2,.42,8,['#ff7ac8','#8fe9ff','#ffe2a8','#c9b6ff','#a9f4d4'][i],gl(.6));
+       fs(-58,12.4,9.6,2.2,'COFFEE = SIGNAL\nFUEL THE FREQUENCY','#2a2244','#ffe2a8',{glow:.9});
+       bx(104,8.2,-123.50,7.2,3.9,.16,look.shade,gl(.16));for(let i=0;i<3;i++)bx(101.2+i*1.6,9.6,-123.40,.7,.22,.06,['#8fe9ff','#ff7ac8','#ffe2a8'][i],gl(.9));
+       ez(-123.40,13.1,7.2,2.0,'STUDIO B\nQUIET PLEASE · WE ARE LIVE','#2a2244','#8fe9ff',{glow:.9});
+       ez(zb-.04,10.8,7.2,2.0,'NO ENTRY\n(RADIO PIRATES ONLY)','#2a2244','#ffb3e2',{glow:.9});
+       hang(mx,13.4,-118,.7,'#8fe9ff');hang(mx,13.4,-94,.7,'#ff7ac8');hang(mx,13.4,-58,.7,'#ffe2a8');
+     }else if(cl.id==='pirate-tv'){
+       // A) News desk, studio camera and ON AIR lamp (z -32)
+       bxr(1.15,4.2,-32,1.9,1.1,9.2,look.shade,gl(.16));bxr(1.15,4.84,-32,2.2,.14,9.6,pal.trim,gl(.4));
+       bxr(2.14,4.3,-32,.08,.26,8.6,'#ffb3e2',gl(.88));
+       for(let i=0;i<3;i++)bxr(1.1,4.96,-35.0+i*3.0,.7,.1,1.5,'#fff0f6',gl(.4));
+       bxr(1.05,5.5,-34.3,.55,.7,.9,'#1b1036',gl(.1));bxr(1.33,5.5,-34.3,.05,.5,.62,'#8fe9ff',gl(.86));
+       cyr(1.25,5.14,-29.9,.2,.17,.4,8,'#ffe7b2',gl(.5));cyr(1.25,5.14,-30.6,.2,.17,.4,8,'#ffb3e2',gl(.5));
+       const tcx=fx+S*3.0,tcz=-26.5;
+       for(let i=0;i<3;i++){const a=i*TAU2/3+.4;tb([tcx,5.3,tcz],[tcx+Math.cos(a)*.85,F+.06,tcz+Math.sin(a)*.85],.08,'#6f608c',gl(.2));}
+       bx(tcx,5.75,tcz,1.1,.9,1.6,'#3a4a78',gl(.18));
+       const camLens=cy(tcx,5.75,tcz-1.15,.36,.42,.8,10,'#0f1628',gl(.12));camLens.r=[Math.PI/2,0,0];
+       bl(tcx,6.3,tcz+.95,.16,.16,.16,'#ff4f6a',6,4,gl(.95));
+       fs(-32,12.6,15.4,3.6,'PIRATE TV 24H\nTHE BREAKWATER BROADCAST','#281f45','#e9dcff',{glow:.92});
+       sgn(fx+S*.14,9.4,-30,4.0,1.4,'ON AIR','#5a0e2e','#ffe9f0',{glow:.95},faceRot);
+       // B) CRT wall on the back wall and the PRINCESS poster (z -19, -12.6)
+       for(let r=0;r<3;r++){bkr(.78,4.5+r*2.9,-19,1.2,.16,11.4,look.shade,gl(.2));for(let c=0;c<4;c++){const z=-23.6+c*3.1;bkr(.72,5.62+r*2.9,z,.9,1.8,2.6,'#0f1628',gl(.1));bkr(1.19,5.62+r*2.9,z,.08,1.32,2.0,['#8fe9ff','#ffb3e2','#ffe7b2','#c9b6ff'][(r+c*3)%4],gl(.86));}}
+       fs(-19,13.0,13.4,3.2,'PLEASE STAND BY\nWE WILL BE RIGHT BACK','#281f45','#8fe9ff',{glow:.9});
+       fs(-12.6,9.2,6.6,3.2,'PRINCESS\nLIVE ON PIRATE TV','#3a1a6a','#ff9ad9',{glow:.92});
+       // C) Green room couch, popcorn and a little TV facing it (z -4)
+       bxr(1.35,4.2,-4,2.0,.9,7.2,'#7a3f9a',gl(.2));
+       bxr(.5,5.25,-4,.5,2.5,7.2,'#8f4fb0',gl(.2));
+       for(const dz of [-3.45,3.45])bxr(1.35,4.95,-4+dz,2.0,1.5,.5,'#8f4fb0',gl(.2));
+       for(let i=0;i<3;i++)bxr(1.35,4.72,-6.3+i*2.3,1.75,.26,2.0,['#ffb3e2','#ffe7b2','#a9f1f4'][i],gl(.36));
+       cyr(3.9,F+.07,-4,3.2,3.2,.06,18,'#ffb3e2',gl(.22));
+       cyr(1.5,4.76,-4,.5,.36,.5,10,'#fff0c6',gl(.4));
+       for(let i=0;i<5;i++)blr(1.5+Math.cos(i*1.3)*.24,4.98+Math.sin(i*2.1)*.08,-4+Math.sin(i*1.3)*.24,.16,.14,.16,'#ffe9a8',6,4,gl(.7));
+       bxr(4.3,4.5,-4,.5,2.2,3.0,'#0f1628',gl(.12));bxr(4.02,4.85,-4,.08,1.3,2.2,'#8fe9ff',gl(.86));bxr(4.3,3.32,-4,1.0,.24,1.8,look.shade,gl(.16));
+       fs(-4,12.4,10.2,2.6,'QUIET ON SET\n(UNLESS IT IS FUNNY)','#281f45','#ffe7b2',{glow:.9});
+       // D) Prop crates and the giant remote (z 9)
+       bkr(1.55,4.3,9,1.9,2.2,2.1,'#3a4a78',gl(.18));bkr(1.55,5.45,9,2.0,.14,2.2,pal.trim,gl(.32));
+       bkr(1.9,3.75,12.2,2.4,1.0,1.9,'#c9b6ff',gl(.26));
+       bx(bk-S*3.7,3.58,9.2,2.0,.74,5.6,'#27335a',gl(.2));
+       for(let c=0;c<6;c++)for(let rx=0;rx<2;rx++)bx(bk-S*3.7+(rx?.48:-.48),4.0,6.95+c*.84,.62,.14,.52,['#8fe9ff','#ffb3e2','#ffe7b2'][(c+rx)%3],gl(.7));
+       bl(bk-S*3.7,4.06,11.6,.3,.16,.3,'#ff4f6a',8,5,gl(.9));
+       fs(9,12.4,11.4,2.8,'LOST & FOUND\nPROPS · WIGS · ALIENS','#281f45','#ffe7b2',{glow:.88});
+       // E) Master control racks, stool and the 24H neon (z 20)
+       for(let i=0;i<3;i++){const z=17.5+i*2.5;bxr(.72,6.6,z,1.2,6.8,1.9,look.shade,gl(.16));for(let r=0;r<4;r++)for(let c=0;c<2;c++)bxr(1.34,4.4+r*1.5,z+(c?.45:-.45),.06,.3,.5,['#8fe9ff','#ffb3e2','#ffe7b2','#a9f4d4'][(r+c*2+i)%4],gl(.9));}
+       bxr(2.4,4.5,19,.95,.18,1.05,'#ff9ad9',gl(.34));cyr(2.4,3.95,19,.1,.14,.9,6,'#6f608c',gl(.2));cyr(2.4,3.44,19,.52,.58,.12,8,look.shade,gl(.2));
+       fs(20,13.2,8.4,2.8,'24H','#3a1a6a','#ffb3e2',{glow:.95});
+       bx(104,9.2,31.94,7.9,3.0,.14,look.shade,gl(.16));
+       ez(za+.04,10.6,7.2,2.0,'STUDIO A\nPIRATE TV 24H','#281f45','#e9dcff',{glow:.9});
+       ez(zb-.04,10.6,7.2,2.0,'EXIT →\n(NOT REALLY)','#281f45','#8fe9ff',{glow:.9});
+       hang(mx,12.4,-32,.75,'#ffb3e2');hang(mx,12.4,-19,.75,'#8fe9ff');hang(mx,12.4,-4,.75,'#ffe7b2');hang(mx,12.4,20,.75,'#ffb3e2');
+     }else if(cl.id==='slush-house'){
+       // A) Slushie bar with three machines and the giant mascot cup (z 23 to 28.5)
+       bxr(1.05,4.2,23,1.8,1.0,10.4,'#ffd9ec',gl(.16));bxr(1.05,4.78,23,2.1,.14,10.8,'#fff0f6',gl(.32));
+       for(let i=0;i<3;i++)bxr(1.97,4.15,20.5+i*2.5,.08,.2,2.0,['#ff7ac8','#ffb347','#63d6e8'][i],gl(.86));
+       for(let i=0;i<3;i++){const z=20.3+i*2.7;cyr(1.0,5.62,z,.62,.52,1.1,10,['#ff9ad2','#ffc46b','#8fe6ff'][i],gl(.5));blr(1.0,6.28,z,.64,.46,.64,['#fff0f6','#fff1cf','#e6fbff'][i],8,5,gl(.46));cyr(1.0,6.64,z,.16,.2,.24,6,'#fff0f6',gl(.4));tb([fx+S*1.55,5.32,z],[fx+S*1.8,5.0,z],.07,'#c9b6ff',gl(.4));}
+       for(let i=0;i<4;i++){cyr(1.05,5.08,25.3+i*.62,.17,.14,.42,8,['#ff9ad2','#ffc46b','#8fe6ff','#c9b6ff'][i],gl(.6));tb([fx+S*1.05,5.3,25.3+i*.62],[fx+S*1.18,6.0,25.3+i*.62],.045,'#fff0f6',gl(.6));}
+       cy(mx+.5,4.62,28.5,1.2,.8,2.3,12,'#ffb3de',gl(.36));
+       bl(mx+.5,6.02,28.5,1.22,.74,1.22,'#fff0f6',9,5,gl(.5));
+       tb([mx+.5,6.4,28.5],[mx+.9,8.9,29.1],.17,'#63d6e8',gl(.6));
+       bl(mx+.5,6.86,28.5,.3,.3,.3,'#ff4f8a',7,4,gl(.88));
+       fs(23,12.6,13.6,3.2,'SLUSHWAVE MELT BAR\nPINK · ORANGE · MINT','#2a2244','#ff8ce0',{glow:.9});
+       // B) Flamingo float, rubber ring and pool rings on the wall (z 34 to 39)
+       const fdx=2.7;
+       const pool=cyr(fdx,3.24,34.6,2.6,2.6,.08,18,'#8fe6ff',gl(.6));
+       for(const dz of [-.16,.16])tb([fx+S*fdx,4.3,34.6+dz],[fx+S*fdx,3.3,34.6+dz],.05,'#ff9ad2',gl(.3));
+       blr(fdx,5.0,34.6,.95,.8,1.25,'#ff9ad2',10,6,gl(.36));
+       cyr(fdx,6.3,33.9,.32,.4,1.7,8,'#ff9ad2',gl(.36));
+       blr(fdx,7.35,33.85,.5,.46,.56,'#ff9ad2',8,5,gl(.42));
+       tb([fx+S*fdx,7.3,33.35],[fx+S*fdx,6.95,32.75],.16,'#2a2244',gl(.2));
+       blr(fdx+.22,7.52,33.6,.1,.1,.1,'#2a2244',5,3,{});blr(fdx-.22,7.52,33.6,.1,.1,.1,'#2a2244',5,3,{});
+       for(let k=0;k<10;k++){const a=k*TAU2/10;bl(fx+S*fdx+Math.cos(a)*1.25,3.72,39+Math.sin(a)*1.25,.45,.42,.45,k%2?'#fff1c2':'#8fe6ff',7,4,gl(.4));}
+       for(const z of [31,39]){const a=cyr(.16,8.2,z,2.2,2.2,.08,18,'#fff0f6',gl(.42));a.r=[0,0,Math.PI/2];const b=cyr(.24,8.2,z,1.5,1.5,.08,16,'#ffc8e0',gl(.42));b.r=[0,0,Math.PI/2];const c=cyr(.32,8.2,z,.8,.8,.08,14,'#8fe6ff',gl(.5));c.r=[0,0,Math.PI/2];}
+       fs(35,12.6,11.0,2.8,'NO DIVING\n(NO WATER EITHER)','#2a2244','#63d6e8',{glow:.9});
+       // C) Two loungers, a side table and a striped parasol (z 47)
+       for(const dz of [-1.7,1.7]){const z=47+dz;
+         bxr(2.1,F+.82,z,1.5,.2,2.7,'#fff0f6',gl(.34));
+         for(const lz of [-.95,.95])bxr(2.1,3.55,z+lz,1.2,.7,.12,'#ffd9ec',gl(.28));
+         bxr(1.55,4.5,z,.22,.9,2.3,'#ffd9ec',gl(.34));bxr(1.42,5.15,z,.22,.7,2.3,'#ffd9ec',gl(.34));
+       }
+       cyr(2.1,3.75,47,.2,.32,1.1,8,'#ffd9ec',gl(.3));cyr(2.1,4.4,47,.65,.65,.12,10,'#fff0f6',gl(.36));
+       cyr(2.1,4.72,47,.26,.2,.5,8,'#ff9ad2',gl(.6));tb([fx+S*2.1,4.94,47],[fx+S*2.24,5.7,47],.05,'#63d6e8',gl(.6));
+       cyr(4.4,6.1,47,.09,.13,5.8,6,'#fff0f6',gl(.2));
+       cyr(4.4,9.25,47,1.1,2.6,.5,12,'#ff8ce0',gl(.42));cyr(4.4,9.62,47,.5,1.4,.4,12,'#fff1c2',gl(.44));blr(4.4,9.88,47,.22,.22,.22,'#fff0f6',7,4,gl(.6));
+       fs(47,12.4,10.4,2.6,'MELT GARDEN CAFE\nTAKE A SIP · STAY A WHILE','#2a2244','#ff8ce0',{glow:.9});
+       // D) Popsicle chest and snowflakes on the wall (z 59)
+       bxr(1.45,4.2,59,2.2,2.0,6.6,'#e9f7ff',gl(.26));bxr(1.45,5.26,59,2.3,.14,6.8,'#8fe6ff',gl(.6));
+       for(let i=0;i<5;i++){const z=56.3+i*1.35;tb([fx+S*1.45,5.2,z],[fx+S*1.45,6.5,z],.07,'#fff1cf',gl(.3));bxr(1.45,6.82,z,.8,.8,.3,['#ff9ad2','#ffc46b','#8fe6ff','#c9b6ff','#a9f4d4'][i],gl(.56));}
+       for(const [sz,sy] of [[55.4,9.4],[57.6,10.6],[60.4,10.6],[62.6,9.4]]){bxr(.06,sy,sz,.08,.12,.9,'#e9f7ff',gl(.6));bxr(.06,sy,sz,.08,.9,.12,'#e9f7ff',gl(.6));}
+       fs(59,12.6,9.6,2.4,'BRAIN FREEZE CLUB\nMEMBERS ONLY','#2a2244','#63d6e8',{glow:.9});
+       // E) Wet floor A-frame, mop and slush puddles (z 71)
+       const af=fx+S*2.9;
+       bx(af-.35,4.43,71,.14,2.5,2.0,'#ffe14f',gl(.44));bx(af+.35,4.43,71,.14,2.5,2.0,'#ffe14f',gl(.44));bx(af,5.72,71,.7,.12,2.0,'#ffd23f',gl(.4));
+       sgn(af-.44,4.6,71,1.7,.7,'WET FLOOR','#3a2a10','#ffe14f',{glow:.9},-Math.PI/2);
+       cy(af,3.75,73.9,.55,.45,.9,10,'#c9b6ff',gl(.4));tb([af,4.2,73.9],[af-.35,7.6,74.5],.06,'#fff0f6',gl(.3));bl(af-.35,7.72,74.52,.36,.3,.36,'#e9f7ff',8,5,gl(.4));
+       for(let i=0;i<5;i++)bl(af-.9+Math.cos(i*1.9)*.9,3.26,72.3+i*.7,.9,.08,.65,'#8fe6ff',9,3,gl(.5));
+       fs(71,12.6,11.4,2.8,'CAUTION: SLUSH ZONE\nWATCH YOUR STEP','#2a2244','#ffe14f',{glow:.9});
+       // F) Cup pyramid and end wall plates (z 82)
+       for(let i=0;i<3;i++)cyr(1.45,4.0,80.8+i*1.5,.62,.48,1.35,10,['#ff9ad2','#ffc46b','#8fe6ff'][i],gl(.46));
+       for(let i=0;i<2;i++)cyr(1.45,5.32,81.55+i*1.5,.56,.44,1.2,10,['#8fe6ff','#c9b6ff'][i],gl(.46));
+       cyr(1.45,6.55,82.3,.5,.4,1.1,10,'#fff0f6',gl(.5));
+       fs(82,12.6,11.0,2.8,'SLUSH HOUSE\nSLUSHWAVE FOREVER','#2a2244','#ff8ce0',{glow:.9});
+       ez(za+.04,10.8,9.6,2.6,'EMPLOYEES ONLY\n(SHHH · IT IS A SECRET)','#2a2244','#63d6e8',{glow:.9});
+       ez(zb-.04,10.8,9.6,2.6,'EXIT →\nMIND THE PUDDLES','#2a2244','#ff8ce0',{glow:.9});
+       hang(mx,12.8,23,.8,'#ff8ce0');hang(mx,12.8,35,.8,'#8fe6ff');hang(mx,12.8,47,.8,'#fff1c2');hang(mx,12.8,59,.8,'#ff8ce0');hang(mx,12.8,71,.8,'#c9b6ff');
+       for(const [dz,dy] of [[29,14.6],[44,15.2],[64,14.4]]){bl(mx-1.1,dy,dz,.95,.5,1.35,'#fff0f6',8,5,gl(.34));bl(mx+.3,dy+.12,dz+.3,.7,.42,1.0,'#ffd9ec',8,5,gl(.34));}
+     }else{
+       // Dreampunk Relay: the dream sorting station.
+       // A) Three dream pods with sleepers and Zzz signs (z 228.7 to 236.3)
+       const podCols=['#ff9ad2','#c9a6ff','#8fe9ff'];
+       for(let i=0;i<3;i++){const z=228.7+i*3.8;
+         bxr(1.35,3.95,z,2.2,1.5,3.6,'#3c2c74',gl(.16));
+         bxr(1.35,4.78,z,2.0,.4,3.4,'#fff0dc',gl(.32));
+         bxr(1.35,5.06,z-1.15,1.6,.26,.9,'#fff7fb',gl(.42));
+         blr(1.35,5.25,z-.95,.44,.42,.44,'#ffd0a8',8,5,gl(.26));
+         blr(1.35,5.16,z+.35,.95,.5,1.25,podCols[i],9,5,gl(.32));
+         bxr(.5,6.55,z,.26,4.2,3.8,'#2a1d55',gl(.12));
+         bxr(1.2,8.76,z,2.5,.22,3.8,'#3c2c74',gl(.2));
+         bxr(2.35,8.76,z,.1,.34,3.4,'#c9a6ff',gl(.8));
+         sgn(fx+S*.32,9.7,z,1.9,.8,'z Z z','#241a48','#ffe6a8',{glow:.88},faceRot);
+       }
+       fs(232,13.2,15.4,3.6,'DREAMPUNK RELAY\nALL DREAMS FORWARDED · 24H','#1c1238','#ffb3de',{glow:.92});
+       // B) The big dream switchboard, jacks and patch cables (z 245)
+       bxr(.26,10.2,245,.44,7.0,15.6,'#3c2c74',gl(.14));
+       const jackCols=['#ff9ad2','#8fe9ff','#ffe6a8','#c9a6ff','#a9f4d4'];
+       for(let r=0;r<4;r++)for(let c=0;c<8;c++)blr(.56,7.7+r*1.4,238.4+c*1.9,.2,.2,.2,jackCols[(r+c*2)%5],5,3,gl(.86));
+       for(let i=0;i<7;i++){const z0=238.4+((i*3)%8)*1.9,rr0=(i*2)%4,z1=238.4+((i*5+2)%8)*1.9,rr1=(i+1)%4;tb([fx+S*.62,7.7+rr0*1.4,z0],[fx+S*.62,7.7+rr1*1.4,z1],.06,jackCols[i%5],gl(.7));}
+       bxr(2.2,4.2,245,1.6,1.0,14.0,'#3c2c74',gl(.14));bxr(2.2,4.78,245,1.9,.14,14.4,'#ffe6a8',gl(.4));
+       for(let i=0;i<3;i++){const z=241+i*4;bxr(2.1,5.5,z,1.0,.85,2.2,'#1b1036',gl(.1));bxr(2.62,5.52,z,.06,.55,1.5,'#8fe9ff',gl(.88));}
+       bxr(3.5,4.52,245,1.0,.18,1.1,'#c9a6ff',gl(.32));cyr(3.5,4.0,245,.1,.14,.8,6,'#6f608c',gl(.2));cyr(3.5,3.46,245,.5,.56,.12,8,'#3c2c74',gl(.2));
+       fs(245,15.2,10.0,2.4,'DREAM LINE\nOPERATOR ON DUTY','#1c1238','#ffe6a8',{glow:.9});
+       // C) Dream mail pigeonholes and a sorting cart (z 262)
+       bkr(.5,9.6,262,.8,11.4,13.4,'#3c2c74',gl(.14));
+       for(let r=0;r<4;r++){bkr(.95,4.2+r*2.7,262,.6,.14,12.8,'#ffe6a8',gl(.4));for(let c=0;c<5;c++)bkr(1.05,5.0+r*2.7,256.6+c*2.7,.6,.86,1.5,['#ff9ad2','#8fe9ff','#ffe6a8','#c9a6ff','#a9f4d4'][(r+c)%5],gl(.44));}
+       bkr(2.6,4.2,262,1.8,.9,3.4,'#3c2c74',gl(.16));
+       for(const dx of [-.7,.7])for(const dz of [-1.3,1.3])bl(bk-S*2.6+dx,3.44,262+dz,.26,.26,.26,'#241a48',6,4,gl(.1));
+       tb([bk-S*2.6,5.1,260.3],[bk-S*2.6,6.5,259.6],.06,'#c9a6ff',gl(.4));tb([bk-S*2.6,5.1,263.7],[bk-S*2.6,6.5,264.4],.06,'#c9a6ff',gl(.4));
+       bkr(2.6,5.7,262,1.2,.9,2.0,'#ffe6a8',gl(.32));
+       fs(262,13.2,12.4,3.0,'DREAMS IN → DREAMS OUT\nSORTED WHILE YOU SLEEP','#1c1238','#c9a6ff',{glow:.9});
+       // D) Nightcall lounge: sofa, phone table, hourglass and floor lamp (z 274)
+       bxr(1.45,4.2,274,2.0,.9,8.4,'#5a3fa8',gl(.2));
+       bxr(.55,5.35,274,.5,2.8,8.4,'#6b4cc0',gl(.2));
+       for(const dz of [-4.0,4.0])bxr(1.45,5.0,274+dz,2.0,1.6,.5,'#6b4cc0',gl(.2));
+       for(let i=0;i<3;i++)bxr(1.45,4.72,271.6+i*2.4,1.75,.26,2.1,['#ff9ad2','#ffe6a8','#8fe9ff'][i],gl(.36));
+       bxr(3.3,4.25,274,1.6,.12,4.6,'#ffe6a8',gl(.4));for(const dx of [-.6,.6])for(const dz of [-1.9,1.9])cyr(3.3+dx,3.72,274+dz,.08,.1,.95,6,'#3c2c74',gl(.16));
+       bxr(3.3,4.42,273.4,.7,.1,.9,'#ff9ad2',gl(.5));
+       bxr(3.3,4.62,273.4,.6,.3,.7,'#241a48',gl(.2));tb([fx+S*3.3,4.78,273.0],[fx+S*3.3,4.78,273.8],.1,'#241a48',gl(.2));
+       cyr(5.4,3.3,269.2,1.0,1.0,.2,12,'#ffe6a8',gl(.5));
+       cyr(5.4,3.92,269.2,.3,.8,1.1,12,'#c9a6ff',gl(.3));
+       cyr(5.4,4.98,269.2,.8,.3,1.1,12,'#c9a6ff',gl(.3));
+       cyr(5.4,5.63,269.2,1.0,1.0,.2,12,'#ffe6a8',gl(.5));
+       blr(5.4,3.82,269.2,.55,.22,.55,'#ffe6a8',8,4,gl(.7));blr(5.4,5.12,269.2,.42,.22,.42,'#ffe6a8',8,4,gl(.7));tb([fx+S*5.4,4.4,269.2],[fx+S*5.4,4.72,269.2],.05,'#ffe6a8',gl(.8));
+       cyr(6.2,5.3,279.4,.07,.12,4.2,6,'#6f608c',gl(.2));blr(6.2,7.55,279.4,.42,.42,.42,'#fff0c2',8,5,gl(.9));
+       fs(274,12.8,12.0,3.0,'NIGHTCALL LOUNGE\nPLEASE HOLD THE LINE','#1c1238','#ffb3de',{glow:.92});
+       // E) Relay staff canteen: vending machine, table, cup and two stools (z 286)
+       bkr(1.05,5.4,286,2.4,4.4,4.6,'#3c2c74',gl(.16));
+       bkr(2.28,5.6,286,.08,3.0,3.6,'#ffd6ec',gl(.8));
+       for(let r=0;r<3;r++)for(let c=0;c<4;c++)bkr(2.34,6.6-r*.9,284.8+c*.8,.06,.5,.5,['#ff9ad2','#8fe9ff','#ffe6a8','#a9f4d4'][(r+c)%4],gl(.9));
+       bkr(2.3,4.0,286,.08,.5,1.2,'#8fe9ff',gl(.7));
+       bx(101.5,4.25,286,3.2,.1,3.0,'#ffe6a8',gl(.4));cy(101.5,3.7,286,.2,.32,1.0,8,'#3c2c74',gl(.16));
+       for(const dx of [-2.1,2.1])cy(101.5+dx,3.95,286,.4,.34,.9,8,'#c9a6ff',gl(.3));
+       cy(101.5,4.6,285.6,.22,.18,.45,8,'#fff0f6',gl(.5));tb([101.5,4.82,285.6],[101.5,5.5,285.6],.05,'#ff9ad2',gl(.6));
+       fs(286,12.6,10.4,2.6,'RELAY STAFF ONLY\n(AND LOST DREAMERS)','#1c1238','#ffe6a8',{glow:.9});
+       // F) End wall plates, pendant lamps and hanging dream orbs
+       ez(za+.04,10.8,12.0,3.0,'DREAM RELAY\nNO DAYDREAMING ON DUTY','#1c1238','#c9a6ff',{glow:.9});
+       ez(zb-.04,10.8,13.0,3.2,'END OF THE LINE\n...OR IS IT?','#1c1238','#ffb3de',{glow:.9});
+       hang(97,13.4,238,.85,'#ffb3de');hang(97,13.4,252,.85,'#8fe9ff');hang(97,13.4,268,.85,'#ffe6a8');hang(97,13.4,292,.85,'#c9a6ff');
+       for(const [hx,hy,hz,hc] of [[94,14.4,240,'#ffb3de'],[100,15.0,256,'#c9a6ff'],[93,14.8,276,'#8fe9ff'],[101,14.2,294,'#ffe6a8']]){tb([hx,CEIL,hz],[hx,hy+.4,hz],.035,'#6f608c',gl(.1));bl(hx,hy,hz,.62,.62,.62,hc,8,5,gl(.72));}
+     }
+   };
    // --- Four climbable edge towers with sky decks, neon facades and rooftop art ---
    C.skyClimbs.forEach((cl,ti)=>{
      const w=C.walls.find(v=>v.id===cl.wallId),bld=w.building,roof=C.roofs.find(v=>v.id===cl.roofId),side=w.side||1,pal=palA[cl.palette%palA.length];
@@ -582,6 +1492,8 @@ window.TuesdayMobility=(()=>{
      const boardArt=({'signal-spire':'signalwave-spire-billboard','pirate-tv':'pirate-tv-billboard','slush-house':'slush-house-billboard','dream-relay':'dream-relay-billboard'})[cl.id];
      bx(sx+side*.34,sy,sz,.64,bbh+.6,bbw+.6,'#1b1036',{texture:'tile',repeat:[2,6],glow:.1});
      bb(sx,sy,sz,bbw,bbh,boardArt,rot);
+     // Slush House billboard: the same Slushwave screen on its back face above the sky terrace.
+     if(cl.id==='slush-house')bb(sx+side*.68,sy,sz,bbw,bbh,boardArt,rot-Math.PI);
      for(const dz of [-9.4,9.4]){cy(sx+side*.25,sy-2.4,sz+dz,.18,.24,5.6,6,'#6f608c');tb([sx+side*.25,h,sz+dz],[sx+side*.25,h+10.6,sz+dz],.07,pal.neon,gl(.78));}
      tb([sx-side*.06,sy+bbh/2+.1,sz-bbw/2-.6],[sx-side*.06,sy+bbh/2+.1,sz+bbw/2+.6],.13,pal.neon,gl(.9));
      tb([sx-side*.06,sy-bbh/2-.1,sz-bbw/2-.6],[sx-side*.06,sy-bbh/2-.1,sz+bbw/2+.6],.11,pal.cream,gl(.86));
@@ -596,7 +1508,11 @@ window.TuesdayMobility=(()=>{
        for(let i=0;i<3;i++)qc(g,0,(i-1)*1.25,0,1.9-i*.45,.18,.16,16,['#ffd0e4','#a9ecff','#ffe6a8'][i],gl(.88));
        dyn.halos.push({g,bx:hx,by:hy,bz:hz,phase:0,amp:.22,baseY:hy,tint:true});
        addBeacon(103.2,h+13.0,-118.2,'#fff0c2',.4,.2,.42);
-       const ts=sg(104,8.2,-124.35,6.4,2.3,'PIRATE\nFM 88.8','#281f45','#ffd9f2',{glow:.9});if(ts)ts.r[1]=Math.PI;
+       // The old PIRATE FM 88.8 plate is replaced by a live side screen that
+       // mostly shows the NO SIGNAL AFTER 3AM cycle plus the Pirate TV Princess ad.
+       bx(104,8.2,-123.78,6.8,3.6,.5,'#281f45',{texture:'tile',repeat:[2,2],glow:.1});
+       bb(104,8.2,-124.06,6.4,3.2,'spire-channel-screen',Math.PI);
+       tb([100.8,9.88,-124.1],[107.2,9.88,-124.1],.08,'#ffb3e2',gl(.86));tb([100.8,6.52,-124.1],[107.2,6.52,-124.1],.07,'#8fe6ff',gl(.84));
        tb([100.6,1.2,-124.2],[100.6,h+.9,-124.2],.07,pal.neon,gl(.82));
      }else if(cl.id==='pirate-tv'){
        bx(102.2,h+1.1,25.0,3.6,2.2,8.6,'#7d6c98',{texture:'tile',repeat:[2,2],glow:.16});
@@ -606,7 +1522,8 @@ window.TuesdayMobility=(()=>{
        tb([101.2,h+7.3,23.2],[102.2,h+10.0,22.4],.09,'#ffe6a8',gl(.82));tb([103.0,h+7.3,26.8],[102.2,h+9.6,27.5],.09,'#ffb3e2',gl(.82));
        for(const kz of [21.6,28.4])bl(102.2,h+6.9,kz,.3,.3,.3,'#fff0c2',7,4,gl(.88));
        addBeacon(102.2,h+10.3,22.4,'#fff0c2',1.1,.18,.34);addBeacon(102.2,h+9.9,27.5,'#ffd0e4',2.0,.16,.3);
-       sg(104,9.2,32.3,7.2,2.3,'NO SIGNAL\nAFTER 3AM','#281f45','#d9f5ff',{glow:.9});
+       bx(104,9.2,32.12,7.8,2.9,.3,'#1b1036',{texture:'tile',repeat:[2,2],glow:.1});
+      bb(104,9.2,32.3,7.2,2.3,'pirate-tv-side-sign');
      }else if(cl.id==='slush-house'){
        cy(-96,h+1.9,24,.14,.22,3.8,6,'#7d6c98',gl(.2));
        const cxg=-96*K,cyg=(h+4.6)*K,czg=24*K,cg=G.group(p,cxg,cyg,czg);cg.dynamic=true;
@@ -621,6 +1538,10 @@ window.TuesdayMobility=(()=>{
        bx(-102.1,10.2,15.78,11.0,5.6,.5,'#1b1036',{texture:'tile',repeat:[2,2],glow:.1});
        bb(-102.1,10.2,15.5,10,5,'slush-house-facade',Math.PI);
        tb([-107.1,12.75,15.45],[-97.1,12.75,15.45],.1,'#ff8ce0',gl(.86));tb([-107.1,7.65,15.45],[-97.1,7.65,15.45],.09,'#8fe6ff',gl(.84));
+       // The same Slushwave wall screen on the north side of Slush House.
+       bx(-102.1,10.2,88.22,11.0,5.6,.5,'#1b1036',{texture:'tile',repeat:[2,2],glow:.1});
+       bb(-102.1,10.2,88.5,10,5,'slush-house-facade');
+       tb([-107.1,12.75,88.55],[-97.1,12.75,88.55],.1,'#ff8ce0',gl(.86));tb([-107.1,7.65,88.55],[-97.1,7.65,88.55],.09,'#8fe6ff',gl(.84));
      }else{
        const dx=98*K,dy=(h+4.0)*K,dz=288*K,dg=G.group(p,dx,dy,dz);dg.dynamic=true;
        cy(98,h+1.2,288,.26,.42,2.4,8,'#7d6c98',gl(.2));
@@ -637,6 +1558,7 @@ window.TuesdayMobility=(()=>{
        bb(96,10.4,223.4,10,5,'dream-relay-facade',Math.PI);
        tb([90.6,13.1,223.35],[101.4,13.1,223.35],.1,'#c9a6ff',gl(.86));tb([90.6,7.7,223.35],[101.4,7.7,223.35],.09,'#ff8ce0',gl(.84));
      }
+     towerInterior(cl,w,bld,pal);
    });
    // --- Signalwave 88.8 FM CRT monolith on the north-west edge (faces the park) ---
    {
@@ -668,6 +1590,10 @@ window.TuesdayMobility=(()=>{
      for(const px of [mx-13.1,mx+13.1]){tb([px,11.4,mz+4.4],[px,24.4,mz+4.4],.13,'#ff5bd0',gl(.86));addBeacon(px,24.75,mz+4.4,px<mx?'#63e9ff':'#ffd0e4',px<mx?.7:2.2,.2,.4);}
      tb([mx-13.1,24.45,mz+4.4],[mx+13.1,24.45,mz+4.4],.12,'#63e9ff',gl(.84));
      tb([mx-13.1,11.35,mz+4.4],[mx+13.1,11.35,mz+4.4],.11,'#ff5bd0',gl(.86));
+     // EchoDDT notification (24 Dec 2026): the big phosphor hologram in front of
+     // the CRT TV stack and the Skate Plex cover on its three light-blue screens.
+     // The Signalwave boards above are untouched.
+     if(window.EchoHolo&&G.neonPlane&&G.art)window.EchoHolo.mount(G,p,K);
    }
    // --- Slushwave melt garden on the west edge beside the breakwater hill ---
    {
@@ -704,7 +1630,9 @@ window.TuesdayMobility=(()=>{
      // Two lattice towers on the flat garden deck (x -100.2, terrain 0) carry
      // cantilever booms west of the board; the board hangs above the ridge (peak
      // 17.0) with its bottom edge at 23.5, so normal hill hops pass underneath
-     // and no support stands on the rideable hill.
+     // and no support stands on the rideable hill. The bottom and side tubes are
+     // the Sky Rail #bdf8e8 blue-green, where the Melt Garden sky bridge runs
+     // across the bottom edge in the same colour.
      const hbx=-82.5,hbz=-66,hby=32;
      for(const mz0 of [-81,-51]){
        bx(-100.2,19.8,mz0,.55,39.6,.55,'#2a1d52',{texture:'tile',repeat:[1,6],glow:.1});
@@ -716,9 +1644,9 @@ window.TuesdayMobility=(()=>{
      }
      bx(hbx-.42,hby,hbz,.7,17.4,34.8,'#160a34',{texture:'tile',repeat:[5,2],glow:.08});
      bb(hbx,hby,hbz,34,17,'melt-garden-billboard',Math.PI/2);
-     for(const zz of [hbz-17.4,hbz+17.4]){tb([hbx+.04,23.2,zz],[hbx+.04,40.8,zz],.14,'#ff9be0',gl(.88));bl(hbx+.25,41.1,zz,.5,.5,.5,'#fff0c2',8,5,gl(.9));addBeacon(hbx+.2,41.15,zz,zz<hbz?'#63e9ff':'#ffd0e4',zz<hbz?.3:1.5,.2,.42);}
+     for(const zz of [hbz-17.4,hbz+17.4]){tb([hbx+.04,23.2,zz],[hbx+.04,40.8,zz],.14,'#bdf8e8',gl(.88));bl(hbx+.25,41.1,zz,.5,.5,.5,'#fff0c2',8,5,gl(.9));addBeacon(hbx+.2,41.15,zz,zz<hbz?'#63e9ff':'#ffd0e4',zz<hbz?.3:1.5,.2,.42);}
      tb([hbx+.04,40.85,hbz-17.4],[hbx+.04,40.85,hbz+17.4],.13,'#63e9ff',gl(.86));
-     tb([hbx+.04,23.15,hbz-17.4],[hbx+.04,23.15,hbz+17.4],.12,'#ff9be0',gl(.86));
+     tb([hbx+.04,23.15,hbz-17.4],[hbx+.04,23.15,hbz+17.4],.12,'#bdf8e8',gl(.86));
    }
    // --- Dreampunk DREAM LINE listening kiosk on the east edge ---
    {
@@ -739,12 +1667,9 @@ window.TuesdayMobility=(()=>{
      for(const [x,y,z,col,sz] of [[100.2,2.8,138.9,'#ffb3e2',1.15],[100.5,5.6,141.6,'#a9ecff',.95],[100.9,4.1,146.5,'#ffe6a8',1.0]]){
        const qx0=x*K,qy0=y*K,qz0=z*K,qg=G.group(p,qx0,qy0,qz0);qg.dynamic=true;qg.tint=[1,1,1];qx(qg,0,0,0,sz,sz,sz,col,gl(.66));dyn.cubes.push({g:qg,bx:qx0,by:qy0,bz:qz0,phase:z*.3,amp:.34,spin:.3});
      }
-     cy(99.9,3.1,140.6,.1,.14,3.4,6,'#6f608c');cy(99.9,3.1,145.4,.1,.14,3.4,6,'#6f608c');
-     // Lit NIGHTCALL marquee on the kiosk front plus its small DREAMPUNK plate.
-     bx(99.85,6.15,143,.5,4.7,9.2,'#0f0b28',{texture:'tile',repeat:[1,2],glow:.08});
-     bb(99.58,6.15,143,8.8,4.4,'nightcall-marquee',-Math.PI/2);
-     tb([99.5,8.42,138.5],[99.5,8.42,147.5],.1,'#ff4fb4',gl(.88));tb([99.5,3.88,138.5],[99.5,3.88,147.5],.09,'#63e9ff',gl(.84));
-     addBeacon(99.5,8.7,138.45,'#ff7ad9',.4,.14,.3);addBeacon(99.5,8.7,147.55,'#63e9ff',1.9,.14,.3);
+     // Small DREAMPUNK plate on the kiosk roof. The small NIGHTCALL marquee that hung on the
+     // kiosk front under the giant billboard (with its posts, cabinet, tubes and beacons) was
+     // removed so the kiosk architecture stays visible.
      const ss=sg(102.4,4.7,141.25,4.6,1.5,'DREAMPUNK','#281f45','#e9dcff',{glow:.88});if(ss)ss.r[1]=Math.PI;
      // Giant NIGHTCALL billboard rising over the east edge above the kiosk.
      const nbx=104.8,nbz=143,nby=15.2;
@@ -798,14 +1723,22 @@ window.TuesdayMobility=(()=>{
    }
    // --- Low-poly dolphin pod leaping all around the park ---
    const hash=(a,b,c=0)=>{let n=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,2147483647);n=(n^(n>>>13))>>>0;n=Math.imul(n,1274126177)>>>0;return ((n^(n>>>16))>>>0)/4294967296;};
-   const PINK_RATE=.06,PINK_TINT=[2.1,.5,1.2],WHITE_TINT=[1,1,1];
+   const PINK_RATE=.06,PINK_TINT=[2.1,.5,1.2],WHITE_TINT=[1,1,1],ROSE_TINT=[1.5,.62,.82];
    {
      // Faceted low-poly dolphin after the reference: slate back, pale belly,
      // swept dorsal fin, pectoral fins, swept V flukes, beak line and eye.
+     // Every dolphin also carries the pastel pink body: the same low-poly mesh
+     // recoloured facet by facet (deep rose back to blush belly, dark eye kept).
+     // Both bodies are built once from one vertex list and only the active one
+     // is drawn. The original pink dolphin stays too: a random leap can also
+     // tint the slate body hot pink with PINK_TINT (see animate).
+     const roseRamp=[[.94,.56,.72],[1,.77,.87],[1,.945,.965]];
+     const roseHue=c=>{const l=c[0]*.3+c[1]*.59+c[2]*.11;if(l<.19)return c;const t=Math.min(1,(l-.19)/.7),a=t<.5?[roseRamp[0],roseRamp[1],t*2]:[roseRamp[1],roseRamp[2],t*2-1];return a[0].map((v,k)=>v+(a[1][k]-v)*a[2]);};
      const buildDolphin=()=>{
        const outer=G.group(p,0,0,0);outer.dynamic=true;outer.tint=[1,1,1];
        const pose=G.group(outer);pose.dynamic=true;
        const body=G.group(pose);body.dynamic=true;body.tint=[1,1,1];
+       const roseBody=G.group(pose);roseBody.dynamic=true;roseBody.tint=[1,1,1];roseBody.visible=false;
        const V=(x,y,z)=>[x*K,y*K,z*K],hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
        const verts=[],cols=[];
        const tri3=(a,b,c,col)=>{const rgb=hx(col);verts.push(V(...a),V(...b),V(...c));cols.push(rgb,rgb,rgb);};
@@ -866,7 +1799,8 @@ window.TuesdayMobility=(()=>{
        tri3([-.09,1.00,-2.50],[0,1.04,-2.58],[.09,1.00,-2.50],'#2c3f55');
        tri3([-.09,1.00,-2.50],[.09,1.00,-2.50],[0,1.02,-2.42],'#2c3f55');
        G.tri(body,verts,'#ffffff',{vertexColors:cols,glow:.17,texture:'plain'});
-       return {outer,pose,body,tris:verts.length/3};
+       G.tri(roseBody,verts,'#ffffff',{vertexColors:cols.map(roseHue),glow:.17,texture:'plain'});
+       return {outer,pose,body,roseBody,tris:verts.length/3};
      };
      const buildSplash=(i,kind)=>{
        const g=G.group(p,0,0,0);g.dynamic=true;g.tint=[1,1,1];
@@ -883,10 +1817,14 @@ window.TuesdayMobility=(()=>{
        [-76,72,70,24,8.0,1.05],[-22,62,5,30,9.5,1.15],[72,82,100,24,8.6,1.06],[20,8,160,26,8.2,1.08],[-64,-20,35,28,8.4,1.1],
        [62,-22,200,26,8.0,1.04],[34,-108,235,24,7.6,1.0],[-84,-144,15,30,10.5,1.2],[-58,-188,20,34,11.5,1.26],[24,-190,155,24,12.5,1.18],
        [75,-195,200,22,12.0,1.16],[-18,-232,10,30,9.0,1.1],[4,-252,65,30,9.0,1.12],[28,-298,190,30,11.0,1.1],[-6,-352,10,32,10.5,1.15],
-       [-88,-420,45,26,11.0,1.18],[66,-330,155,30,9.4,1.12],[-56,-462,15,32,8.0,1.12],[48,-476,195,30,8.6,1.14],[-24,-506,10,34,9.5,1.15]
+       [-88,-420,45,26,11.0,1.18],[66,-330,155,30,9.4,1.12],[-56,-462,15,32,8.0,1.12],[48,-476,195,30,8.6,1.14],[-24,-506,10,34,9.5,1.15],
+       // The 26th dolphin leaps off the Lido sand out over the shore. Any leap of
+       // any of the 26 can show the pastel pink body or the hot pink tint (see
+       // the hashes in animate).
+       [-30,-498,185,28,9.5,1.15]
      ];
      sites.forEach(([x,z,deg,travel,apex,size],i)=>{
-       const {outer,pose,body,tris}=buildDolphin(),rad=deg*Math.PI/180,dx=Math.cos(rad),dz=Math.sin(rad);
+       const {outer,pose,body,roseBody,tris}=buildDolphin(),rad=deg*Math.PI/180,dx=Math.cos(rad),dz=Math.sin(rad);
        const landX=x+dx*travel,landZ=z+dz*travel,startY=C.terrain(x,z).height,landY=C.terrain(landX,landZ).height,peak=apex-(startY+landY)/2;
        const jumpDur=Math.min(2.15,1.32+peak*.032+travel*.008+hash(i,4,0)*.25);
        const cycle=25+hash(i,1,0)*19,jumps=[];let at=.3+hash(i,2,0)*4.6;
@@ -895,7 +1833,7 @@ window.TuesdayMobility=(()=>{
        const phase=hash(i,3,0)*cycle;
        const spIn={g:buildSplash(i,0),bx:x*K,by:startY*K+.03,bz:z*K,kind:'takeoff',size,d:null},
              spOut={g:buildSplash(i,1),bx:landX*K,by:landY*K+.03,bz:landZ*K,kind:'landing',size,d:null};
-       const d={idx:i,x,z,dx,dz,travel,peak,apex,startY,landY,size,jumpDur,cycle,jumps,phase,outer,pose,body,tris,splashIn:spIn,splashOut:spOut,pink:false,u:null};
+       const d={idx:i,x,z,dx,dz,travel,peak,apex,startY,landY,size,base:{x,z,dx,dz,travel,peak,apex,startY,landY,size},jumpDur,cycle,jumps,phase,leapKey:'',outer,pose,body,roseBody,tris,splashIn:spIn,splashOut:spOut,pink:false,tinted:false,u:null,stillPink:i===sites.length-1};
        spIn.d=spOut.d=d;dyn.splashes.push(spIn,spOut);dyn.dolphins.push(d);
      });
    }
@@ -904,8 +1842,50 @@ window.TuesdayMobility=(()=>{
      const x=d.x+d.dx*along-d.dz*side,z=d.z+d.dz*along+d.dx*side,emerge=Math.min(1,Math.sin(Math.PI*u)*4+.12),sc=d.size*1.06*emerge,y=d.startY+(d.landY-d.startY)*u+d.peak*a;
      d.outer.p=[x*K,y*K,z*K];d.outer.r=[0,Math.atan2(-d.dx,-d.dz),0];d.outer.s=[sc,sc,sc];d.pose.r=[pitch,0,.06*Math.sin(u*Math.PI*2)];
    };
+   // Every leap picks its own takeoff spot, heading, length, apex and size,
+   // hashed from the dolphin, the cycle number and the leap number, so a dolphin
+   // never repeats the same leap in the same place. A candidate must stay inside
+   // the park and clear the terrain along its arc, or the dolphin falls back to
+   // its base leap. The two splash groups move to the new takeoff and landing.
+   const leapClear=(q)=>{const lx=q.x+q.dx*q.travel,lz=q.z+q.dz*q.travel;if(Math.abs(q.x)>C.bounds.x-.5||Math.abs(lx)>C.bounds.x-.5||q.z<C.bounds.z0+.5||q.z>C.bounds.z1-.5||lz<C.bounds.z0+.5||lz>C.bounds.z1-.5)return false;for(let u=.06;u<=.94;u+=.04){const along=q.travel*u,side=Math.sin(Math.PI*u)*Math.cos(Math.PI*u)*1.6*q.size,px=q.x+q.dx*along-q.dz*side,pz=q.z+q.dz*along+q.dx*side,y=q.startY+(q.landY-q.startY)*u+q.peak*Math.sin(Math.PI*u);if(y-C.terrain(px,pz).height<1.0)return false;}return true;};
+   const leapAt=(d,cycIdx,j)=>{
+     const key=d.idx+':'+cycIdx+':'+j;if(d.leapKey===key)return;d.leapKey=key;
+     const b=d.base;
+     for(let n=0;n<6;n++){
+       const t=n===5?0:1/(1+n*.7);
+       const h1=hash(d.idx*31+n*7,cycIdx*131+j*17,3)-.5,h2=hash(d.idx*13+n*5,cycIdx*211+j*29,5)-.5,h3=hash(d.idx*17+n*3,cycIdx*53+j*41,7)-.5,h4=hash(d.idx*23+n*11,cycIdx*71+j*13,9)-.5,h5=hash(d.idx*29+n*2,cycIdx*97+j*23,13)-.5,h6=hash(d.idx*37+n*13,cycIdx*43+j*37,17)-.5;
+       const ang=Math.atan2(b.dz,b.dx)+h1*1.1*t,dx=Math.cos(ang),dz=Math.sin(ang),sh=h2*4.2*t,sd=h3*4.8*t,x=b.x+b.dx*sh-b.dz*sd,z=b.z+b.dz*sh+b.dx*sd,travel=b.travel*(1+h4*.34*t),apex=b.apex*(1+h5*.28*t),size=b.size*(1+h6*.18*t),landX=x+dx*travel,landZ=z+dz*travel,startY=C.terrain(x,z).height,landY=C.terrain(landX,landZ).height,peak=Math.max(apex-(startY+landY)/2,3.6);
+       const q={x,z,dx,dz,travel,apex,size,startY,landY,peak};
+       if(n===5||leapClear(q)){
+         Object.assign(d,q);
+         const a=d.splashIn,c=d.splashOut;a.bx=x*K;a.by=startY*K+.03;a.bz=z*K;c.bx=landX*K;c.by=landY*K+.03;c.bz=landZ*K;
+         return;
+       }
+     }
+   };
    function animate(t,still,mood){
      const m=mood||{grow:1,swirl:0,hue:0},open=clamp((m.grow??1)-1,0,1.4),hue=m.hue||0;
+     // Pirate TV billboard, side sign and the two Signalwave 88.8 FM boards:
+     // live painted screens that wake up and loop their glitch scenes.
+     // The three Melt Garden boards (hill billboard, blades, raised sign) also
+     // repaint here: buddha scene, glitch-wave text, lotus overlays.
+     // The Slush House billboard adds its pool-water cycle, the slushies
+     // screen and the astral picture on a 14 Hz repaint (shared by both faces;
+     // every static layer is cached so each frame is mostly blits). The Signal
+     // Spire side screen mostly shows the NO SIGNAL AFTER 3AM side cycle on the
+     // same 14 Hz beat as the Pirate TV side sign, with the Pirate TV Princess
+     // ad between loops. The Nightcall billboard slides its photo in and back
+     // out with the flashing Dream Line script on the same 14 Hz beat. Held to one fixed frame under reduced motion (the
+     // Slushwave pool frame with the text on, and the side sign's blue error
+     // screen on the Signal Spire screen). tvLast, mgLast and slLast start at
+     // -100 so the first live frame paints; an unset tvLast made t - tvLast NaN
+     // and froze both. In still mode the Slush House board repaints once more
+     // when the pool and astral images finish loading.
+     if(typeof G.paintArt==='function'){
+       const slRev=(typeof window!=='undefined'&&window.NacreSignArt&&typeof window.NacreSignArt.imgRev==='function')?window.NacreSignArt.imgRev():0;
+       if(still){if(dyn.tvStill!==true){dyn.tvStill=true;G.paintArt('pirate-tv-billboard',0,true);G.paintArt('pirate-tv-side-sign',0,true);G.paintArt('spire-channel-screen',0,true);G.paintArt('signalwave-spire-billboard',0,true);G.paintArt('signalwave-monolith-billboard',0,true);}if(dyn.mgStill!==true){dyn.mgStill=true;G.paintArt('melt-garden-billboard',0,true);G.paintArt('melt-garden-blade',0,true);G.paintArt('melt-garden-neon',0,true);}if(dyn.slStill!==true||dyn.slRev!==slRev||dyn.ncRev!==slRev){dyn.slStill=true;dyn.slRev=slRev;dyn.ncRev=slRev;G.paintArt('slush-house-billboard',0,true);G.paintArt('nightcall-billboard',0,true);}}
+       else{dyn.tvStill=false;if(t-dyn.tvLast>=1/14){dyn.tvLast=t;G.paintArt('pirate-tv-billboard',t,false);G.paintArt('pirate-tv-side-sign',t,false);G.paintArt('spire-channel-screen',t,false);G.paintArt('signalwave-spire-billboard',t,false);G.paintArt('signalwave-monolith-billboard',t,false);}dyn.mgStill=false;if(t-dyn.mgLast>=1/14){dyn.mgLast=t;G.paintArt('melt-garden-billboard',t,false);G.paintArt('melt-garden-blade',t,false);G.paintArt('melt-garden-neon',t,false);}dyn.slStill=false;if(t-dyn.slLast>=1/14){dyn.slLast=t;G.paintArt('slush-house-billboard',t,false);G.paintArt('nightcall-billboard',t,false);}}
+     }
      dyn.beacons.forEach((d,i)=>{const g=d.g;if(still){g.p=[d.bx,d.by,d.bz];g.s=[1,1,1];if(g.tint)g.tint=[1,1,1];return;}g.p=[d.bx,d.by+Math.sin(t*1.6+d.phase)*d.amp*K,d.bz];const sc=1+.14*Math.sin(t*2.3+d.phase)+open*.12;g.s=[sc,sc,sc];});
      dyn.halos.forEach((d,i)=>{const g=d.g;if(still){g.p=[d.bx,d.by,d.bz];g.r=[0,0,0];g.s=[1,1,1];if(d.tint)g.tint=[1,1,1];return;}
        const h=hue*.28+t*.09+d.phase;if(d.tint)g.tint=[.92+.16*Math.cos(h),.92+.16*Math.cos(h-2.0944),.92+.16*Math.cos(h-4.18879)];
@@ -915,26 +1895,34 @@ window.TuesdayMobility=(()=>{
      dyn.dishes.forEach((d,i)=>{const g=d.g;if(still){g.p=[d.bx,d.by,d.bz];g.r=[0,0,0];return;}g.p=[d.bx,d.by+Math.sin(t*.9+d.phase)*.06*K,d.bz];g.r=[0,d.amp*Math.sin(t*.45+d.phase)+d.amp*.35,t*.03];});
      dyn.cubes.forEach((d,i)=>{const g=d.g;if(still){g.p=[d.bx,d.by,d.bz];g.r=[0,0,0];if(g.tint)g.tint=[1,1,1];return;}g.p=[d.bx+Math.sin(t*.6+d.phase)*.25*K,d.by+Math.sin(t*1.25+d.phase)*d.amp*K,d.bz];g.r=[.25*Math.sin(t*.7+d.phase),t*d.spin+d.phase,.18*Math.cos(t*.6+d.phase)];const h=hue*.25+t*.16+d.phase;if(g.tint)g.tint=[.9+.18*Math.cos(h),.9+.18*Math.cos(h-2.0944),.9+.18*Math.cos(h-4.18879)];});
      dyn.dolphins.forEach((d,i)=>{
-       if(still){d.u=.46;d.pink=false;d.body.tint=[1,1,1];d.splashIn.g.tint=[1,1,1];d.splashOut.g.tint=[1,1,1];poseDolphin(d,.46);return;}
+       if(still){d.u=.46;d.pink=!!d.stillPink;d.tinted=false;d.body.tint=WHITE_TINT;d.body.visible=!d.pink;d.roseBody.visible=d.pink;d.outer.visible=true;const st=d.pink?ROSE_TINT:WHITE_TINT;d.splashIn.g.tint=st;d.splashOut.g.tint=st;poseDolphin(d,.46);return;}
        const tt=t+d.phase,cyc=((tt%d.cycle)+d.cycle)%d.cycle,cycIdx=Math.floor(tt/d.cycle);
        let u=null,leap=-1;
        for(let j=0;j<d.jumps.length;j++){if(cyc>=d.jumps[j]&&cyc<d.jumps[j]+d.jumpDur){u=(cyc-d.jumps[j])/d.jumpDur;leap=j;break;}}
-       d.u=u;d.pink=false;
+       d.u=u;d.pink=false;d.tinted=false;
        if(u!==null){
+         // Pastel pink dolphin: the rose body shows on a random leap of any of
+         // the 26 dolphins (about one leap in sixteen), mixed in with the pod.
+         // The original pink dolphin keeps separate random leaps: the slate
+         // body wears the hot pink PINK_TINT with matching pink foam.
+         leapAt(d,cycIdx,leap);
          d.pink=hash(d.idx,cycIdx*97+leap+3,11)<PINK_RATE;
-         const tint=d.pink?PINK_TINT:WHITE_TINT;d.body.tint=[...tint];d.splashIn.g.tint=[...tint];d.splashOut.g.tint=[...tint];
+         d.tinted=!d.pink&&hash(d.idx,cycIdx*97+leap+3,23)<PINK_RATE;
+         d.body.tint=d.tinted?PINK_TINT:WHITE_TINT;d.roseBody.tint=WHITE_TINT;d.body.visible=!d.pink;d.roseBody.visible=d.pink;d.outer.visible=true;
+         const drops=d.pink?ROSE_TINT:d.tinted?PINK_TINT:WHITE_TINT;d.splashIn.g.tint=drops;d.splashOut.g.tint=drops;
          poseDolphin(d,u);
        }else{
-         d.body.tint=[1,1,1];d.splashIn.g.tint=[1,1,1];d.splashOut.g.tint=[1,1,1];
-         d.outer.p=[d.x*K,(d.startY-2.2)*K,d.z*K];d.outer.s=[0,0,0];
+         d.body.tint=WHITE_TINT;d.roseBody.tint=WHITE_TINT;d.splashIn.g.tint=WHITE_TINT;d.splashOut.g.tint=WHITE_TINT;
+         d.outer.p=[d.x*K,(d.startY-2.2)*K,d.z*K];d.outer.s=[0,0,0];d.outer.visible=false;
        }
      });
      dyn.splashes.forEach((sp,i)=>{
-       if(still){sp.g.p=[sp.bx,sp.by,sp.bz];sp.g.s=[.82*sp.size,.55*sp.size,.82*sp.size];sp.g.r=[0,0,0];return;}
+       const g=sp.g;
+       if(still){g.visible=true;g.p=[sp.bx,sp.by,sp.bz];g.s=[.82*sp.size,.55*sp.size,.82*sp.size];g.r=[0,0,0];return;}
        const u=sp.d.u;let k=-1;
        if(u!==null){if(sp.kind==='takeoff'&&u<.26)k=u/.26;else if(sp.kind==='landing'&&u>.74)k=(u-.74)/.26;}
-       if(k>=0){const sc=sp.size*(.42+1.25*k)*Math.sqrt(1-k);sp.g.p=[sp.bx,sp.by+.12*k*K,sp.bz];sp.g.s=[sc,sc*.72,sc];sp.g.r=[0,k*.6+i*.7,0];}
-       else{sp.g.s=[0,0,0];sp.g.p=[sp.bx,sp.by,sp.bz];}
+       if(k>=0){g.visible=true;const sc=sp.size*(.42+1.25*k)*Math.sqrt(1-k);g.p=[sp.bx,sp.by+.12*k*K,sp.bz];g.s=[sc,sc*.72,sc];g.r=[0,k*.6+i*.7,0];}
+       else{g.visible=false;g.s=[0,0,0];g.p=[sp.bx,sp.by,sp.bz];}
      });
    }
    return {dyn,animate,towers:dyn.towers.length,palms:dyn.palms,murals:dyn.murals.length};
@@ -944,6 +1932,10 @@ window.TuesdayMobility=(()=>{
    // The scaled wrapper enlarges every park mesh; the rider, board and camera keep
    // their size, and physics stays in course units with the same metadata.
    const park=G.group(p);park.s=[1.5,1.5,1.5];p=park;
+   // One live terrain-screen canvas covers the deck. The physics terrain,
+   // pools, ramps, pads and rails are unchanged; this only swaps deck paint.
+   const screenOn=typeof G.floorTexture==='function'&&!!(window.TerrainScreen&&typeof window.TerrainScreen.paint==='function');
+   const floorKey=screenOn?G.floorTexture('terrain',(ctx,w,h,t,still)=>window.TerrainScreen.paint(activeTerrainLook,ctx,w,h,t,still),{size:1024}):null;
    const minX=-C.bounds.x,maxX=C.bounds.x,z0=C.bounds.z0,z1=C.bounds.z1;
    // Water stays outside the south bowl plaza: the pools go deeper than the sea surface.
    const water=G.group(p);water.dynamic=true;water.coastGround=0;
@@ -973,26 +1965,38 @@ window.TuesdayMobility=(()=>{
    const colors=['#62566f','#6e5c79','#786080','#56747a','#70566f','#67738c','#887483'];
    const b=colors.map(()=>[]),step=3;
    const pt=(x,z)=>vec([x,C.hill(x,z).height,z]);
+   const floorOpt=screenOn?{texture:floorKey,worldUV:TERRAIN_SCREEN_UV,glow:.22}:null;
    for(let x=minX;x<maxX;x+=step)for(let z=coreZ0;z<z1;z+=step){
      const X=Math.min(maxX,x+step),Z=Math.min(z1,z+step),xx=(x+X)/2;
-     let k=xx>=-24&&xx<-12?3:xx>=12&&xx<24?4:xx>=-61&&xx<=-53?5:C.hill(xx,(z+Z)/2).height>.2?6:((Math.floor((x-minX)/12)+Math.floor((z-z0)/12))%3);
-     const A=pt(x,z),B=pt(x,Z),E=pt(X,Z),Q=pt(X,z);b[k].push(A,B,E,A,E,Q);
+     const A=pt(x,z),B=pt(x,Z),E=pt(X,Z),Q=pt(X,z);
+     if(screenOn)b[0].push(A,B,E,A,E,Q);
+     else{let k=xx>=-24&&xx<-12?3:xx>=12&&xx<24?4:xx>=-61&&xx<=-53?5:C.hill(xx,(z+Z)/2).height>.2?6:((Math.floor((x-minX)/12)+Math.floor((z-z0)/12))%3);b[k].push(A,B,E,A,E,Q);}
    }
-   b.forEach((pts,i)=>pts.length&&G.tri(ground,pts,colors[i],{texture:'pavers',repeat:[2,2]}));
+   b.forEach((pts,i)=>pts.length&&G.tri(ground,pts,screenOn?'#ffffff':colors[i],screenOn?floorOpt:{texture:'pavers',repeat:[2,2]}));
    // South plaza (Venice bowls): a finer 1.5-unit grid carries the in-ground pools.
    // Pool colours run from pale concrete at the rim to blue-grey on the deep floors.
-   const fine=1.5,deck=colors.map(()=>[]),poolPts=[],poolCols=[];
+// 24 Dec 2026: Lido sand clean-up. Two kinds of south plaza cells leave the live
+// floor screen (and the pastel pavers). Cells that touch the opal pavilion plinth
+// are left to the brick floor: the plinth base and its 1.0 brick slab are the
+// floor there. Cells on the Lido beach dunes are plain dry sand from the same
+// palette and hash as the sand overlay, so no screen paint shows where a dune
+// crest rises through the coarse sand overlay.
+   const fine=1.5,deck=colors.map(()=>[]),poolPts=[],poolCols=[],dunePts=[],duneCols=[],PF=C.pavilionFloor,beach=C.riviera.beach,SAND=LIDO_SAND;
    const depthStop=[[-17.2,[.22,.30,.49]],[-8.6,[.33,.43,.63]],[-4.0,[.48,.57,.73]],[-1.6,[.65,.70,.82]],[0,[.86,.83,.90]]];
    const poolColor=h=>{if(h>=0)return depthStop[3][1];if(h<=depthStop[0][0])return depthStop[0][1];for(let i=0;i<depthStop.length-1;i++){const a=depthStop[i],c=depthStop[i+1];if(h>=a[0]&&h<=c[0]){const t=(h-a[0])/(c[0]-a[0]);return [0,1,2].map(j=>a[1][j]+(c[1][j]-a[1][j])*t);}}return depthStop[0][1];};
    const poolPt=(x,z,h)=>[x*SCALE,h*SCALE,z*SCALE];
    for(let x=minX;x<maxX;x+=fine)for(let z=z0;z<coreZ0;){const zs=z<-238?2.4:fine,Z=Math.min(coreZ0,z+zs);
      const X=Math.min(maxX,x+fine);
+     if(X>=PF.x0&&x<=PF.x1&&Z>=PF.z0&&z<=PF.z1){z+=zs;continue;}
      const ha=C.terrain(x,z).height,hb=C.terrain(x,Z).height,he=C.terrain(X,Z).height,hq=C.terrain(X,z).height;
      const A=poolPt(x,z,ha),B=poolPt(x,Z,hb),E=poolPt(X,Z,he),Q=poolPt(X,z,hq);
+     const mx=(x+X)/2,mz=(z+Z)/2;
      if(Math.min(ha,hb,he,hq)<-.004){poolPts.push(A,B,E,A,E,Q);poolCols.push(poolColor(ha),poolColor(hb),poolColor(he),poolColor(ha),poolColor(he),poolColor(hq));}
-     else {const k=(Math.floor((x-minX)/12)+Math.floor((z-z0)/12))%3;deck[k].push(A,B,E,A,E,Q);}z+=zs;
+     else if(mz<beach.z1&&mz>beach.z0&&mx>beach.x0&&mx<beach.x1&&C.hill(mx,mz).height>0){const c=rgbOf(SAND.dry[Math.floor(SAND.hash(mx,mz,1)*SAND.dry.length)%SAND.dry.length]);dunePts.push(A,B,E,A,E,Q);duneCols.push(c,c,c,c,c,c);}
+     else {if(screenOn)deck[0].push(A,B,E,A,E,Q);else{const k=(Math.floor((x-minX)/12)+Math.floor((z-z0)/12))%3;deck[k].push(A,B,E,A,E,Q);}}z+=zs;
    }
-   deck.forEach((pts,i)=>pts.length&&G.tri(ground,pts,colors[i],{texture:'pavers',repeat:[2,2]}));
+   deck.forEach((pts,i)=>pts.length&&G.tri(ground,pts,screenOn?'#ffffff':colors[i],screenOn?floorOpt:{texture:'pavers',repeat:[2,2]}));
+   if(dunePts.length)G.tri(ground,dunePts,'#ffffff',{vertexColors:duneCols,texture:'plain'});
    if(poolPts.length)G.tri(ground,poolPts,'#ffffff',{vertexColors:poolCols,texture:'plain'});
    // Lane center dashes and boundary guide rails, outside the active physics geometry.
    for(const x of [-57,-18,18,0])for(let z=z0+4;z<z1;z+=12){if(C.terrain(x,z).height>.15||C.terrain(x,z).height<-.02||C.ramps.some(r=>x>=r.x0&&x<=r.x1&&z>=r.z0-2&&z<=r.z1+2))continue;G.box(p,x*SCALE,.012,z*SCALE,.047,.012,1.28,x===-18?'#a5e8da':x===18?'#e6a6d9':'#c1aac7',glow(.25));}
@@ -1001,17 +2005,72 @@ window.TuesdayMobility=(()=>{
      for(let z=z0+3;z<z1;z+=18){G.cylinder(p,x*SCALE,.45,z*SCALE,.06,.085,.9,6,'#53465e');G.ball(p,x*SCALE,.92,z*SCALE,.13,.10,.13,'#eac7ff',6,3,glow(.8));}
    }
    for(const z of [z0,z1])G.box(p,0,.08,z*SCALE,(maxX-minX)*SCALE,.16,.11,'#c4a4c4',glow(.35));
-   G.box(p,0,.52,-132.5*SCALE,.06,1.04,.06,'#6a5b7e');G.sign?.(p,0,1.04,-132.5*SCALE,.95,.28,'VENICE\nBOWLS','#332c49','#c6ffe7',{glow:.6});
+   // Venice bowls entry signs: tall weathered white metal panels on two posts,
+   // green lettering, seal, 269 and wave mark, stickers, spray paint and marker
+   // tags like the Venice Beach Skate Park sign reference. Text stays VENICE
+   // BOWLS. Both boards are a tiny bit larger than before (2.9 x 5.8 course
+   // units on the same 512 x 1024 art). The north sign (z -132.5) faces north
+   // toward arriving riders; a matching sign on the south side of the bowls
+   // (z -252) faces south the other way. The two posts and their feet stay
+   // exactly where they were (postOff = 2.7*.32 = .864, postZ = sz -
+   // facing*.19, 3.46 m
+   // tall, 14 cm thick), and the whole board (white panel, rails and painted
+   // face) hangs just in front of the post faces with its centre at 3.50 m,
+   // level with the post tops. The posts reach about the middle of the sign,
+   // never touch the painted side, and only show from behind the board.
+   {
+     const buildBowlSign=(sx,sz,facing)=>{
+       const postOff=2.7*.32,postZ=sz-facing*.19,postH=3.46,rot=facing>0?0:Math.PI;
+       const sw=2.9,sh=5.8,W=sw*SCALE,H=sh*SCALE,X=sx*SCALE,syM=postH+.04;
+       const postFace=postZ*SCALE+facing*.07,panelT=.14*SCALE,railT=.16*SCALE;
+       const panelM=postFace+facing*(.02+panelT/2),artM=panelM+facing*(railT/2+.008);
+       for(const off of [-postOff,postOff]){
+         G.box(p,(sx+off)*SCALE,postH/2,postZ*SCALE,.14,postH,.14,'#9aa0a6',glow(.10));
+         G.box(p,(sx+off)*SCALE,.10,postZ*SCALE,.52,.20,.52,'#b0a7ad',glow(.06));
+       }
+       G.box(p,X,syM,panelM,W,H,panelT,'#d9d7d2',glow(.16));
+       G.box(p,X,syM+H/2+.02,panelM,W+.12*SCALE,.08*SCALE,railT,'#b7b4b0',glow(.10));
+       G.box(p,X,syM-H/2-.02,panelM,W+.12*SCALE,.08*SCALE,railT,'#b7b4b0',glow(.10));
+       if(G.art&&window.NacreSignArt){const n=G.art(p,X,syM,artM,W,H,'venice-bowls-sign',window.NacreSignArt.painter('venice-bowls-sign'),{width:512,height:1024,glow:.14});if(n)n.r[1]=rot;}
+       else{const n=G.sign?.(p,X,syM,artM,W,H,'VENICE\nBOWLS','#e8e7e2','#17633f',{glow:.2});if(n)n.r[1]=rot;}
+     };
+     buildBowlSign(0,-132.5,1);buildBowlSign(0,-252,-1);
+   }
    for(const r of C.ramps){
      const A=vec([r.x0,.018,r.z0]),B=vec([r.x1,.018,r.z0]),E=vec([r.x1,r.height,r.z1]),Q=vec([r.x0,r.height,r.z1]),L=vec([r.x0,0,r.z1]),R=vec([r.x1,0,r.z1]);
-     triQuad(G,p,A,Q,E,B,'#b79abb',{texture:'metal',repeat:[2,4]});triQuad(G,p,L,Q,E,R,'#5e496a');
-     G.tri(p,[A,L,Q,B,E,R],'#5e496a');beam(G,p,Q,E,.038,'#ffe0a7',glow(.95));
+     // The floor screen paint covers the ramp slope, riser and sides; the yellow
+     // lip beam and pink guide lines stay on top as separate beams.
+     if(screenOn){
+       triQuad(G,p,A,Q,E,B,'#ffffff',{texture:floorKey,worldUV:TERRAIN_SCREEN_UV,glow:.22});
+       triQuad(G,p,L,Q,E,R,'#ffffff',{texture:floorKey,worldUV:TERRAIN_RAMP_UV,glow:.22});
+       G.tri(p,[A,L,Q],'#ffffff',{texture:floorKey,worldUV:TERRAIN_WALL_UV,glow:.22});G.tri(p,[B,E,R],'#ffffff',{texture:floorKey,worldUV:TERRAIN_WALL_UV,glow:.22});
+     }else{triQuad(G,p,A,Q,E,B,'#b79abb',{texture:'metal',repeat:[2,4]});triQuad(G,p,L,Q,E,R,'#5e496a');G.tri(p,[A,L,Q,B,E,R],'#5e496a');}
+     beam(G,p,Q,E,.038,'#ffe0a7',glow(.95));
      for(let i=1;i<5;i++){let t=1-i/8;beam(G,p,[A[0],A[1]+(Q[1]-A[1])*t+.015,A[2]+(Q[2]-A[2])*t],[B[0],B[1]+(E[1]-B[1])*t+.015,B[2]+(E[2]-B[2])*t],.012,'#d7beea',glow(.3));}
    }
+   // 24 Dec 2026: the seven open sky decks (r.open) draw a pastel orange slab
+   // (top, edges and underside) and an orange-teal gradient on their support
+   // pillars, teal foot to orange top. Only the fills change: metal grain and
+   // seams, rims, plaques and pads stay. Building roofs keep the old purple
+   // slab (#927b9d) and dark posts (#51495d). Colours compensate the engine
+   // exterior grade (red x1.01, green x0.90, blue x1.11): #ffe285 reads on
+   // screen as pastel orange (deck top about #eaba85) and #7dffc8 as pastel
+   // teal (pillar foot about #68a89c).
+   const deckOrange='#ffe285',deckFoot='#7dffc8',roofPost='#51495d',postBands=8;
+   const footCol=rgbOf(deckFoot),topCol=rgbOf(deckOrange);
+   const bandCols=Array.from({length:postBands+1},(_,k)=>[0,1,2].map(i=>footCol[i]+(topCol[i]-footCol[i])*k/postBands));
+   // Gradient pillar: the old .20 x .20 post from y0 -0.025 to y1 h-0.275 as
+   // postBands stacked rings of four side quads (lower corners color k, upper
+   // corners color k+1) plus a teal bottom cap and an orange top cap. The engine
+   // blends the vertex colours on WebGL; the Canvas fallback shows eight steps.
+   const gradPost=(x,z,y0,y1)=>{const pts=[],cols=[],w=.10,ring=(y,k)=>{const c=bandCols[k];return [[x-w,y,z+w],[x+w,y,z+w],[x+w,y,z-w],[x-w,y,z-w]].map(p=>[p,c]);},quad=(a,b,c,d,ca,cb,cc,cd)=>{pts.push(a,b,c,a,c,d);cols.push(ca,cb,cc,ca,cc,cd);};
+     for(let k=0;k<postBands;k++){const yA=y0+(y1-y0)*k/postBands,yB=y0+(y1-y0)*(k+1)/postBands,A=ring(yA,k),B=ring(yB,k+1);for(let i=0;i<4;i++){const j=(i+1)%4;quad(A[i][0],A[j][0],B[j][0],B[i][0],A[i][1],A[j][1],B[j][1],B[i][1]);}}
+     const bot=ring(y0,0),top=ring(y1,postBands);quad(bot[3][0],bot[2][0],bot[1][0],bot[0][0],bot[3][1],bot[2][1],bot[1][1],bot[0][1]);quad(top[0][0],top[1][0],top[2][0],top[3][0],top[0][1],top[1][1],top[2][1],top[3][1]);
+     G.tri(p,pts,'#ffffff',{vertexColors:cols});};
    for(const r of C.roofs){
      const x=(r.x0+r.x1)/2*SCALE,z=(r.z0+r.z1)/2*SCALE,w=(r.x1-r.x0)*SCALE,d=(r.z1-r.z0)*SCALE,h=r.height*SCALE;
-     G.box(p,x,h-.12,z,w,.24,d,'#927b9d',{texture:'metal',repeat:[3,5]});G.box(p,x,h-.22,z,w+.08,.08,d+.08,r.hidden?'#bc9be6':'#d8b8cb',glow(.38));
-     for(const a of [r.x0+.7,r.x1-.7])for(let c=r.z0+2;c<r.z1;c+=13)G.box(p,a*SCALE,h/2-.15,c*SCALE,.20,h-.25,.20,'#51495d');
+     G.box(p,x,h-.12,z,w,.24,d,r.open?deckOrange:'#927b9d',{texture:'metal',repeat:[3,5]});G.box(p,x,h-.22,z,w+.08,.08,d+.08,r.hidden?'#bc9be6':'#d8b8cb',glow(.38));
+     for(const a of [r.x0+.7,r.x1-.7])for(let c=r.z0+2;c<r.z1;c+=13){if(r.open)gradPost(a*SCALE,c*SCALE,-.025,h-.275);else if(!r.hollow)G.box(p,a*SCALE,h/2-.15,c*SCALE,.20,h-.25,.20,roofPost);}
      if(!r.hidden){const plaque=G.sign?.(p,x,h+.22,r.z0*SCALE-.045,Math.min(w,2.75),.40,r.name.toUpperCase(),'#494157','#ffe1ef',{glow:.3});if(plaque)plaque.r[1]=Math.PI;}
    }
    for(const r of C.pads){const x=(r.x0+r.x1)*SCALE/2,z=(r.z0+r.z1)*SCALE/2,y=(r.y||0)*SCALE+.016,w=(r.x1-r.x0)*SCALE,d=(r.z1-r.z0)*SCALE;
@@ -1019,38 +2078,309 @@ window.TuesdayMobility=(()=>{
    for(const w of C.walls){
      const pt=(a,z)=>vec([w.x0+(w.side||1)*w.radius*Math.sin(a),w.radius*(1-Math.cos(a)),z]);
      for(let i=0;i<16;i++){const a=i*Math.PI/32,b=(i+1)*Math.PI/32;
-       for(let z=w.z0;z<w.z1;z+=7){const v=Math.min(w.z1,z+7);triQuad(G,p,pt(a,z),pt(b,z),pt(b,v),pt(a,v),i%2?'#6e8e9c':'#5c788c',{texture:'metal',repeat:[1,2]});}
+       // Curved magnet wall panels take the deck's world X/Z screen mapping (the
+       // same live canvas, continuous with the floor at the wall foot); the cyan
+       // rib beams stay on top.
+       for(let z=w.z0;z<w.z1;z+=7){const v=Math.min(w.z1,z+7);triQuad(G,p,pt(a,z),pt(b,z),pt(b,v),pt(a,v),screenOn?'#ffffff':(i%2?'#6e8e9c':'#5c788c'),screenOn?{texture:floorKey,worldUV:TERRAIN_CURVE_UV,glow:.22}:{texture:'metal',repeat:[1,2]});}
        beam(G,p,pt(a,w.z0),pt(a,w.z1),.014,'#9ff1e2',glow(.65));
      }
      const A=pt(Math.PI/2,w.z0),B=pt(Math.PI/2,w.z1),Q=A.map((v,j)=>j===1?v+w.verticalHeight*SCALE:v),R=B.map((v,j)=>j===1?v+w.verticalHeight*SCALE:v);
-     triQuad(G,p,A,B,R,Q,'#68798f',{texture:'metal',repeat:[4,2]});beam(G,p,Q,R,.037,'#bdf8e8',glow(.85));
+     // Vertical facade face: screen paint mapped along Z and up Y; the #bdf8e8 top tube stays.
+     triQuad(G,p,A,B,R,Q,screenOn?'#ffffff':'#68798f',screenOn?{texture:floorKey,worldUV:TERRAIN_WALL_UV,glow:.22}:{texture:'metal',repeat:[4,2]});beam(G,p,Q,R,.037,'#bdf8e8',glow(.85));
    }
+   // Nacre Riviera gateway coaster front lift (25 Dec 2026): the coaster starts at
+   // a catch lip at the south foot of the hill (-85, 36.5, -339.5) and swoops up in
+   // front of the NACRE RIVIERA board, so the post loop keeps only the lip post
+   // (j 1) and the old tall posts behind the board (z <= -345.05): nothing stands
+   // in front of the art.
    for(const r of C.rails){for(let j=1;j<r.points.length;j++){
      const a=vec(r.points[j-1]),b=vec(r.points[j]);beam(G,p,a,b,.037,'#65566d');beam(G,p,a.map((v,i)=>i===1?v+.015:v),b.map((v,i)=>i===1?v+.015:v),.017,r.color,glow(.95));
-     if(j%4===1&&r.id!=='overlook-link'){const src=r.points[j-1],gy=C.terrain(src[0],src[2]).height;if(gy>-.35){const ph=(src[1]-gy)*SCALE;G.box(p,src[0]*SCALE,(gy+src[1])/2*SCALE,src[2]*SCALE,.08,Math.max(.02,ph),.08,'#615368');}}
+     if(j%4===1&&r.id!=='overlook-link'&&r.id!=='balcony'&&r.id!=='melt-garden-link'&&r.id!=='opal-crown'&&r.id!=='moon-basin-lip'&&!(r.id==='slush-house-roof'&&r.points[j-1][2]>116.5)&&!(r.id==='riviera-gate-coaster'&&j>1&&r.points[j-1][2]>-345.05)){const src=r.points[j-1],gy=C.terrain(src[0],src[2]).height;if(gy>-.35){const ph=(src[1]-gy)*SCALE;G.box(p,src[0]*SCALE,(gy+src[1])/2*SCALE,src[2]*SCALE,.08,Math.max(.02,ph),.08,'#615368');}}
    }}
-   const rivFX=decorateRiviera(G,p),heightFX=decorateHeights(G,p),dreamFX=decorateDreams(G,p);
-   return {skyMoons,riviera:rivFX,heights:heightFX,dreams:dreamFX,animate(t,still,storm,wet,mood){poseSkyMoons(skyMoons,t,still,mood);rivFX.animate(t,still,mood);heightFX.animate(t,still,mood);dreamFX.animate(t,still,mood);}};
- }
- function create(G,root,state,{quay=false}={}){
+   // Slush House roof rail deck posts (24 Dec 2026): the rail now runs off the
+   // Slush House drop-off round the palm at (-103, 128) and north along x -91.9
+   // to the Moon Basin wall foot, so the handrail part on the deck (y .95) gets
+   // even dark posts every 2.6 units measured along the rail from the drop-off toe
+   // to the wall tip; the generic loop above keeps the tall posts under the roof
+   // drop.
+   {const rail=C.rails.find(r=>r.id==='slush-house-roof');
+     if(rail){const pts=rail.points,post=(x,z,y)=>{const gy=C.terrain(x,z).height;if(y-gy>.12)G.box(p,x*SCALE,(gy+y)/2*SCALE,z*SCALE,.08,Math.max(.02,(y-gy)*SCALE),.08,'#615368');};
+       let i0=pts.findIndex(q=>q[2]>116.5&&q[1]<=.96);if(i0<0)i0=0;
+       let u=0,next=0;
+       for(let j=i0+1;j<pts.length;j++){const a=pts[j-1],b=pts[j],len=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);if(len<=0)continue;
+         while(next<=u+len){const t=(next-u)/len;post(a[0]+(b[0]-a[0])*t,a[2]+(b[2]-a[2])*t,a[1]+(b[1]-a[1])*t);next+=2.6;}
+         u+=len;}
+       const e=pts.at(-1);post(e[0],e[2],e[1]);
+     }}
+   // Moon Basin lip rail supports (24 Dec 2026): the lip rail climbs the Moon
+   // Basin wall shoulders, runs along the wall top, drops onto the Cable landing
+   // pad, circles the palm at (-82, 171) and climbs to the Slush House front
+   // wall-top tube. The generic post loop skips it; this block draws dark posts
+   // every 2.6 units along the rail: beside the wall the posts rise from the
+   // curved wall face (capped at 4.2, so the lip floats like the magnetic links),
+   // and on the deck, the pad and the climb they stand on the deck up to the rail.
+   {const rail=C.rails.find(r=>r.id==='moon-basin-lip'),mw=C.walls.find(w=>w.id==='moon-basin');
+     if(rail&&mw){
+       const pts=rail.points,segs=[];let total=0;
+       for(let j=1;j<pts.length;j++){const a=pts[j-1],b=pts[j],l=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);segs.push({a,b,l,s:total});total+=l;}
+       const at=u=>{const g=segs.find(v=>u<=v.s+v.l)||segs.at(-1),t=Math.max(0,Math.min(1,(u-g.s)/g.l));return [g.a[0]+(g.b[0]-g.a[0])*t,g.a[1]+(g.b[1]-g.a[1])*t,g.a[2]+(g.b[2]-g.a[2])*t];};
+       const r=mw.radius,side=mw.side||1,post=(x,z,y0,y1)=>{if(y1-y0>.12)G.box(p,x*SCALE,(y0+y1)/2*SCALE,z*SCALE,.08,(y1-y0)*SCALE,.08,'#615368');};
+       for(let u=0;u<=total+1e-6;u+=2.6){const q=at(Math.min(total,u)),gy=C.terrain(q[0],q[2]).height;let fy=gy,cap=false;
+         if(q[2]>=mw.z0+.2&&q[2]<=mw.z1-.2){const d=(q[0]-mw.x0)*side;if(d>0&&d<r){fy=Math.max(gy,r-Math.sqrt(r*r-d*d));cap=true;}}
+         post(q[0],q[2],cap?Math.max(fy,q[1]-4.2):fy,q[1]);
+       }
+     }}
+   // Lantern pier railing and stairs (north end of the Lantern balcony pier, next
+   // to the Dreampunk Relay tower). The 'balcony' rail is drawn as a real railing:
+   // the dark top tube with its warm neon core, a lower rail, posts and slim
+   // balusters from the walking surface (pier deck, stair flight, foot landing)
+   // up to the rail, plus the pastel step flight with an east handrail beside it.
+   {const rail=C.rails.find(r=>r.id==='balcony'),st=C.stairs&&C.stairs.find(q=>q.id==='lantern-stairs'),deck=C.roofs.find(r=>r.id==='east');
+     if(rail&&st&&deck){
+       const floorAt=(x,z)=>{
+         if(z<=st.z0&&x>=deck.x0&&x<=deck.x1)return st.yTop;
+         if(z>st.z0&&z<=st.z1)return Math.max(st.yBottom,st.yTop-(z-st.z0)*st.rise/st.run);
+         return st.yBottom;
+       };
+       const cx=(st.x0+st.x1)/2,w=st.x1-st.x0;
+       for(let i=1;i<st.steps;i++){
+         const top=st.yTop-i*st.rise,z0=st.z0+(i-1)*st.run,zm=z0+st.run/2;
+         G.box(p,cx*SCALE,top/2*SCALE,zm*SCALE,w*SCALE,top*SCALE,st.run*SCALE,i%2?'#8a79a8':'#7d6c98',{texture:'metal',repeat:[2,1],glow:.08});
+         G.box(p,cx*SCALE,(top+.02)*SCALE,(z0+.07)*SCALE,w*SCALE,.045*SCALE,.14*SCALE,'#ffe2a8',glow(.55));
+       }
+       for(const sx of [st.x0,st.x1]){
+         beam(G,p,vec([sx,st.yTop,st.z0]),vec([sx,st.yBottom,st.z1]),.06,'#5d4f6b');
+         beam(G,p,vec([sx,st.yTop+.07,st.z0]),vec([sx,st.yBottom+.07,st.z1]),.03,'#f6cfa2',glow(.5));
+       }
+       // east handrail of the stairs: top bar, lower bar and a post on every tread.
+       const rx=st.x1+.16,railH=.95,tA=[rx,st.yTop+railH,st.z0],tB=[rx,st.yBottom+railH,st.z1],mA=[rx,st.yTop+railH*.5,st.z0],mB=[rx,st.yBottom+railH*.5,st.z1];
+       beam(G,p,vec(tA),vec(tB),.034,'#65566d');beam(G,p,vec(tA.map((v,k)=>k===1?v+.012:v)),vec(tB.map((v,k)=>k===1?v+.012:v)),.016,'#ffe2a8',glow(.9));
+       beam(G,p,vec(mA),vec(mB),.02,'#65566d');
+       for(let i=1;i<st.steps;i++){
+         const z=st.z0+(i-.5)*st.run,ty=st.yTop-i*st.rise,ry=st.yTop+railH-(z-st.z0)*st.rise/st.run;
+         G.box(p,rx*SCALE,(ty+ry)/2*SCALE,z*SCALE,.055,(ry-ty)*SCALE,.055,'#615368');
+       }
+       // west side: the grind rail itself with a lower rail, posts every ~2.6 units
+       // and balusters every ~.62 units.
+       const pts=rail.points,segs=[];let total=0;
+       for(let j=1;j<pts.length;j++){const a=pts[j-1],b=pts[j],l=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);segs.push({a,b,l,s:total});total+=l;}
+       const at=u=>{const g=segs.find(v=>u<=v.s+v.l)||segs.at(-1),t=Math.max(0,Math.min(1,(u-g.s)/g.l));return [g.a[0]+(g.b[0]-g.a[0])*t,g.a[1]+(g.b[1]-g.a[1])*t,g.a[2]+(g.b[2]-g.a[2])*t];};
+       for(let j=1;j<pts.length;j++){const a=pts[j-1],b=pts[j];beam(G,p,vec([a[0],a[1]-.2,a[2]]),vec([b[0],b[1]-.2,b[2]]),.014,'#65566d');}
+       for(const [start,step,thick,col] of [[0,2.6,.085,'#615368'],[.31,.62,.04,'#cdb2cf']]){
+         for(let u=start;u<=total+1e-6;u+=step){const q=at(Math.min(total,u)),fy=Math.max(floorAt(q[0],q[2]),0),h=q[1]-fy;if(h<.08)continue;
+            G.box(p,q[0]*SCALE,(fy+q[1])/2*SCALE,q[2]*SCALE,thick,h*SCALE,thick,col);}
+}
+}}
+    // Opal crown rail posts (24 Dec 2026): the climb from the east Lido dune to the
+    // pavilion roof carries dark posts down to the dune or sand under the rail, and
+    // the ring around the roof deck edge (y 9.15) is a real railing: dark posts every
+    // ~2.6 units and pale lilac balusters every ~.62 units from the deck top (8.6) up
+    // to the rail. Only the parts over the roof (height .55) get balusters.
+    {const rail=C.rails.find(r=>r.id==='opal-crown'),pv=C.riviera.pavilion;
+      if(rail&&pv){
+        const pts=rail.points,segs=[];let total=0;
+        for(let j=1;j<pts.length;j++){const a=pts[j-1],b=pts[j],l=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);segs.push({a,b,l,s:total});total+=l;}
+        const at=u=>{const g=segs.find(v=>u<=v.s+v.l)||segs.at(-1),t=Math.max(0,Math.min(1,(u-g.s)/g.l));return [g.a[0]+(g.b[0]-g.a[0])*t,g.a[1]+(g.b[1]-g.a[1])*t,g.a[2]+(g.b[2]-g.a[2])*t];};
+        const floorAt=(x,z)=>x>=pv.x0&&x<=pv.x1&&z>=pv.z0&&z<=pv.z1?pv.height:C.terrainBase(x,z).height;
+        for(const [start,step,thick,col] of [[0,2.6,.085,'#615368'],[.33,.62,.04,'#e6c9ef']]){
+          for(let u=start;u<=total+1e-6;u+=step){const q=at(Math.min(total,u)),fy=Math.max(floorAt(q[0],q[2]),-.4),h=q[1]-fy;if(h<.08)continue;if(step<.1&&h>.75)continue;
+            G.box(p,q[0]*SCALE,(fy+q[1])/2*SCALE,q[2]*SCALE,thick,h*SCALE,thick,col);}
+        }
+      }}
+    const rivFX=decorateRiviera(G,p),heightFX=decorateHeights(G,p),dreamFX=decorateDreams(G,p);
+      // Terrain screen takes its look from activeTerrainLook (state.mobility.terrainLook).
+   // It repaints at about 9 Hz while riding; reduced motion and the original deck
+   // hold one frame. A look change repaints on the next frame.
+   let floorLook='',floorLast=-100;
+   function paintScreen(t,still){
+     if(!screenOn||typeof G.paintFloor!=='function')return;
+     const look=activeTerrainLook,changed=look!==floorLook,plain=look==='original';
+     if(!changed&&(plain||still))return;
+     if(!changed&&t-floorLast<.11)return;
+     floorLook=look;floorLast=t;
+     G.paintFloor('terrain',plain||still?0:t,plain||still);
+   }
+   return {skyMoons,riviera:rivFX,heights:heightFX,dreams:dreamFX,animate(t,still,storm,wet,mood){poseSkyMoons(skyMoons,t,still,mood);rivFX.animate(t,still,mood);heightFX.animate(t,still,mood);dreamFX.animate(t,still,mood);paintScreen(t,still);}};
+}
+ // Lido Sunwheel (22 Dec 2026): the spinning wheel on the checkered dance floor at
+// Lido Nacre beach (park x 0, z -460; outer ring radius 4.8). parkTerrain marks the
+// disc with wheel:true so the physics throws her up in a fast spin. It is the one
+// place where a Vanity Split has no timer and no high score record.
+const SUNWHEEL={x:0,z:-460,r:4.4};
+// Opal deck spin pad (24 Dec 2026): the small sunburst wheel on the Lido opal pavilion
+// roof at park x 46.8, z -482.75 (physics disc radius 2.5). parkTerrain marks the disc
+// wheel:true and roofWheel:true inside the pavilion roof, so the physics launches her
+// only when she is up on the roof (elevated), never on the pavilion floor under it.
+const OPALWHEEL={x:46.8,z:-482.75,r:2.5};
+function parkTerrain(x,z){
+const t=C.terrain(x,z);
+if(!t.wall&&!t.bowl&&!t.roofId){const dx=x-SUNWHEEL.x,dz=z-SUNWHEEL.z;if(dx*dx+dz*dz<SUNWHEEL.r*SUNWHEEL.r)t.wheel=true;}
+if(t.roofId==='pavilion'){const dx=x-OPALWHEEL.x,dz=z-OPALWHEEL.z;if(dx*dx+dz*dz<OPALWHEEL.r*OPALWHEEL.r){t.wheel=true;t.roofWheel=true;}}
+return t;
+}
+function create(G,root,state,{quay=false}={}){
    const S=quay?SCALE:PARK_SCALE;
    const id=valid(state.mobility?.board)?state.mobility.board:'moonmilk',profile=profiles[id],p=params(id);
-   let route=state.mobility?.route||profile.route,sim,heading=0,lastDir=1,clock=0,notice='',noticeUntil=0,attached=null;
+   let route=state.mobility?.route||profile.route,sim,heading=0,lastDir=1,clock=0,notice='',noticeUntil=0,attached=null,boardTilt=0,boardRoll=0,tiltAt=0;
   const guides=quay?[]:bowlGuides(p.gravity,p.hoverHeight);
    const base=G.group(root);base.dynamic=true;const tilt=G.group(base);tilt.dynamic=true;
    const pivot=G.group(tilt);pivot.dynamic=true;const shell=board(G,pivot,id,'low');shell.s=[.47,.47,.47];
+   const underglow=boardUnderglow(G,pivot,id);
+   // Every triangle of the real board mesh at shell scale .47, for the board silhouette the
+   // 2D ground light is erased behind (see boardSilhouette in paint). 25 Dec 2026: the old
+   // screen convex hull was far wider than Thornscript's narrow waist and forked tail and
+   // cut a dark slab, like a rectangular shadow, out of the ground light around the board.
+   const holeTris=(()=>{const out=[];for(const f of F.mesh(id,'low')){const P=f.points;for(let i=1;i<P.length-1;i++)out.push([P[0][0]*.47,P[0][1]*.47,P[0][2]*.47,P[i][0]*.47,P[i][1]*.47,P[i][2]*.47,P[i+1][0]*.47,P[i+1][1]*.47,P[i+1][2]*.47]);}return out;})();
    // Chromatic wake from the RC1B ride lab: layered hue-shifted ribbon and magnetic sparks.
    // It draws on a 2D overlay over the world canvas with the same camera; physics is unchanged.
    // Lab Cinematic & audio: wake 130%, trail persistence 1.80 s, magnetic sparks 140%.
+   // Reused screen numbers for boardSilhouette: x0,y0,x1,y1,x2,y2 per triangle, no garbage.
+   const holePool=new Float32Array(holeTris.length*6);
    const FX={intensity:1.3,length:1.8,sparks:1.4};
    let wake=[],sparks=[],lastWake=-100,spawnAcc=0,seed=9137,rumble=0,boostPulse=0,impactPulse=0;
+   let poolX=null,poolZ=null,poolAt=-100;
    let plasma=[],plasmaAcc=0,dustAcc=0,luxSparkAcc=0;const stars=quay?[]:bowlStars();
-   let trickTitle=null,titleSerial=0;
+   // Board tail effects (24 Dec 2026): Q fires a plasma burst from the back of Moonmilk
+   // in cyan, pink, yellow and neon green; Thornscript fires the same burst in the
+   // phosphorescent green of Lance's board. W streams a lavender double helix of sparkles
+   // from the tail; Thornscript gets a green helix. Speeds are in metres per second.
+   const TAIL_FX=id==='thornscript'?{qHues:[84,104,124,142,156],helixHues:[92,112,132]}:{qHues:[186,326,52,138],helixHues:[262,282,298]};
+   let qPlasma=[],helix=[],helixAcc=0,helixDist=0,helixSeq=0;
+   // Level 1 learn cues and Level 2 judge feed (24 Dec 2026).
+   let tut={id:'',until:-100,extra:''},judgeFeed=[],judgeSeq=0;
+   let trickTitle=null,titleSerial=0,flexReadout=null;
    const TITLE_FONT='"Angel Gothic","UnifrakturCook","Old English Text MT","Blackletter",serif';
    if(typeof document!=='undefined'&&document.fonts?.load){try{document.fonts.load('700 96px "Angel Gothic"').catch(()=>{});}catch{}}
    let dive={key:null,target:null,alpha:0,align:0,back:0,lat:99,ready:false};
    const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-   function clearFX(){wake=[];sparks=[];lastWake=-100;spawnAcc=0;rumble=0;boostPulse=0;impactPulse=0;plasma=[];plasmaAcc=0;dustAcc=0;luxSparkAcc=0;trickTitle=null;dive={key:null,target:null,alpha:0,align:0,back:0,lat:99,ready:false};}
+   function clearFX(){wake=[];sparks=[];lastWake=-100;spawnAcc=0;rumble=0;boostPulse=0;impactPulse=0;plasma=[];plasmaAcc=0;dustAcc=0;luxSparkAcc=0;qPlasma=[];helix=[];helixAcc=0;helixDist=0;helixSeq=0;tut.id='';tut.until=-100;judgeFeed=[];trickTitle=null;flexReadout=null;dive={key:null,target:null,alpha:0,align:0,back:0,lat:99,ready:false};}
+   // Q plasma burst: emits from the tail along the board's back axis, with a wide lateral
+   // and upward spread. The tail pop (wall vault, rail vault) fires it too.
+   function tailYaw(t){return t.wall?t.wallHeading:(t.yaw||0)+(t.groundSpinYaw||0)+(t.retroYaw||0)+(t.latchSpinYaw||0);}
+   function emitQPlasma(t,power=1,count=28){
+     const yaw=tailYaw(t),fx=Math.sin(yaw),fz=Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw),back=.32*S,hs=TAIL_FX.qHues,n=Math.round(count*power);
+     for(let j=0;j<n&&qPlasma.length<150;j++){
+       const lat=(rnd()-.5)*.42*S,up=(rnd()-.5)*.16*S,hue=hs[Math.floor(rnd()*hs.length)]+(rnd()-.5)*8,spd=1.0+rnd()*2.1,life=.32+rnd()*.42;
+       qPlasma.push({x:t.x*S-fx*back+rx*lat,y:(t.y-.04)*S+up,z:t.z*S-fz*back+rz*lat,
+         vx:(-fx*spd-t.vx*.06+(rnd()-.5)*4.6)*S,vy:(.55+rnd()*2.2+(t.vy>0?t.vy*.14:0))*S,vz:(-fz*spd-t.vz*.06+(rnd()-.5)*4.6)*S,
+         born:t.time,life,hue,size:.10+rnd()*.22});
+     }
+   }
+   // W helix: while W drives (deck, wall, rail or air burst) two interleaved strands
+   // spiral off the tail. The phase follows distance travelled, so the pitch stays tight.
+   function emitHelix(t,dt){
+     const thrust=t.telemetry?.thrust||0,wDrive=thrust>10||(t.airBurst||0)>0;
+     if(wDrive){
+       helixAcc+=dt*(42+clamp(t.speed,0,42)*1.0);helixDist+=t.speed*dt+dt*2.2;
+       const yaw=tailYaw(t),fx=Math.sin(yaw),fz=Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw),back=.16*S,pitch=2.05,hs=TAIL_FX.helixHues,n=Math.floor(helixAcc);helixAcc-=n;
+       for(let j=0;j<n&&helix.length<170;j++){
+         const strand=(helixSeq++)%2,ph=helixDist*(TAU/pitch)+strand*Math.PI,rad=(.13+.03*Math.sin(t.time*7.3+strand*2.1))*S,cs=Math.cos(ph),sn=Math.sin(ph),hue=hs[strand]+(rnd()-.5)*10,life=.3+rnd()*.28;
+         // Sparkles stream lower since 24 Dec 2026 (base y -0.20 m, gentler climb), so the W helix hugs the tail below the deck and covers less of the board.
+         helix.push({x:t.x*S-fx*back+rx*cs*rad,y:(t.y-.20)*S+sn*rad,z:t.z*S-fz*back+rz*cs*rad,
+           vx:(-fx*(.18+rnd()*.22)-t.vx*.04-rx*sn*.3)*S,vy:(.07+rnd()*.18+cs*.18)*S,vz:(-fz*(.18+rnd()*.22)-t.vz*.04-rz*sn*.3)*S,
+           born:t.time,life,hue,size:.034+rnd()*.034,strand});
+       }
+     }
+     for(const q of helix){const k=Math.exp(-2.4*dt);q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vx*=k;q.vz*=k;q.vy*=Math.exp(-1.6*dt);}
+     helix=helix.filter(q=>t.time-q.born>=0&&t.time-q.born<q.life);
+   }
+   const gradeWord=g=>g==='CLEAN'?'GOOD':(g||'');
+   function setTut(id,hold,extra=''){tut.id=id;tut.until=clock+hold;tut.extra=extra;}
+   function addJudge(o,ttl=3.8){
+     judgeFeed.push({id:++judgeSeq,tag:o.tag||'',text:o.text||'',detail:o.detail||'',tone:o.tone||'',at:clock,ttl,ms:o.ms,wheel:o.wheel});
+     if(judgeFeed.length>9)judgeFeed.shift();
+   }
+   function trickWords(list){const m=new Map();for(const w of list||[])if(w)m.set(w,(m.get(w)||0)+1);return [...m].map(([w,c])=>c>1?w+' ×'+c:w);}
+   function wallClimbKey(w){const ww=w||sim.wall;if(!ww)return 'A';const side=ww.surface?.side??1,travel=(ww.vz||0)<0?-1:1;return side*travel>0?'A':'D';}
+   // Every non-tutorial happening is judged into the Level 2 feed: trick names, grades,
+   // momentum / grip percentages, combo counts, Moonloop, Vanity Split timer and more.
+   function judgeEvent(e){
+     const t=sim;
+     if(e.type==='boost'){addJudge({tag:'BOOST',text:e.corner?'CORNER IMPULSE':'VERTICAL THRUST',detail:'Vertical momentum '+(t.vy||0).toFixed(1)+' m/s',tone:e.corner?'good':''},1.8);}
+     else if(e.type==='trick-denied'){addJudge({tag:'DENIED',text:String(e.name||'Trick').toUpperCase(),detail:String(e.reason||'NOT READY'),tone:'rough'},2.4);}
+     else if(e.type==='spin-denied'){addJudge({tag:'SPIN',text:(e.landing?'SPIN SYNC · ':'SPIN · ')+String(e.reason||'NOT READY'),detail:e.landing?'Space + C/X to lock the landing':'C 180 · X 360 · needs enough speed',tone:'rough'},2.4);}
+     else if(e.type==='roof-landing'){addJudge({tag:'ROOFTOP',text:'ROOFTOP REACHED',detail:'Brake or carve to stay on the deck',tone:'good'},3.0);}
+     else if(e.type==='reverse-double'){addJudge({tag:'REVERSE',text:'DOUBLE-TAP REVERSE · FAST',detail:'Up to 100 km/h',tone:'good'},2.2);}
+     else if(e.type==='brake-engage'){addJudge({tag:'BRAKE',text:'MAGNETIC BRAKE',detail:'S double-tap',tone:'good'},2.2);}
+     else if(e.type==='wheel-launch'){if(/opal/i.test(e.name||''))addJudge({tag:'OPAL DECK',text:'OPAL SPIN PAD',detail:'Roof wheel launch · V split has no timer',tone:'good'},2.2);else addJudge({tag:'SUNWHEEL',text:'SUNWHEEL LAUNCH',detail:'Fast spin up · V split has no timer',tone:'good'},2.2);}
+     else if(e.type==='rim-cartwheel-arm'){addJudge({tag:'MOONWHEEL',text:'ARMED · '+String(e.reason||'CLIMB TO RIM'),detail:'E + R at the bowl rim'},2.0);}
+     else if(e.type==='landing'){
+       const words=trickWords(e.tricks),count=(e.tricks||[]).length,g=gradeWord(e.grade),pct=Math.round((e.retention??0)*100),perfect=g==='PERFECT'||g==='PRECISION';
+       addJudge({tag:'LANDING',text:g,detail:(words.length?words.join(' + '):'Landing')+' · '+pct+'% momentum'+(e.points?' · +'+e.points:'')+(count>1?' · COMBO ×'+count+(e.multiplier>1.001?' · '+e.multiplier.toFixed(2)+'×':''):''),tone:perfect?'perfect':g==='GOOD'?'good':'rough'},4.4);
+     }
+     else if(e.type==='spin-exit'){addJudge({tag:'SPIN',text:(e.degrees||180)+'° · '+(e.clean?(e.perfect?'PERFECT':'CLEAN'):'RELEASED'),detail:Math.round((e.retention??0)*100)+'% entry speed'+(e.landingSync?' · landing sync':'')+(e.clean&&e.perfect?' · SPIN LOCK':''),tone:e.clean?(e.perfect?'perfect':'good'):'rough'});}
+     else if(e.type==='trick-buff'){addJudge({tag:'DRIVE',text:(e.perfect?'PERFECT':'CLEAN')+' TRICK · DRIVE +'+Math.round((e.power??t.buffPower??0)*100)+'%',detail:(e.duration??0).toFixed(1)+' s bonus',tone:'good'});}
+     else if(e.type==='moonloop'){addJudge({tag:'AIR TRICK',text:String(e.name||'Moonloop').toUpperCase(),detail:'Backflip tuck · F in the hover burst',tone:'perfect'});}
+     else if(e.type==='overhead'){addJudge({tag:'AIR TRICK',text:String(e.name||'Halo spin').toUpperCase(),detail:(e.duration??0).toFixed(1)+' s · Shift + F',tone:'good'});}
+     else if(e.type==='flip-grab'){addJudge({tag:'AIR TRICK',text:String(e.name||'Seraph Sling').toUpperCase(),detail:'Flip grab · F + G'});}
+     else if(e.type==='maneuver'||e.type==='fusion'){addJudge({tag:e.fused||e.type==='fusion'?'FUSION':'AIR TRICK',text:String(e.name||'').toUpperCase(),detail:(e.codes||[]).join(' + ')+(e.points?' · +'+e.points:''),tone:'good'});}
+     else if(e.type==='latch-spin'){addJudge({tag:e.kind==='rail'?'RAIL COMBO':'MAGNET COMBO',text:String(e.name||'').toUpperCase(),detail:(e.degrees||180)+'° latch'+(e.points?' · +'+e.points:''),tone:'good'});}
+     else if(e.type==='latch-spin-exit'&&e.clean){addJudge({tag:e.kind==='rail'?'RAIL COMBO':'MAGNET COMBO',text:String(e.name||'Latch spin').toUpperCase()+' · CLEAN',detail:'+'+(e.points||0),tone:'perfect'});}
+     else if(e.type==='retro-exit'&&e.clean&&e.air){addJudge({tag:'RETROSPIN',text:String(e.name||'Ophanim Retrospin').toUpperCase()+' · CLEAN',detail:'Counterpropulsion · air',tone:'good'});}
+     else if(e.type==='rim-cartwheel-enter'){addJudge({tag:'MOONWHEEL',text:'MOONWHEEL',detail:Math.round((e.spinRate||0)*180/Math.PI)+'°/s'+(e.fast?' · FAST SPIN':'')+' · '+(e.duration||0).toFixed(2)+' s',tone:'good'});}
+     else if(e.type==='rim-cartwheel-exit'&&e.clean){addJudge({tag:'MOONWHEEL',text:'MOONWHEEL · CLEAN',detail:'+'+e.points+' · dive '+Math.round(e.diveSpeed||0)+' m/s',tone:'perfect'});}
+     else if(e.type==='flex-enter'){addJudge({tag:'VANITY SPLIT',text:'VANITY SPLIT',detail:'Hold V · let go before the ground'});}
+     else if(e.type==='flex-exit'&&e.wheel){addJudge({tag:'VANITY SPLIT',text:'WHEEL SPLIT · NO TIMER',detail:/opal/i.test(e.spin||'')?'Opal deck spin':'Lido Sunwheel'});}
+     else if(e.type==='flex-exit'&&e.clean){addJudge({tag:'VANITY SPLIT',text:(e.t||0).toFixed(3)+' s',detail:(e.points?'+'+e.points+' · ':'')+'Timer stopped',tone:'perfect',ms:e.ms,wheel:false},4.8);}
+     else if(e.type==='flex-fall'){addJudge({tag:'VANITY SPLIT',text:'FELL · GETTING UP',detail:e.wheel?(/opal/i.test(e.spin||'')?'Opal deck spin split · no timer':'Sunwheel split · no timer'):(e.t||0).toFixed(3)+' s',tone:'rough'});}
+     else if(e.type==='wall-enter'){addJudge({tag:'WALL',text:'MAGNETIC WALL RIDE',detail:'Hold E · A / D climb and descend'});}
+     else if(e.type==='wall-exit'){addJudge({tag:'WALL',text:e.pop?'WALL VAULT':'WALL RELEASE',detail:Math.round((e.angle||0)*180/Math.PI)+'° · '+(e.distance||0).toFixed(1)+' m',tone:e.pop?'good':''});}
+     else if(e.type==='rail-enter'){addJudge({tag:'RAIL',text:'RAIL GRIND',detail:'Hold E · Q vaults'});}
+     else if(e.type==='rail-exit'){addJudge({tag:'RAIL',text:e.pop?'RAIL VAULT':'RAIL RELEASE',detail:(e.distance||0).toFixed(1)+' m',tone:e.pop?'good':''});}
+     else if(e.type==='slide-enter'){addJudge({tag:'GRIP',text:e.moonball?'MOONBALL CARVE':'CARVE SLIDE',detail:'S + A/D · ease off to recover'});}
+     else if(e.type==='slide-exit'){const r=Math.round((e.retention??0)*100);addJudge({tag:'GRIP',text:'GRIP RECOVERY '+r+'%',detail:r>=72?'Clean exit · slip held':'Slip · speed lost',tone:r>=72?'good':'rough'});}
+     else if(e.type==='countersteer'){addJudge({tag:'GRIP',text:'COUNTERSTEER',detail:'Grip returning · slip fading',tone:'good'});}
+     else if(e.type==='carve-exit'){const r=Math.round((e.retention??0)*100);addJudge({tag:'CARVE',text:e.clean?'MOONBALL CARVE · CLEAN':'CARVE · CANCELED',detail:r+'% exit speed',tone:e.clean?'good':'rough'});}
+     else if(e.type==='flow-link'){addJudge({tag:'FLOW',text:(e.count||2)+' STAGE FLOW',detail:String(e.label||''),tone:'good'});}
+     else if(e.type==='luxury-enter'){addJudge({tag:'LUXURY COMBO',text:'LUXURY COMBO '+(e.chain||3)+'/'+(e.need||3),detail:'Air + carve + C/X lock',tone:'perfect'},4.2);}
+     else if(e.type==='luxury-step'){addJudge({tag:'LUXURY COMBO',text:String(e.label||'').toUpperCase(),detail:(e.chain||0)+'/'+(e.need||3),tone:'good'});}
+     else if(e.type==='luxury-exit'){addJudge({tag:'LUXURY COMBO',text:'LUXURY COMBO ENDED',detail:String(e.reason||'FLOW ENDED').toUpperCase(),tone:'rough'});}
+     else if(e.type==='air-burst'){addJudge({tag:'HOVER BURST',text:'W BURST · '+(e.remaining??0)+' LEFT',detail:'F · Moonloop within 0.65 s'});}
+     else if(e.type==='get-up'){addJudge({tag:'RIDER',text:'BACK UP · RIDE AGAIN'});}
+   }
+   // Level 1 cue at the moment it helps: latched trick cues first, then live state cues.
+   function tutNow(){
+     const t=sim,tele=t.telemetry||{};
+     if(tut.id&&clock<tut.until){
+       if(tut.id==='deck')return {id:'deck',tag:'ON THE DECK',text:'S + A/D carves · C for 180°',sub:'S + A/D holds the deck · C 180 needs 10.5 m/s'};
+       if(tut.id==='clearance')return {id:'clearance',tag:'CLEARANCE',text:'Press Q for more air',sub:(tut.extra||'More clearance needed')+' · then Shift + F'};
+       if(tut.id==='wait')return {id:'wait',tag:'HALO SPIN',text:'Wait 0.2 s of air, then Shift + F',sub:'The halo needs a little air time'};
+     }
+     if(t.wall){const up=wallClimbKey(t),dn=up==='A'?'D':'A';return {id:'wall',tag:'MAGNETIC WALL',text:up+' climbs · '+dn+' descends',sub:'W drives along the wall · Q vaults off'};}
+     if(tele.wallGuiding)return {id:'wall-guide',tag:'MAGNETIC WALL',text:'Keep E held',sub:'The magnetic field guides her in'};
+     if(tele.wallReady)return {id:'wall-ready',tag:'MAGNETIC WALL',text:'Press E to ride the magnetic wall',sub:'Hold W + E · Q vaults off'};
+     if(tele.railReady)return {id:'rail-ready',tag:'RAIL',text:'Press E to ride the rail',sub:'Hold E to grind · Q vaults'};
+     if(t.rail)return {id:'rail',tag:'RAIL',text:'E holds the grind · Q vaults',sub:'A / D balance · W thrusts'};
+     if(tele.cornerReady)return {id:'lip',tag:'LAUNCH LIP',text:'Press Q at the lit lip',sub:'Corner launch · more clearance and height'};
+     const zone=String(tele.zone||'');
+     if(/ramp|kicker/i.test(zone)&&!t.airborne&&t.speed<(p.cornerMinSpeed||14.5))return {id:'ramp',tag:'RAMP',text:'Hold W to launch speed',sub:'Then press Q at the lit lip'};
+     if(tele.overheadReady)return {id:'halo',tag:'HALO SPIN',text:'Shift + F · Halo spin',sub:'Clearance reached · keep the air'};
+     if(tele.moonloopReady)return {id:'moonloop',tag:'MOONLOOP',text:'Press F · Moonloop',sub:'W burst open · F within 0.65 s'};
+     return null;
+   }
+   // Level 2 live line: the trick or gauge that is running right now.
+   function liveNow(){
+     const t=sim,tele=t.telemetry||{};
+     const pc=v=>Math.round(clamp(v,0,1.5)*100)+'%';
+     if(t.flex)return {tag:'VANITY SPLIT',text:Math.max(0,t.flex.t||0).toFixed(2)+' s',detail:'Timer running · let go before the ground'};
+     if(t.wheel)return {tag:'MOONWHEEL',text:Math.max(0,t.wheel.t||0).toFixed(2)+' s',detail:'Rim spin · V splits have no timer on the wheel'};
+     if(t.overhead)return {tag:'HALO SPIN',text:pc(t.overhead.progress),detail:'Completing the halo'};
+     if(t.flipGrab)return {tag:'SERAPH SLING',text:pc(t.flipGrab.progress),detail:'Flip grab'};
+     if(t.maneuver)return {tag:'AIR TRICK',text:pc(t.maneuver.progress),detail:String(t.maneuver.name||'Air trick')};
+     if(t.airSpin&&Math.abs(t.airSpin.degrees||0)>2)return {tag:'SPIN',text:Math.round(t.airSpin.degrees)+'°',detail:'Space + C 180 · X 360 · land to lock'};
+     if(t.groundSpin&&Math.abs(t.groundSpin.degrees||0)>2)return {tag:'DECK SPIN',text:Math.round(Math.abs(t.groundSpin.degrees||0))+'°',detail:t.groundSpin.locked?'Lock window':'Space + C 180 · X 360'};
+     if(t.latchSpin)return {tag:'LATCH COMBO',text:Math.round(t.latchSpin.degrees||0)+'°',detail:String(t.latchSpin.entry?.name||'Latch combo')};
+     if(t.retro)return {tag:'OPHANIM RETROSPIN',text:pc(t.retro.progress),detail:'Counterpropulsion'};
+     if(t.rimCartwheel)return {tag:'MOONWHEEL',text:pc(t.rimCartwheel.progress),detail:'Magnet rim lock'};
+     if(t.wall)return {tag:'MAGNETIC WALL',text:Math.round(t.wall.distance||0)+' m',detail:wallClimbKey(t)+' climbs · Q vaults'};
+     if(t.rail)return {tag:'RAIL',text:Math.round(t.rail.distance||0)+' m',detail:'E holds · W thrusts · Q vaults'};
+     if(t.driftBlend>.15&&Math.abs(t.slip)>.13)return {tag:'GRIP',text:'COUNTERSTEER',detail:'Slip '+(t.driftBlend>.5?'high':'rising')+' · grip returning'};
+     if(t.buffUntil>t.time)return {tag:'DRIVE',text:'+'+Math.round((t.buffPower||0)*100)+'%',detail:'Clean trick drive · '+(t.buffUntil-t.time).toFixed(1)+' s'};
+     if(t.slidePhase)return {tag:'GRIP',text:'SLIP',detail:'Ease A / D to recover grip'};
+     if(t.airborne&&Array.isArray(t.combo)&&t.combo.length)return {tag:'COMBO',text:t.combo.map(v=>String(v.name||'')).filter(Boolean).join(' + '),detail:(t.overhead?'Halo '+pc(t.overhead.progress)+' · ':t.flip?'Rotation '+pc(t.flip.progress)+' · ':'')+(t.airTime||0).toFixed(2)+' s air'};
+     if(tele.airBursts>0&&t.airborne)return {tag:'AIR',text:tele.airBursts+' HOVER BURSTS',detail:'W burst · F Moonloop'};
+     return null;
+   }
    // Chrome marquee title for Moonloop, Halo spin and Luxury Combo.
    // Each lowercase glyph is its own thin, round-edged 3D chrome object with a
    // high metallic reflect that passes to the next letter; no outline, no caption.
@@ -1069,8 +2399,10 @@ window.TuesdayMobility=(()=>{
        face:[[0,'#fcfbff'],[.14,'#eeeaf9'],[.15,'#d2cbe8'],[.35,'#b6afd8'],[.36,'#e8e2f6'],[.52,'#fffdfb'],[.53,'#8f85bb'],[.70,'#5f568f'],[.71,'#7f75ad'],[.86,'#d6ccea'],[1,'#fbf6ff']],
        extrude:['#f0ebfb','#cbc0e4','#9c8fc6','#6e609f','#4a407d','#2e2858']}
    };
-   // Twice the old sparkle count: every sparkle blinks in and out fast on its own
-   // short cycle, and the long skinny rays reach farther.
+   // Quick 2D sparkles: every sparkle blinks in and out fast on its own short cycle
+   // and the long skinny rays reach farther. 24 Dec 2026: about fourteen sparkles per
+   // letter instead of twenty, so the per-frame fill and stroke load drops without
+   // losing the double-sparkle look.
    function makeTitleSparkles(theme,serial,glyphCount){
      let sd=(Math.imul(serial,2654435761)+(theme==='halo'?7919:theme==='luxury'?3571:104729))>>>0;const rr=()=>{sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;};
      const pal=TITLE_PALETTES[theme]||TITLE_PALETTES.moon,tone=()=>{const t=pal.tone[Math.floor(rr()*pal.tone.length)];return {h:t[0],s:t[1],l:t[2]};};
@@ -1080,10 +2412,9 @@ window.TuesdayMobility=(()=>{
        for(let corner=0;corner<4;corner++){
          star(i,corner,true,false,3.1+rr()*2.8);
          star(i,corner,false,rr()<.14,2.1+rr()*2.5);
-         if(rr()<.94)star(i,corner,false,rr()<.22,1.8+rr()*2.2);
-         if(rr()<.75)star(i,corner,false,rr()<.3,1.5+rr()*2.1);
+         if(rr()<.82)star(i,corner,false,rr()<.24,1.8+rr()*2.2);
        }
-       for(let k=0;k<4;k++)star(i,Math.floor(rr()*4),false,k<3,0);
+       for(let k=0;k<2;k++)star(i,Math.floor(rr()*4),false,k<1,0);
        star(i,Math.floor(rr()*4),true,false,3.4+rr()*3);
      }
      return out;
@@ -1091,16 +2422,22 @@ window.TuesdayMobility=(()=>{
    // Per-glyph sprites: each letter is built once as its own thin, rounded chrome
    // object (eroded blackletter mask, round-dilated puff, inner bevel, mirror bands).
    // Document-free environments (Node tests without a canvas mock) use a vector fallback.
-   const titleGlyphCache=new Map(),titleSheenCache=new Map();
+   const titleGlyphCache=new Map(),titleSheenCache=new Map(),titleSparkGlowCache=new Map();
    function titleCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
-   function titleTint(mask,color){
-     const c=titleCanvas(TITLE_CW,TITLE_CH),x=c.getContext('2d');x.drawImage(mask,0,0);x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,TITLE_CW,TITLE_CH);return c;
+   // Soft radial glow sprite for big sparkles: one small drawImage replaces a
+   // shadowBlur call for every big sparkle on every frame.
+   function titleSparkGlow(theme){
+     if(titleSparkGlowCache.has(theme))return titleSparkGlowCache.get(theme);
+     if(typeof document==='undefined'||!document.createElement)return null;
+     const pal=TITLE_PALETTES[theme]||TITLE_PALETTES.moon,c=titleCanvas(64,64),x=c.getContext('2d'),rgb=(pal.sparkGlow.match(/\d+/g)||[132,184,244]).slice(0,3).join(','),g=x.createRadialGradient(32,32,0,32,32,32);
+     g.addColorStop(0,'rgba('+rgb+',.9)');g.addColorStop(.34,'rgba('+rgb+',.36)');g.addColorStop(1,'rgba('+rgb+',0)');
+     x.fillStyle=g;x.fillRect(0,0,64,64);titleSparkGlowCache.set(theme,c);return c;
    }
    function titleSheenSet(ch,theme){
      const key=theme+'|'+ch;if(titleSheenCache.has(key))return titleSheenCache.get(key);
      if(typeof document==='undefined'||!document.createElement)return null;
      if(document.fonts?.check&&!document.fonts.check('700 96px "Angel Gothic"'))return null;
-     const em=TITLE_EM,cw=TITLE_CW,chh=TITLE_CH,bx=TITLE_BX,by=TITLE_BY;
+     const em=TITLE_EM,cw=TITLE_CW,chh=TITLE_CH,bx=TITLE_BX,by=TITLE_BY,pal=TITLE_PALETTES[theme]||TITLE_PALETTES.moon;
      const mask=titleCanvas(cw,chh),m=mask.getContext('2d');
      m.font='700 '+em+'px '+TITLE_FONT;m.textAlign='center';m.textBaseline='alphabetic';
      m.save();m.translate(bx,by);m.scale(TITLE_NARROW,1);
@@ -1113,23 +2450,27 @@ window.TuesdayMobility=(()=>{
      const shape=titleCanvas(cw,chh),sm=shape.getContext('2d'),R=em*TITLE_PUFF;
      for(let i=0;i<12;i++){const a=i/12*TAU;sm.drawImage(mask,Math.cos(a)*R,Math.sin(a)*R);}
      sm.drawImage(mask,0,0);
-     const sheen=[];
+     // Gloss panels stay at half resolution (they are soft gradients) to keep the cache light.
+     const sw=Math.round(cw/2),sh=Math.round(chh/2),sheen=[];
      for(let p=0;p<4;p++){
-       const sc=titleCanvas(cw,chh),sx=sc.getContext('2d');sx.drawImage(shape,0,0);sx.globalCompositeOperation='source-in';
-       const cx0=bx+(p/3-.5)*em*1.05,g=sx.createLinearGradient(cx0-em*.15,by-em*.11,cx0+em*.15,by+em*.11);
+       const sc=titleCanvas(sw,sh),sx=sc.getContext('2d');sx.drawImage(shape,0,0,sw,sh);sx.globalCompositeOperation='source-in';
+       const cx0=(bx+(p/3-.5)*em*1.05)*.5,g=sx.createLinearGradient(cx0-em*.075,by*.5-em*.055,cx0+em*.075,by*.5+em*.055);
        g.addColorStop(0,'rgba(236,246,255,0)');g.addColorStop(.32,'rgba(236,246,255,.20)');g.addColorStop(.5,'rgba(255,255,255,1)');g.addColorStop(.64,'rgba(220,238,255,.40)');g.addColorStop(1,'rgba(236,246,255,0)');
-       sx.fillStyle=g;sx.fillRect(0,0,cw,chh);sc.titleKind='sheen';sheen.push(sc);
+       sx.fillStyle=g;sx.fillRect(0,0,sw,sh);sc.titleKind='sheen';sheen.push(sc);
      }
-     const set={mask,shape,sheen,tints:{}};titleSheenCache.set(key,set);return set;
+     // Tints are built once here and the mask is released: one less 300 x 300 canvas per letter.
+     const tints={};
+     for(const [k,c] of [['light','rgba(255,255,255,.96)'],['blue','rgba(176,220,255,.9)'],['dark','rgba(16,34,76,.84)']]){
+       const tc=titleCanvas(cw,chh),tx=tc.getContext('2d');tx.drawImage(shape,0,0);tx.globalCompositeOperation='source-in';tx.fillStyle=c;tx.fillRect(0,0,cw,chh);tints[k]=tc;
+     }
+     // Soft blue glow silhouette for the turning letters, baked once (no runtime shadowBlur).
+     const glow=titleCanvas(cw,chh),gw=glow.getContext('2d');gw.shadowColor=pal.glowSoft;gw.shadowBlur=em*.16;gw.drawImage(tints.blue,0,0);
+     const set={shape,sheen,tints,glow,built:[]};titleSheenCache.set(key,set);return set;
    }
-   function titleGlyph(ch,theme,variant){
-     const key=theme+'|'+variant+'|'+ch;if(titleGlyphCache.has(key))return titleGlyphCache.get(key);
-     const base=titleSheenSet(ch,theme);if(!base)return null;
-     const pal=TITLE_PALETTES[theme]||TITLE_PALETTES.moon,em=TITLE_EM,cw=TITLE_CW,chh=TITLE_CH,bx=TITLE_BX,by=TITLE_BY,{mask,shape,sheen,tints}=base;
-     const tintOf=(k,c)=>tints[k]||(tints[k]=titleTint(mask,c));
-     const lightC=tintOf('light','rgba(255,255,255,.96)'),blueC=tintOf('blue','rgba(176,220,255,.9)'),darkC=tintOf('dark','rgba(16,34,76,.84)');
-     // Chrome face: base gradient, rounded inner bevel, glossy radial bounce,
-     // per-letter hard mirror bands and a crisp top glint. No dark outline.
+   // Chrome face: base gradient, rounded inner bevel, glossy radial bounce,
+   // per-letter hard mirror bands and a crisp top glint. No dark outline.
+   function titleFace(ch,theme,variant,base){
+     const pal=TITLE_PALETTES[theme]||TITLE_PALETTES.moon,em=TITLE_EM,cw=TITLE_CW,chh=TITLE_CH,bx=TITLE_BX,by=TITLE_BY,{shape,tints}=base,lightC=tints.light,blueC=tints.blue,darkC=tints.dark;
      const face=titleCanvas(cw,chh),f=face.getContext('2d');
      f.drawImage(shape,0,0);f.globalCompositeOperation='source-in';
      // Palette chrome mapped top-to-bottom across the full letter height with hard
@@ -1157,44 +2498,120 @@ window.TuesdayMobility=(()=>{
      f.fillStyle=streak;f.fillRect(0,0,cw,chh);
      f.globalAlpha=.10;f.drawImage(lightC,-em*.040,-em*.048);f.globalAlpha=1;
      face.titleChar=ch;face.titleKind='face';face.titleEm=em;face.titleCw=cw;face.titleCh=chh;face.titleTheme=theme;
-     // Rounded metal side wall for the shallow depth and the slow letter turn.
+     return face;
+   }
+   // Rounded metal side wall for the shallow depth and the slow letter turn.
+   function titleSide(ch,theme,base){
+     const pal=TITLE_PALETTES[theme]||TITLE_PALETTES.moon,em=TITLE_EM,cw=TITLE_CW,chh=TITLE_CH,bx=TITLE_BX,by=TITLE_BY,{shape,tints}=base,darkC=tints.dark,lightC=tints.light;
      const side=titleCanvas(cw,chh),sd=side.getContext('2d');sd.drawImage(shape,0,0);sd.globalCompositeOperation='source-in';
      const sg=sd.createLinearGradient(bx,by-em*.62,bx,by+em*.20);sg.addColorStop(0,pal.extrude[2]);sg.addColorStop(.3,pal.extrude[3]);sg.addColorStop(.55,pal.extrude[4]);sg.addColorStop(.8,pal.extrude[2]);sg.addColorStop(1,pal.extrude[0]);
      sd.fillStyle=sg;sd.fillRect(0,0,cw,chh);sd.globalCompositeOperation='source-atop';sd.globalAlpha=.34;sd.drawImage(darkC,em*.014,em*.018);sd.globalAlpha=.20;sd.drawImage(lightC,-em*.034,-em*.040);sd.globalAlpha=1;
      side.titleChar=ch;side.titleKind='side';side.titleEm=em;side.titleCw=cw;side.titleCh=chh;
-     const set={face,side,sheen,em,cw,ch:chh,bx,by};titleGlyphCache.set(key,set);return set;
+     return side;
+   }
+   // One baked body sprite per letter variant: the three depth layers and the face with
+   // its soft blue glow are composed once at build time, so a normal letter costs ONE
+   // drawImage per frame and no shadowBlur. keepParts also keeps the face and side
+   // sprites for the letters that turn in 3D; every other letter drops them.
+   function titleGlyph(ch,theme,variant,keepParts){
+     const key=theme+'|'+variant+'|'+ch;if(titleGlyphCache.has(key))return titleGlyphCache.get(key);
+     const base=titleSheenSet(ch,theme);if(!base)return null;
+     const pal=TITLE_PALETTES[theme]||TITLE_PALETTES.moon,em=TITLE_EM,cw=TITLE_CW,chh=TITLE_CH;
+     const face=titleFace(ch,theme,variant,base),side=titleSide(ch,theme,base);
+     const body=titleCanvas(cw,chh),bd=body.getContext('2d');
+     for(let j=3;j>=1;j--){bd.globalAlpha=.60+.13*(3-j)/3;bd.drawImage(side,j*em*.012,j*em*.019);}
+     bd.globalAlpha=1;bd.shadowColor=pal.glowSoft;bd.shadowBlur=em*.15;bd.drawImage(face,0,0);bd.shadowBlur=0;
+     body.titleChar=ch;body.titleKind='face';body.titleEm=em;body.titleCw=cw;body.titleCh=chh;body.titleTheme=theme;
+     const set={body,sheen:base.sheen,glow:base.glow,em,cw,ch:chh,bx:TITLE_BX,by:TITLE_BY,spin:keepParts?{face,side}:null};titleGlyphCache.set(key,set);
+     // Once all three variants exist, the big shape and tint canvases are released.
+     if(base.built){base.built[variant]=1;if(base.built[0]&&base.built[1]&&base.built[2]){base.shape=null;base.tints=null;}}
+     return set;
+   }
+   function titleSpinGlyph(ch,theme,variant,set){
+     if(set.spin)return set.spin;
+     let base=titleSheenSet(ch,theme);if(!base)return null;
+     // Rare fallback: a turning letter whose body was built without its parts, after the
+     // sheen set released its shape and tints, rebuilds the sheen set once.
+     if(!base.shape||!base.tints){titleSheenCache.delete(theme+'|'+ch);base=titleSheenSet(ch,theme);if(!base||!base.shape)return null;}
+     set.spin={face:titleFace(ch,theme,variant,base),side:titleSide(ch,theme,base)};return set.spin;
+   }
+   // Prewarm: while no title is on screen, build the letter sprites for Moonloop, Halo
+   // spin, Luxury Combo and Vanity Split one small step at a time (1.1 ms budget per
+   // frame), so the first trick title does not build dozens of canvases in one dropped
+   // frame. Letters that turn in any title of a theme keep their face and side sprites.
+   const TITLE_WARM=[['moon','moonloop'],['halo','halospin'],['luxury','luxurycombo'],['moon','vanitysplit']];
+   let titleWarmQ=null,titleWarmReady=false,titleWarmSpin={};
+   function titleWarmStep(){
+     if(titleWarmReady)return;
+     if(typeof document==='undefined'||!document.createElement||typeof performance==='undefined')return;
+     if(document.fonts?.check&&!document.fonts.check('700 96px "Angel Gothic"'))return;
+     if(!titleWarmQ){
+       titleWarmQ=[];titleWarmSpin={};const seen=new Set(),push=(ch,theme,variant)=>{const k=theme+'|'+variant+'|'+ch;if(!seen.has(k)){seen.add(k);titleWarmQ.push([ch,theme,variant]);}};
+       for(const [theme,word] of TITLE_WARM){
+         const chars=[...word],{spinIdx}=titleSlots(chars),spins=titleWarmSpin[theme]||(titleWarmSpin[theme]=[]);
+         for(const v of spinIdx)if(!spins.includes(chars[v.at]))spins.push(chars[v.at]);
+         for(let variant=0;variant<3;variant++)for(const ch of chars)if(ch!==' '&&ch!=='·')push(ch,theme,variant);
+       }
+       titleWarmQ.reverse();
+     }
+     const t0=performance.now();
+     while(titleWarmQ.length){
+       const job=titleWarmQ[titleWarmQ.length-1],spins=titleWarmSpin[job[1]],g=titleGlyph(job[0],job[1],job[2],!!(spins&&spins.includes(job[0])));
+       if(!g){titleWarmQ=null;return;}
+       titleWarmQ.pop();
+       if(performance.now()-t0>1.1)break;
+     }
+     if(!titleWarmQ.length){titleWarmQ=null;titleWarmReady=true;}
    }
    function drawTitleSheen(ctx,g,gl,size,age,sweepX,alpha,pal,reflect){
      const sc=size/g.em,x0=-g.bx*sc,y0=-g.by*sc,ww=g.cw*sc,hh=g.ch*sc;
      ctx.save();ctx.globalCompositeOperation='lighter';
      // One bright reflection slides from letter to letter (the high metallic reflect
      // that transfers to the next letter), and the white-light sweep crosses it too.
+     // Only the two strongest panels blit: the old loop drew two or three full glyph
+     // masks per letter even when a panel was barely lit.
      const gp=((age*1.55-gl.phase+.55)%1+1)%1,gFlash=Math.pow(Math.sin(Math.PI*gp),2),gx=(-.72+1.44*gp)*size;
      const sweepLocal=(sweepX-gl.gx)/gl.scale;
+     let a0=0,a1=0,i0=-1,i1=-1;
      for(let p=0;p<4;p++){
        const c=(p/3-.5)*size*1.05;
        const gs=Math.exp(-Math.pow((c-gx)/(size*.22),2))*gFlash;
        const ss=Math.exp(-Math.pow((c-sweepLocal)/(size*.42),2))*reflect;
        const wgt=Math.min(.88,gs*.68+ss*.80);
-       if(wgt>.02){ctx.globalAlpha=alpha*wgt;ctx.drawImage(g.sheen[p],x0,y0,ww,hh);}
+       if(wgt>a0){a1=a0;i1=i0;a0=wgt;i0=p;}else if(wgt>a1){a1=wgt;i1=p;}
      }
+     if(i0>=0&&a0>.02){ctx.globalAlpha=alpha*a0;ctx.drawImage(g.sheen[i0],x0,y0,ww,hh);}
+     if(i1>=0&&a1>.06){ctx.globalAlpha=alpha*a1;ctx.drawImage(g.sheen[i1],x0,y0,ww,hh);}
      ctx.restore();
    }
+   // Spin-slot rule shared by the title and the prewarm queue: one or two letters
+   // (never a space) turn slowly to the right during the marquee, showing their rounded
+   // metal side; they settle before the title fades.
+   function titleSlots(chars){
+     const baseIdxs=[];for(let i=0;i<chars.length;i++)if(chars[i]!==' '&&chars[i]!=='·')baseIdxs.push(i);
+     const letterCount=Math.max(1,baseIdxs.length);
+     const spinCount=letterCount>=7?2:1,spinIdx=[];
+     for(let slot=0;slot<spinCount;slot++){const at=baseIdxs[clamp(Math.floor(letterCount*(slot?.68:.28)),0,letterCount-1)];if(!spinIdx.some(v=>v.at===at))spinIdx.push({at,delay:slot?.12:0});}
+     return {baseIdxs,letterCount,spinIdx};
+   }
    function showTrickTitle(name,theme='moon'){
-     titleSerial++;const lower=String(name).toLowerCase();
-     const glyphCount=Math.max(1,[...lower].filter(ch=>ch!==' ').length);
-     trickTitle={name:lower,theme,start:clock,duration:3.2,inDur:.34,outDur:.68,sparkles:makeTitleSparkles(theme,titleSerial,glyphCount)};
+     titleSerial++;const lower=String(name).toLowerCase(),chars=[...lower],{baseIdxs,letterCount,spinIdx}=titleSlots(chars),glyphCount=letterCount;
+     // The letters and spin slots are fixed once here, not rebuilt every frame.
+     trickTitle={name:lower,theme,chars,baseIdxs,letterCount,spinIdx,start:clock,duration:3.2,inDur:.34,outDur:.68,sparkles:makeTitleSparkles(theme,titleSerial,glyphCount)};
    }
    function titleSparkle(ctx,x,y,rx,ry){ctx.beginPath();ctx.moveTo(x,y-ry);ctx.quadraticCurveTo(x+rx*.12,y-ry*.12,x+rx,y);ctx.quadraticCurveTo(x+rx*.12,y+ry*.12,x,y+ry);ctx.quadraticCurveTo(x-rx*.12,y+ry*.12,x-rx,y);ctx.quadraticCurveTo(x-rx*.12,y-ry*.12,x,y-ry);ctx.closePath();ctx.fill();}
+   const titleGapPool=[],titleAnchors=[];
    function drawTrickTitle(ctx,w,h){
      if(!trickTitle)return;
      const age=clock-trickTitle.start,D=trickTitle.duration;
      if(age<0)return;if(age>=D){trickTitle=null;return;}
      const tIn=clamp(age/trickTitle.inDur,0,1),tOut=clamp((D-age)/trickTitle.outDur,0,1),enter=1-Math.pow(1-tIn,3),exit=tOut*tOut*(3-2*tOut),alpha=clamp(Math.min(enter,exit),0,1);
      if(alpha<=.002)return;
-     const pal=TITLE_PALETTES[trickTitle.theme]||TITLE_PALETTES.moon,font=s=>'700 '+s+'px '+TITLE_FONT,chars=[...trickTitle.name];
+     const pal=TITLE_PALETTES[trickTitle.theme]||TITLE_PALETTES.moon,font=s=>'700 '+s+'px '+TITLE_FONT,chars=trickTitle.chars;
      let size=Math.max(36,Math.min(h*.166,w*.112,176)),track=size*TITLE_TRACK,lw;
-     const setWidths=()=>{ctx.font=font(size);lw=chars.map(ch=>ch===' '?size*.44:ctx.measureText(ch).width);return lw.reduce((a,b)=>a+b,0)+track*(chars.length-1);};
+     // Letter widths are measured once per pixel size (the base size and, on narrow
+     // screens, the fitted size) and reused on every later frame.
+     const setWidths=()=>{const cache=trickTitle.widths||(trickTitle.widths=[]);let hit=cache.find(e=>e.size===size);if(!hit){ctx.font=font(size);const w=chars.map(ch=>ch===' '?size*.44:ctx.measureText(ch).width);hit={size,lw:w,total:w.reduce((a,b)=>a+b,0)+track*(chars.length-1)};cache.push(hit);}lw=hit.lw;return hit.total;};
      let total=setWidths();
      // Fit one copy clear of the top-left HUD at the centred hold moment; the
      // looping marquee still carries copies in from the right and out to the left.
@@ -1204,56 +2621,54 @@ window.TuesdayMobility=(()=>{
      const baseLeft=centeredLeft+.5*tile*.85;
      const sweepP=clamp((age-.08)/Math.max(.1,D-.3),0,1),sweepX=-size+sweepP*(w+size*2);
      const reflect=clamp(.58+.42*clamp(age/1.2,0,1),0,1),rise=(1-enter)*h*.045-(1-exit)*h*.015;
-     const cy=h*.205,arc=size*.115,glyphs=[],gapStars=[],baseIdxs=[];
-     for(let i=0;i<chars.length;i++)if(chars[i]!==' '&&chars[i]!=='·')baseIdxs.push(i);
-     const letterCount=Math.max(1,baseIdxs.length);
-     // One or two letters (never a space) turn slowly to the right during the marquee,
-     // showing their rounded metal side; they settle before the title fades.
-     const spinCount=letterCount>=7?2:1,spinIdx=[];
-     for(let slot=0;slot<spinCount;slot++){const at=baseIdxs[clamp(Math.floor(letterCount*(slot?.68:.28)),0,letterCount-1)];if(!spinIdx.some(v=>v.at===at))spinIdx.push({at,delay:slot?.12:0});}
+     const cy=h*.205,arc=size*.115,glyphs=[],gapStars=titleGapPool,baseIdxs=trickTitle.baseIdxs,letterCount=trickTitle.letterCount,spinIdx=trickTitle.spinIdx;
+     let glyphN=0,gapN=0;
+     for(let i=0;i<chars.length;i++)if(titleAnchors[i])titleAnchors[i].length=0;
      for(let k=-2;k<=Math.ceil((w+total+gap*2)/tile)+2;k++){
        const copyLeft=baseLeft+k*tile-offset;
        if(copyLeft>w+size*.5||copyLeft+total<-size*.5)continue;
-       gapStars.push({x:copyLeft+total+gap/2,y:cy+rise+Math.sin(age*1.9+k*.9)*size*.025,phase:k*1.7});
+       const st=gapStars[gapN]||(gapStars[gapN]={});st.x=copyLeft+total+gap/2;st.y=cy+rise+Math.sin(age*1.9+k*.9)*size*.025;st.phase=k*1.7;gapN++;
        let x=copyLeft,baseIdx=0;const copyCenter=copyLeft+total/2;
-       chars.forEach((ch,i)=>{const ww=lw[i];
+       for(let i=0;i<chars.length;i++){const ch=chars[i],ww=lw[i];
          if(ch!==' '){
            const gx=x+ww/2,t=total?clamp((gx-copyCenter)/(total*.5),-1,1):0;
            if(gx+ww*.35>0&&gx-ww*.35<w){
              const bob=Math.sin(age*2+i*.82+k*.7)*size*.024,sway=Math.sin(age*1.45+i*.6+k*.5)*.018,asc='bdfhklt'.includes(ch),desc='gjpqy'.includes(ch),spinPick=spinIdx.find(v=>v.at===i),spin=!!spinPick,spinRaw=spin?clamp((age-.10-spinPick.delay)/(TITLE_SPIN_TIME-spinPick.delay),0,1):0,spinYaw=(1-Math.pow(1-spinRaw,2))*TITLE_SPIN_TURN;
-             glyphs.push({ch,base:baseIdx,i,k,gx,gy:cy+rise-arc*Math.cos(t*Math.PI*.5)+bob,ww,rot:t*.27+sway,scale:1+.028*Math.sin(age*2.4+i*.7+k*.4),t,top:asc?-size*.66:-size*.45,bot:desc?size*.24:size*.06,spin,yaw:spinYaw,variant:(baseIdx+k*2+titleSerial)%3,phase:baseIdx*.17});
+             const gl={ch,base:baseIdx,gx,gy:cy+rise-arc*Math.cos(t*Math.PI*.5)+bob,ww,rot:t*.27+sway,scale:1+.028*Math.sin(age*2.4+i*.7+k*.4),top:asc?-size*.66:-size*.45,bot:desc?size*.24:size*.06,spin,yaw:spinYaw,variant:(baseIdx+k*2+titleSerial)%3,phase:baseIdx*.17};
+             const list=titleAnchors[baseIdx]||(titleAnchors[baseIdx]=[]);list[list.length]=gl;glyphs[glyphN++]=gl;
            }
            baseIdx++;
          }
          x+=ww+track;
-       });
+       }
      }
      const bandTop=cy-size*1.08,bandH=size*2.35;
      ctx.save();ctx.globalAlpha=alpha;ctx.lineJoin='round';ctx.lineCap='round';
-     // Each letter draws as its own small chrome object: rounded depth, puffy
-     // bevel, per-letter mirror pattern, and a moving glint that passes to the
-     // next letter. No dark outline, no navy backdrop: only a soft blue glow.
-     glyphs.forEach((gl,index)=>{
-       const g=titleGlyph(gl.ch,trickTitle.theme,gl.variant);
+     // Each letter draws as its own small chrome object: the rounded depth, puffy
+     // bevel, per-letter mirror pattern and the soft blue glow are baked into one body
+     // sprite, so a normal letter is ONE drawImage with no runtime shadowBlur, and a
+     // moving glint still passes to the next letter. No dark outline, no navy backdrop.
+     for(let index=0;index<glyphN;index++){
+       const gl=glyphs[index],g=titleGlyph(gl.ch,trickTitle.theme,gl.variant,gl.spin);
        const yaw=gl.yaw||0,cosY=Math.cos(yaw),sinY=Math.sin(yaw);
-       gl.absCos=Math.abs(cosY);gl.flash=Math.pow(Math.sin(Math.PI*(((age*1.55-gl.phase+.55)%1+1)%1)),2);
+       gl.absCos=Math.abs(cosY);
        ctx.save();ctx.translate(gl.gx,gl.gy);ctx.rotate(gl.rot);ctx.scale(gl.scale,gl.scale);
        if(g){
          const sc=size/g.em,bx=g.bx*sc,by=g.by*sc,ww=g.cw*sc,hh=g.ch*sc;
          if(gl.spin){
-           // Slow horizontal turn to the right: rounded side wall layers plus the squashed face.
-           const dep=size*.095,layers=10;
-           for(let j=layers;j>=1;j--){
-             const z=-dep+2*dep*(j/(layers+1));
-             ctx.save();ctx.translate(z*sinY,0);ctx.scale(cosY,1);ctx.globalAlpha=alpha*.96;ctx.drawImage(g.side,-bx,-by,ww,hh);ctx.restore();
+           // Slow horizontal turn to the right: baked glow, five rounded side layers and the squashed face.
+           const parts=titleSpinGlyph(gl.ch,trickTitle.theme,gl.variant,g),dep=size*.095,layers=5;
+           if(parts){
+             ctx.save();ctx.scale(cosY,1);ctx.globalAlpha=alpha*.72;ctx.drawImage(g.glow,-bx,-by,ww,hh);ctx.restore();
+             for(let j=layers;j>=1;j--){
+               const z=-dep+2*dep*(j/(layers+1));
+               ctx.save();ctx.translate(z*sinY,0);ctx.scale(cosY,1);ctx.globalAlpha=alpha*.96;ctx.drawImage(parts.side,-bx,-by,ww,hh);ctx.restore();
+             }
+             ctx.save();ctx.translate(dep*sinY,0);ctx.scale(cosY,1);ctx.globalAlpha=alpha*(cosY<0?.86:1);ctx.drawImage(parts.face,-bx,-by,ww,hh);ctx.restore();
            }
-           ctx.save();ctx.translate(dep*sinY,0);ctx.scale(cosY,1);ctx.globalAlpha=alpha*(cosY<0?.86:1);
-           ctx.shadowColor=pal.glowSoft;ctx.shadowBlur=size*.18;ctx.drawImage(g.face,-bx,-by,ww,hh);ctx.shadowBlur=0;
            drawTitleSheen(ctx,g,gl,size,age,sweepX,alpha,pal,reflect);
-           ctx.restore();
          } else {
-           for(let j=3;j>=1;j--){ctx.globalAlpha=alpha*(.60+.13*(3-j)/3);ctx.drawImage(g.side,-bx+j*size*.012,-by+j*size*.019,ww,hh);}
-           ctx.globalAlpha=alpha;ctx.shadowColor=pal.glowSoft;ctx.shadowBlur=size*.15;ctx.drawImage(g.face,-bx,-by,ww,hh);ctx.shadowBlur=0;
+           ctx.globalAlpha=alpha;ctx.drawImage(g.body,-bx,-by,ww,hh);
            drawTitleSheen(ctx,g,gl,size,age,sweepX,alpha,pal,reflect);
          }
        } else {
@@ -1265,37 +2680,40 @@ window.TuesdayMobility=(()=>{
          ctx.strokeStyle=pal.rim;ctx.lineWidth=Math.max(1,size*.011);ctx.strokeText(gl.ch,-size*.005,-size*.008);
        }
        ctx.restore();
-     });
-     // Y2K sparkles (2D): twice as many, each popping in and out on a quick blink
-     // cycle, with long skinny rays fixed to one diagonal direction.
+     }
+     // Y2K sparkles (2D): quick blink cycles and long skinny rays fixed to one
+     // diagonal direction. Big stars glow through a baked sprite and every small star
+     // casts only a core ray, so no sparkle uses shadowBlur; the glyph anchors are
+     // grouped once per frame instead of filtered for every sparkle.
      ctx.save();ctx.globalCompositeOperation='lighter';
-     const ux=Math.cos(TITLE_RAY_ANGLE),uy=Math.sin(TITLE_RAY_ANGLE),mult=clamp(.6+.6*reflect,0,1.25);
-     for(const st of gapStars){
+     const ux=Math.cos(TITLE_RAY_ANGLE),uy=Math.sin(TITLE_RAY_ANGLE),mult=clamp(.6+.6*reflect,0,1.25),sparkGlow=titleSparkGlow(trickTitle.theme);
+     for(let gi=0;gi<gapN;gi++){
+       const st=gapStars[gi];
        if(st.x<-size||st.x>w+size)continue;
        const tw=.4+.6*(.5+.5*Math.sin(age*3.1+st.phase)),sr=size*.075*(.65+.55*tw);
-       ctx.fillStyle='rgba(236,245,255,.9)';ctx.shadowColor=pal.sparkGlow;ctx.shadowBlur=sr*3;ctx.strokeStyle='rgba(255,255,255,.72)';ctx.lineWidth=Math.max(.5,size*.006);
+       if(sparkGlow){ctx.globalAlpha=alpha*.5;ctx.drawImage(sparkGlow,st.x-sr*3.1,st.y-sr*3.1,sr*6.2,sr*6.2);ctx.globalAlpha=alpha;}
+       ctx.fillStyle='rgba(236,245,255,.9)';ctx.strokeStyle='rgba(255,255,255,.72)';ctx.lineWidth=Math.max(.5,size*.006);
        ctx.beginPath();ctx.moveTo(st.x-ux*sr*4.7,st.y-uy*sr*4.7);ctx.lineTo(st.x+ux*sr*4.7,st.y+uy*sr*4.7);ctx.stroke();
        titleSparkle(ctx,st.x,st.y,sr*.85,sr*1.15);
      }
-     ctx.shadowBlur=0;
      for(const sp of trickTitle.sparkles){
-       if(age<sp.born||!glyphs.length)continue;
+       if(age<sp.born)continue;
        const cyc=((age*sp.rate+sp.phase)%1+1)%1;if(cyc>sp.duty)continue;
        const life=age-sp.born,intro=clamp(life/.16,0,1),tw=Math.pow(Math.sin(Math.PI*cyc/sp.duty),1.25),rr=size*sp.r*(.66+.52*tw)*intro*(sp.big?1.14:1);
        if(rr<.35)continue;
-       const anchors=glyphs.filter(g=>g.base===sp.letter%letterCount);
-       for(const gl of anchors){
-         const left=sp.corner===0||sp.corner===2,top=sp.corner<2;
+       const anchors=titleAnchors[sp.letter%letterCount];if(!anchors||!anchors.length)continue;
+       for(let ai=0;ai<anchors.length;ai++){
+         const gl=anchors[ai],left=sp.corner===0||sp.corner===2,top=sp.corner<2;
          const ox=(left?-1:1)*gl.ww*.54*(.38+.62*gl.absCos)+sp.du*size*.085,oy=(top?gl.top:gl.bot)+sp.dv*size*.075;
          const cr=Math.cos(gl.rot),sr=Math.sin(gl.rot),px=gl.gx+(ox*cr-oy*sr)*gl.scale,py=gl.gy+(ox*sr+oy*cr)*gl.scale+Math.sin(age*1.4+sp.phase)*size*.018;
          const a=clamp(intro*(sp.big?.95:.78)*(.35+.65*tw),0,1);
+         if(a<.02)continue;
+         if(sp.big&&sparkGlow&&rr>size*.09&&a>.2){const gr=rr*3.4;ctx.globalAlpha=alpha*.45*Math.min(1,a*1.25);ctx.drawImage(sparkGlow,px-gr,py-gr,gr*2,gr*2);ctx.globalAlpha=alpha;}
          ctx.fillStyle='hsla('+sp.tone.h+','+sp.tone.s+'%,'+Math.round(sp.tone.l+5*tw)+'%,'+a.toFixed(2)+')';
-         if(sp.big){ctx.shadowColor=pal.sparkGlow;ctx.shadowBlur=rr*3.2;}else ctx.shadowBlur=0;
          if(sp.ray>0&&!sp.dot){
            const len=rr*sp.ray*(1.55+.35*Math.sin(age*sp.speed*.8+sp.phase)),lw=Math.max(.5,size*.0062*(sp.big?1.15:.8));
            ctx.lineCap='round';
-           ctx.strokeStyle='hsla('+sp.tone.h+','+Math.max(0,sp.tone.s-16)+'%,'+(sp.tone.l+3)+'%,'+(a*.25).toFixed(3)+')';ctx.lineWidth=lw*3.4;
-           ctx.beginPath();ctx.moveTo(px-ux*len,py-uy*len);ctx.lineTo(px+ux*len,py+uy*len);ctx.stroke();
+           if(sp.big){ctx.strokeStyle='hsla('+sp.tone.h+','+Math.max(0,sp.tone.s-16)+'%,'+(sp.tone.l+3)+'%,'+(a*.25).toFixed(3)+')';ctx.lineWidth=lw*3.4;ctx.beginPath();ctx.moveTo(px-ux*len,py-uy*len);ctx.lineTo(px+ux*len,py+uy*len);ctx.stroke();}
            ctx.strokeStyle='rgba(255,255,255,'+(a*.95).toFixed(3)+')';ctx.lineWidth=lw;
            ctx.beginPath();ctx.moveTo(px-ux*len*.9,py-uy*len*.9);ctx.lineTo(px+ux*len*.9,py+uy*len*.9);ctx.stroke();
          }
@@ -1308,16 +2726,79 @@ window.TuesdayMobility=(()=>{
      const wash=ctx.createLinearGradient(0,bandTop,0,bandTop+bandH);
      wash.addColorStop(0,pal.wash+'0)');wash.addColorStop(.42,pal.wash+clamp(.05+.10*reflect,0,.16).toFixed(3)+')');wash.addColorStop(1,pal.wash+'0)');
      ctx.save();ctx.globalCompositeOperation='screen';ctx.fillStyle=wash;ctx.fillRect(0,bandTop,w,bandH);ctx.restore();
-     const frame=Math.floor(clock*24);let gs=(Math.imul(titleSerial,2246822519)+Math.imul(frame,3266489917)+97531)>>>0;
-     const gr=()=>{gs=(Math.imul(gs,1664525)+1013904223)>>>0;return gs/4294967296;};
+     const frame=Math.floor(clock*24),gseed=(Math.imul(titleSerial,2246822519)+Math.imul(frame,3266489917)+97531)>>>0;
      const grains=Math.round(clamp(76*(w/1000),48,132));
-     for(let i=0;i<grains;i++){
-       const gx=gr()*w,gy=bandTop+gr()*bandH,rad=(.35+gr()*.9)*Math.max(.7,size/95);
-       ctx.globalCompositeOperation=i%4===0?'source-over':'lighter';
-       ctx.fillStyle=i%4===0?'rgba(8,14,28,'+(.05+gr()*.08).toFixed(3)+')':'rgba(240,247,255,'+(.05+gr()*.10).toFixed(3)+')';
-       ctx.beginPath();ctx.arc(gx,gy,rad,0,TAU);ctx.fill();
+     // Batched grain: all dark speckles fill as one path and all light speckles as
+     // another, so the lo-fi shimmer costs two fills per frame instead of ~100.
+     for(let pass=0;pass<2;pass++){
+       let gs=gseed;const gr=()=>{gs=(Math.imul(gs,1664525)+1013904223)>>>0;return gs/4294967296;};
+       ctx.beginPath();let any=false;
+       for(let i=0;i<grains;i++){
+         const gx=gr()*w,gy=bandTop+gr()*bandH,rad=(.35+gr()*.9)*Math.max(.7,size/95),dark=i%4===0;gr();
+         if(dark===(pass===0)){ctx.moveTo(gx+rad,gy);ctx.arc(gx,gy,rad,0,TAU);any=true;}
+       }
+       if(any){ctx.globalCompositeOperation=pass===0?'source-over':'lighter';ctx.fillStyle=pass===0?'rgba(8,14,28,.09)':'rgba(240,247,255,.10)';ctx.fill();}
      }
      ctx.restore();
+   }
+   // Y2K "2000" numerals for the Vanity Split timer: italic condensed bold digits
+   // with a white-to-royal-blue chrome face, a hard navy 3D block drop, an ice rim,
+   // a white gloss band, a moving glint, a halftone dot bar, two sparkles and a
+   // small italic caption, like the 2000 numerals on the Cyberworld poster.
+   const CHROME_FONT='"Arial Narrow","Helvetica Neue","Liberation Sans Narrow",Arial,sans-serif';
+   function chromeTime(ctx,text,x,y,size,alpha,age,label){
+     if(!text||alpha<=.004)return;
+     const fam=CHROME_FONT,steps=10;
+     ctx.save();ctx.globalAlpha=alpha;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineCap='round';
+     ctx.font='italic 900 '+size+'px '+fam;
+     const tw=ctx.measureText(text).width;
+     // soft electric-blue aura behind the block numerals
+     ctx.save();ctx.shadowColor='rgba(64,146,255,.9)';ctx.shadowBlur=size*.42;ctx.fillStyle='rgba(12,44,120,.30)';ctx.fillText(text,x,y);ctx.restore();
+     // hard navy extrusion: the 3D block drop of the poster numerals
+     for(let j=steps;j>=1;j--){const k=j/steps;ctx.fillStyle='rgb('+Math.round(8+16*(1-k))+','+Math.round(30+36*(1-k))+','+Math.round(112+78*(1-k))+')';ctx.fillText(text,x+size*.014*k,y+size*.135*k);}
+     // ice rim and chrome face
+     ctx.strokeStyle='rgba(228,246,255,.96)';ctx.lineWidth=Math.max(1.4,size*.03);ctx.strokeText(text,x,y);
+     const face=ctx.createLinearGradient(0,y-size*.80,0,y+size*.06);
+     for(const [o,c] of [[0,'#ffffff'],[.13,'#e4f5ff'],[.29,'#96d0ff'],[.45,'#4b9cf2'],[.55,'#1c5fd6'],[.63,'#0b369e'],[.78,'#2664cf'],[.90,'#93c9ff'],[1,'#f4fcff']])face.addColorStop(o,c);
+     ctx.fillStyle=face;ctx.fillText(text,x,y);
+     // white gloss band on the upper half
+     const gloss=ctx.createLinearGradient(0,y-size*.80,0,y-size*.08);
+     gloss.addColorStop(0,'rgba(255,255,255,0)');gloss.addColorStop(.24,'rgba(255,255,255,.8)');gloss.addColorStop(.5,'rgba(255,255,255,.14)');gloss.addColorStop(1,'rgba(255,255,255,0)');
+     ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=gloss;ctx.fillText(text,x,y);ctx.restore();
+     // moving specular glint across the numerals
+     const sw=((age*.45)%1+1)%1,gx=x-tw*.5+sw*(tw+size*1.25)-size*.12,gl=ctx.createLinearGradient(gx-size*.4,0,gx+size*.4,0);
+     gl.addColorStop(0,'rgba(255,255,255,0)');gl.addColorStop(.5,'rgba(255,255,255,.88)');gl.addColorStop(1,'rgba(255,255,255,0)');
+     ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=gl;ctx.fillText(text,x,y);ctx.restore();
+     // halftone underline bar: blue dots that taper toward both ends
+     const dots=Math.max(11,Math.round(tw/(size*.12))),dy=y+size*.26,dr=size*.036;
+     for(let j=0;j<dots;j++){const u=dots>1?j/(dots-1):.5,px=x+(u-.5)*tw*.96,rr=dr*(.25+.75*Math.sin(Math.PI*u));ctx.fillStyle='rgba(36,96,214,'+(.7*alpha).toFixed(3)+')';ctx.beginPath();ctx.arc(px,dy,rr,0,TAU);ctx.fill();}
+     // two four-point Y2K sparkles on opposite corners
+     ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(236,248,255,.92)';ctx.shadowColor='rgba(108,178,255,.95)';ctx.shadowBlur=size*.24;
+     titleSparkle(ctx,x+tw*.5+size*.07,y-size*.66,size*.085,size*.14);titleSparkle(ctx,x-tw*.5-size*.08,y-size*.04,size*.055,size*.1);
+     ctx.restore();
+     // small italic caption under the halftone bar
+     if(label){const ls=Math.max(1,Math.round(size*.085));ctx.font='italic 900 '+Math.max(10,Math.round(size*.16))+'px '+fam;ctx.textAlign='left';
+       const ws=[...label].map(ch=>ctx.measureText(ch).width),lwT=ws.reduce((a,b)=>a+b,0)+ls*(label.length-1),ly=y+size*.46;
+       const lg=ctx.createLinearGradient(0,ly-size*.16,0,ly+.02);lg.addColorStop(0,'rgba(246,252,255,.97)');lg.addColorStop(.55,'rgba(118,186,255,.96)');lg.addColorStop(1,'rgba(14,52,156,.96)');
+       ctx.fillStyle=lg;let lx=x-lwT/2;[...label].forEach((ch,j)=>{ctx.fillText(ch,lx,ly);lx+=ws[j]+ls;});ctx.textAlign='center';}
+     ctx.restore();
+   }
+   // Live Vanity Split timer during the hold, then the frozen total (seconds and
+   // milliseconds) in the big chrome "2000" numerals after a clean release.
+   function drawFlexReadout(ctx,w,h){
+     const safeLeft=(w<=720?172:clamp(w*.20,180,270))+clamp(w*.025,12,48)+6,availW=Math.max(w*.42,w-safeLeft-12),cx=safeLeft+availW/2;
+     // The Lido Sunwheel split is the one split with no countdown and no frozen readout.
+     if(sim.wheel)return;
+     if(sim.flex&&!sim.fallen){
+       const t=Math.max(0,sim.flex.t),ms=Math.round(t*1000),txt=(ms/1000).toFixed(3),size=clamp(Math.min(h*.105,w*.2),34,104);
+       chromeTime(ctx,txt,cx,h*.43,size*(1+.05*(1-clamp(t/.14,0,1))),clamp(t/.1,0,1),clock,'V \u00b7 VANITY SPLIT');
+       return;
+     }
+     if(!flexReadout)return;
+     const age=clock-flexReadout.start,D=flexReadout.duration;
+     if(age<0)return;if(age>=D){flexReadout=null;return;}
+     const aIn=clamp(age/.16,0,1),aOut=clamp((D-age)/.55,0,1),ms=flexReadout.ms,size=clamp(Math.min(h*.15,w*.24),44,150);
+     chromeTime(ctx,Math.floor(ms/1000)+'.'+String(ms%1000).padStart(3,'0'),cx,h*.42+(1-aIn)*h*.02,size*(1+.08*(1-aIn)),Math.min(aIn,aOut),age,'SECONDS');
    }
    function burst(t,n,power=1,hue=174){
      const lux=!!(t.luxuryCombo||t.telemetry?.luxuryCombo);if(lux)n=Math.round(n*1.35);
@@ -1341,6 +2822,7 @@ window.TuesdayMobility=(()=>{
      if(e.type==='spin-lock'||e.type==='spin-exit'&&e.clean)burst(t,Math.round(24*FX.sparks),1.2,e.perfect?44:190);
      if(e.type==='flow-link')burst(t,Math.round(20*FX.sparks),1,167+(e.count||1)*24);
      if(e.type==='luxury-enter'){boostPulse=Math.max(boostPulse,.78);burst(t,Math.round(56*FX.sparks),1.45,216);}
+     if(e.type==='luxury-step')burst(t,Math.round(18*FX.sparks),.85,196);
      if(e.type==='luxury-exit')burst(t,Math.round(16*FX.sparks),.8,222);
      if(e.type==='reverse-engage')burst(t,Math.round(7*FX.sparks),.65,295);
      if(e.type==='reverse-double')burst(t,Math.round(12*FX.sparks),.8,305);
@@ -1354,6 +2836,10 @@ window.TuesdayMobility=(()=>{
      if(e.type==='rim-cartwheel-arm')burst(t,Math.round(10*FX.sparks),.7,196);
      if(e.type==='rim-cartwheel-exit'&&e.clean){boostPulse=Math.max(boostPulse,.7);burst(t,Math.round(30*FX.sparks),1.2,48);}
      if(e.type==='trick-denied')burst(t,Math.round(8*FX.sparks),.55,12);
+     if(e.type==='wheel-launch'){boostPulse=Math.max(boostPulse,.85);burst(t,Math.round(34*FX.sparks),1.25,285);}
+     if(e.type==='flex-enter')burst(t,Math.round(16*FX.sparks),.85,214);
+     if(e.type==='flex-exit'&&e.clean){boostPulse=Math.max(boostPulse,.82);burst(t,Math.round(52*FX.sparks),1.4,212);}
+     if(e.type==='flex-fall'){impactPulse=Math.min(1,.5);burst(t,Math.round(38*FX.sparks),1.3,22);}
    }
    // Bowl dive arrows: pick the guide whose approach line is closest to her current
    // angle and path, then gently trim sideways speed toward that line.
@@ -1375,8 +2861,10 @@ window.TuesdayMobility=(()=>{
    function updateFX(t,dt){
      boostPulse*=Math.exp(-4*dt);impactPulse*=Math.exp(-7*dt);
      // Acceleration rumble: a subtle camera shake while W drives on the ground or a rail.
+     // 24 Dec 2026: the rumble builds with speed too (12% at a crawl, full from 24 m/s on),
+     // so the launch stays calm until her speed picks up.
      const thrustOn=!t.airborne&&!t.wall&&(t.telemetry.thrust||0)>20;
-     const want=thrustOn?clamp(((t.telemetry.accel||0)+3)/15,0,1):0;
+     const want=thrustOn?clamp(((t.telemetry.accel||0)+3)/15,0,1)*clamp((t.speed-2)/22,.12,1):0;
      rumble+=(want-rumble)*(1-Math.exp(-(want>rumble?9:4.5)*dt));
      const intensity=clamp(t.speed/32,0,1),rail=!!t.rail,wall=!!t.wall,lux=!!(t.luxuryCombo||t.telemetry?.luxuryCombo);
      const active=t.speed>2.3||rail||wall||(t.telemetry.boost||0)>20;
@@ -1401,6 +2889,10 @@ window.TuesdayMobility=(()=>{
      if(pn&&plasma.length<(lux?165:110)){const yawP=t.wall?t.wallHeading:t.yaw+(t.groundSpinYaw||0)+(t.retroYaw||0)+(t.latchSpinYaw||0),fx=Math.sin(yawP),fz=Math.cos(yawP),rx=Math.cos(yawP),rz=-Math.sin(yawP),back=.6+clamp(t.speed/46,0,1)*.18;for(let j=0;j<pn&&plasma.length<(lux?165:110);j++){const lat=(rnd()-.5)*.30,life=.45+rnd()*.75;plasma.push({x:(t.x-fx*back+rx*lat)*S,y:(t.y-.03+(rnd()-.5)*.1)*S,z:(t.z-fz*back+rz*lat)*S,vx:(-fx*(1.3+rnd()*1.7)-t.vx*.10+(rnd()-.5)*.9)*S,vy:(.55+rnd()*1.3)*S,vz:(-fz*(1.3+rnd()*1.7)-t.vz*.10+(rnd()-.5)*.9)*S,born:t.time,life,hue:262+rnd()*34,size:.09+rnd()*.2});}}
      for(const q of plasma){q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vx*=Math.exp(-1.1*dt);q.vz*=Math.exp(-1.1*dt);q.vy+=.85*S*dt;}
      plasma=plasma.filter(q=>t.time-q.born>=0&&t.time-q.born<q.life);
+     // W helix sparkles and Q plasma burst (24 Dec 2026).
+     emitHelix(t,dt);
+     for(const q of qPlasma){q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;const kq=Math.exp(-2.6*dt);q.vx*=kq;q.vz*=kq;q.vy-=1.1*S*dt;}
+     qPlasma=qPlasma.filter(q=>t.time-q.born>=0&&t.time-q.born<q.life);
      // Luxury Combo aura: a continuous swirl of chromatic sparks around her.
      if(lux&&sparks.length<(lux?260:185)){
        luxSparkAcc+=dt;
@@ -1423,7 +2915,7 @@ window.TuesdayMobility=(()=>{
      route=routes.some(([r])=>r===next)?next:profile.route;state.mobility.route=route;
      const start=position||C.starts[route]||C.starts[profile.route],surface=quay?P.flat(start.x,start.z):C.terrain(start.x,start.z);
      sim=P.createState(p,{x:start.x,z:start.z,y:(start.y??surface.height)+p.hoverHeight,yaw:start.yaw??0});
-     heading=sim.yaw;lastDir=1;clearFX();notice='';noticeUntil=0;
+     heading=sim.yaw;lastDir=1;clearFX();tut.id='';tut.until=-100;judgeFeed=[];notice='';noticeUntil=0;
      sync();
    }
    function sync(){
@@ -1432,9 +2924,9 @@ window.TuesdayMobility=(()=>{
    }
    // Draw the wake on the ride overlay. Same eye/aim/fov as the engine camera.
    function paint(ctx,view){
-     if(!ctx)return;const {eye,aim,fov,width:w,height:h,still}=view||{};ctx.clearRect(0,0,w,h);if(still)return;
+     if(!ctx)return;const {eye,aim,fov,width:w,height:h,still,roll}=view||{};ctx.clearRect(0,0,w,h);if(still)return;
      const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{const l=Math.hypot(...a)||1;return [a[0]/l,a[1]/l,a[2]/l];};
-     const z=norm(sub(eye,aim)),x=norm(cross([0,1,0],z)),y=cross(z,x),s=1/Math.tan(fov/2),aspect=w/h,scale=clamp(h/760,.7,1.35),near=.12,now=sim.time,luxNow=!!(sim.luxuryCombo||sim.telemetry?.luxuryCombo);
+     const z=norm(sub(eye,aim));let x=norm(cross([0,1,0],z)),y=cross(z,x);if(roll){const rc=Math.cos(roll),rs=Math.sin(roll),ox=x,oy=y;x=[ox[0]*rc+oy[0]*rs,ox[1]*rc+oy[1]*rs,ox[2]*rc+oy[2]*rs];y=[oy[0]*rc-ox[0]*rs,oy[1]*rc-ox[1]*rs,oy[2]*rc-ox[2]*rs];}const s=1/Math.tan(fov/2),aspect=w/h,scale=clamp(h/760,.7,1.35),near=.12,now=sim.time,luxNow=!!(sim.luxuryCombo||sim.telemetry?.luxuryCombo);
      const toView=v=>{const d=sub(v,eye);return [dot(d,x),dot(d,y),-dot(d,z)];};
      const toScreen=c=>[((s/aspect)*c[0]/c[2]*.5+.5)*w,(.5-s*c[1]/c[2]*.5)*h];
      function line(a,b,color,width){
@@ -1445,13 +2937,115 @@ window.TuesdayMobility=(()=>{
      }
      function dot3(p,r,color){const c=toView(p);if(c[2]<near)return;const q=toScreen(c);if(q[0]<-20||q[0]>w+20||q[1]<-20||q[1]>h+20)return;ctx.fillStyle=color;ctx.beginPath();ctx.arc(q[0],q[1],r,0,Math.PI*2);ctx.fill();}
      ctx.save();ctx.globalCompositeOperation='screen';ctx.lineCap='round';
-     // Pastel chromatic hover glow under the board: cyan, pink, lavender and warm core.
-     const bp=[sim.x*S,sim.y*S,sim.z*S],yawB=(sim.wall?sim.wallHeading:sim.yaw)+(sim.groundSpinYaw||0)+(sim.retroYaw||0)+(sim.latchSpinYaw||0),gy=quay?.02:(C.terrain(sim.x,sim.z).height+.05)*S,ground=[bp[0],gy,bp[2]],gv=toView(ground);
-     if(gv[2]>near){const gc=toScreen(gv),ppm=s*Math.min(w,h)*.5/gv[2],clr=quay?0:C.terrain(sim.x,sim.z).height,gk=clamp((sim.y-clr)/p.hoverHeight,.4,1.6),pulse=.88+.12*Math.sin(now*5.2),br=(.62+.16*Math.min(sim.speed/46,1))*S*ppm*pulse;if(gc[0]>-br*3&&gc[0]<w+br*3&&gc[1]>-br*3&&gc[1]<h+br*3){const rings=luxNow?[[1.95,'hsla(214,88%,86%,.10)'],[1.62,'hsla(276,82%,84%,.11)'],[1.34,'hsla(190,100%,82%,.12)'],[1.12,'hsla(322,100%,85%,.14)'],[.82,'hsla(52,100%,90%,.21)'],[.5,'hsla(300,100%,95%,.3)']]:[[1.62,'hsla(283,100%,82%,.09)'],[1.34,'hsla(190,100%,82%,.12)'],[1.12,'hsla(322,100%,85%,.14)'],[.82,'hsla(52,100%,90%,.21)'],[.5,'hsla(300,100%,95%,.3)']];for(const [k,col] of rings){ctx.fillStyle=col;ctx.beginPath();ctx.arc(gc[0],gc[1],Math.max(.5,br*k*gk*(luxNow?1.12:1)),0,Math.PI*2);ctx.fill();}const rxB=Math.cos(yawB),rzB=-Math.sin(yawB);for(const [sgn,col] of [[-1,'hsla(325,100%,80%,.10)'],[1,'hsla(178,100%,80%,.10)']]){const q=[ground[0]+rxB*sgn*.42*S,ground[1],ground[2]+rzB*sgn*.42*S],cv=toView(q);if(cv[2]>near){const sp=toScreen(cv);ctx.fillStyle=col;ctx.beginPath();ctx.arc(sp[0],sp[1],Math.max(.5,br*.8*gk),0,Math.PI*2);ctx.fill();}}}}
+      // Ground reflection pool (23 Dec 2026): the board keeps only a trace of
+      // its own light (the 3D underglow). The light we see lives on the ground.
+      // Its anchor is smoothed in time, so it trails the board instead of moving
+      // rigidly with it, and it lies in the ground plane (the ellipse follows
+      // the real ground surface, never the board tilt or roll). It is much more
+      // saturated than before and fades out to translucent at the rim. The old
+      // ring around the board and the old rectangular glow column are gone.
+      const bp=[sim.x*S,sim.y*S,sim.z*S],yawB=(sim.wall?sim.wallHeading:sim.yaw)+(sim.groundSpinYaw||0)+(sim.retroYaw||0)+(sim.latchSpinYaw||0)+(sim.wheelYaw||0),clr=quay?0:C.terrain(sim.x,sim.z).height;
+      {const pdt=now-poolAt;poolAt=now;if(poolX===null||still){poolX=sim.x;poolZ=sim.z;}else if(pdt>0&&pdt<.3){const kk=1-Math.exp(-pdt/.17);poolX+=(sim.x-poolX)*kk;poolZ+=(sim.z-poolZ)*kk;}}
+      const tp=quay?null:C.terrain(poolX,poolZ),pclr=quay?0:tp.height,pgy=quay?.02:(pclr+.05)*S,ground=[poolX*S,pgy,poolZ*S],gv=toView(ground);
+      function boardSilhouette(){
+        // Same chain as pose(): base (yaw, lift) -> tilt (wall tilt + board roll) -> pivot
+        // (spin, pitch, board tilt; trick yaw, overhead yaw; roll; lift, grab back) -> Vanity
+        // Split. Every triangle of the real board mesh (holeTris) is projected to the
+        // screen; their union is the exact board silhouette on screen. 25 Dec 2026: the
+        // ground light is no longer clipped to a hull hole; instead the light is erased
+        // behind this silhouette (destination-out), so the pool glows right up to the
+        // deck all around it, with no dark slab or gap, and no light sits on the board.
+        const pr=[-(sim.spin+sim.pitch+boardTilt),sim.trickYaw+sim.overheadYaw,sim.roll],pp=[0,sim.overheadLift*.92,-(sim.grabBack||0)*(p.flipGrabBack??.62)];
+        if(sim.flexPose>.001){const fx=clamp(sim.flexPose,0,1),by=.98,bz=.42;pp[1]+=(by-pp[1])*fx;pp[2]+=(bz-pp[2])*fx;pr[0]+=(-.07-pr[0])*fx;pr[1]+=(Math.PI*.5-pr[1])*fx;pr[2]*=(1-fx);}
+        const baseP=[bp[0],(sim.y+RIDE_HOVER_LIFT)*S,bp[2]],rollT=(sim.wallTilt||0)+boardRoll;
+        // The pose rotations and the camera are multiplied once per frame, then every
+        // triangle vertex is a single matrix-vector product (same chain and values).
+        const c1=Math.cos(pr[0]),s1=Math.sin(pr[0]),c2=Math.cos(pr[1]),s2=Math.sin(pr[1]),c3=Math.cos(pr[2]),s3=Math.sin(pr[2]);
+        const m00=c2*c3,m01=-c2*s3,m02=s2,m10=c1*s3+s1*s2*c3,m11=c1*c3-s1*s2*s3,m12=-s1*c2,m20=s1*s3-c1*s2*c3,m21=s1*c3+c1*s2*s3,m22=c1*c2;
+        const cR=Math.cos(rollT),sR=Math.sin(rollT),cY=Math.cos(yawB),sY=Math.sin(yawB);
+        const a00=cY*cR,a01=-cY*sR,a02=sY,a10=sR,a11=cR,a20=-sY*cR,a21=sY*sR,a22=cY;
+        const p00=a00*m00+a01*m10+a02*m20,p01=a00*m01+a01*m11+a02*m21,p02=a00*m02+a01*m12+a02*m22;
+        const p10=a10*m00+a11*m10,p11=a10*m01+a11*m11,p12=a10*m02+a11*m12;
+        const p20=a20*m00+a21*m10+a22*m20,p21=a20*m01+a21*m11+a22*m21,p22=a20*m02+a21*m12+a22*m22;
+        const qx=a00*pp[0]+a01*pp[1]+a02*pp[2]+baseP[0]-eye[0],qy=a10*pp[0]+a11*pp[1]+baseP[1]-eye[1],qz=a20*pp[0]+a21*pp[1]+a22*pp[2]+baseP[2]-eye[2];
+        const v00=x[0]*p00+x[1]*p10+x[2]*p20,v01=x[0]*p01+x[1]*p11+x[2]*p21,v02=x[0]*p02+x[1]*p12+x[2]*p22,o0=x[0]*qx+x[1]*qy+x[2]*qz;
+        const v10=y[0]*p00+y[1]*p10+y[2]*p20,v11=y[0]*p01+y[1]*p11+y[2]*p21,v12=y[0]*p02+y[1]*p12+y[2]*p22,o1=y[0]*qx+y[1]*qy+y[2]*qz;
+        const v20=-(z[0]*p00+z[1]*p10+z[2]*p20),v21=-(z[0]*p01+z[1]*p11+z[2]*p21),v22=-(z[0]*p02+z[1]*p12+z[2]*p22),o2=-(z[0]*qx+z[1]*qy+z[2]*qz);
+        const fxw=(s/aspect)*w*.5,hfw=w*.5,fyh=s*h*.5,hfh=h*.5;
+        let n=0;
+        for(const t of holeTris){
+          const o=n*6;let ok=true;
+          for(let k=0;k<3;k++){
+            const vx=v00*t[k*3]+v01*t[k*3+1]+v02*t[k*3+2]+o0,vy=v10*t[k*3]+v11*t[k*3+1]+v12*t[k*3+2]+o1,vz=v20*t[k*3]+v21*t[k*3+1]+v22*t[k*3+2]+o2;
+            if(vz<=near){ok=false;break;}
+            holePool[o+k*2]=fxw*(vx/vz)+hfw;holePool[o+k*2+1]=hfh-fyh*(vy/vz);
+          }
+          if(!ok)continue;
+          // Wind every screen triangle the same way so one nonzero fill is their union.
+          if((holePool[o+2]-holePool[o])*(holePool[o+5]-holePool[o+1])-(holePool[o+4]-holePool[o])*(holePool[o+3]-holePool[o+1])<0){
+            const ax=holePool[o+2],ay=holePool[o+3];holePool[o+2]=holePool[o+4];holePool[o+3]=holePool[o+5];holePool[o+4]=ax;holePool[o+5]=ay;
+          }
+          n++;
+        }
+        return n;
+      }
+      function eraseBoardLight(){
+        if(typeof ctx.fill!=="function"||typeof ctx.closePath!=="function")return;
+        const n=boardSilhouette();if(!n)return;
+        ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fillStyle='#000';
+        ctx.beginPath();
+        for(let i=0;i<n*6;i+=6){ctx.moveTo(holePool[i],holePool[i+1]);ctx.lineTo(holePool[i+2],holePool[i+3]);ctx.lineTo(holePool[i+4],holePool[i+5]);}
+        ctx.fill();ctx.restore();
+      }
+      if(gv[2]>near){
+        const gc=toScreen(gv),ppm=s*Math.min(w,h)*.5/gv[2],gk=clamp((sim.y-pclr)/p.hoverHeight,.4,1.6),pulse=.88+.12*Math.sin(now*5.2),alt=clamp((sim.y-clr-p.hoverHeight)/(p.hoverHeight*3),0,1),fade=1-.5*alt,lux=luxNow?1.16:1,wide=(.96+.3*Math.min(sim.speed/46,1))*S*ppm*pulse*gk*lux*(1+.2*alt);
+        if(gc[0]>-wide*4.6&&gc[0]<w+wide*4.6&&gc[1]>-wide*4.6&&gc[1]<h+wide*4.6){
+          ctx.save();
+          // Ground-plane ellipse: project the pool rim along the real ground
+          // around the anchor (slope direction on a hill, travel direction on
+          // flat ground), so the reflection lies in the ground surface and
+          // never tilts or turns with the board.
+          const e=2.2,sl=quay?0:Math.hypot(tp.slopeX,tp.slopeZ),spd=Math.hypot(sim.vx,sim.vz),gdx=sl>.02?tp.slopeX/sl:(spd>.2?sim.vx/spd:0),gdz=sl>.02?tp.slopeZ/sl:(spd>.2?sim.vz/spd:1);
+          const gAt=(x,z)=>quay?[x*S,pgy,z*S]:[x*S,(C.terrain(x,z).height+.05)*S,z*S];
+          const va=toView(gAt(poolX+gdx*e,poolZ+gdz*e)),vb=toView(gAt(poolX-gdx*e,poolZ-gdz*e)),vc=toView(gAt(poolX-gdz*e,poolZ+gdx*e)),vd=toView(gAt(poolX+gdz*e,poolZ-gdx*e));
+          let strA=1,strB=1,ang=0,ux=1,uy=0;
+          if(va[2]>near&&vb[2]>near&&vc[2]>near&&vd[2]>near){const sa=toScreen(va),sb=toScreen(vb),sc=toScreen(vc),sd=toScreen(vd),ax=sa[0]-sb[0],ay=sa[1]-sb[1],bx=sc[0]-sd[0],by=sc[1]-sd[1],la=Math.hypot(ax,ay)||1,lb=Math.hypot(bx,by)||1;strA=clamp(la/(2*e*S*ppm),.45,1.95);strB=clamp(lb/(2*e*S*ppm),.45,1.95);ang=Math.atan2(ay,ax);ux=ax/la;uy=ay/la;}
+          // Living Spectrum ground rings (23 Dec 2026): the same ring stack,
+          // opacities and gradient as before, now coloured from the seven Living
+          // Spectrum hues of Chromatic Resonance. The colours cycle with time and
+          // step around the pool, so several spectrum colours glow on the ground
+          // at once (rose, peach, custard, mint, sky, lilac, orchid).
+          // Thornscript (24 Dec 2026): Lance's board trades the spectrum for its
+          // own phosphorescent greens and blue-greens (acid lime, chartreuse,
+          // phosphor green, spring green, sea-glass mint, aqua, blue-green), so
+          // every light ring under it is a shade of green or blue-green. Moonmilk
+          // and the other boards keep the Living Spectrum; the trail, plasma,
+          // helix and spark colours are untouched.
+          const LS=[[334,100,76],[27,100,74],[52,100,81],[148,84,75],[196,100,74],[244,100,81],[283,100,82]];
+          const TS=[[82,100,66],[100,100,74],[122,100,64],[142,100,72],[156,100,66],[172,100,72],[188,100,64]];
+          const ringTab=id==='thornscript'?TS:LS;
+          const lsCol=(u,deep)=>{const f=((u%1)+1)%1*7,i=Math.floor(f),a=f-i,c0=ringTab[i],c1=ringTab[(i+1)%7],dh=((c1[0]-c0[0]+540)%360)-180,h=((c0[0]+dh*a)%360+360)%360,s=c0[1]+(c1[1]-c0[1])*a,l=c0[2]+(c1[2]-c0[2])*a-(deep||0);return 'hsla('+h.toFixed(1)+','+s.toFixed(0)+'%,'+Math.max(48,Math.min(90,l)).toFixed(0)+'%,';};
+          const ring=(k,a,u,deep,dx=0,dy=0)=>{const rx=Math.max(.5,wide*k*strA),ry=Math.max(.5,wide*k*strB);ctx.fillStyle=lsCol(now*.13+u,deep)+clamp(a*fade,0,1).toFixed(3)+')';ctx.beginPath();if(typeof ctx.ellipse==='function')ctx.ellipse(gc[0]+dx,gc[1]+dy,rx,ry,ang,0,Math.PI*2);else ctx.arc(gc[0]+dx,gc[1]+dy,Math.max(rx,ry),0,Math.PI*2);ctx.fill();};
+          [[3.6,.045],[3.2,.06],[2.85,.08],[2.5,.105],[2.2,.13],[1.9,.165],[1.62,.2],[1.36,.235],[1.12,.27],[.9,.31],[.68,.35],[.46,.38],[.28,.4],[.14,.38]].forEach(([k,a],i)=>{ring(k,a,i*.19,i>=8?8:i>=4?4:0);});
+          for(const [sgn,u] of [[-1,2.4],[1,5.1]])ring(.6,.2,u,2,ux*wide*.5*sgn,uy*wide*.5*sgn);
+          ctx.restore();
+          // Erase the ground light behind the board silhouette only: the pool glows all
+          // around the deck and nothing sits on it.
+          eraseBoardLight();
+        }
+      }
      // Pool starlight: tiny pastel stars twinkle on the bowl floors and walls.
      for(const st of stars){if(Math.abs(st.x-sim.x)+Math.abs(st.z-sim.z)>140)continue;const c=toView([st.x*S,st.y*S,st.z*S]);if(c[2]<near)continue;const q=toScreen(c);if(q[0]<-10||q[0]>w+10||q[1]<-10||q[1]>h+10)continue;const tw=.35+.65*(.5+.5*Math.sin(now*1.7+st.phase)),ppS=s*Math.min(w,h)*.5/c[2],rr=clamp(st.size*ppS*.028,.5,3.2);ctx.fillStyle='hsla('+st.hue+',100%,88%,'+clamp(tw*.55,0,1)+')';ctx.beginPath();ctx.arc(q[0],q[1],rr,0,Math.PI*2);ctx.fill();}
      // Lavender plasma wisps trailing from the back of the board.
      for(const q of plasma){const age=now-q.born;if(!(age>=0&&age<q.life))continue;const f=1-age/q.life,tail=[q.x-q.vx*.055,q.y-q.vy*.055,q.z-q.vz*.055],head=[q.x,q.y,q.z],cvq=toView(head);if(cvq[2]<near)continue;const sq=toScreen(cvq),ppq=s*Math.min(w,h)*.5/cvq[2],rq=Math.max(.6,q.size*ppq*(.7+age*1.5)),hue=(q.hue+age*36)%360,a=f*f;if(sq[0]<-rq*3||sq[0]>w+rq*3||sq[1]<-rq*3||sq[1]>h+rq*3)continue;ctx.fillStyle='hsla('+hue+',100%,78%,'+clamp(a*.14,0,1)+')';ctx.beginPath();ctx.arc(sq[0],sq[1],rq*1.8,0,Math.PI*2);ctx.fill();ctx.fillStyle='hsla('+(hue+18)+',100%,86%,'+clamp(a*.24,0,1)+')';ctx.beginPath();ctx.arc(sq[0],sq[1],rq,0,Math.PI*2);ctx.fill();ctx.fillStyle='hsla('+(hue+42)+',100%,93%,'+clamp(a*.4,0,1)+')';ctx.beginPath();ctx.arc(sq[0],sq[1],rq*.5,0,Math.PI*2);ctx.fill();if(f>.25)line(tail,head,'hsla('+hue+',100%,88%,'+clamp(a*.5,0,1)+')',(1.2+a*2.2)*scale);}
+     // Q plasma burst from the tail (24 Dec 2026): additive streaks and hot cores in
+     // cyan / pink / yellow / neon green for Moonmilk, phosphorescent green for Thornscript.
+     for(const q of qPlasma){const age=now-q.born;if(!(age>=0&&age<q.life))continue;const f=1-age/q.life,cv=toView([q.x,q.y,q.z]);if(cv[2]<near)continue;const sq=toScreen(cv),ppq=s*Math.min(w,h)*.5/cv[2],rq=Math.max(.6,q.size*ppq*(.62+age*1.5)),hue=(q.hue+age*26)%360,a=f*f;if(sq[0]<-rq*5||sq[0]>w+rq*5||sq[1]<-rq*5||sq[1]>h+rq*5)continue;const ta=[q.x-q.vx*.038,q.y-q.vy*.038,q.z-q.vz*.038],hd=[q.x,q.y,q.z];line(ta,hd,'hsla('+hue+',100%,56%,'+clamp(a*.22,0,1)+')',(6+a*9)*scale);line(ta,hd,'hsla('+hue+',100%,66%,'+clamp(a*.9,0,1)+')',(1.8+a*2.6)*scale);ctx.fillStyle='hsla('+hue+',100%,70%,'+clamp(a*.3,0,1)+')';ctx.beginPath();ctx.arc(sq[0],sq[1],rq*.95,0,Math.PI*2);ctx.fill();ctx.fillStyle='hsla('+(hue+10)+',100%,92%,'+clamp(a*.6,0,1)+')';ctx.beginPath();ctx.arc(sq[0],sq[1],rq*.42,0,Math.PI*2);ctx.fill();}
+     // W helix sparkles (24 Dec 2026): two lavender strands (green for Thornscript)
+     // spiral off the tail, each sparkle a four-point star with a bright core.
+     for(const q of helix){const age=now-q.born;if(!(age>=0&&age<q.life))continue;const f=1-age/q.life,cv=toView([q.x,q.y,q.z]);if(cv[2]<near)continue;const sq=toScreen(cv),ppq=s*Math.min(w,h)*.5/cv[2],rq=Math.max(.35,q.size*ppq*(.5+.7*f))*scale,hue=(q.hue+age*22)%360,a=clamp(f*1.4,0,1);if(sq[0]<-16||sq[0]>w+16||sq[1]<-16||sq[1]>h+16)continue;if(rq>2.2){ctx.fillStyle='hsla('+hue+',100%,72%,'+clamp(a*.12,0,1)+')';ctx.beginPath();ctx.arc(sq[0],sq[1],rq*2.1,0,Math.PI*2);ctx.fill();}
+       const Rr=rq*2.0,dd=Rr*.3,px=sq[0],py=sq[1];ctx.fillStyle='hsla('+hue+',100%,74%,'+clamp(a*.82,0,1)+')';ctx.beginPath();ctx.moveTo(px,py-Rr);ctx.lineTo(px+dd,py-dd);ctx.lineTo(px+Rr,py);ctx.lineTo(px+dd,py+dd);ctx.lineTo(px,py+Rr);ctx.lineTo(px-dd,py+dd);ctx.lineTo(px-Rr,py);ctx.lineTo(px-dd,py-dd);ctx.lineTo(px,py-Rr);ctx.fill();
+       dot3([q.x,q.y,q.z],Math.max(.45,rq*.55),'hsla('+hue+',100%,88%,'+clamp(a*.95,0,1)+')');}
      for(let j=1;j<wake.length;j++){
        const a=wake[j-1],b=wake[j],bLux=!!b.lux,age=(now-b.time)/(FX.length*(bLux?1.45:1)),fade=clamp(1-age,0,1)**1.65*FX.intensity*b.power*(bLux?1.32:1),wide=bLux?1.32:1;
        if(fade<.008||b.time-a.time>.18)continue;
@@ -1494,23 +3088,51 @@ window.TuesdayMobility=(()=>{
      // line up with a guide that returns her into the pool; pastel aqua/violet when
      // searching, warm shooting-star gold when aligned.
      if(dive.target&&dive.alpha>.04){const gd=dive.target,ia=clamp(dive.alpha,0,1),al=clamp((dive.align-.4)/.46,0,1),hot=clamp((dive.align-.62)/.3,0,1)*clamp(1-dive.lat/3.5,0,1),ix=gd.inward[0],iz=gd.inward[2],ox=gd.out[0],oz=gd.out[2],sx=-iz,sz=ix,pts=gd.approach,nP=pts.length;for(let j=0;j<nP;j++){const a=pts[j],wave=.5+.5*Math.sin(now*5.4-j*.85),fade=ia*clamp(.38+.62*(j+1)/nP,0,1)*(.55+.45*wave),px=a[0]*S,py=(C.terrain(a[0],a[2]).height+.08)*S,pz=a[2]*S,len=(1.9+.3*wave)*S,wid=1.18*S,tx=px+ix*len*.55,ty=py,tz=pz+iz*len*.55,blx=px-ix*len*.55+sx*wid,blz=pz-iz*len*.55+sz*wid,brx=px-ix*len*.55-sx*wid,brz=pz-iz*len*.55-sz*wid;if(fade<.03)continue;line([blx,py,blz],[tx,ty,tz],'hsla(275,100%,82%,'+clamp(fade*.24,0,1)+')',(8*fade+3)*scale);line([brx,py,brz],[tx,ty,tz],'hsla(275,100%,82%,'+clamp(fade*.24,0,1)+')',(8*fade+3)*scale);line([blx,py,blz],[tx,ty,tz],'hsla('+(192+68*al)+',100%,82%,'+clamp(fade*.95,0,1)+')',(2.4*fade+.8)*scale);line([brx,py,brz],[tx,ty,tz],'hsla('+(192+68*al)+',100%,82%,'+clamp(fade*.95,0,1)+')',(2.4*fade+.8)*scale);if(hot>.03){const ga=fade*hot;line([blx,py,blz],[tx,ty,tz],'hsla(46,100%,78%,'+clamp(ga*.5,0,1)+')',(6*fade+2)*scale);line([brx,py,brz],[tx,ty,tz],'hsla(46,100%,78%,'+clamp(ga*.5,0,1)+')',(6*fade+2)*scale);line([blx,py,blz],[tx,ty,tz],'hsla(52,100%,92%,'+clamp(ga,0,1)+')',(2*fade+.7)*scale);line([brx,py,brz],[tx,ty,tz],'hsla(52,100%,92%,'+clamp(ga,0,1)+')',(2*fade+.7)*scale);}}const rp=gd.rim,ry=(C.terrain(rp[0],rp[2]).height+.1)*S,rw=2.4*S,ra=clamp(ia*(.4+.6*hot),0,1);line([(rp[0]+sx*rw)*S,ry,(rp[2]+sz*rw)*S],[(rp[0]-sx*rw)*S,ry,(rp[2]-sz*rw)*S],'hsla(190,100%,82%,'+clamp(ra*.55,0,1)+')',3.5*scale);if(hot>.03)line([(rp[0]+sx*rw)*S,ry,(rp[2]+sz*rw)*S],[(rp[0]-sx*rw)*S,ry,(rp[2]-sz*rw)*S],'hsla(48,100%,90%,'+clamp(ia*hot,0,1)+')',2*scale);}
+     // Wall entry arrows (24 Dec 2026): a short line of flashing blue chevrons on the
+     // deck at the foot of the magnetic wall. They appear only while the ground latch
+     // is ready (the spot to press E, never in the air) and point diagonally toward
+     // the wall and along her travel direction, so the line flips with her side.
+     // Passes: the overlay blends with 'screen', so the dark navy underlay is drawn with
+     // 'source-over' first (cuts the bright floor lines under the chevron), then back to
+     // 'screen' for a deep blue glow, the blue stroke, a light blue heart and a tip spark.
+     const wg=sim.telemetry&&sim.telemetry.wallGuide;
+     if(wg){const gx=wg.dx,gz=wg.dz,px=-gz,pz=gx,n=5,step=.70,half=.46,wid=.40,ch=[];
+       for(let j=0;j<n;j++){const cx=wg.x-gx*j*step,cz=wg.z-gz*j*step,py=(quay?0:C.terrain(cx,cz).height+.07)*S;
+         ch.push({wave:.5+.5*Math.sin(now*7.4-j*1.05),tip:[(cx+gx*half)*S,py,(cz+gz*half)*S],bl:[(cx-gx*half+px*wid)*S,py,(cz-gz*half+pz*wid)*S],br:[(cx-gx*half-px*wid)*S,py,(cz-gz*half-pz*wid)*S]});}
+       ctx.globalCompositeOperation='source-over';
+       for(const c of ch){const ua=clamp(.36+.26*c.wave,0,1).toFixed(3);for(const b of [c.bl,c.br])line(b,c.tip,'rgba(3,8,38,'+ua+')',(8*c.wave+3.8)*scale);}
+       ctx.globalCompositeOperation='screen';
+       for(const c of ch){const fa=.34+.66*c.wave;for(const b of [c.bl,c.br])line(b,c.tip,'hsla(224,100%,50%,'+clamp(fa*.30,0,1)+')',(14*fa+4)*scale);}
+       for(const c of ch){const fa=.34+.66*c.wave;for(const b of [c.bl,c.br])line(b,c.tip,'hsla(212,100%,52%,'+clamp(fa,0,1)+')',(3.8*fa+1.3)*scale);}
+       for(const c of ch){const fa=.34+.66*c.wave;if(c.wave>.45)for(const b of [c.bl,c.br])line(b,c.tip,'hsla(204,100%,66%,'+clamp((c.wave-.45)*.9*fa,0,1)+')',(1.4*fa+.45)*scale);}
+       for(const c of ch){const fa=.34+.66*c.wave;if(c.wave>.55)dot3(c.tip,2.3*scale,'hsla(200,100%,80%,'+clamp((c.wave-.55)*2*fa,0,1)+')');}}
      ctx.restore();
      // Wind and speed lines around the screen edge, like the Angelboard lab speed veil.
-     const veil=clamp(clamp((sim.speed-7)/26,0,1)*FX.intensity*CAMERA_MOTION+rumble*.35+boostPulse*.35,0,1);
+     // 24 Dec 2026: they respond to her speed across the whole range instead of pinning
+     // at 18 m/s: faint, short streaks at walking pace, full strength only near top speed
+     // (about the same maximum as before), and the rumble only joins in as speed builds.
+     const speedRamp=clamp((sim.speed-3.5)/32,0,1),veil=clamp(speedRamp*speedRamp*(.5+.5*speedRamp)*FX.intensity*CAMERA_MOTION+rumble*.5*speedRamp+boostPulse*.4+impactPulse*.25,0,1);
      if(veil>.012){
-       ctx.save();ctx.strokeStyle='rgba(190,235,255,'+clamp(.16*veil,0,1)+')';ctx.lineWidth=1.25*scale;ctx.lineCap='round';
-       for(let j=0;j<18;j++){const a=j*Math.PI*2/18+.19,ux=Math.cos(a),uy=Math.sin(a),cycle=(((sim.time*(.8+sim.speed*.018)+j*.317)%1)+1)%1,d=.67+cycle*.36,len=.055+.08*veil;const sx=w/2+ux*w*.56*d,sy=h/2+uy*h*.63*d;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+ux*w*len,sy+uy*h*len);ctx.stroke();}
+       const tremble=rumble*(.2+.8*speedRamp);
+       ctx.save();ctx.lineCap='round';
+       for(let layer=0;layer<2;layer++){
+         const outer=layer===0;
+         ctx.strokeStyle=outer?'rgba(190,235,255,'+clamp(.32*veil,0,1).toFixed(3)+')':'rgba(236,248,255,'+clamp(.20*veil+.5*veil*veil,0,1).toFixed(3)+')';
+         ctx.lineWidth=outer?(1.5+1.3*veil)*scale:(.75+.75*veil)*scale;
+         for(let j=0;j<18;j++){const a=j*Math.PI*2/18+.19,ux=Math.cos(a),uy=Math.sin(a),cycle=(((sim.time*(.8+sim.speed*.018)+j*.317)%1)+1)%1,d=.67+cycle*.36,len=outer?.075+.11*veil:.05+.085*veil;const sx=w/2+ux*w*.56*d+Math.sin(sim.time*61.3+j*2.3)*tremble*w*.0045,sy=h/2+uy*h*.63*d+Math.cos(sim.time*53.1+j*1.7)*tremble*h*.0045;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+ux*w*len,sy+uy*h*len);ctx.stroke();}
+       }
        ctx.restore();
      }
-     drawTrickTitle(ctx,w,h);
+     if(trickTitle)drawTrickTitle(ctx,w,h);else titleWarmStep();
+     drawFlexReadout(ctx,w,h);
    }
    function remember(k){if(k==='a'||k==='arrowleft')lastDir=-1;if(k==='d'||k==='arrowright')lastDir=1;}
    function step(dt,keys,allowed,still,audio){
-     if(dt<=0)return;clock+=dt;
+     if(dt<=0)return;clock+=dt;if(state.mobility)state.mobility.rideTime=(state.mobility.rideTime||0)+dt;
      let input={};for(const k of keys)input[KEYMAP[k]||k]=true;
      if(input.a&&!input.d)lastDir=-1;else if(input.d&&!input.a)lastDir=1;
      input.spinSteer=lastDir;input.overhead=!!(input.shift&&input.f||input.overhead);
-     const terrain=quay?P.flat:C.terrain;
+     const terrain=quay?P.flat:parkTerrain;
      // Small fixed substeps from the original engine plus host collision guard.
      // The quay remains dry, gate-aware and obstacle-aware; never tunnel even during Q.
      let rem=Math.min(dt,.1),events=[];
@@ -1520,18 +3142,31 @@ window.TuesdayMobility=(()=>{
          if(allowed(x*S,sim.z*S)){sim.x=x;sim.vx=0;}else if(allowed(sim.x*S,z*S)){sim.z=z;sim.vz=0;}else{sim.x=x;sim.z=z;sim.vx=sim.vz=0;}
          sim.speed=Math.hypot(sim.vx,sim.vz);sim.forwardSpeed=sim.vx*Math.sin(sim.yaw)+sim.vz*Math.cos(sim.yaw);
          notice='SHORELINE · FIELD BRAKE';noticeUntil=clock+.7;
-       }else if(!quay&&(Math.abs(sim.x)>C.bounds.x-1||sim.z<C.bounds.z0+1||sim.z>C.bounds.z1-1)){
-         sim.x=clamp(sim.x,-C.bounds.x+1,C.bounds.x-1);sim.z=clamp(sim.z,C.bounds.z0+1,C.bounds.z1-1);sim.vx*=.35;sim.vz*=.35;sim.speed=Math.hypot(sim.vx,sim.vz);
+       }else if(!quay){
+         // The Moon Basin hotel bay (z 170..302) opens west into the lobby interior;
+         // hotel walls, pillars and furniture are solid colliders in the course terrain.
+         // West of the park bound she must stay inside the bay, so its north and south
+         // edges stop her softly instead of snapping her back to the park edge.
+         const bx=C.bounds.x-1,bz0=C.bounds.z0+1,bz1=C.bounds.z1-1,ez0=170,ez1=302,inBay=sim.z>ez0&&sim.z<ez1,xMin=inBay?-131.5:-bx;
+         if(sim.x<xMin||sim.x>bx||sim.z<bz0||sim.z>bz1){
+           if(!inBay&&sim.x<-bx&&z>ez0&&z<ez1){sim.z=clamp(sim.z,ez0+.05,ez1-.05);sim.x=clamp(sim.x,-131.5,bx);}
+           else{sim.x=clamp(sim.x,xMin,bx);sim.z=clamp(sim.z,bz0,bz1);}
+           sim.vx*=.35;sim.vz*=.35;sim.speed=Math.hypot(sim.vx,sim.vz);
+         }
        }
        rem-=h;
      }
-     for(const e of events){audio?.event(e,sim);if(!still)fxEvent(e,sim);
+     for(const e of events){
+       audio?.event(e,sim);if(!still)fxEvent(e,sim);judgeEvent(e);
+       if(!still&&(e.type==='boost'||((e.type==='wall-exit'||e.type==='rail-exit')&&e.pop)))emitQPlasma(sim,e.corner?1.3:1,e.corner?36:26);
        if(!still&&e.type==='moonloop')showTrickTitle(e.name||'Moonloop','moon');
        else if(!still&&e.type==='overhead')showTrickTitle(e.name||'Halo spin','halo');
        else if(!still&&e.type==='luxury-enter')showTrickTitle(e.name||'Luxury Combo','luxury');
+       else if(!still&&e.type==='flex-exit'&&e.clean&&e.wheel){/* wheel split: no countdown, no frozen readout, no record */}
+       else if(!still&&e.type==='flex-exit'&&e.clean){showTrickTitle(e.name||'Vanity Split','moon');flexReadout={start:clock,duration:4.0,ms:e.ms,t:e.t};}
        if(e.type==='landing'){notice=e.clean?'LANDING · '+(e.grade||(e.perfect?'PERFECT':'CLEAN'))+' · '+Math.round((e.retention??1)*100)+'%':'HARD LANDING · '+Math.round((e.retention??0)*100)+'%';noticeUntil=clock+1.9;}
        else if(e.type==='spin-exit'&&e.clean){notice=(e.landingSync?'LANDING SYNC · ':'SPIN · ')+(e.grade||(e.perfect?'PERFECT':'CLEAN'))+' · '+Math.round((e.retention??1)*100)+'%';noticeUntil=clock+1.7;}
-       else if(e.type==='spin-buffer'){notice='SPIN SYNC · LAND WITH SPACE + Z/X';noticeUntil=clock+1.2;}
+       else if(e.type==='spin-buffer'){notice='SPIN SYNC · LAND WITH SPACE + C/X';noticeUntil=clock+1.2;}
        else if(e.type==='latch-spin'){notice='LATCH COMBO · '+e.name;noticeUntil=clock+1.5;}
        else if(e.type==='latch-spin-exit'&&e.clean){notice='LATCH COMBO · '+e.name+' · CLEAN';noticeUntil=clock+1.5;}
        else if(e.type==='reverse-double'){notice='DOUBLE-TAP REVERSE · FAST';noticeUntil=clock+1.2;}
@@ -1541,7 +3176,8 @@ window.TuesdayMobility=(()=>{
        else if(e.type==='trick-buff'){notice='CLEAN TRICK · DRIVE +'+Math.round((sim.buffPower||0)*100)+'%';noticeUntil=clock+2.2;}
        else if(e.type==='shortcut'){notice='SHORTCUT · '+e.id;noticeUntil=clock+2.0;}
        else if(e.type==='flow-link'){notice=e.count+' STAGE FLOW · '+e.label;noticeUntil=clock+1.8;}
-       else if(e.type==='luxury-enter'){notice='LUXURY COMBO · '+(e.chain||0)+' CLEAN CHAIN · ARMS BEHIND BACK';noticeUntil=clock+2.2;}
+       else if(e.type==='luxury-enter'){notice='LUXURY COMBO · '+(e.chain||3)+'/'+(e.need||3)+' · ARMS BEHIND BACK';noticeUntil=clock+2.2;}
+       else if(e.type==='luxury-step'){notice='LUXURY COMBO · '+e.label+' · '+(e.chain||0)+'/'+(e.need||3);noticeUntil=clock+1.4;}
        else if(e.type==='luxury-exit'){notice='LUXURY COMBO ENDED · '+String(e.reason||'FLOW ENDED').toUpperCase();noticeUntil=clock+1.6;}
        else if(e.type==='trick-denied'){notice='TRICK DENIED · '+e.name+' · '+e.reason;noticeUntil=clock+1.6;}
        else if(e.type==='flip-grab'){notice='FLIP GRAB · '+e.name;noticeUntil=clock+1.5;}
@@ -1549,20 +3185,56 @@ window.TuesdayMobility=(()=>{
        else if(e.type==='fusion'){notice='FUSION · '+e.name;noticeUntil=clock+1.9;}
        else if(e.type==='retro-enter'){notice='COUNTERPROPULSION · '+e.name;noticeUntil=clock+1.5;}
        else if(e.type==='retro-exit'&&e.clean){notice='RETROSPIN · CLEAN'+(e.points?' · +'+e.points:'');noticeUntil=clock+1.5;}
+       else if(e.type==='flex-enter'){notice='VANITY SPLIT · HOLD V · LET GO BEFORE THE GROUND';noticeUntil=clock+1.4;}
+       else if(e.type==='wheel-launch'){notice=/opal/i.test(e.name||'')?'OPAL DECK · SPIN PAD LAUNCH · W FLIES FORWARD · V SPLITS HAVE NO TIMER':'LIDO SUNWHEEL · SPIN LAUNCH · W FLIES FORWARD · V SPLITS HAVE NO TIMER';noticeUntil=clock+2.6;}
+       else if(e.type==='wheel-land'){notice=/opal/i.test(e.name||'')?'OPAL SPIN PAD LANDING':'SUNWHEEL LANDING';noticeUntil=clock+1.6;}
+       else if(e.type==='flex-exit'&&e.clean&&e.wheel){notice='VANITY SPLIT · WHEEL SPLIT · NO TIMER · NO RECORD';noticeUntil=clock+2.2;}
+       else if(e.type==='flex-exit'&&e.clean){notice='VANITY SPLIT · '+e.t.toFixed(3)+' s'+(e.points?' · +'+e.points:'');noticeUntil=clock+2.2;}
+       else if(e.type==='flex-fall'){notice='VANITY SPLIT · FELL · GETTING UP';noticeUntil=clock+1.9;}
+       else if(e.type==='get-up'){notice='BACK UP · RIDE AGAIN';noticeUntil=clock+1.5;}
        else if(e.type==='rim-cartwheel-arm'){notice='MOONWHEEL · ARMED · '+String(e.reason||'CLIMB TO RIM');noticeUntil=clock+1.2;}
        else if(e.type==='rim-cartwheel-enter'){notice='MOONWHEEL · MAGNET RIM LOCK'+(e.fast?' · FAST SPIN':'')+' · '+Math.round((e.spinRate||0)*180/Math.PI)+'°/s';noticeUntil=clock+1.5;}
        else if(e.type==='rim-cartwheel-exit'&&e.clean){notice='MOONWHEEL · CLEAN · +'+e.points+' · DIVE '+Math.round(e.diveSpeed||0)+' m/s';noticeUntil=clock+1.8;}
-       else if(e.type==='carve-enter'){notice='S TAP · MOONBALL CARVE';noticeUntil=clock+1.2;}
+       else if(e.type==='carve-enter'){notice='S + A/D · MOONBALL CARVE';noticeUntil=clock+1.2;}
        else if(e.type==='brake-engage'){notice='DOUBLE TAP S · MAGNETIC BRAKE';noticeUntil=clock+1.4;}
+       if(e.type==='roof-landing')setTut('deck',3.6);
+       else if(e.type==='trick-denied'&&/^CLEARANCE/.test(String(e.reason||'')))setTut('clearance',3.6,(e.name==='Halo spin'?'Halo needs ':'Needs ')+String(e.reason).replace('CLEARANCE ',''));
+       else if(e.type==='trick-denied'&&e.name==='Halo spin'&&(e.reason==='AIR TIME'||e.reason==='NEED MORE AIR'))setTut('wait',2.0);
      }
+     sunwheelHeat+=((sim.wheel?1:0)-sunwheelHeat)*(still?1:1-Math.exp(-7*dt));
      audio?.update(sim,p);sync();
      const target=sim.wall?sim.wallHeading:sim.yaw;heading+=Math.atan2(Math.sin(target-heading),Math.cos(target-heading))*(still?1:1-Math.exp(-6*dt));
      if(still)clearFX();else updateFX(sim,dt);
    }
    function pose(actor,t,still){
-     const yaw=(sim.wall?sim.wallHeading:sim.yaw)+(sim.groundSpinYaw||0)+(sim.retroYaw||0)+(sim.latchSpinYaw||0);
-     base.p=[sim.x*S,sim.y*S,sim.z*S];base.r[1]=yaw;tilt.r[2]=sim.wallTilt||0;
-     pivot.r=[-(sim.spin+sim.pitch),sim.trickYaw+sim.overheadYaw,sim.roll];pivot.p=[0,sim.overheadLift*.92,-(sim.grabBack||0)*(p.flipGrabBack??.62)];
+     const yaw=(sim.wall?sim.wallHeading:sim.yaw)+(sim.groundSpinYaw||0)+(sim.retroYaw||0)+(sim.latchSpinYaw||0)+(sim.wheelYaw||0);
+     // Slope tilt (22 Dec 2026, refined 23 Dec 2026): the deck follows the ground
+     // with nose pitch and side roll, nose up on a climb and nose down on a
+     // decline, and banks into the cross slope. Steep hills reach a steeper
+     // pitch than before, and on steep ground and while carving the deck turns
+     // to the new angle faster. In the air it eases toward the flight path.
+     // Walls and rails keep their own pose and the quay stays level.
+     let wantTilt=0,wantRoll=0,tiltK=6;
+     if(!quay&&!sim.wall&&!sim.rail){
+       if(sim.grounded&&!sim.airborne){
+         const tr=C.terrain(sim.x,sim.z),fSl=Math.sin(sim.yaw)*tr.slopeX+Math.cos(sim.yaw)*tr.slopeZ,sSl=Math.cos(sim.yaw)*tr.slopeX-Math.sin(sim.yaw)*tr.slopeZ,steep=Math.min(1.4,Math.hypot(tr.slopeX,tr.slopeZ));
+         wantTilt=Math.atan(clamp(fSl,-1.15,1.15));wantRoll=Math.atan(clamp(sSl,-.62,.62));
+         tiltK=7+11*steep+6*(sim.driftBlend||0);
+       }else{
+         const flight=Math.atan2(sim.vy,Math.hypot(sim.vx,sim.vz)+1.5);
+         wantTilt=clamp(flight,-.78,.78);tiltK=9;
+       }
+     }
+     const dtT=still?1:Math.max(0,Math.min(.06,t-tiltAt));tiltAt=t;
+     boardTilt+=still?wantTilt-boardTilt:(wantTilt-boardTilt)*(1-Math.exp(-tiltK*dtT));
+     boardRoll+=still?wantRoll-boardRoll:(wantRoll-boardRoll)*(1-Math.exp(-tiltK*dtT));
+     base.p=[sim.x*S,(sim.y+RIDE_HOVER_LIFT)*S,sim.z*S];base.r[1]=yaw;tilt.r[2]=(sim.wallTilt||0)+boardRoll;
+     pivot.r=[-(sim.spin+sim.pitch+boardTilt),sim.trickYaw+sim.overheadYaw,sim.roll];pivot.p=[0,sim.overheadLift*.92,-(sim.grabBack||0)*(p.flipGrabBack??.62)];
+     underglow(t,still);
+     // Vanity Split: the board lifts off her feet and settles flat behind her back.
+     if(sim.flexPose>.001){const fx=clamp(sim.flexPose,0,1),by=.98,bz=.42;
+       pivot.p=[0,pivot.p[1]+(by-pivot.p[1])*fx,pivot.p[2]+(bz-pivot.p[2])*fx];
+       pivot.r=[pivot.r[0]+(-.07-pivot.r[0])*fx,pivot.r[1]+(Math.PI*.5-pivot.r[1])*fx,pivot.r[2]*(1-fx)];}
      // Moonloop: the cartwheel orbit carries her body over her head in a full
      // backward pitch, while models.js balls her up like the Moonball carve.
      const moon=sim.flip&&sim.flip.kind==='moonloop'&&!sim.flip.flipGrab?sim.flip:null,mp=moon?clamp(moon.progress||0,0,1):0,ma=TAU*mp*mp*(3-2*mp);
@@ -1576,27 +3248,48 @@ window.TuesdayMobility=(()=>{
      else{actor.root.p=[base.p[0],base.p[1]+.075,base.p[2]];actor.root.r=[0,yaw+Math.PI*.53,(sim.wallTilt||0)*.75+sim.lean*.6];}
      actor.ridePose?.(sim,id,still);
    }
-   // Camera motion 90% scales the speed drift and the lean side shift. The view
-   // sits further away and higher than before. In a deep bowl it pulls back more
-   // and stays above the deck, so Fiji can carve below ground under a higher angle.
-   // Acceleration adds a subtle high-frequency rumble to eye and aim.
+   // Camera motion 90% scales the speed drift, the lean side shift and the turn bank
+   // (as in the Angelboard lab the view tilts slightly toward the turn direction).
+   // The view sits further away and higher than before. In a deep bowl it pulls back
+   // more and stays above the deck. The camera toggle (state.mobility.camera === 'far')
+   // pulls the view much farther out. Acceleration adds a subtle rumble to eye and aim.
+   // Under-deck glide (24 Dec 2026): Fiji can ride on the ground beneath the open
+   // decks (Rooftop deck, Moonspire terrace and overlook, Pearl seam shortcut,
+   // Lantern balcony, Tideglass annex and passage) and beneath the hollow Lido
+   // opal pavilion deck. The normal chase eye sits 3.35 m or more above the deck,
+   // inside the ceiling slab, so the deck hides her there. Beneath a deck slab
+   // only, the eye drops to a low, almost level chase angle just under the slab
+   // (low lift 1.34 m plus a little at speed) and aims straight ahead. Riding on
+   // top of a deck, open ground, the bowls and the quay keep their own cameras.
+   // The explorer eases eye and aim at 12/s, so entering or leaving a deck, and
+   // the far toggle, glide between the angles without a cut.
+   function underDeck(){
+     if(quay||!C.roofs)return null;
+     for(const rf of C.roofs){const sl=rf.slab;if(!sl)continue;
+       if(sim.x>=sl.x0&&sim.x<=sl.x1&&sim.z>=sl.z0&&sim.z<=sl.z1&&sim.y<sl.y0-.15)return {y:sl.y0*S-.32,slab:sl.name};
+     }
+     return null;
+   }
    function camera(){
-     const x=state.x,z=state.z,y=sim.y*S,m=CAMERA_MOTION,sin=Math.sin(heading),cos=Math.cos(heading),sp=Math.min(sim.speed/40,1);
+     const x=state.x,z=state.z,y=sim.y*S,m=CAMERA_MOTION,sin=Math.sin(heading),cos=Math.cos(heading),sp=Math.min(sim.speed/40,1),lean=clamp(sim.lean||0,-.65,.65);
+     const far=state.mobility?.camera==='far',away=far?2.1:1,high=far?1.85:1,wide=far?1.55:1;
      const bowl=!quay&&sim.z<C.coreZ0?C.bowlAt(sim.x,sim.z):null,deep=bowl?clamp(bowl.depth/17.25,0,1):0;
-     const lead=1.2+m*Math.min(sim.speed/18,1.3),d=5.6+m*sp*1.25+deep*2.8,side=m*clamp(sim.lean||0,-.65,.65)*1.6;
-     const lift=3.35+m*Math.min(sim.speed/38,1)*.5+deep*1.0;
-     const ex=x-sin*d+cos*side,ez=z-cos*d-sin*side;
+     const low=!deep?underDeck():null;
+     const lead=1.2+m*Math.min(sim.speed/18,1.3),d=5.6+m*sp*1.25+deep*2.8,side=m*lean*1.6,lift=3.35+m*Math.min(sim.speed/38,1)*.5+deep*1.0;
+     const ex=x-sin*(d*away)+cos*(side*wide),ez=z-cos*(d*away)-sin*(side*wide);
      const deck=quay?0:Math.max(0,C.terrain(ex/S,ez/S).height)*S;
      const floorY=deck+1.6+deep*3.4;
-     const eye=[ex,Math.max(y+lift,floorY),ez],aim=[x+sin*lead,y+1.08+deep*.68,z+cos*lead];
+     const lowY=low?Math.min(Math.max(y+1.34+m*sp*.22,deck+.9),low.y):0;
+     const eye=[ex,low?lowY:Math.max(y+lift*high,floorY),ez],aim=[x+sin*(lead*(far?1.7:1)),low?lowY-.2:y+1.08+deep*.68,z+cos*(lead*(far?1.7:1))];
      const amp=.05*rumble+.07*boostPulse+.04*impactPulse;
      if(amp>.0005){const t=sim.time;
        eye[0]+=amp*(Math.sin(t*53.1)+.5*Math.sin(t*71.7));eye[1]+=amp*.8*(Math.sin(t*61.3+1.7)+.5*Math.sin(t*83.9));eye[2]+=amp*.6*Math.sin(t*47.7+2.1);
        aim[0]+=amp*.3*Math.sin(t*53.1);aim[1]+=amp*.25*Math.sin(t*61.3+1.7);
      }
-     return [eye,aim];
+     const bank=m*lean*.14;
+     return [eye,aim,bank];
    }
-   function status(){return {profile,route,sim,notice:clock<noticeUntil?notice:'',params:p};}
+   function status(){return {profile,route,sim,notice:clock<noticeUntil?notice:'',params:p,cue:tutNow(),feed:judgeFeed.filter(e=>clock-e.at<e.ttl).map(e=>({id:e.id,tag:e.tag,text:e.text,detail:e.detail,tone:e.tone,at:e.at,ttl:e.ttl,age:clock-e.at,ms:e.ms,wheel:e.wheel})),live:liveNow(),rideTime:state.mobility?.rideTime||0};}
    function attach(actor){if(attached===actor)return;root.children=root.children.filter(n=>n!==actor.root);tilt.children.push(actor.root);attached=actor;pose(actor,0,true);}
    function dispose(){base.visible=false;clearFX();
      if(attached){tilt.children=tilt.children.filter(n=>n!==attached.root);root.children.push(attached.root);attached.root.p=[state.x,0,state.z];attached.root.r=[0,state.face,0];attached.resetRidePose?.();attached=null;}
@@ -1604,13 +3297,29 @@ window.TuesdayMobility=(()=>{
    reset(route,quay?{x:state.x/S,z:state.z/S,y:0,yaw:state.face+Math.PI}:null);
    return {reset,step,pose,camera,status,remember,attach,dispose,quay,paint,guides};
  }
+ // Carried board: the selected hoverboard tucked under Fiji's right arm while she
+ // walks on foot. It is a dynamic child of her actor root, so it follows her
+ // position and facing. The deck faces out, the nose points forward and the board
+ // stands on its edge from about y 0.50 to 1.08 at her right side.
+ function makeCarry(G,actor,id){
+   const validId=valid(id)?id:'moonmilk',rig={x:.27,y:.79,z:.07,rx:-.11,ry:Math.PI,rz:Math.PI/2};
+   const q=G.group(actor.root,rig.x,rig.y,rig.z);q.dynamic=true;q.p=[rig.x,rig.y,rig.z];q.r=[rig.rx,rig.ry,rig.rz];
+   board(G,q,validId,'low').s=[.47,.47,.47];
+   return {node:q,id:validId,rig,
+     update(t,speed,still){const w=still?0:speed;q.p[1]=rig.y+(still?0:Math.sin(t*2.1)*.004)-.012*w;q.r[0]=rig.rx+(still?0:Math.sin(t*4.4)*.028*w);q.r[2]=rig.rz+(still?0:Math.sin(t*2.1)*.018*w);},
+     dispose(){const i=actor.root.children.indexOf(q);if(i>=0)actor.root.children.splice(i,1);}};
+ }
  let drive=null;
  function audio(prefs,enabled){
    if(!drive&&window.HoverboardAudio)drive=new HoverboardAudio.Engine(window.AudioContext||window.webkitAudioContext);
    if(!drive)return null;drive.setVolume(Math.min(1,(prefs.volume??.65)*.92));drive.setEnabled(!!prefs.audioEnabled);drive.setActive(!!enabled);return drive;
  }
  function silence(){drive?.setActive(false);}
+ // EchoDDT bleed hint (25 Dec 2026): level 0..1 for the synth riff that mixes
+ // with the wind on the approach to the TV stack; 0 stops it. Never creates the
+ // drive engine, so it is safe to call every frame.
+ function echoHint(level){if(drive)drive.setEchoHint?.(level);}
  // Start the board audio inside a mount or ride gesture so the browser lets it play.
  function unlock(prefs){const e=audio(prefs,true);if(e&&(!e.ctx||e.ctx.state!=="running"))e.unlock?.();return e;}
- return {SCALE,PARK_SCALE,profiles,routes,mounts,dock,valid,params,init,select,available,pad,board,makeMounts,makeDock,buildCourse,create,KEYMAP,audio,unlock,silence};
+ return {SCALE,PARK_SCALE,profiles,routes,mounts,dock,valid,params,init,select,available,pad,board,makeMounts,makeDock,buildCourse,create,makeCarry,KEYMAP,audio,unlock,silence,echoHint,terrainLooks,setTerrainLook,terrainLook};
 })();

@@ -49,6 +49,17 @@ for (const key of [
 assert(fs.existsSync(path.join(dir, 'heaven-with-a-coin-slot', 'index.html')), 'bundled Ghost Claw page exists');
 const clawPage = read('heaven-with-a-coin-slot/index.html');
 assert(clawPage.includes('id="counter"') && clawPage.includes('id="prizeReveal"') && clawPage.includes('ghost-claw-state'), 'bundled Ghost Claw page has prize state and the parent bridge');
+// Double wins: every ghost that drops into the chute in one grab is counted and queued,
+// and physics keeps running briefly so a second falling prize is not frozen out.
+assert(clawPage.includes('let prizeActive=null,prizeCamera=null,prizeFocus=null,prizeSettle=0;'), 'claw page keeps a prize settle window');
+assert(clawPage.includes("const queuedBefore=prizeQueue.length;for(let i=bodies.length-1;i>=0;i--){let b=bodies[i];if(!b.held&&b.p[0]>B.divider+.15&&b.p[1]<.85)"), 'claw page counts every prize body in the chute');
+assert(clawPage.includes('if(prizeQueue.length>queuedBefore){let more=bodies.some(b=>!b.held&&b.p[0]>B.divider+.15&&b.p[1]>=.85);prizeSettle=queuedBefore===0?(more?1.2:0):Math.max(prizeSettle,.6)}'), 'claw page batches extra chute prizes into the same reveal queue');
+assert(clawPage.includes("while(acc>=DT&&n<30&&(!prizeQueue.length||prizeSettle>0)){step(DT);if(prizeQueue.length)prizeSettle=Math.max(0,prizeSettle-DT);"), 'claw page keeps stepping while another prize falls');
+assert(clawPage.includes("if(prizeQueue.length&&!prizeActive&&!document.hidden&&prizeSettle<=0){acc=0;openPrizeReveal(now)}"), 'claw page opens the reveal after the settle window');
+assert(clawPage.includes('function clearPrizeReveal(){prizeQueue.length=0;prizeSettle=0;'), 'claw page clears the settle window on reset');
+const quietConst = /const CLAW_RETURN_QUIET=(\d+);/.exec(ui);
+assert(quietConst && quietConst[1] === '1500', 'park claw return quiet window is 1.5 s');
+assert(fnSource(ui, 'checkClaw').includes('const quiet=now-clawWinAt;'), 'claw return measures the quiet time');
 assert(ui.includes('window.open(CLAW_URL,"_blank","noopener")') && ui.includes('if(!overlay||!game){'), 'fallback opens a tab only when the overlay is missing');
 
 // 3. The local-only test start (?arcade=1) is not active on the public host.
@@ -86,6 +97,7 @@ assert(ui.includes('arcadeTestStart()||skateTestStart()'), 'New Game uses both l
   const code = `
 const CLAW_URL="https://fiji-flower.github.io/heaven-with-a-coin-slot/";
 const CLAW_FRONT={x:2.81,z:2.09,face:-1.0108};
+const CLAW_RETURN_QUIET=${quietConst[1]};
 let clawOpen=false,clawWatch=0,clawPrizes=0,clawWinSeen=false,clawRevealSeen=false,clawWinAt=0,clawSoundWasOn=false,clawBridgeState=null;
 let clawDismissed=false,soundOn=true,inGame=true,noteTimer=0;
 const state={room:"shop",x:0,z:0,yaw:0,face:0};
@@ -139,8 +151,11 @@ intervals[0]();
 assert.equal(nodes["claw-overlay"].hidden,false,"reveal open keeps the game");
 assert(!state.clawReturned,"no return during the reveal");
 
-// C. When the first prize reveal closes, Fiji returns to the arcade floor in front of the claw machine.
+// C. When the first prize reveal closes, Fiji waits out the quiet time, then returns to the arcade floor in front of the claw machine.
 reveal.hidden=true;clearEvents();intervals[0]();
+assert.equal(nodes["claw-overlay"].hidden,false,"overlay stays open just after the reveal closes");
+assert(!state.clawReturned,"no return before the quiet time");
+clock+=1600;intervals[0]();
 assert.equal(nodes["claw-overlay"].hidden,true,"overlay closed after first win");
 assert.equal(clawOpen,false,"clawOpen false");
 assert.equal(state.clawReturned,true,"first win flag saved");
@@ -163,6 +178,9 @@ counter2.textContent="ATTEMPTS 02 / PRIZES 01";reveal2.hidden=false;intervals[1]
 reveal2.hidden=true;clearEvents();intervals[1]();
 assert.equal(nodes["claw-overlay"].hidden,false,"later win stays open");
 assert(!events.some(e=>e.startsWith("setRoom")),"no forced return on a later win");
+clock+=5000;clearEvents();intervals[1]();
+assert.equal(nodes["claw-overlay"].hidden,false,"later win still stays open after the quiet time");
+assert(!events.some(e=>e.startsWith("setRoom")),"no forced return on a later win after the quiet time");
 closeClaw(false);
 assert.equal(nodes["claw-overlay"].hidden,true,"manual return closes");
 assert.equal(nodes["claw-game"].src,"about:blank","frame cleared on manual return");
@@ -186,10 +204,37 @@ clawBridgeState={prizesText:"ATTEMPTS 01 / PRIZES 00",reveal:false};tickF();
 clawBridgeState={prizesText:"ATTEMPTS 02 / PRIZES 01",reveal:true};tickF();
 assert.equal(nodes["claw-overlay"].hidden,false,"bridge reveal open keeps the game");
 clawBridgeState={prizesText:"ATTEMPTS 02 / PRIZES 01",reveal:false};clearEvents();tickF();
+assert.equal(nodes["claw-overlay"].hidden,false,"bridge waits out the quiet time");
+clock+=1600;tickF();
 assert.equal(nodes["claw-overlay"].hidden,true,"bridge first win returns after reveal");
 assert.equal(state.clawReturned,true,"bridge flag saved");
 assert.equal(clawBridgeState,null,"bridge state cleared on close");
-console.log("PASS arcade claw: in-place overlay, muted arcade score, prize reveal kept, first win returns to the claw machine, later wins stay, fallback return, local-file bridge");
+
+// G. A double win: two prizes in one grab show both reveals before the first-win return.
+state.clawReturned=false;playClaw();
+const counter4={textContent:"ATTEMPTS 01 / PRIZES 00"},reveal4={hidden:true};
+nodes["claw-game"].contentDocument={getElementById:id=>id==="counter"?counter4:id==="prizeReveal"?reveal4:null};
+const tickG=intervals[intervals.length-1];
+tickG();
+counter4.textContent="ATTEMPTS 02 / PRIZES 02";reveal4.hidden=false;clock+=300;tickG();
+assert.equal(nodes["claw-overlay"].hidden,false,"double win opens the first reveal");
+reveal4.hidden=false;clock+=300;tickG();
+assert.equal(nodes["claw-overlay"].hidden,false,"second reveal stays open");
+reveal4.hidden=true;clock+=300;tickG();
+assert.equal(nodes["claw-overlay"].hidden,false,"no return between double-win reveals");
+assert(!state.clawReturned,"double win has not returned yet");
+// A late prize that extends the win keeps the overlay open.
+counter4.textContent="ATTEMPTS 02 / PRIZES 03";reveal4.hidden=false;clock+=300;tickG();
+assert.equal(nodes["claw-overlay"].hidden,false,"late prize keeps the overlay open");
+reveal4.hidden=true;clock+=300;tickG();
+assert.equal(nodes["claw-overlay"].hidden,false,"quiet wait restarts after a late prize");
+assert(!state.clawReturned,"late prize has not returned yet");
+clearEvents();clock+=1500;tickG();
+assert.equal(nodes["claw-overlay"].hidden,true,"double win returns after all reveals close");
+assert.equal(state.clawReturned,true,"double win flag saved");
+assert(events.includes("setRoom:"+CLAW_FRONT.x+","+CLAW_FRONT.z+","+CLAW_FRONT.face),"double win rebuilds the room at the claw machine");
+assert(events.includes("toast:Prize recovered \u00b7 Sticky Ghosts Arcade"),"double win return toast");
+console.log("PASS arcade claw: in-place overlay, muted arcade score, prize reveal kept, quiet wait, first win returns to the claw machine, double win shows both reveals, later wins stay, fallback return, local-file bridge");
 `;
   const sandbox = { assert, console, clock: 1000 };
   sandbox.performance = { now: () => sandbox.clock };

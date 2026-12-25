@@ -3,7 +3,8 @@
    pitch and level follow speed, thrust and Q boost. Wind, magnetic, rail and
    event layers stay procedural. The old motor-like procedural drone is removed,
    so the car-motor fallback can never play; a failed sample load retries on the
-   next unlock. */
+   next unlock. EchoDDT bleed hint (25 Dec 2026): a quiet synth riff that mixes
+   under the wind while the TV stack prompt is open, set with setEchoHint(0..1). */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.HoverboardAudio=api;})(globalThis,function(){
  'use strict';
  const UFO_SRC='assets/audio/olenchic-ufo-fx-154829.mp3';
@@ -25,6 +26,15 @@
   if(!last)return dur;
   return Math.min(dur,(last+1)/sr+.03);
  }
+ // EchoDDT bleed hint (25 Dec 2026): one 3.6 s loop of a plucked A-minor arpeggio
+ // (A4 E5 D5 C5 A4 G4 A4 C5) with a dotted echo repeat on every note. Each entry
+ // is [Hz, seconds from loop start, gate seconds, peak gain]; ECHO_LEVEL is the
+ // full-strength bus gain, under the wind at riding speed. The caller passes 0..1.
+ const ECHO_LOOP=3.6,ECHO_LEVEL=.09;
+ const ECHO_NOTES=[[440,0],[659.25,.4],[587.33,.8],[523.25,1.2],[440,1.6],[392,2],[440,2.4],[523.25,2.8]];
+ const ECHO_RIFF=[];
+ for(const [hz,at] of ECHO_NOTES){ECHO_RIFF.push([hz,at,.42,.5]);ECHO_RIFF.push([hz,at+.3,.5,.17]);}
+ ECHO_RIFF.sort((a,b)=>a[1]-b[1]);
  function mixFor(state,params){
   const t=state.telemetry||{},speed=clamp((state.speed||0)/42),load=clamp((t.thrust||0)/(params.thrust||720)),boost=clamp((t.boost||0)/1800),
   brake=clamp((t.brake||0)/(params.brakeForce||1150)),rail=state.rail?1:0,wall=state.wall?1:0,slide=clamp(state.driftBlend||0),buff=state.buffUntil>state.time?state.buffPower:0;
@@ -33,7 +43,7 @@
    magnetic:(rail*.13+wall*.10+brake*.075+slide*.08)*(.35+.65*speed),magHz:750+speed*1170+rail*480,railHz:240+speed*270,railTone:(rail*.055+wall*.026+slide*.018)*(.35+.65*speed),pan:clamp((state.lean||0)*1.3,-.6,.6)};
  }
  class Engine{
-  constructor(Context,options={}){this.Context=Context;this.ctx=null;this.enabled=true;this.volume=.75;this.active=true;this.failed=false;this.resumePromise=null;this.loadUFO=null;this.nodes=[];this.ufoSource=options.ufoSource||UFO_SRC;this.ufo={ready:false,failed:false,requested:false,src:null};this.ufoGainLevel=.075;}
+  constructor(Context,options={}){this.Context=Context;this.ctx=null;this.enabled=true;this.volume=.75;this.active=true;this.failed=false;this.resumePromise=null;this.loadUFO=null;this.nodes=[];this.ufoSource=options.ufoSource||UFO_SRC;this.ufo={ready:false,failed:false,requested:false,src:null};this.ufoGainLevel=.075;this.echo={level:0,at:0,i:0};}
   async unlock(){
    if(!this.enabled||!this.Context)return false;
    try{
@@ -83,11 +93,46 @@
    for(let i=0;i<arr.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;let white=seed/2147483648-1;last=.68*last+.32*white;arr[i]=last;}
    const noise=(type,freq,q)=>{let o=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();o.buffer=buffer;o.loop=true;f.type=type;f.frequency.value=freq;f.Q.value=q;g.gain.value=0;o.connect(f);f.connect(g);g.connect(out);o.start();this.nodes.push(o);return {o,f,g};};
    this.wind=noise('bandpass',550,.55);this.magnetic=noise('bandpass',1200,1.8);
+   // EchoDDT bleed hint bus: rides the same `out` bus as the wind, so the audio
+   // toggle, Master volume, pan, reverb and compressor all apply to the riff.
+   this.echoGain=c.createGain();this.echoGain.gain.value=0;this.echoGain.connect(out);
+   this.echoFilter=c.createBiquadFilter?c.createBiquadFilter():null;
+   if(this.echoFilter){this.echoFilter.type='lowpass';this.echoFilter.frequency.value=2400;this.echoFilter.Q.value=.6;this.echoFilter.connect(this.echoGain);}
+   if(this.echo.level>0)this.setEchoHint(this.echo.level);
   }
   setEnabled(x){this.enabled=!!x;if(this.ctx)this.set(this.master.gain,this.enabled&&this.active?this.volume:0,.07);}
   setVolume(x){this.volume=clamp(x);if(this.ctx)this.set(this.master.gain,this.enabled&&this.active?this.volume:0,.045);}
   setActive(x){this.active=!!x;if(this.ctx)this.set(this.master.gain,this.enabled&&this.active?this.volume:0,.08);}
   set(param,val,tc=.045){if(this.ctx)param.setTargetAtTime(val,this.ctx.currentTime,tc);}
+  // EchoDDT bleed hint (25 Dec 2026): 0 fades the riff out and stops scheduling
+  // notes; 0..1 sets its target level (ECHO_LEVEL at 1). Safe before unlock.
+  setEchoHint(level){
+   const v=clamp(Number(level)||0);
+   if(v>0&&!(this.echo.level>0)&&this.ctx){this.echo.at=this.ctx.currentTime+.06;this.echo.i=0;}
+   this.echo.level=v;
+   if(this.ctx&&this.echoGain)this.set(this.echoGain.gain,v*ECHO_LEVEL,v>0?.18:.10);
+  }
+  // Schedules the next riff notes within a 0.22 s look-ahead; called from update()
+  // so it only runs while the engine is enabled, active and the context is running.
+  echoStep(){
+   const e=this.echo,c=this.ctx;if(!this.echoGain||!(e.level>0))return;
+   const now=c.currentTime,horizon=now+.22;
+   if(!(e.at>0)||e.at<now-ECHO_LOOP-.5){e.at=now+.06;e.i=0;}
+   while(e.i<ECHO_RIFF.length){
+    const n=ECHO_RIFF[e.i],when=e.at+n[1];
+    if(when>horizon)break;
+    e.i++;
+    if(when>=now-.03)this.echoNote(n[0],when,n[2],n[3]);
+   }
+   if(e.i>=ECHO_RIFF.length){e.at+=ECHO_LOOP;e.i=0;}
+  }
+  echoNote(hz,when,dur,amp){
+   const c=this.ctx,o=c.createOscillator(),g=c.createGain();
+   o.type='triangle';o.frequency.setValueAtTime(hz,when);
+   g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(Math.max(.0002,amp),when+.014);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
+   o.connect(g);g.connect(this.echoFilter||this.echoGain);o.start(when);o.stop(when+dur+.03);
+   o.onended=()=>{try{o.disconnect();}catch(_e){}try{g.disconnect();}catch(_e){}};
+  }
   update(state,params){
    if(!this.ctx||this.failed||!this.enabled||!this.active||this.ctx.state!=='running')return;
    const v=mixFor(state,params);this.set(this.master.gain,this.volume,.10);this.ufoGainLevel=v.ufo;
@@ -98,6 +143,7 @@
    this.set(this.magnetic.f.frequency,v.magHz,.06);this.set(this.magnetic.g.gain,v.magnetic,.04);
    this.set(this.railTone.o.frequency,v.railHz,.07);this.set(this.railTone.g.gain,v.railTone,.055);
    if(this.pan)this.set(this.pan.pan,v.pan,.13);
+   this.echoStep();
   }
   tone(from,to,amp,duration,type='sine',delay=0){
    if(!this.ctx||!this.enabled||!this.active||this.ctx.state!=='running')return;
@@ -140,6 +186,10 @@
     case 'maneuver':if(e.codes&&(e.codes.includes('1')||e.codes.includes('6')))this.tone(310,760,.04,.3);else this.tone(360,620,.036,.22,'triangle');break;
     case 'fusion':this.tone(392,784,.05,.32);this.tone(587,1175,.03,.36,'sine',.05);this.tone(784,1568,.018,.4,'sine',.1);break;
     case 'retro-enter':this.tone(520,220,.05,.28,'triangle');this.tone(760,360,.028,.32,'sine',.03);break;
+    case 'flex-enter':this.tone(620,420,.05,.3,'sine');break;
+    case 'flex-exit':if(e.clean){this.tone(660,1320,.05,.36,'sine');this.tone(990,1980,.024,.4,'sine',.07);}break;
+    case 'flex-fall':this.tone(180,60,.16,.4,'sawtooth');this.tone(90,44,.12,.34,'triangle',.05);break;
+    case 'get-up':this.tone(330,520,.04,.16,'triangle');break;
     case 'rim-cartwheel-enter':this.tone(170,560,.055,.34,'triangle');this.tone(700,1320,.026,.42,'sine',.05);break;
     case 'rim-cartwheel-exit':if(e.clean){this.tone(620,880,.04,.3);this.tone(930,1240,.022,.34,'sine',.06);}break;
     case 'trick-denied':this.tone(200,140,.03,.12,'square');break;
@@ -151,5 +201,5 @@
    }
   }
  }
- return {Engine,mixFor,UFO_SRC,loopEndFor};
+ return {Engine,mixFor,UFO_SRC,loopEndFor,ECHO_RIFF,ECHO_LOOP,ECHO_LEVEL};
 });

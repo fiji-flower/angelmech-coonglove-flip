@@ -138,12 +138,26 @@ const S = TuesdaySound;
   started.length = 0;
   musicInterval.fn();
   assert(started.filter(s => s.kind === 'osc').length > 0, 'old arcade synth runs before the Arcade loop is ready');
-  // The upstairs lounge keeps its old synth music.
+  // The merch room and the listening lounge keep the arcade loop: the old synth
+  // stays silent there once the loop is ready and fills in before it is ready.
+  S.setScene('merch');
+  coastalPresence = 1;
+  started.length = 0;
+  musicInterval.fn();
+  assert.equal(started.filter(s => s.kind === 'osc').length, 0, 'old synth stays silent in the merch room once the Arcade loop is ready');
+  coastalPresence = 0;
+  started.length = 0;
+  musicInterval.fn();
+  assert(started.filter(s => s.kind === 'osc').length > 0, 'old synth fills the merch room before the Arcade loop is ready');
   S.setScene('upstairs');
   coastalPresence = 1;
   started.length = 0;
   musicInterval.fn();
-  assert(started.filter(s => s.kind === 'osc').length > 0, 'upstairs lounge music is unchanged');
+  assert.equal(started.filter(s => s.kind === 'osc').length, 0, 'old lounge synth stays silent once the Arcade loop is ready');
+  coastalPresence = 0;
+  started.length = 0;
+  musicInterval.fn();
+  assert(started.filter(s => s.kind === 'osc').length > 0, 'old lounge synth runs before the Arcade loop is ready');
 
   // 3. Storm rain on the roof inside the arcade and the glass shop only.
   S.setScene('shop'); S.setStorm(false);
@@ -181,5 +195,5 @@ const S = TuesdaySound;
   for (let i = 0; i < 24; i++) stormInterval.fn();
   assert.equal(coastalDuckNode.gain.calls.filter(c => c.v !== 1).length, 0, 'storm thunder never ducks the radio bus');
   assert.equal(coastalDuckNode.gain.value, 1, 'radio bus stays at full level through the storm');
-  console.log('PASS rhythm-game audio: Jelly Ghost bubble on all 12 target beats (echo and answer rounds), recorded latch motif in the three pauses, coast duck and restore, old arcade synth silent once Arcade loop is ready, upstairs unchanged, storm roof rain and loud roof drops in the arcade and glass shop only, storm leaves Freeride radio/coastal audio enabled and unducked');
+  console.log('PASS rhythm-game audio: Jelly Ghost bubble on all 12 target beats (echo and answer rounds), recorded latch motif in the three pauses, coast duck and restore, old arcade synth silent once Arcade loop is ready in the arcade, merch room and listening lounge, storm roof rain and loud roof drops in the arcade and glass shop only, storm leaves Freeride radio/coastal audio enabled and unducked');
 })().catch(error => { console.error(error); process.exit(1); });

@@ -90,12 +90,14 @@ window.TuesdaySound = (() => {
     setInterval(()=>{
       if(muted||context.state!=="running"||document.hidden)return;
       tuneSurf();
-      if(scene!=="shop"&&scene!=="upstairs"){
+      const arcadeRoom=scene==="shop"||scene==="upstairs"||scene==="merch";
+      if(!arcadeRoom){
         // The Coastal Symphony replaces the generic exterior melody along the coast walk.
         if(coastal&&coastal.presence()>.015)return;
         const old=[57,0,64,0,62,59,0,55,0,60,0,59],n=old[step++%old.length];if(n)note(n,.040,1.50,"sine",0,.16);return;}
-      // The recorded Arcade stem loops inside the arcade once the coast stems are ready.
-      if(scene==="shop"&&coastal&&coastal.presence()>.015)return;
+      // The recorded Arcade stem loops inside the arcade floor, merch room and
+      // listening lounge once the coast stems are ready.
+      if(coastal&&coastal.presence()>.015)return;
       const i=scoreStep++,lounge=scene==="upstairs",chord=chords[Math.floor(i/8)%4];
       if(i%8===0)chord.forEach((n,j)=>{note(n,.033,6.5,"triangle",-7,.75);note(n,.017,6.4,"sine",8,.9);});
       if(!lounge&&i%4===0)note(chord[0]-12,.045,1.7,"sine",0,.14);
@@ -132,7 +134,7 @@ window.TuesdaySound = (() => {
       roofRainFilter.frequency.setTargetAtTime(scene==="coonglove"?3400:1500,t,.35);
       if(roofTapGain){roofTapGain.gain.setTargetAtTime(roofStorm?levels.environment*(scene==="shop"?.90:.82):0,t,.40);roofTapFilter.frequency.setTargetAtTime(scene==="coonglove"?5200:2500,t,.35);}
     }
-    music.gain.setTargetAtTime((scene==="shop"||scene==="upstairs")?levels.music:levels.music*.62,t,.55);
+    music.gain.setTargetAtTime((scene==="shop"||scene==="upstairs"||scene==="merch")?levels.music:levels.music*.62,t,.55);
     master.gain.setTargetAtTime(muted?0:levels.volume*.40,t,.025);
     dialogueBus.gain.setTargetAtTime(5.5*(levels.dialogueVolume??.85),t,.025);
     if(coastal){coastal.setLevels(levels.music,levels.environment);coastal.setEnabled(!muted&&audioRequested);}

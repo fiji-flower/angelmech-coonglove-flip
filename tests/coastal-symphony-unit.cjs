@@ -42,7 +42,7 @@ global.clearInterval = () => {};
 const fetched = [];
 global.fetch = async url => {
   fetched.push(String(url));
-  const name = String(url).split('/').pop(), file = String(url).includes('/skatepark/') ? path.join(dir, 'assets', 'skatepark', name) : path.join(assets, name);
+  const name = String(url).split('/').pop(), file = String(url).includes('/skatepark/') ? path.join(dir, 'assets', 'skatepark', name) : String(url).includes('/echo-ddt/') ? path.join(dir, 'assets', 'echo-ddt', name) : path.join(assets, name);
   if (!fs.existsSync(file)) return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) };
   const buf = fs.readFileSync(file), ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
   ab.__name = name;
@@ -394,6 +394,15 @@ const windowStats = (w, a, b) => {
   d = C.debug(); assert(d.arcadeGain > .9, 'Arcade loop opens in the arcade (' + d.arcadeGain + ')');
   assert.equal(C.presence(), 1, 'coast presence reports the arcade loop so the legacy synth stays quiet');
   assert(arcadeLoops().slice(-1)[0].node.targets[0].gain.value > .9, 'Arcade loop source feeds its open layer');
+  // The arcade loop keeps playing in the merch room and the listening lounge.
+  C.setListener({ room: 'merch', x: 0, z: 0 }); advance(1.2);
+  d = C.debug(); assert(d.arcadeGain > .9, 'Arcade loop stays open in the merch room (' + d.arcadeGain + ')');
+  assert.equal(C.presence(), 1, 'merch room keeps the arcade score presence');
+  C.setListener({ room: 'upstairs', x: 0, z: 0 }); advance(1.2);
+  d = C.debug(); assert(d.arcadeGain > .9, 'Arcade loop stays open in the listening lounge (' + d.arcadeGain + ')');
+  assert.equal(C.presence(), 1, 'listening lounge keeps the arcade score presence');
+  C.setListener({ room: 'roof', x: 0, z: 0 }); advance(1.5);
+  d = C.debug(); assert(d.arcadeGain < .1, 'Arcade loop closes on the rooftop (' + d.arcadeGain + ')');
   C.setListener({ room: 'quay', x: 20, z: 13.8 }); advance(1.5);
   d = C.debug(); assert(d.arcadeGain < .1, 'Arcade loop closes outside the arcade (' + d.arcadeGain + ')');
   const cueDest = new Node('gain'), cue = C.playLatchCue(now + 1.0, cueDest, .95);
@@ -417,4 +426,240 @@ const windowStats = (w, a, b) => {
   assert(d.skateGain < .02, 'placeholder closes away from the skatepark (' + d.skateGain.toFixed(3) + ')');
   console.log('PASS skatepark: the Coastal Symphony is silent in freeride; the tracklist (Thorn Theory, station identity, After Dark, station identity, Illegal Frequencies, station identity, looping) opens only there');
   console.log('PASS recorded-stem transport: shared clock, rail/latch/taps counts, clock-aligned debounced glass phrase, tail bus, Jelly Ghost rail continuation, muffled indoor ocean, arcade loop, latch cue, arcade release, mute and hidden-tab pause');
+  // 12. EchoDDT station (24 Dec 2026; shuffled 25 Dec 2026): YES on the Signalwave
+  // TV stack hologram switches the park radio from Asphalt Aquarium FM to the ten
+  // EchoDDT tracks, shuffled. Nothing else plays on the station: no station
+  // identity and no aquarium track. Each cycle is a shuffled permutation of all
+  // ten tracks, a new cycle never begins with the track that last started (also
+  // when a missing file is tried at the end of a cycle), a missing file is
+  // skipped, and one track is decoded at a time. Switching the station back to
+  // "aquarium" resumes the interrupted Asphalt Aquarium FM track from its start.
+  {
+    const album = ['01-leather-fucking-pants', '02-baby-dont-you-miss-me', '03-lower-level', '04-hard-2-love-u', '05-a-million-reasons-to-cry', '06-life-will-always-suck-without-you-around', '07-idiotwave', '08-the-living-without-you-holiday', '09-ten-times-better', '10-as-perfect-as-a-locked-door'];
+    const all = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+    assert.equal(C.ECHO_TRACKS.length, 10, 'ten EchoDDT tracks');
+    C.ECHO_TRACKS.forEach((t, i) => {
+      assert.equal(t.file, 'assets/echo-ddt/' + album[i] + '.mp3', 'EchoDDT track ' + (i + 1) + ' is in album order in assets/echo-ddt');
+      const file = path.join(dir, t.file), buf = fs.existsSync(file) ? fs.readFileSync(file) : null;
+      assert(buf && buf.length > 6000000 && buf.length < 12000000, 'EchoDDT track ' + (i + 1) + ' MP3 ships (' + (buf ? buf.length : 0) + ' bytes)');
+      assert.equal(buf.toString('latin1', 0, 3), 'ID3', 'EchoDDT track ' + (i + 1) + ' has an ID3 tag');
+      const tag = buf.subarray(6, 10), tagEnd = 10 + ((tag[0] << 21) | (tag[1] << 14) | (tag[2] << 7) | tag[3]);
+      assert.equal(buf[tagEnd], 0xFF, 'EchoDDT track ' + (i + 1) + ' has a frame sync after its ID3 tag');
+      assert.equal(buf[tagEnd + 1] & 0xFE, 0xFA, 'EchoDDT track ' + (i + 1) + ' is MPEG1 Layer III');
+      assert.equal((buf[tagEnd + 3] >> 6) & 3, 1, 'EchoDDT track ' + (i + 1) + ' is 48 kHz');
+      assert.equal(buf[tagEnd + 2] >> 4, 14, 'EchoDDT track ' + (i + 1) + ' is 320 kb/s');
+      assert(t.gain > .15 && t.gain < .45, 'EchoDDT track ' + (i + 1) + ' gain sits at park radio level (' + t.gain + ')');
+    });
+    const cover = path.join(dir, 'assets', 'echo-ddt', 'cover.js');
+    assert(fs.existsSync(cover) && fs.readFileSync(cover, 'utf8').includes('window.ECHO_DDT_COVER="data:image/jpeg;base64,'), 'Skate Plex cover data URL ships with the EchoDDT assets');
+    assert(!fetched.some(u => u.includes('/echo-ddt/')), 'EchoDDT assets are not requested before the station is chosen');
+    const isEcho = name => album.some(a => a + '.mp3' === name);
+    const echoStarts = () => started.filter(s => s.kind === 'buffer' && isEcho(s.buffer));
+    const aquaEcho = () => started.filter(s => s.kind === 'buffer' && (s.buffer === 'thorn-theory-sugarbyte-intercept.mp3' || s.buffer === 'the-aquarium-after-dark.mp3' || s.buffer === illegalName || s.buffer === identName));
+    const settle = async () => { for (let i = 0; i < 80 && C.debug().echoWant >= 0; i++) await flush(); for (let i = 0; i < 6; i++) await flush(); };
+    const liveEcho = () => echoStarts().filter(s => !s.node.__stopped).length;
+    const idxOf = s => album.indexOf(String(s.buffer || '').replace(/\.mp3$/, ''));
+    const base = { echo: echoStarts().length, aqua: aquaEcho().length };
+    C.setListener({ room: 'freeride', x: 0, z: 0, mobility: { station: 'echoddt' } });
+    assert.equal(C.debug().station, 'echoddt', 'the radio station follows state.mobility.station');
+    await settle();
+    let d = C.debug();
+    assert.equal(d.echoShuffles, 1, 'a fresh EchoDDT switch starts one new shuffle');
+    let order = d.echoOrder.slice();
+    assert.deepEqual(order.slice().sort((a, b) => a - b), all, 'the shuffle order is a permutation of the ten tracks');
+    let list = echoStarts();
+    assert.equal(list.length - base.echo, 1, 'the EchoDDT station starts one track');
+    assert.equal(idxOf(list[0]), order[0], 'the first track is the first track of the shuffled order');
+    assert.equal(d.echoIndex, order[0], 'echoIndex names the shuffled track');
+    assert.equal(list[0].offset, 0, 'the first shuffled track starts at its beginning');
+    assert.equal(list[0].loop, false, 'each EchoDDT track ends so the next one can start');
+    assert.equal(list[0].node.targets[0].kind, 'gain', 'the EchoDDT track feeds its level node');
+    assert(Math.abs(list[0].node.targets[0].gain.value - (C.ECHO_TRACKS[order[0]].gain / .7)) < 1e-9, 'the shuffled track gain rides on the .7 layer');
+    assert.equal(list[0].node.targets[0].targets[0], skateLayerNode, 'EchoDDT feeds the same skatepark layer');
+    assert.equal(d.echoTrack, C.ECHO_TRACKS[order[0]].title, 'debug names the current EchoDDT track');
+    assert.equal(d.echoReady, true, 'the current EchoDDT track is decoded');
+    assert.equal(d.echoBufferIndex, order[0]);
+    // Walk the rest of the first shuffled cycle: each track ends and the next track of the order starts.
+    const cycle1 = [order[0]];
+    for (let i = 1; i < 10; i++) {
+      const cur = echoStarts().slice(-1)[0];
+      cur.node.onended();
+      assert.equal(C.debug().echoBufferIndex, -1, 'the finished EchoDDT buffer is dropped');
+      assert.equal(C.debug().echoTrack, C.ECHO_TRACKS[order[i]].title, 'the next shuffled track is queued');
+      await settle();
+      list = echoStarts();
+      assert.equal(list.length - base.echo, i + 1, 'shuffled track ' + (i + 1) + ' starts after shuffled track ' + i);
+      assert.equal(idxOf(list[list.length - 1]), order[i], 'shuffled track ' + (i + 1) + ' is ' + album[order[i]]);
+      assert.notEqual(order[i], order[i - 1], 'no track plays twice in a row inside the shuffle');
+      assert.equal(list[list.length - 1].offset, 0, 'shuffled track ' + (i + 1) + ' starts at its beginning');
+      assert.equal(list[list.length - 1].loop, false, 'shuffled track ' + (i + 1) + ' ends so the next one can start');
+      assert.equal(list[list.length - 1].node.targets[0].targets[0], skateLayerNode, 'shuffled track ' + (i + 1) + ' feeds the same skatepark layer');
+      assert(Math.abs(list[list.length - 1].node.targets[0].gain.value - (C.ECHO_TRACKS[order[i]].gain / .7)) < 1e-9, 'shuffled track ' + (i + 1) + ' gain rides on the .7 layer');
+      assert.equal(C.debug().echoTrack, C.ECHO_TRACKS[order[i]].title, 'debug names shuffled track ' + (i + 1));
+      assert.equal(C.debug().echoShuffles, 1, 'the shuffle does not reshuffle inside a cycle');
+      cycle1.push(idxOf(list[list.length - 1]));
+    }
+    assert.equal(new Set(cycle1).size, 10, 'one EchoDDT cycle plays all ten tracks once');
+    assert.equal(echoStarts().slice(base.echo).filter(s => idxOf(s) === order[0]).length, 1, 'no shuffled track repeats inside the first cycle');
+    assert.equal(aquaEcho().length - base.aqua, 0, 'no Aquarium FM track or station identity plays on the EchoDDT station');
+    assert.equal(liveEcho(), 1, 'one EchoDDT voice runs at a time');
+    // The cycle is used up: a new shuffle starts and never begins with the track that just ended.
+    echoStarts().slice(-1)[0].node.onended();
+    await settle();
+    d = C.debug(); list = echoStarts();
+    assert.equal(list.length - base.echo, 11, 'after the tenth shuffled track a new shuffle starts');
+    assert.equal(d.echoShuffles, 2, 'the tenth track starts a second shuffle');
+    const order2 = d.echoOrder.slice();
+    assert.deepEqual(order2.slice().sort((a, b) => a - b), all, 'the second cycle is a fresh permutation of the ten tracks');
+    assert.notEqual(order2[0], cycle1[9], 'the new cycle does not start with the track that just ended');
+    assert.equal(idxOf(list[10]), order2[0], 'the new cycle starts with the first track of the new shuffle');
+    assert.equal(d.echoTrack, C.ECHO_TRACKS[order2[0]].title, 'debug names the first track of the second shuffle');
+    assert.equal(aquaEcho().length - base.aqua, 0, 'still no Aquarium FM track or station identity');
+    // The tick keeps exactly one EchoDDT voice alive while riding.
+    C.setListener({ room: 'freeride', x: 0, z: 0, mobility: { station: 'echoddt' } });
+    advance(2);
+    assert.equal(echoStarts().length - base.echo, 11, 'the tick does not start a second EchoDDT voice');
+    assert.equal(liveEcho(), 1, 'one EchoDDT voice runs at a time');
+    assert(C.debug().skateGain > .25, 'the skatepark layer opens at the park');
+    assert.equal(C.presence(), 1, 'the EchoDDT station holds the park so the legacy synth stays quiet');
+    // Mute stops the EchoDDT voice; unmute restarts the current shuffled track from its beginning.
+    const mutedTrack = C.debug().echoIndex;
+    C.setEnabled(false);
+    assert.equal(liveEcho(), 0, 'mute stops the EchoDDT voice');
+    C.setEnabled(true);
+    advance(.25);
+    assert.equal(liveEcho(), 1, 'unmute restarts one EchoDDT voice');
+    list = echoStarts();
+    assert.equal(list.length - base.echo, 12, 'unmute restarts the current EchoDDT track');
+    assert.equal(idxOf(list[11]), mutedTrack, 'unmute restarts the same shuffled track');
+    assert.equal(list[11].offset, 0);
+    // The Aquarium station is still selectable and plays its own list again.
+    const aquaBefore = aquaEcho().length;
+    C.setListener({ room: 'freeride', x: 0, z: 0, mobility: { station: 'aquarium' } });
+    advance(.25);
+    assert.equal(C.debug().station, 'aquarium', 'the Aquarium station is still selectable');
+    assert.equal(C.debug().echoTrack, '', 'no EchoDDT track is named on the Aquarium station');
+    assert.equal(liveEcho(), 0, 'the Aquarium list replaces the EchoDDT voice');
+    assert.equal(aquaEcho().slice(aquaBefore).filter(s => !s.node.__stopped).length, 1, 'the Aquarium list runs one track voice');
+    assert.equal(aquaEcho().length, aquaBefore + 1, 'the Aquarium list starts a track again');
+    assert(!isEcho(aquaEcho().slice(-1)[0].buffer) && aquaEcho().slice(-1)[0].buffer !== identName, 'an Aquarium track (not an identity) follows the EchoDDT station');
+    // A second round trip: the track that was interrupted resumes from its beginning.
+    const aquaTrack = aquaEcho().slice(-1)[0].buffer, rtMark = aquaEcho().length;
+    C.setListener({ room: 'freeride', x: 0, z: 0, mobility: { station: 'echoddt' } });
+    await settle();
+    assert.equal(liveEcho(), 1, 'EchoDDT plays again on the second switch');
+    assert.equal(aquaEcho().slice(rtMark).filter(s => !s.node.__stopped).length, 0, 'the Aquarium voice stops again on EchoDDT');
+    C.setListener({ room: 'freeride', x: 0, z: 0, mobility: { station: 'aquarium' } });
+    advance(.25);
+    const aquaAgain = aquaEcho().slice(-1)[0];
+    assert.equal(liveEcho(), 0, 'the Aquarium voice replaces EchoDDT again');
+    assert(aquaAgain && aquaAgain.buffer === aquaTrack && aquaAgain.offset === 0, 'the interrupted Asphalt Aquarium FM track resumes from its beginning');
+    assert.equal(aquaEcho().slice(rtMark).filter(s => !s.node.__stopped).length, 1, 'one Aquarium track voice runs after the second switch back');
+    // A missing file is skipped: with track 03 unavailable the shuffle steps over it.
+    // Math.random is pinned here so the shuffle order is known: with 0 the Fisher-Yates
+    // shuffle gives [1, 2, 3, 4, 5, 6, 7, 8, 9, 0], so the bad track 03 sits in the
+    // middle of the cycle and is tried, fails once and is stepped over.
+    const fallback = global.fetch, realRandom = Math.random;
+    global.fetch = async url => String(url).includes('03-lower-level') ? { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) } : fallback(url);
+    Math.random = () => 0;
+    try {
+      const mark = echoStarts().length, shufflesBefore = C.debug().echoShuffles;
+      C.setListener({ room: 'freeride', x: 0, z: 0, mobility: { station: 'echoddt' } });
+      await settle();
+      let dbg = C.debug();
+      assert.equal(dbg.echoShuffles, shufflesBefore + 1, 'a new EchoDDT switch starts a new shuffle');
+      const order3 = dbg.echoOrder.slice();
+      assert.deepEqual(order3, [1, 2, 3, 4, 5, 6, 7, 8, 9, 0], 'the shuffle is a Fisher-Yates permutation of the ten tracks (' + order3.join(',') + ')');
+      const expected3 = order3.filter(i => i !== 2);
+      assert.equal(echoStarts().length - mark, 1, 'the switch starts one track (the bad track 03 starts no source)');
+      assert.equal(idxOf(echoStarts().slice(-1)[0]), expected3[0], 'the first good track of the new shuffle plays');
+      for (let k = 1; k < expected3.length; k++) {
+        echoStarts().slice(-1)[0].node.onended();
+        await settle();
+        assert.equal(idxOf(echoStarts().slice(-1)[0]), expected3[k], 'the shuffle steps over the missing track: ' + album[expected3[k]] + ' plays');
+      }
+      const seq = echoStarts().slice(mark);
+      assert.equal(seq.length, 9, 'the bad track starts no source: nine good tracks play in one cycle');
+      assert(!seq.some(s => idxOf(s) === 2), 'the missing EchoDDT track 03 never starts a source');
+      assert(!seq.some(s => s.buffer === identName || s.buffer === 'the-aquarium-after-dark.mp3'), 'no station identity or Aquarium track slips in');
+      dbg = C.debug();
+      assert(dbg.echoBad.includes(2), 'debug lists the missing EchoDDT track');
+      assert(/404/.test(dbg.echoError), 'debug reports the load error');
+      assert.equal(dbg.echoIndex, expected3[8], 'echoIndex names the last good track of the cycle');
+      assert.equal(dbg.echoShuffles, shufflesBefore + 1, 'skipping the missing track stays inside the same cycle');
+      assert.equal(liveEcho(), 1, 'one EchoDDT voice runs after the skipped track');
+      // The cycle with the skipped track still ends in a new shuffle: the last track is 0 and
+      // the new order starts at 1, so no swap is needed; track 03 is skipped again.
+      echoStarts().slice(-1)[0].node.onended();
+      await settle();
+      dbg = C.debug();
+      const order4 = dbg.echoOrder.slice();
+      assert.equal(dbg.echoShuffles, shufflesBefore + 2, 'the cycle with the skipped track still ends in a new shuffle');
+      assert.deepEqual(order4, [1, 2, 3, 4, 5, 6, 7, 8, 9, 0], 'the next cycle is a full permutation again');
+      assert.notEqual(order4[0], expected3[8], 'the next cycle does not start with the track that just ended');
+      assert.equal(dbg.echoIndex, 1, 'the missing track 03 is skipped in the next cycle too');
+      assert.equal(idxOf(echoStarts().slice(-1)[0]), 1, 'the next good track of the new cycle plays');
+      const expected4 = order4.filter(i => i !== 2);
+      for (let k = 1; k < expected4.length; k++) {
+        echoStarts().slice(-1)[0].node.onended();
+        await settle();
+        assert.equal(idxOf(echoStarts().slice(-1)[0]), expected4[k], 'second shuffled cycle with the missing track: ' + album[expected4[k]] + ' plays');
+        assert.equal(C.debug().echoShuffles, shufflesBefore + 2, 'the second shuffled cycle stays one shuffle');
+      }
+      // Cycle boundary swap: with Math.random near 1 the shuffle is the album order [0..9],
+      // which would start with 0, the track that just ended. The first position swaps with a
+      // later one (position 9 here), so the new cycle starts at 09 and never repeats track 01.
+      Math.random = () => .999999;
+      echoStarts().slice(-1)[0].node.onended();
+      await settle();
+      dbg = C.debug();
+      const order5 = dbg.echoOrder.slice();
+      assert.equal(dbg.echoShuffles, shufflesBefore + 3, 'the second cycle ends in a third shuffle');
+      assert.deepEqual(order5, [9, 1, 2, 3, 4, 5, 6, 7, 8, 0], 'a new cycle never starts with the track that just ended: position 0 swaps with position 9 (' + order5.join(',') + ')');
+      assert.notEqual(order5[0], expected4[8], 'the track that just ended (01) does not open the new cycle');
+      assert.equal(dbg.echoIndex, 9, 'the first good track of the swapped cycle is 09');
+      assert.equal(idxOf(echoStarts().slice(-1)[0]), 9, 'the first good track of the swapped cycle plays');
+      assert.equal(liveEcho(), 1, 'one EchoDDT voice runs after the cycle swap');
+      assert(dbg.echoBad.includes(2), 'the missing track is still known after the cycle swap');
+    } finally { global.fetch = fallback; Math.random = realRandom; }
+    // A missing file at the END of the shuffled cycle: the bad track is only tried
+    // after the last good track ends, and the new cycle must not start with the track
+    // that actually just played. Track 01 is unavailable; Math.random = 0 gives the
+    // order [1..9, 0], so 01 sits last. The second shuffle is scripted as [9, 1..8, 0]:
+    // it would open with 09 (the track that just ended), so position 0 swaps with
+    // position 1 and the new cycle opens at 02.
+    const tailQueue = [.05, 8.5 / 9, 7.5 / 8, 6.5 / 7, 5.5 / 6, 4.5 / 5, 3.5 / 4, 2.5 / 3, 1.5 / 2, 0];
+    global.fetch = async url => String(url).includes('01-leather-fucking-pants') ? { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) } : fallback(url);
+    Math.random = () => 0;
+    try {
+      const mark = echoStarts().length, shufflesBefore = C.debug().echoShuffles;
+      C.setListener({ room: 'freeride', x: 0, z: 0, mobility: { station: 'aquarium' } });
+      advance(.25);
+      C.setListener({ room: 'freeride', x: 0, z: 0, mobility: { station: 'echoddt' } });
+      await settle();
+      let dbg = C.debug();
+      assert.deepEqual(dbg.echoOrder, [1, 2, 3, 4, 5, 6, 7, 8, 9, 0], 'track 01 sits last in the pinned shuffle order (' + dbg.echoOrder.join(',') + '), shuffles ' + dbg.echoShuffles);
+      for (let k = 1; k < 9; k++) {
+        echoStarts().slice(-1)[0].node.onended();
+        await settle();
+        assert.equal(idxOf(echoStarts().slice(-1)[0]), k + 1, 'the good tracks 02..09 play before the missing 01 is reached');
+        assert.equal(C.debug().echoShuffles, shufflesBefore + 1, 'no new shuffle before the end of the cycle');
+      }
+      assert.equal(C.debug().echoIndex, 9, '09 is the last good track of the cycle');
+      Math.random = () => tailQueue.length ? tailQueue.shift() : 0;
+      echoStarts().slice(-1)[0].node.onended();
+      await settle();
+      dbg = C.debug();
+      assert.equal(dbg.echoShuffles, shufflesBefore + 2, 'the cycle ends in a new shuffle after the missing track 01 fails at the end');
+      assert.deepEqual(dbg.echoOrder, [1, 9, 2, 3, 4, 5, 6, 7, 8, 0], 'the new shuffle would open with 09 (the track that just ended), so position 0 swaps with position 1 (' + dbg.echoOrder.join(',') + ')');
+      assert.notEqual(dbg.echoOrder[0], 9, 'the new cycle does not start with the track that actually just played');
+      assert.equal(dbg.echoIndex, 1, 'the new cycle opens at track 02 (position 1), skipping the failed 01');
+      assert.deepEqual(dbg.echoBad, [0], 'track 01 is the only failed EchoDDT track');
+      assert(!echoStarts().slice(mark).some(s => idxOf(s) === 0), 'the missing track 01 never starts a source');
+      assert.equal(echoStarts().length - mark, 10, 'nine good tracks played in the cycle and the new cycle opened at 02');
+      assert.equal(liveEcho(), 1, 'the new cycle has one EchoDDT voice');
+      assert.equal(idxOf(echoStarts().slice(-1)[0]), 1, 'track 02 starts on the new cycle');
+    } finally { global.fetch = fallback; Math.random = realRandom; }
+    console.log('PASS EchoDDT station: the Signalwave TV hologram station plays the ten EchoDDT tracks on shuffle (each cycle a shuffled permutation of all ten, no track twice in a row, a new shuffle after the tenth, no identity, no Aquarium track, one-track lazy decode, a missing file skipped, the Aquarium list resumes on switch back)');
+  }
 })().catch(error => { console.error(error); process.exit(1); });

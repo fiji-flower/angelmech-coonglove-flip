@@ -4,6 +4,23 @@ window.TuesdayModels = (() => {
   const tau=Math.PI*2,smooth01=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
   const ink="#271c3c", plum="#553261", lilac="#b39ad9", mint="#94e4e5", pink="#f080c2", gold="#ffd492";
   const light={glow:.55}, cloth={texture:"fabric"}, shell={texture:"glass",glow:.16};
+  let raccoonStarCv=null;
+  function raccoonStarTexture(){
+    if(raccoonStarCv)return raccoonStarCv;
+    const cv=document.createElement("canvas");cv.width=cv.height=96;const g=cv.getContext("2d");if(!g)return null;
+    const hues=["#ff83b9","#ffb77b","#fff3a0","#8bf5bd","#7cdbff","#a6a0ff","#e4a1ff"],r=37;
+    g.translate(48,48);
+    const trace=()=>{g.beginPath();g.moveTo(0,-r);g.quadraticCurveTo(r*.16,-r*.16,r,0);g.quadraticCurveTo(r*.16,r*.16,0,r);g.quadraticCurveTo(-r*.16,r*.16,-r,0);g.quadraticCurveTo(-r*.16,-r*.16,0,-r);g.closePath();};
+    trace();g.shadowColor="rgba(124,219,255,.95)";g.shadowBlur=11;g.fillStyle="#7cdbff";g.fill();g.fill();g.shadowBlur=0;
+    g.save();g.clip();
+    const grad=g.createLinearGradient(0,-r,0,r*2);if(!grad)return null;for(let i=0;i<=hues.length*2;i++)grad.addColorStop(i/(hues.length*2),hues[i%hues.length]);
+    g.fillStyle=grad;g.fillRect(-r,-r,r*2,r*2);
+    g.fillStyle="rgba(25,34,64,.24)";for(let y=-r+3;y<r;y+=5)g.fillRect(-r,y,r*2,1.2);
+    g.fillStyle="rgba(235,255,255,.22)";for(let y=-r+5;y<r;y+=5)g.fillRect(-r,y,r*2,.8);
+    const sweep=g.createLinearGradient(-r*.35,-r*.45,r*.25,r*.25);if(!sweep)return null;sweep.addColorStop(0,"#ffffff00");sweep.addColorStop(.48,"#efffff99");sweep.addColorStop(1,"#ffffff00");g.fillStyle=sweep;g.fillRect(-r,-r,r*2,r*2);
+    g.restore();trace();g.strokeStyle="rgba(241,255,255,.72)";g.lineWidth=1.4;g.stroke();
+    raccoonStarCv=cv;return cv;
+  }
   function joint(G,p,x,y,z){const n=G.group(p,x,y,z);n.dynamic=true;return n;}
   function loop(G,p,x,y,z,a,b,thick,color,flat=false) {
     const points=[], count=14;
@@ -120,7 +137,7 @@ window.TuesdayModels = (() => {
     }
     for(const [x,tip] of [[-.093,-.099],[-.037,-.061],[.047,.026],[.111,.094]])lock(G,head,[x,.155,-.075],[tip,.057+(x<0?.014:0),-.149],.046,dyes[2],rose);
     const flower=G.group(head,.162,.112,.066);flower.r[1]=.68;hibiscus(G,flower,0,0,0,.133);
-    let cycle=0,previous=0,rideTime=0,driveCrouch=0,ballMix=0,backMix=0,luxBackMix=0;
+    let cycle=0,previous=0,rideTime=0,driveCrouch=0,ballMix=0,backMix=0,luxBackMix=0,flexMix=0,fallMix=0,carryMix=0;
     return {root,head,arms,ridePose(s,id,still){
       const st=s.time||0,dt=Math.min(.1,Math.max(0,st-rideTime));rideTime=st;
       const drive=!still&&(s.telemetry?.thrust||0)>0&&!s.reverse&&!s.airborne&&!s.wall&&!s.rail;
@@ -135,6 +152,10 @@ window.TuesdayModels = (() => {
       const luxWant=still?0:((s.luxuryCombo??s.telemetry?.luxuryCombo)?1:0);
       ballMix+=(ballWant-ballMix)*(1-Math.exp(-14*dt));backMix+=(backWant-backMix)*(1-Math.exp(-14*dt));
       luxBackMix+=(luxWant-luxBackMix)*(1-Math.exp(-5.5*dt));
+      // Vanity Split hold (splits, hands behind her back) and the slip after a fall.
+      const flexWant=still?0:(s.flex?1:0),fallWant=still?0:(s.fallen?1:0);
+      flexMix+=(flexWant-flexMix)*(1-Math.exp(-18*dt));fallMix+=(fallWant-fallMix)*(1-Math.exp(-10*dt));
+      const flex=flexMix,fall=fallMix;
       const ball=Math.max(ballMix,moonTuck),ballArm=ball>.06?ball:0,back=backMix>.06?backMix:0,lux=luxBackMix;
       const air=s.airborne?1:0,grab=s.grabPose||0,slide=s.driftBlend||0,baseCrouch=.045+(id==="thornscript"?.045:0)+.07*air+.10*grab+.11*slide+.13*driveCrouch,halo=s.overheadLift>0.4;
       const code=(s.maneuver&&s.maneuver.code)||'';
@@ -154,13 +175,32 @@ window.TuesdayModels = (() => {
         // quirk, then release smoothly. Active grabs and tricks override it.
         if(!override&&lux>.001){const tx=-1.55,tz=sign*.30;r=[r[0]+(tx-r[0])*lux,0,r[2]+(tz-r[2])*lux];}
         arm.r=r;});
-    },resetRidePose(){driveCrouch=0;rideTime=0;ballMix=0;backMix=0;luxBackMix=0;torso.r[0]=0;torso.p[1]=.92;head.r[2]=0;head.r[0]=0;legs.forEach((leg,i)=>{leg.r=[0,0,0];leg.p[0]=(i?1:-1)*.105;leg.p[1]=.80;});arms.forEach(arm=>arm.r=[0,0,0]);},animate(t,speed,still){
+      // Vanity Split: straight side splits, chest open, both hands behind her back
+      // holding the board. A bail slumps her back on the deck until she gets up.
+      if(flex>.001){
+        torso.p[1]+=(.90-torso.p[1])*flex;torso.r[0]+=(.14-torso.r[0])*flex;head.r[0]+=(-.06-head.r[0])*flex;
+        legs.forEach((leg,i)=>{const sign=i?1:-1;leg.r[0]+=(.04-leg.r[0])*flex;leg.r[1]*=1-flex;leg.r[2]+=(sign*1.42-leg.r[2])*flex;leg.p[0]+=(sign*.05-leg.p[0])*flex;leg.p[1]+=(.80-leg.p[1])*flex;});
+        arms.forEach((arm,i)=>{const sign=i?1:-1;arm.r[0]+=(-1.46-arm.r[0])*flex;arm.r[1]*=1-flex;arm.r[2]+=(sign*.14-arm.r[2])*flex;});
+      }
+      if(fall>.001){
+        torso.p[1]+=(.55-torso.p[1])*fall;torso.r[0]+=(.42-torso.r[0])*fall;head.r[0]+=(.25-head.r[0])*fall;
+        legs.forEach((leg,i)=>{const sign=i?1:-1;leg.r[0]+=(.42-leg.r[0])*fall;leg.r[2]+=(sign*.62-leg.r[2])*fall;leg.p[0]+=(sign*.16-leg.p[0])*fall;leg.p[1]+=(.80-leg.p[1])*fall;});
+        arms.forEach((arm,i)=>{const sign=i?1:-1;arm.r[0]+=(-2.35-arm.r[0])*fall;arm.r[2]+=(sign*.60-arm.r[2])*fall;});
+      }
+    },resetRidePose(){driveCrouch=0;rideTime=0;ballMix=0;backMix=0;luxBackMix=0;flexMix=0;fallMix=0;carryMix=0;torso.r[0]=0;torso.r[2]=0;torso.p[1]=.92;head.r[2]=0;head.r[0]=0;legs.forEach((leg,i)=>{leg.r=[0,0,0];leg.p[0]=(i?1:-1)*.105;leg.p[1]=.80;});arms.forEach(arm=>arm.r=[0,0,0]);},animate(t,speed,still,carry){
       const dt=Math.min(.1,Math.max(0,t-previous));previous=t;cycle+=dt*speed*10;
       const wave=Math.sin(cycle)*speed;
-      torso.p[1]=.92+(still?0:Math.sin(t*2.1)*.006+Math.abs(wave)*.022);
-      head.r[2]=still?0:Math.sin(t*1.35)*.022;
+      // Carrying the hoverboard: the right arm holds it against her side while the
+      // left arm, torso, head and legs keep the normal walk cycle.
+      carryMix+=((carry?1:0)-carryMix)*(1-Math.exp(-12*dt));
+      torso.p[1]=.92+(still?0:Math.sin(t*2.1)*.006+Math.abs(wave)*.022)-.02*carryMix;
+      torso.r[2]=-.055*carryMix;
+      head.r[2]=(still?0:Math.sin(t*1.35)*.022)+.03*carryMix;
       legs.forEach((leg,i)=>leg.r[0]=(i?1:-1)*wave*.55);
-      arms.forEach((arm,i)=>arm.r[0]=(i?-1:1)*wave*.31);
+      arms.forEach((arm,i)=>{
+        if(i){const hold=Math.sin(cycle)*speed*.07;arm.r[0]=(-wave*.31)*(1-carryMix)+(-.06+hold)*carryMix;arm.r[2]=.56*carryMix;}
+        else arm.r[0]=wave*.31;
+      });
     }};
   }
   function spirit(G,p,c,expressive=false) {
@@ -226,17 +266,33 @@ window.TuesdayModels = (() => {
       loop(G,p,.107,.10,0,.057,.041,.017,"#f4ccab");G.cylinder(p,0,.008,0,.157,.144,.017,9,"#d7a7ab");
     }else if(id==="raccoon"){
       G.ball(p,0,.285,0,.33,.255,.41,"#9d91ad",8,5);G.ball(p,0,.447,.283,.255,.226,.222,"#c7b4c3",8,5);
+      // Two eyes: the normal round highlight and the ^ . ^ happy face used when petted.
+      const eyes=joint(G,p,0,0,0),eyesHappy=joint(G,p,0,0,0);eyesHappy.visible=false;
       for(const k of [-1,1]){
         G.tri(p,[[k*.085,.572,.29],[k*.254,.748,.21],[k*.247,.51,.275]],"#beadbd");
         G.tri(p,[[k*.137,.57,.301],[k*.233,.697,.22],[k*.211,.56,.29]],ink);
         const mask=G.ball(p,k*.102,.46,.464,.101,.068,.036,ink,7,4);mask.r[2]=k*.19;
-        G.ball(p,k*.10,.478,.495,.014,.016,.011,"#fff2ed",5,3,light);
+        G.ball(eyes,k*.10,.478,.495,.014,.016,.011,"#fff2ed",5,3,light);
+        for(const side of [-1,1]){
+          const lash=G.box(eyesHappy,k*.10+side*.0115,.482,.506,.033,.0075,.011,"#fff2ed",{glow:.7});lash.r[2]=-side*.73;
+        }
         G.ball(p,k*.17,.096,.105,.085,.099,.14,plum,6,4);
       }
+      p.eyes=eyes;p.eyesHappy=eyesHappy;
       G.ball(p,0,.38,.478,.108,.08,.073,"#ddcbd2",7,4);G.ball(p,0,.399,.544,.046,.031,.025,ink,6,3);
       const hues=["#ae76b8","#94ced1","#df9dc4","#e6bc90","#ae8dc2","#88bdc6"];
       hues.forEach((c,i)=>G.ball(p,.09+i*.08,.25+i*.033,-.24-i*.034,.118,.136-i*.006,.146-i*.006,c,7,4));
       star(G,p,0,.553,.458,.036,gold);
+      // Rainbow CRT sparkles for the pet reaction: four-point stars with scrolling
+      // rainbow fill, fine scanlines and a white sweep, like the old cursor trail.
+      p.sparkles=[];
+      if(typeof document!=="undefined"&&G.neonPlane){
+        const tex=raccoonStarTexture();
+        if(tex)for(const [x,y,z,size,phase,period] of [[-.44,.58,.18,.130,0,1.10],[.43,.61,.18,.150,.37,1.35],[-.34,.74,.10,.110,.71,1.25],[.31,.76,.10,.120,.19,.95],[-.49,.42,.08,.100,.53,1.50],[.49,.44,.08,.115,.86,1.15],[-.13,.80,.06,.095,.28,1.05],[.12,.82,.06,.085,.62,1.40],[.36,.33,.22,.105,.44,1.25]]){
+          const sp=G.neonPlane(p,x,y,z,size,size,"raccoon-crt-star",tex);sp.dynamic=true;sp.visible=false;sp.opacity=0;
+          sp.home=[x,y,z];sp.phase=phase;sp.period=period;p.sparkles.push(sp);
+        }
+      }
     }
     return p;
   }

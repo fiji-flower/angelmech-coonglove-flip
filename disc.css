@@ -78,7 +78,7 @@ button:hover:not(:disabled){color:white}
 #panel-heading{font:600 clamp(25px,3.3vw,40px)/1.08 var(--sans);letter-spacing:-.045em;margin:4px 0 0;color:#f9eaf3}
 .close{border:1px solid #876b91;background:#382940}.panel-wrap p{line-height:1.49;margin:8px 0 13px}.muted{color:#d6c4dc;font-size:14px}.small{font:12px/1.5 var(--mono);color:#cdb5d0}.accent{color:var(--mint)}
 .stack{display:grid;gap:9px}.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid #74577d63}
-.row label,.row>span{font:500 14px var(--mono)}select,input,textarea{color:var(--paper);background:#241a2e;border:1px solid #8d7194;padding:7px;font:14px var(--mono)}input[type=range]{accent-color:#e7a0cf;max-width:45%;padding:0}
+.row label,.row>span{font:500 14px var(--mono)}.cursor-pick{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:0}.cursor-pick img{height:34px;width:auto;max-width:52px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 5px #7cdbff77)}.range-pick{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}.range-pick input[type=range]{width:180px;max-width:38vw;min-width:96px}.range-pick span{font:600 12px var(--mono);color:#f3d9ff;min-width:40px;text-align:right}select,input,textarea{color:var(--paper);background:#241a2e;border:1px solid #8d7194;padding:7px;font:14px var(--mono)}input[type=range]{accent-color:#e7a0cf;max-width:45%;padding:0}
 textarea{width:100%;min-height:78px;resize:vertical}label.block{display:block;margin:14px 0 7px;font:600 13px var(--mono);color:#f0cade}
 .section-title{font:600 19px var(--sans);color:#facfe7;margin:20px 0 8px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));gap:10px;margin:10px 0}
 .tile{min-width:0;padding:13px;border:1px solid #896c91;background:#372940}.tile h3,.item-info h3{margin:4px 0;font-size:17px}.tile p,.item-info p{font-size:14px;margin:6px 0}
@@ -226,7 +226,7 @@ textarea{width:100%;min-height:78px;resize:vertical}label.block{display:block;ma
 #keeper-aura{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}#keeper-aura[hidden]{display:none}#speech[data-quiet=true] #line{max-height:36dvh;overflow:auto;white-space:pre-wrap}#speech[data-quiet=true][data-stillpoint=true] #line{min-height:2.4em;color:#a9e9ee}#speech[data-quiet=true] button:disabled{opacity:.45;cursor:default}#panel[data-view=journal] .tile p{white-space:pre-line}
 
 /* RC17 — pointer accents and completed optional conversation branches. */
-@media (any-pointer:fine){#frame,#frame button:not(:disabled),#frame canvas,#frame a{cursor:url("assets/ui/chromatic-cursor.svg") 2 2,auto}#frame button:not(:disabled),#frame a{cursor:url("assets/ui/chromatic-cursor.svg") 2 2,pointer}#frame input[type=range]{cursor:ew-resize}}
+@media (any-pointer:fine){#frame,#frame button:not(:disabled),#frame canvas,#frame a{cursor:url("assets/ui/cursorus-cursor-20.png") 2 0,auto}#frame button:not(:disabled),#frame a{cursor:url("assets/ui/cursorus-cursor-20.png") 2 0,pointer}#frame[data-cursor=chromatic],#frame[data-cursor=chromatic] button:not(:disabled),#frame[data-cursor=chromatic] canvas,#frame[data-cursor=chromatic] a{cursor:url("assets/ui/chromatic-cursor.svg") 2 2,auto}#frame[data-cursor=chromatic] button:not(:disabled),#frame[data-cursor=chromatic] a{cursor:url("assets/ui/chromatic-cursor.svg") 2 2,pointer}#frame input[type=range]{cursor:ew-resize}}
 #chromatic-trail{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000}
 #speech #responses button.dialogue-completed{border-color:#8bf5bd88;color:#c5f6de;background:linear-gradient(100deg,#27443f,#272e43)}
 #speech #responses button.dialogue-completed:hover,#speech #responses button.dialogue-completed:focus-visible{border-color:#b4ffe2;box-shadow:inset 3px 0 #8bf5bd}
@@ -271,3 +271,181 @@ textarea{width:100%;min-height:78px;resize:vertical}label.block{display:block;ma
 #claw-return{font:800 11px/1.2 ui-monospace,monospace;letter-spacing:.06em;color:#221b33;background:linear-gradient(110deg,#c8fae2,#e6c7ff);border:1px solid transparent;border-radius:9px;padding:8px 12px;cursor:pointer}
 #claw-return kbd{margin-left:6px;font:inherit;color:#4d3f66}
 #claw-game{flex:1 1 auto;min-height:0;width:100%;border:0;background:#100e1a;display:block}
+/* RC24 — Pink / orange / yellow CRT skin for the HUD cards, side menus,
+   collapsible labels, title labels, panels and the field map. It shares the
+   gradient and scanline glass of the collapsible ride panels in mobility.css
+   (--mob-crt) and adds its own ink, edge, screen and glow tokens. */
+:root{
+  --crt-ink:#33102e;--crt-deep:#240d28;--crt-edge:#ffe8da;--crt-bar:#4a1638;
+  --crt-tint:linear-gradient(140deg,#ff7ab5 0%,#ff989c 44%,#ffbe76 82%,#ffd29a 100%);
+  --crt-glass:repeating-linear-gradient(0deg,#3f123330 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,#fff5 0 1px,transparent 1px 3px),radial-gradient(ellipse at 18% 0%,#ffe3d6e0,transparent 56%),var(--crt-tint);
+  --crt-glow:inset 0 0 0 2px #ffffff66,inset 0 0 24px #a52d6366,0 0 18px #ff86b066,0 4px 16px #35102e66;
+  --crt-roll:repeating-linear-gradient(180deg,transparent 0 8px,#fffdf2c4 8px 11px,#ffffff42 11px 16px,transparent 16px 26px,#0d1033bd 26px 35px,#ffc9e559 35px 37px,transparent 37px 52px,#ffffff8f 52px 53px,transparent 53px 72px);
+  --crt-ghost:repeating-linear-gradient(0deg,#3f123330 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,#ffffff14 0 1px,transparent 1px 3px),radial-gradient(ellipse at 18% 0%,#ffe3d617,transparent 56%),linear-gradient(140deg,#ff7ab521 0%,#ff989c17 44%,#ffbe7617 82%,#ffd29a1f 100%);
+  --crt-ghost-on:repeating-linear-gradient(0deg,#3f123338 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,#ffffff1f 0 1px,transparent 1px 3px),radial-gradient(ellipse at 18% 0%,#ffe3d61f,transparent 58%),linear-gradient(140deg,#ff7ab52e 0%,#ff989c24 44%,#ffbe7624 82%,#ffd29a29 100%);
+  --panel-alpha:.75;
+}
+/* CRT sync-loss glitch (24 Dec 2026): this replaces the old metallic crtSheen sweep.
+   crtRoll slides horizontal bars down through the panel picture (a bright retrace band,
+   a dark blanking bar and thin tearing lines); crtJitter nudges the panel a pixel or
+   two sideways and up/down, like a TV that cannot lock onto its vertical sync pulse.
+   Both share one 7.4 s cycle: calm, a short burst, then calm again. --crt-d on each
+   panel staggers the bursts so the screen does not glitch all at once. */
+@keyframes crtRoll{0%,43.6%{opacity:0;background-position:0 -96px;transform:none}44%{opacity:.45;background-position:0 120px;transform:translateX(1.5px)}44.4%{opacity:.35;background-position:0 320px;transform:translateX(-1.5px)}44.8%{opacity:0;background-position:0 480px;transform:none}44.9%,84%{opacity:0;background-position:0 -96px;transform:none}85%{opacity:.95;background-position:0 -40px;transform:translateX(-1.5px)}85.5%{background-position:0 70px;transform:translateX(1.5px)}86%{opacity:1;background-position:0 180px;transform:translateX(-1px)}86.5%{background-position:0 260px;transform:translateX(1px)}87%{opacity:.8;background-position:0 360px;transform:translateX(-2px)}87.6%{opacity:0;background-position:0 460px;transform:none}88.8%{opacity:.9;background-position:0 520px;transform:translateX(2px)}89.4%{opacity:0;background-position:0 560px;transform:none}100%{opacity:0;background-position:0 -96px;transform:none}}
+@keyframes crtJitter{0%,43.6%{translate:0 0;scale:1 1}44%{translate:1.5px 0;scale:1.003 1}44.4%{translate:-1px .5px;scale:1 1}44.8%,84.4%{translate:0 0;scale:1 1}85%{translate:1px 0;scale:1.004 1}85.4%{translate:-2px 1px;scale:1 1.005}85.9%{translate:1px -1px;scale:.998 1}86.4%{translate:-1px 1px;scale:1.003 1.004}86.9%{translate:2px 0;scale:1.002 1}87.4%{translate:-1px -1px;scale:1 1.002}88%{translate:0 0;scale:1 1}88.6%{translate:1px 1px;scale:1 1.003}89.2%{translate:-1px 0;scale:1 1}89.6%,100%{translate:0 0;scale:1 1}}
+@keyframes crtGlow{from{text-shadow:2px 0 #ff7ab5b3,-2px 0 #ffd29ab3,0 2px #8a658a,0 4px 0 #6c426f,0 0 22px #ff9a7a55}to{text-shadow:2.5px 0 #ff7ab5cc,-2.5px 0 #ffd29acc,0 2px #8a658a,0 4px 0 #6c426f,0 0 36px #ffb08888}}
+
+/* HUD cards: Fiji's player card and the location plate. */
+.idplate,.placeplate{color:var(--crt-ink);background:var(--crt-glass);border:1px solid var(--crt-edge);box-shadow:var(--crt-glow);isolation:isolate;overflow:hidden;text-shadow:0 1px 0 #ffe9dc99}
+/* CRT sync glitch: now horizontal bars roll through every CRT panel and the panel
+   jitters, in place of the old metallic sheen sweep. --crt-d staggers the bursts. */
+.title-brand p,.disc-label,.touchpad button,#panel:not([data-view=frequency404]) .panel-wrap{position:relative}
+.idplate,.placeplate,.menu-tools button,.interact-row:not(.deck-prompt) .interact,#cycle,.title-menu,.title-brand p,.disc-label,#minimap,#gate-control-hint,.move-tip,.touchpad button,#toast:not(.friendship-toast),#panel:not([data-view=frequency404]) .panel-wrap{overflow:clip;animation:crtJitter 7.4s linear infinite;animation-delay:var(--crt-d,0s)}
+.idplate::after,.placeplate::after,.menu-tools button::after,.interact-row:not(.deck-prompt) .interact::after,#cycle::after,.title-menu::after,.title-brand p::after,.disc-label::after,#minimap::after,#gate-control-hint::after,.move-tip::after,.touchpad button::after,#toast:not(.friendship-toast)::after,#panel:not([data-view=frequency404]) .panel-wrap::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;background:var(--crt-roll);background-size:100% 72px;background-repeat:repeat-y;background-position:0 -96px;animation:crtRoll 7.4s linear infinite;animation-delay:var(--crt-d,0s)}
+#gate-control-hint:not([hidden]){animation:gateHintIn .22s ease-out both,crtJitter 7.4s linear infinite;animation-delay:0s,var(--crt-d,0s)}
+.idplate{--crt-d:-.7s}.placeplate{--crt-d:-4.3s}.menu-tools button{--crt-d:-2.5s}.menu-tools button:nth-child(2){--crt-d:-5.6s}.menu-tools button:nth-child(3){--crt-d:-3.3s}.interact-row:not(.deck-prompt) .interact{--crt-d:-1.9s}#cycle{--crt-d:-3.8s}.title-menu{--crt-d:-1.5s}.title-brand p{--crt-d:-5.1s}.disc-label{--crt-d:-2.9s}#minimap{--crt-d:-6.4s}#gate-control-hint{--crt-d:-4.8s}.move-tip{--crt-d:-.2s}.touchpad button{--crt-d:-2.2s}.touchpad button:nth-child(2){--crt-d:-3.9s}.touchpad button:nth-child(3){--crt-d:-5.4s}.touchpad button:nth-child(4){--crt-d:-6.9s}#toast:not(.friendship-toast){--crt-d:-6.1s}#panel:not([data-view=frequency404]) .panel-wrap{--crt-d:-3.5s}
+.idplate{border-left:3px solid var(--crt-bar)}
+.idplate img{border:2px solid #fff3e6;box-shadow:0 0 0 1px #5a1742,0 2px 8px #4a163866}
+.idplate small{color:#6b1249;text-shadow:0 1px 0 #ffe9dc99}
+.idplate strong{color:#2d0927;text-shadow:0 1px 0 #ffe9dccc}
+.placeplate{border-left:3px solid var(--crt-bar);padding:7px 14px 8px}
+.placeplate>span{display:inline-block;padding:1px 6px 2px;margin-bottom:2px;background:var(--crt-bar);color:#ffe3cf;text-shadow:none;letter-spacing:.14em;border:1px solid #ffe8da59}
+.placeplate h2{color:#2d0927;text-shadow:0 1px 0 #ffe9dccc}
+
+/* Side menu buttons: Inventory, Journal and the pause button. */
+.menu-tools{gap:6px}
+.menu-tools button{position:relative;isolation:isolate;overflow:hidden;min-height:38px;padding:6px 12px;color:var(--crt-ink);background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);box-shadow:var(--crt-glow);font:700 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;text-shadow:0 1px 0 #ffe9dc99;transition:filter .18s,box-shadow .18s,transform .12s}
+.menu-tools button:nth-child(2){border-left-color:#7a2a10}
+.menu-tools button:nth-child(3){min-width:40px;padding:6px 11px;font-size:15px;letter-spacing:0;border-left-color:#7a2a10}
+.menu-tools button kbd{background:var(--crt-bar);color:var(--crt-edge);border:1px solid #ffe8da59;border-radius:2px;margin-right:4px;text-shadow:none}
+.menu-tools button:hover:not(:disabled),.menu-tools button:focus-visible{color:var(--crt-ink);background:var(--crt-glass);filter:brightness(1.06) saturate(1.06);box-shadow:inset 0 0 0 2px #ffffff99,inset 0 0 18px #a52d6366,0 0 22px #ff86b0aa,0 4px 14px #35102e66}
+.menu-tools button:focus-visible{outline:2px solid var(--crt-edge);outline-offset:2px}
+.menu-tools button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
+
+/* Touch walking pad buttons share the CRT glass on coarse pointers. */
+.touchpad button{min-height:38px;color:var(--crt-ink);background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);box-shadow:var(--crt-glow);font:700 12px var(--mono);text-shadow:0 1px 0 #ffe9dc99}
+.touchpad button:hover:not(:disabled),.touchpad button:focus-visible{color:var(--crt-ink);background:var(--crt-glass);filter:brightness(1.06) saturate(1.06);box-shadow:inset 0 0 0 2px #ffffff99,inset 0 0 18px #a52d6366,0 0 22px #ff86b0aa,0 4px 14px #35102e66;outline:none}
+.touchpad button:focus-visible{outline:2px solid var(--crt-edge);outline-offset:2px}
+.touchpad button:active:not(:disabled){color:var(--crt-ink);background:var(--crt-glass);filter:brightness(.94)}
+
+/* Walking hint, interaction prompt and gate hint. */
+.move-tip{border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);background:var(--crt-glass);box-shadow:var(--crt-glow);padding:6px 10px;font:700 10px/1.35 var(--mono);letter-spacing:.03em;color:var(--crt-ink);text-shadow:0 1px 0 #ffe9dc99}
+.move-tip span{color:var(--crt-bar)}
+.interact-row:not(.deck-prompt) .interact{position:relative;isolation:isolate;overflow:hidden;color:var(--crt-ink);background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);box-shadow:var(--crt-glow);text-shadow:0 1px 0 #ffe9dc99;font-weight:700}
+.interact-row:not(.deck-prompt) .interact kbd{background:var(--crt-bar);color:var(--crt-edge);margin-right:5px;border:1px solid #ffe8da59}
+#cycle{position:relative;isolation:isolate;overflow:hidden;color:var(--crt-ink);background:var(--crt-glass);border:1px solid var(--crt-edge);box-shadow:var(--crt-glow);font-weight:800;font-size:17px;text-shadow:0 1px 0 #ffe9dc99}
+.interact-row:not(.deck-prompt) .interact:hover:not(:disabled),.interact-row:not(.deck-prompt) .interact:focus-visible,#cycle:hover:not(:disabled),#cycle:focus-visible{color:var(--crt-ink);background:var(--crt-glass);filter:brightness(1.06) saturate(1.06)}
+.interact-row:not(.deck-prompt) .interact:focus-visible,#cycle:focus-visible{outline:2px solid var(--crt-edge);outline-offset:2px}
+#gate-control-hint{color:var(--crt-ink);background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);box-shadow:var(--crt-glow);text-shadow:0 1px 0 #ffe9dc99;font:700 10px/1.5 var(--mono);border-radius:0}
+#gate-control-hint small{color:#6b1249;text-shadow:0 1px 0 #ffe9dc99}
+#gate-control-hint kbd{background:var(--crt-bar);color:var(--crt-edge)}
+
+/* Floor-screen and room notice pop-up. */
+#toast:not(.friendship-toast){color:#ffe9d8;background:repeating-linear-gradient(0deg,#ff7ab51a 0 1px,transparent 1px 3px),linear-gradient(140deg,#3a1233f2,#210c2af5);border:1px solid #ffd29a;border-left:3px solid #ffbe76;box-shadow:inset 0 0 0 2px #ff7ab522,0 0 20px #ff86b04d,0 6px 22px #1c0a1eb3;padding:10px 16px 10px 34px;letter-spacing:.05em;font:600 12px/1.45 var(--mono);text-shadow:0 1px 0 #1c0a1e}
+#toast:not(.friendship-toast)::before{content:"▸";position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#ffd29a;text-shadow:0 0 8px #ffbe76}
+/* Floor screen notice (T at the park): the blue CRT glass of the ride cue panels. */
+#toast.crt-blue:not(.friendship-toast){color:#0c1233;background:repeating-linear-gradient(0deg,#0c1a4a2e 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,#ffffff40 0 1px,transparent 1px 3px),radial-gradient(ellipse at 18% 0%,#d6f4ffe0,transparent 58%),linear-gradient(140deg,#79dcffe0 0%,#86b8ffd6 42%,#9a9bffd2 74%,#c2a6ffd8 100%);border:1px solid #d8f4ff;border-left:3px solid #1b2a78;box-shadow:inset 0 0 0 2px #ffffff59,inset 0 0 24px #2a3fb066,0 0 18px #4fb8ff66,0 4px 16px #07122e80;text-shadow:0 1px 0 #ffffff80}
+#toast.crt-blue:not(.friendship-toast)::before{color:#1b2a78;text-shadow:0 0 8px #ffffffcc}
+
+/* Minimap button: CRT glass bezel around the radar screen. */
+#minimap{color:var(--crt-ink);background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);box-shadow:var(--crt-glow);padding:4px}
+#minimap:hover,#minimap:focus-visible{background:var(--crt-glass);filter:brightness(1.06) saturate(1.06);box-shadow:inset 0 0 0 2px #ffffff99,inset 0 0 18px #a52d6366,0 0 22px #ff86b0aa,0 4px 14px #35102e66}
+#minimap:focus-visible{outline:2px solid var(--crt-edge);outline-offset:2px}
+#minimap canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--crt-bar);box-shadow:0 0 0 1px #ffe8da33}
+#minimap span{display:flex;justify-content:space-between;align-items:center;padding:3px 3px 1px;border-top:1px solid #5a0f4355;font:700 10px/1.2 var(--mono);letter-spacing:.10em;color:#4a1b3b;text-shadow:0 1px 0 #ffe9dc99}
+#minimap b{color:var(--crt-bar)}
+#minimap kbd{background:var(--crt-bar);color:var(--crt-edge);border:1px solid #ffe8da59}
+
+/* Title screen: warm scanline cover, CRT label chips and channel rows that
+   light up like the selected ride panel. */
+.cover-shade{background:repeating-linear-gradient(0deg,#2a0f2a12 0 1px,transparent 1px 3px),radial-gradient(ellipse at 22% 30%,#ffbe7624,transparent 58%),linear-gradient(90deg,rgba(18,11,29,.90),rgba(26,16,41,.81) 24%,rgba(30,18,49,.32) 53%,rgba(26,15,40,.04) 78%),linear-gradient(0deg,rgba(22,13,35,.85),transparent 22%,transparent 85%,rgba(32,19,48,.48))}
+.publisher{color:#ffe3cf}.publisher svg{color:#ffd29a;filter:drop-shadow(0 0 8px #ff86b099)}.publisher b{color:#ffc9a8}
+.disc-label{padding:5px 9px;border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);background:var(--crt-glass);color:var(--crt-ink);box-shadow:0 0 14px #ff86b066,0 3px 10px #1c0a1e66;text-shadow:0 1px 0 #ffe9dc99;letter-spacing:.14em}
+.disc-label b{color:#2d0927}
+.title-brand>svg{color:#ffd29a;filter:drop-shadow(0 0 10px #ff86b0aa) drop-shadow(0 0 22px #ffbe7655)}
+.title-brand h1{color:#fff1e4;text-shadow:2px 0 #ff7ab5b3,-2px 0 #ffd29ab3,0 2px #8a658a,0 4px 0 #6c426f,0 0 30px #ff9a7a66;animation:crtGlow 6s ease-in-out infinite alternate}
+.title-brand p{border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);margin:0 3% 0 7%;padding:6px 12px 8px;color:var(--crt-ink);background:var(--crt-glass);box-shadow:var(--crt-glow);text-shadow:0 1px 0 #ffe9dc99;font-weight:700}
+/* Homescreen title menu (24 Dec 2026): 90% translucent glass. --crt-ghost is a 10%
+   pink / orange tint with scanlines, so the cover picture shows through the menu. */
+.title-menu{position:relative;width:min(320px,76vw);padding:7px;margin-left:6px;gap:4px;background:var(--crt-ghost);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);box-shadow:var(--crt-glow);isolation:isolate;overflow:hidden}
+.title-menu::before{content:"▸ SELECT";display:block;padding:1px 8px 5px;font:700 9px/1.2 var(--mono);letter-spacing:.18em;color:#ffd29a;border-bottom:1px dashed #ffbe7655;margin-bottom:3px;text-shadow:0 0 8px #ffbe7677}
+.title-choice{position:relative;isolation:isolate;overflow:hidden;min-height:39px;padding:6px 13px;color:#ffe6d4;text-shadow:0 1px 0 #1c0a1e;border:1px solid transparent;border-left:3px solid #5a2550;background:#ffffff08;transition:filter .16s,box-shadow .16s}
+.title-choice i{color:var(--crt-bar);text-shadow:none}
+.title-menu .title-choice{text-shadow:0 1px 2px #120716,0 0 9px #120716d9,0 0 2px #0b040f}
+.title-menu:not(:focus-within):not(:hover) .title-choice:first-child,.title-choice:hover:not(:disabled),.title-choice:focus-visible{background:var(--crt-ghost-on);border:1px solid #fff3e6;border-left:3px solid #ffd29a;color:#fff8ef;text-shadow:0 1px 2px #1c0a1e,0 0 12px #ffbe7680;box-shadow:inset 0 0 0 1px #ffffff40,0 0 18px #ff86b066;outline:none}
+.title-menu:not(:focus-within):not(:hover) .title-choice:first-child i,.title-choice:focus-visible i,.title-choice:hover:not(:disabled) i{color:#ffd29a;opacity:1}
+.title-choice:disabled{opacity:.5;color:#c9b09e;background:transparent;border-color:transparent;border-left-color:#5a2550;box-shadow:none}
+.cover-footer{color:#ffd9c4}.cover-footer i{color:#ffbe76;text-shadow:0 0 10px #ffbe7699}
+
+/* Menus and panels: a dark plum CRT glass screen with a gradient head strip.
+   Each view gets its own tint from the same pink / orange / yellow family. */
+#panel:not([data-view=frequency404]){--view-tint:var(--crt-tint);color:#ffe9da;background:repeating-linear-gradient(0deg,#3f123326 0 1px,transparent 1px 3px),linear-gradient(160deg,#2c1230 0%,#1b0b24 74%);border:1px solid var(--crt-edge);box-shadow:0 0 0 2px #1b0b24,0 0 0 3px #ffd29a66,0 0 34px #ff86b04d,0 24px 80px #0d0414cc}
+#panel:not([data-view=frequency404])::backdrop{background:#120818c4}
+#panel[data-view=journal]:not([data-view=frequency404]){--view-tint:linear-gradient(140deg,#ffd29a 0%,#ffbe76 40%,#ff989c 76%,#ff7ab5 100%)}
+#panel[data-view=map]:not([data-view=frequency404]){--view-tint:linear-gradient(140deg,#ffbe76 0%,#ff989c 44%,#ff7ab5 82%,#ffd29a 100%)}
+#panel[data-view=pause]:not([data-view=frequency404]){--view-tint:linear-gradient(140deg,#ffe08a 0%,#ffb35c 48%,#ff989c 100%)}
+#panel[data-view=settings]:not([data-view=frequency404]){--view-tint:linear-gradient(140deg,#ffd29a 0%,#ff989c 42%,#ff7ab5 78%,#ffbe76 100%)}
+#panel[data-view=archive]:not([data-view=frequency404]),#panel[data-view=manual]:not([data-view=frequency404]){--view-tint:linear-gradient(140deg,#ffe08a 0%,#ffbe76 46%,#ff989c 82%,#ff7ab5 100%)}
+#panel[data-view=inventory]:not([data-view=frequency404]){--view-tint:linear-gradient(140deg,#ff989c 0%,#ff7ab5 40%,#ffbe76 80%,#ffd29a 100%)}
+#panel:not([data-view=frequency404]) .panel-head{position:relative;isolation:isolate;overflow:hidden;align-items:center;gap:14px;padding:10px 12px 11px 14px;margin-bottom:16px;border:1px solid var(--crt-edge);border-left:4px solid var(--crt-bar);background:repeating-linear-gradient(0deg,#3f123330 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,#fff5 0 1px,transparent 1px 3px),radial-gradient(ellipse at 18% 0%,#ffe3d6e0,transparent 56%),var(--view-tint);box-shadow:var(--crt-glow);color:var(--crt-ink)}
+#panel:not([data-view=frequency404]) #section-tag{color:#6b1249;text-shadow:0 1px 0 #ffe9dc99;font-weight:700}
+#panel:not([data-view=frequency404]) #panel-heading{color:#2d0927;text-shadow:0 1px 0 #ffe9dccc}
+#panel:not([data-view=frequency404]) .close{min-width:36px;min-height:36px;color:#ffe8da;background:var(--crt-bar);border:1px solid #ffe8da;box-shadow:inset 0 0 0 1px #ffffff22;font-weight:700;transition:filter .16s}
+#panel:not([data-view=frequency404]) .close:hover,#panel:not([data-view=frequency404]) .close:focus-visible{color:#2d0927;background:var(--crt-glass);filter:brightness(1.05);outline:2px solid var(--crt-edge);outline-offset:2px}
+#panel:not([data-view=frequency404]) .muted{color:#f3cdbb}
+#panel:not([data-view=frequency404]) .small{color:#ffc9a8}
+#panel:not([data-view=frequency404]) .accent{color:#ffd36e}
+#panel:not([data-view=frequency404]) .label,#panel:not([data-view=frequency404]) .tile small,#panel:not([data-view=frequency404]) .item-info small{color:#ffd29a}
+#panel:not([data-view=frequency404]) .row{border-bottom:1px solid #ffbe762e}
+#panel:not([data-view=frequency404]) .row label,#panel:not([data-view=frequency404]) .row>span{color:#ffe3cf}
+#panel:not([data-view=frequency404]) .section-title{color:#ffd9a6;display:flex;align-items:center;gap:8px}
+#panel:not([data-view=frequency404]) .section-title::before{content:"▸";color:#ff7ab5;font-size:.8em}
+#panel:not([data-view=frequency404]) .tile{position:relative;border:1px solid #ffbe7666;border-top:2px solid #ff989c;background:linear-gradient(160deg,#3a1738d9,#24102ce6);box-shadow:inset 0 0 0 1px #ffe8da1a,0 4px 14px #0d041466;color:#ffe9da}
+#panel:not([data-view=frequency404]) .tile h3,#panel:not([data-view=frequency404]) .item-info h3{color:#fff3e6}
+#panel:not([data-view=frequency404]) .tile p,#panel:not([data-view=frequency404]) .item-info p{color:#f8dccb}
+#panel:not([data-view=frequency404]) .cards{gap:11px}
+#panel:not([data-view=frequency404]) .gallery button{background:linear-gradient(160deg,#38163a,#23102b);border:1px solid #ffbe7659;color:#ffe9da;box-shadow:inset 0 0 0 1px #ffe8da14;transition:border-color .16s,filter .16s}
+#panel:not([data-view=frequency404]) .gallery button:hover,#panel:not([data-view=frequency404]) .gallery button:focus-visible{border-color:#ffe8da;background:var(--crt-glass);color:#2d0927;filter:brightness(1.03);outline:none}
+#panel:not([data-view=frequency404]) .gallery button:hover strong{color:#2d0927;text-shadow:0 1px 0 #ffe9dc99}
+#panel:not([data-view=frequency404]) .inventory-icon{background:linear-gradient(135deg,#5a2350,#2a1234);color:#ffd29a}
+#panel:not([data-view=frequency404]) .full-photo{border:1px solid #ffbe7688;background:#150a1e;box-shadow:0 0 0 1px #ff7ab533}
+#panel:not([data-view=frequency404]) .item-stage{border:1px solid #ffbe7699;background:radial-gradient(ellipse at 50% 67%,#6b2a58 -9%,#3d1a44 22%,#24102d 58%,#150a1e);box-shadow:inset 0 0 40px #ff7ab51f,inset 0 0 0 1px #ffe8da1a}
+#panel:not([data-view=frequency404]) .item-stage::after{border-color:#ffd29a3d}
+#panel:not([data-view=frequency404]) .stack>button,#panel:not([data-view=frequency404]) .actions button,#panel:not([data-view=frequency404]) .tabs button,#panel:not([data-view=frequency404]) .map-tabs button,#panel:not([data-view=frequency404]) .turntable-controls button,#panel:not([data-view=frequency404]) .option-button,#panel:not([data-view=frequency404]) .link-button,#panel:not([data-view=frequency404]) #skip{padding:8px 12px;background:linear-gradient(160deg,#3a173a,#24102b);border:1px solid #ffbe7673;border-left:3px solid #7a2a10;color:#ffe9da;font:700 13px/1.25 var(--mono);letter-spacing:.03em;text-align:left;text-shadow:0 1px 0 #160818;box-shadow:inset 0 0 0 1px #ffe8da14;transition:filter .16s,box-shadow .16s,transform .12s}
+#panel:not([data-view=frequency404]) .actions button:hover:not(:disabled),#panel:not([data-view=frequency404]) .tabs button:hover:not(:disabled),#panel:not([data-view=frequency404]) .map-tabs button:hover:not(:disabled),#panel:not([data-view=frequency404]) .turntable-controls button:hover:not(:disabled),#panel:not([data-view=frequency404]) .option-button:hover:not(:disabled),#panel:not([data-view=frequency404]) .link-button:hover:not(:disabled),#panel:not([data-view=frequency404]) #skip:hover:not(:disabled),#panel:not([data-view=frequency404]) .stack>button:hover:not(:disabled),#panel:not([data-view=frequency404]) .actions .primary,#panel:not([data-view=frequency404]) .tabs [aria-pressed=true],#panel:not([data-view=frequency404]) .map-tabs [aria-pressed=true],#panel:not([data-view=frequency404]) .option-button[aria-pressed=true],#panel:not([data-view=frequency404]) .stack>button[aria-pressed=true]{background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);color:#2d0927;text-shadow:0 1px 0 #ffe9dc99;box-shadow:inset 0 0 0 1px #ffffff59,0 0 14px #ff86b04d;filter:none}
+#panel:not([data-view=frequency404]) .actions button:active:not(:disabled),#panel:not([data-view=frequency404]) .stack>button:active:not(:disabled){transform:translateY(1px);filter:brightness(.97)}
+#panel:not([data-view=frequency404]) button:focus-visible{outline:2px solid #ffd29a;outline-offset:2px}
+#panel:not([data-view=frequency404]) select,#panel:not([data-view=frequency404]) input,#panel:not([data-view=frequency404]) textarea{color:#ffe9da;background:#22102b;border:1px solid #ffbe7673;box-shadow:inset 0 0 0 1px #ffe8da14;font-family:var(--mono)}
+#panel:not([data-view=frequency404]) select:focus,#panel:not([data-view=frequency404]) input:focus,#panel:not([data-view=frequency404]) textarea:focus{outline:2px solid #ffd29a;outline-offset:2px;border-color:#ffe8da}
+#panel:not([data-view=frequency404]) input[type=range]{accent-color:#ff9b7e;padding:0}
+#panel:not([data-view=frequency404]) select option{background:#24102b;color:#ffe9da}
+#panel:not([data-view=frequency404]) label.block{color:#ffd29a}
+#panel:not([data-view=frequency404]) .range-pick span{color:#ffd29a}
+#panel:not([data-view=frequency404]) .meter{border:1px solid #ffbe7699;background:repeating-linear-gradient(90deg,#2a1233 0 9%,#3f1c3f 9% 10%);box-shadow:inset 0 0 14px #ff7ab526}
+#panel:not([data-view=frequency404]) .meter .target{background:#ffbe763b;border-inline:1px solid #ffd29a}
+#panel:not([data-view=frequency404]) .meter .needle{background:#ffd98a;box-shadow:0 0 10px #ffd29a}
+#panel[data-view=map]:not([data-view=frequency404]) .map-tabs{gap:6px}
+#panel[data-view=map]:not([data-view=frequency404]) .map-top{margin-top:12px;padding:5px 9px;border:1px solid #ffbe7673;border-left:3px solid #ff7ab5;background:#22102b;color:#ffd29a;font-weight:700;letter-spacing:.12em}
+#panel[data-view=map]:not([data-view=frequency404]) .map-canvas{display:block;width:100%;height:auto;max-height:40vh;object-fit:contain;image-rendering:pixelated;background:#1b0c26;border:1px solid var(--crt-edge);margin:8px 0 10px;box-shadow:0 0 0 3px #22102b,0 0 0 4px #ffbe7659,0 0 24px #ff86b036}
+#panel[data-view=map]:not([data-view=frequency404]) .map-key{color:#ffdcc8;font-family:var(--mono)}
+#panel[data-view=map]:not([data-view=frequency404]) .map-key li::before{content:"◆ ";color:#ffbe76;text-shadow:0 0 6px #ffbe7677}
+
+/* Cursor and panels settings group. */
+.settings-section{margin:14px 0 8px;padding:9px 11px 3px;border:1px solid #ffbe7666;border-top:2px solid #ff989c;background:linear-gradient(160deg,#3a1738d9,#24102ce6);box-shadow:inset 0 0 0 1px #ffe8da1a,0 4px 14px #0d041466}
+#panel:not([data-view=frequency404]) .settings-section>.section-title{margin:0 0 6px;font-size:15px}
+
+/* Panel opacity: the pink / orange / yellow CRT panels fade with the Settings
+   slider (--panel-alpha, default .75). Button selectors keep :not(:disabled)
+   so the old disabled button opacity still applies. The blue floor screen
+   notice and the Frequency 404 receiver stay solid. The ride panels and the
+   blue Level 1 / Level 2 ride cue panels styled in mobility/mobility.css follow
+   the same value there. */
+.idplate,.placeplate,.menu-tools button:not(:disabled),.move-tip,.interact-row:not(.deck-prompt) .interact:not(:disabled),#cycle:not(:disabled),#gate-control-hint,.touchpad button:not(:disabled),#minimap:not(:disabled),.disc-label,.title-brand p,.title-menu,#panel:not([data-view=frequency404]),#toast:not(.friendship-toast):not(.crt-blue){opacity:var(--panel-alpha,.75)}
+
+/* Reduced motion and the in-game still switch hold every new animation. */
+.still .idplate,.still .placeplate,.still .menu-tools button,.still .interact-row:not(.deck-prompt) .interact,.still #cycle,.still .title-menu,.still .title-brand p,.still .disc-label,.still #minimap,.still #gate-control-hint,.still .move-tip,.still .touchpad button,.still #toast:not(.friendship-toast),.still #panel:not([data-view=frequency404]) .panel-wrap,.still .idplate::after,.still .placeplate::after,.still .menu-tools button::after,.still .interact-row:not(.deck-prompt) .interact::after,.still #cycle::after,.still .title-menu::after,.still .title-brand p::after,.still .disc-label::after,.still #minimap::after,.still #gate-control-hint::after,.still .move-tip::after,.still .touchpad button::after,.still #toast:not(.friendship-toast)::after,.still #panel:not([data-view=frequency404]) .panel-wrap::after,.still .title-brand h1{animation:none!important}
+.still .idplate::after,.still .placeplate::after,.still .menu-tools button::after,.still .interact-row:not(.deck-prompt) .interact::after,.still #cycle::after,.still .title-menu::after,.still .title-brand p::after,.still .disc-label::after,.still #minimap::after,.still #gate-control-hint::after,.still .move-tip::after,.still .touchpad button::after,.still #toast:not(.friendship-toast)::after,.still #panel:not([data-view=frequency404]) .panel-wrap::after{opacity:0}
+@media(prefers-reduced-motion:reduce){.idplate,.placeplate,.menu-tools button,.interact-row:not(.deck-prompt) .interact,#cycle,.title-menu,.title-brand p,.disc-label,#minimap,#gate-control-hint,.move-tip,.touchpad button,#toast:not(.friendship-toast),#panel:not([data-view=frequency404]) .panel-wrap,.idplate::after,.placeplate::after,.menu-tools button::after,.interact-row:not(.deck-prompt) .interact::after,#cycle::after,.title-menu::after,.title-brand p::after,.disc-label::after,#minimap::after,#gate-control-hint::after,.move-tip::after,.touchpad button::after,#toast:not(.friendship-toast)::after,#panel:not([data-view=frequency404]) .panel-wrap::after{animation:none!important}.idplate::after,.placeplate::after,.menu-tools button::after,.interact-row:not(.deck-prompt) .interact::after,#cycle::after,.title-menu::after,.title-brand p::after,.disc-label::after,#minimap::after,#gate-control-hint::after,.move-tip::after,.touchpad button::after,#toast:not(.friendship-toast)::after,#panel:not([data-view=frequency404]) .panel-wrap::after{opacity:0}.title-brand h1{animation:none!important}}
+@media (pointer:coarse),(max-width:620px){.menu-tools{gap:4px}.menu-tools button{padding:5px 7px;min-height:36px;font-size:10px;letter-spacing:.03em}.menu-tools button:nth-child(3){min-width:34px;padding:5px 8px;font-size:13px}.placeplate{padding:5px 9px 6px}.placeplate>span{font-size:8px}.touchpad button{min-height:34px;padding:4px}.cover-shade{background:repeating-linear-gradient(0deg,#2a0f2a12 0 1px,transparent 1px 3px),radial-gradient(ellipse at 22% 30%,#ffbe7624,transparent 58%),linear-gradient(90deg,#1d122be0,#21142bb0 48%,#27193622),linear-gradient(0deg,#1e142ce0,transparent 30%)}}
+@media (max-width:450px){.title-choice{min-height:41px}#panel:not([data-view=frequency404]) .map-tabs button{font-size:11px;padding:7px}}
+@media (max-height:535px){.title-menu{padding:5px;gap:2px}.title-choice{min-height:28px;padding-block:2px;font-size:14px}.title-brand p{padding-top:4px;padding-bottom:5px}#panel:not([data-view=frequency404]) .actions button{padding-block:6px}}

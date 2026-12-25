@@ -7,12 +7,15 @@
   let state=Memory.fresh(),card=Memory.readCard(),prefs=Memory.readPrefs(),inGame=false,explorer=null,soundOn=false,storeFailed=false;
   let deckPending=false,deckFocus=false,deckTimer=0,lineFrame=0,quietHold=0;
   let nearby=[],nearIndex=0,speech=null,section="",back=null,closingFocus=null,layer="visible",transition=null;
-  let gateHintTimer=0,noteTimer=0,saveTimer=0,mapTimer=0,loadingTimer=0,loaderFrame=0,gameFrame=0,inspection=null,gameAction=null,clawHolo=null,clawDismissed=false;
+  let gateHintTimer=0,noteTimer=0,saveTimer=0,mapTimer=0,loadingTimer=0,loaderFrame=0,gameFrame=0,inspection=null,gameAction=null,clawHolo=null,clawDismissed=false,echoHolo=null,echoDismissed=false;
   let clawOpen=false,clawWatch=0,clawPrizes=0,clawWinSeen=false,clawRevealSeen=false,clawWinAt=0,clawSoundWasOn=false;
   const CLAW_URL="https://fiji-flower.github.io/heaven-with-a-coin-slot/";
   // The claw machine sits at the dragon wall; Fiji stands right in front of it.
   const CLAW_AT={x:4.15,z:1.25};
   const CLAW_FRONT={x:2.81,z:2.09,face:Math.atan2(2.81-4.15,2.09-1.25)};
+  // Wait this long after the prize reveal closes before the first-win return.
+  // A double win (two prizes in one grab) can show a second reveal in that time.
+  const CLAW_RETURN_QUIET=1500;
   // In place on the arcade page. GitHub Pages uses the published Ghost Claw
   // page; local files and other hosts use the bundled copy beside this page.
   function clawUrl(){
@@ -31,8 +34,8 @@
   function actionRow(container=body){const n=el("div",null,"actions");container.append(n);return n;}
   function owns(id){return state.items.includes(id);}
   function has(id){return state.entries.includes(id);}
-  function toast(text){
-    const n=$("toast");n.classList.remove("friendship-toast","friendship-burst");n.textContent=text;n.hidden=false;clearTimeout(noteTimer);noteTimer=setTimeout(()=>n.hidden=true,3500);
+  function toast(text,kind){
+    const n=$("toast");n.classList.remove("friendship-toast","friendship-burst","crt-blue");if(kind)n.classList.add(kind);n.textContent=text;n.hidden=false;clearTimeout(noteTimer);noteTimer=setTimeout(()=>n.hidden=true,3500);
   }
   function save(){
     clearTimeout(saveTimer);if(!inGame)return true;
@@ -78,15 +81,19 @@
     if(explorer)return;
     explorer=window.TuesdayExplorer.create(world,{near:setNearby,moved,ride:rideHUD,covered:()=>panel.open,film(points){const film=$("receiver-film");if(!film)return;const active=speech?.lines[0]?.[1]==="WAIT WAIT WAIT."&&speech.i<6;if(!active||!points){film.hidden=true;return;}const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;if(w<80||h<25){film.hidden=true;return;}film.style.left=x+"px";film.style.top=y+"px";film.style.width=w+"px";film.style.height=h+"px";film.style.clipPath="polygon("+points.map(([a,b])=>`${(a-x)/w*100}% ${(b-y)/h*100}%`).join(",")+")";film.hidden=false;},deck(point){const b=$("deck-target");const allowed=inGame&&state.room==="quay"&&state.receiverInteractionUnlocked&&!state.transmissionCaptured&&!panel.open&&!deckPending&&!transition&&state.x>12.9&&Math.hypot(state.x-15.15,state.z+5.75)<2.6&&(!speech||(speech.choices&&speech.i===speech.lines.length-1));b.hidden=!allowed||!point;if(!b.hidden){b.style.left=point.x+"px";b.style.top=point.y+"px";}},signal(){
       if(record("signal")){S.chime();toast("Warm-up signal · Sticky Ghosts Arcade");}
-    },holo(info){clawAuto();clawHolo?.frame(info);}});
+    },holo(info){clawAuto();clawHolo?.frame(info);},echoHolo(cam){echoAuto(cam);}});
     world.addEventListener("pointerdown",e=>{if(!clawHolo||!clawHolo.invite())return;if(clawHolo.hit(e)){e.preventDefault();e.stopImmediatePropagation();}},true);
+    // EchoDDT TV stack hologram (24 Dec 2026): the two answer buttons are
+    // clicked straight on the world canvas, like the claw hologram.
+    world.addEventListener("pointerdown",e=>{if(!echoHolo||!echoHolo.invite())return;if(echoHolo.hit(e)){e.preventDefault();e.stopImmediatePropagation();}},true);
+    world.addEventListener("pointermove",e=>{if(echoHolo&&echoHolo.invite())echoHolo.hover(e);});
     explorer.preferences(prefs);
   }
   function applyPrefs(){
     frame.classList.toggle("with-crt",prefs.crt);frame.classList.toggle("classic",prefs.frame==="classic");frame.classList.toggle("still",reduced());
-    frame.dataset.dialogueFont=prefs.dialogueFont;S.setLevels(prefs);explorer?.preferences(prefs);
+    frame.dataset.dialogueFont=prefs.dialogueFont;frame.dataset.cursor=prefs.cursor||"cursorus";frame.dataset.cursorSize=String(prefs.cursorSize??100);frame.dataset.cursorTransparency=String(prefs.cursorTransparency??0);frame.style.setProperty("--panel-alpha",String((prefs.panelOpacity??75)/100));S.setLevels(prefs);explorer?.preferences(prefs);
   }
-  function setting(k,v){prefs[k]=v;applyPrefs();Memory.savePrefs(prefs);}
+  function setting(k,v){prefs[k]=v;if(k==="rideTutorial"&&!v)finishTutOffer();applyPrefs();Memory.savePrefs(prefs);}
   async function toggleSound(b){
     if(b)b.disabled=true;
     try{soundOn=await S.toggle();setting("audioEnabled",soundOn);if(b){b.textContent=soundOn?"Sound on":"Sound off";b.setAttribute("aria-pressed",String(soundOn));}}
@@ -359,25 +366,147 @@
     }});
   }
   // Personal boards are scene objects, not purchasable inventory items.
-  const rideKeys=new Set(["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright","q","f","g","e","shift"," ","z","x","r","1","2","3","4","5","6"]);
+  const rideKeys=new Set(["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright","q","f","g","e","shift"," ","c","x","r","v","1","2","3","4","5","6"]);
   let mobPanel=null,mobInfo=null;
   function renderMobPanels(info){
-    const n=$("mobility-hud"),hudToggle=$("mob-hud-toggle"),tip=$("move-tip"),tipToggle=$("mob-tip-toggle");
+    const n=$("mobility-hud"),hudToggle=$("mob-hud-toggle"),tip=$("move-tip"),tipToggle=$("mob-tip-toggle"),camToggle=$("mob-cam-toggle"),camLabel=$("mob-cam-label");
+    const far=state.mobility?.camera==="far",camTitle=far?"Camera · far view (click for the close chase view)":"Camera · close view (click for the zoomed-out view)";
+    if(camToggle){camToggle.hidden=!info;camToggle.setAttribute("aria-pressed",String(far));camToggle.setAttribute("aria-label",camTitle);camToggle.title=camTitle;}
+    if(camLabel)camLabel.textContent=far?"Camera · Far":"Camera";
     if(n)n.hidden=!info||mobPanel!=="hud";
     if(tip)tip.hidden=!!info&&mobPanel!=="tip";
     if(hudToggle){const open=!!info&&mobPanel==="hud",label=open?"Hide hoverboard panel":"Show hoverboard panel";hudToggle.hidden=!info;hudToggle.setAttribute("aria-expanded",String(open));hudToggle.setAttribute("aria-label",label);hudToggle.title=label;}
     if(tipToggle){const open=!!info&&mobPanel==="tip",label=open?"Hide ride controls guide":"Show ride controls guide";tipToggle.hidden=!info;tipToggle.setAttribute("aria-expanded",String(open));tipToggle.setAttribute("aria-label",label);tipToggle.title=label;}
     frame.classList.toggle("mob-hud-open",!!info&&mobPanel==="hud");
   }
+  // Highest Vanity Split hold (22 Dec 2026): only a clean split on normal air time
+  // counts. A split on the Lido Sunwheel launch has no timer and never counts here.
+  // The best time is kept in local storage and shown in the High scores section.
+  const FLEX_BEST_KEY="angelmech.mobility.flexBest";let flexBestMs=0,flexRecordMs=0;
+  try{const raw=typeof localStorage!=="undefined"?localStorage.getItem(FLEX_BEST_KEY):null,got=raw?JSON.parse(raw):null;if(got&&Number.isFinite(got.ms))flexBestMs=Math.max(0,Math.round(got.ms));}catch(e){}
+  function noteFlexBest(t){
+    const fl=t&&t.flexLast;if(!fl||!fl.clean||fl.wheel||!Number.isFinite(fl.ms))return;
+    if(fl.ms>flexBestMs){flexBestMs=Math.round(fl.ms);flexRecordMs=flexBestMs;try{if(typeof localStorage!=="undefined")localStorage.setItem(FLEX_BEST_KEY,JSON.stringify({ms:flexBestMs}));}catch(e){}}
+  }
+  // Ride cue panels (24 Dec 2026). Level 1 (learn): beginner commands that appear
+  // only at the moment they help, then "End tutorial?" after ten minutes of riding.
+  // Level 2 (judge): the judge feed that stays while riding, with a small ×. It shows the newest trick lines up to the saved line limit (2 by default; the live line takes one slot when it runs).
+  // Cue panel layout (24 Dec 2026): the Level 1 and Level 2 panels can be dragged by
+  // their body or title bar and resized from the corner grip. The place and size are
+  // kept per panel in local storage, so they survive a reload; "Reset panel positions
+  // and sizes" in Settings clears them. Placed panels use position:fixed, so #ride-cues
+  // has no transform (margin auto centring) and the first drag pins every visible panel
+  // at its current screen place: a dropped panel lands exactly under the pointer.
+  const CUE_LAYOUT_KEY="angelmech.cueLayout",CUE_PANEL_IDS=["cue-tutorial","cue-judge"];
+  let cueLayout={};
+  try{const raw=typeof localStorage!=="undefined"?localStorage.getItem(CUE_LAYOUT_KEY):null,got=raw?JSON.parse(raw):null;if(got&&typeof got==="object")for(const id of CUE_PANEL_IDS){const l=got[id];if(l&&[l.x,l.y,l.w,l.h].every(Number.isFinite))cueLayout[id]={x:Math.round(l.x),y:Math.round(l.y),w:Math.round(l.w),h:Math.round(l.h)};}}catch(e){}
+  function saveCueLayout(){try{if(typeof localStorage!=="undefined")localStorage.setItem(CUE_LAYOUT_KEY,JSON.stringify(cueLayout));}catch(e){}}
+  function cueClamp(l){
+    const vw=typeof innerWidth==="number"?innerWidth:1280,vh=typeof innerHeight==="number"?innerHeight:800,minW=220,minH=56;
+    const w=Math.min(Math.max(Math.round(l.w||380),minW),Math.max(minW,vw-8)),h=Math.min(Math.max(Math.round(l.h||96),minH),Math.max(minH,vh-8));
+    return {x:Math.min(Math.max(Math.round(l.x||0),4),Math.max(4,vw-w-4)),y:Math.min(Math.max(Math.round(l.y||0),4),Math.max(4,vh-h-4)),w,h};
+  }
+  function applyCueLayout(panel,id){
+    if(!panel||!panel.style)return;
+    const l=cueLayout[id];
+    if(l){const c=cueClamp(l);panel.style.position="fixed";panel.style.left=c.x+"px";panel.style.top=c.y+"px";panel.style.width=c.w+"px";panel.style.height=c.h+"px";panel.style.right="auto";panel.style.bottom="auto";panel.style.maxHeight="none";panel.style.transform="none";panel.style.margin="0";panel.classList.add("cue-placed");}
+    else{for(const k of ["position","left","top","width","height","right","bottom","maxHeight","transform","margin"])panel.style[k]="";if(panel.classList.contains("cue-placed"))panel.classList.remove("cue-placed");if(panel.classList.contains("cue-dragging"))panel.classList.remove("cue-dragging");}
+  }
+  function resetCueLayout(){cueLayout={};saveCueLayout();for(const id of CUE_PANEL_IDS)applyCueLayout($(id),id);}
+  function initCuePanel(panel,id){
+    if(!panel||typeof panel.addEventListener!=="function"||panel.dataset.cueDrag==="1")return;
+    panel.dataset.cueDrag="1";panel.classList.add("cue-can-move");
+    if(!panel.title)panel.title="Drag to move · pull the corner grip to resize";
+    const grip=el("button",null,"cue-grip");grip.type="button";grip.tabIndex=-1;grip.setAttribute("aria-label","Resize panel");grip.title="Drag the corner to resize";panel.append(grip);
+    let drag=null;
+    const begin=(ev,resize)=>{
+      if(ev.button!==undefined&&ev.button>0)return;
+      if(!cueLayout[id]){
+        for(const pid of CUE_PANEL_IDS){const pn=$(pid);if(pn&&!cueLayout[pid]){const rc=pn.getBoundingClientRect();if(rc.width>0&&rc.height>0)cueLayout[pid]=cueClamp({x:rc.left,y:rc.top,w:rc.width,h:rc.height});}}
+      }
+      if(!cueLayout[id]){const r=panel.getBoundingClientRect();cueLayout[id]=cueClamp({x:r.left,y:r.top,w:r.width,h:r.height});}
+      for(const pid of CUE_PANEL_IDS)applyCueLayout($(pid),pid);
+      const l=cueLayout[id];drag={resize,px:ev.clientX,py:ev.clientY,x:Math.round(l.x),y:Math.round(l.y),w:Math.round(l.w),h:Math.round(l.h)};
+      panel.classList.add("cue-dragging");try{panel.setPointerCapture(ev.pointerId);}catch(e){}
+      if(ev.preventDefault)ev.preventDefault();if(ev.stopPropagation)ev.stopPropagation();
+    };
+    panel.addEventListener("pointerdown",ev=>{
+      const t=ev.target;
+      if(t&&typeof t.closest==="function"){
+        if(t.closest(".cue-grip")){begin(ev,true);return;}
+        if(t.closest("button,a,input,select,textarea,label"))return;
+        const sc=t.closest(".cue-feed,.cue-end");
+        if(sc&&sc.scrollHeight>sc.clientHeight+1&&ev.offsetX>=sc.clientWidth)return;
+      }
+      begin(ev,false);
+    });
+    panel.addEventListener("pointermove",ev=>{
+      if(!drag)return;
+      if(ev.buttons===0&&ev.pointerType!=="touch"){end(ev);return;}
+      const dx=ev.clientX-drag.px,dy=ev.clientY-drag.py,raw=drag.resize?{x:drag.x,y:drag.y,w:drag.w+dx,h:drag.h+dy}:{x:drag.x+dx,y:drag.y+dy,w:drag.w,h:drag.h},c=cueClamp(raw);
+      // A move keeps the saved size even in a smaller window; a resize saves the clamped size.
+      cueLayout[id]=drag.resize?c:{x:c.x,y:c.y,w:Math.max(220,Math.round(raw.w)),h:Math.max(56,Math.round(raw.h))};
+      applyCueLayout(panel,id);
+    });
+    const end=ev=>{if(!drag)return;drag=null;panel.classList.remove("cue-dragging");saveCueLayout();try{panel.releasePointerCapture(ev.pointerId);}catch(e){}};
+    panel.addEventListener("pointerup",end);panel.addEventListener("pointercancel",end);panel.addEventListener("lostpointercapture",end);
+  }
+  if(typeof window!=="undefined"&&typeof window.addEventListener==="function")window.addEventListener("resize",()=>{for(const id of CUE_PANEL_IDS)applyCueLayout($(id),id);});
+  let judgeHidden=false,cueRows=[];
+  function finishTutOffer(){if(state.mobility&&state.mobility.tutOffer!==2){state.mobility.tutOffer=2;if(typeof save==="function")save();}}
+  function setRideTutorialPreference(on){
+    prefs.rideTutorial=on;
+    if(typeof setting==="function")setting("rideTutorial",on);else if(!on)finishTutOffer();
+  }
+  function clearCueNode(n){if(!n)return;if(typeof n.replaceChildren==="function")n.replaceChildren();else n.children=[];}
+  function setCueRow(row,e,i){
+    if(!row)return;clearCueNode(row);row.hidden=!e;
+    row.className="cue-feed-row"+(e&&e.tone?" cue-"+e.tone:"");
+    row.style.opacity=String(Math.max(.42,1-i*.16));
+    if(!e)return;
+    if(e.tag)row.append(el("span",e.tag,"cue-mini-tag"));
+    row.append(el("b",e.text,"cue-text"));
+    if(e.detail)row.append(el("small",e.detail,"cue-detail"));
+    if(e.record)row.append(el("span","NEW RECORD","cue-record"));
+  }
+  function renderRideCues(info){
+    const wrap=$("ride-cues"),tut=$("cue-tutorial"),judge=$("cue-judge"),endBox=$("cue-tut-end"),feedEl=$("cue-feed"),liveEl=$("cue-live"),idle=$("cue-idle"),tag=$("cue-tut-tag"),main=$("cue-tut-main"),sub=$("cue-tut-sub");
+    if(!wrap||!tut||!judge)return;
+    // Judge rows follow the Customize setting (1 to 6 lines, default 2); the live line shares the cap.
+    const rows=Math.min(6,Math.max(1,Math.round(prefs.cueRows||2)));
+    if(feedEl&&(feedEl.children.length!==rows||cueRows.length!==rows)){clearCueNode(feedEl);for(let i=0;i<rows;i++)feedEl.append(el("div",null,"cue-feed-row"));cueRows=Array.from(feedEl.children);}
+    applyCueLayout(tut,"cue-tutorial");applyCueLayout(judge,"cue-judge");
+    const on=!!info&&prefs.rideTutorial!==false,cue=info&&info.cue?info.cue:null,rt=(info&&info.rideTime)||0;
+    // End tutorial offer (24 Dec 2026): it happens once, after the first ten minutes of riding, and is saved as state.mobility.tutOffer in the memory card. It then stays in the tutorial panel, ride after ride and after reloads, until the player removes it: End tutorial (or the Settings toggle) ends the tutorial, Keep tutorial keeps it, and either way the offer is done and never returns.
+    let offer=(state.mobility&&state.mobility.tutOffer)||0;if(on&&rt>=600&&offer===0){offer=1;if(state.mobility){state.mobility.tutOffer=1;if(typeof save==="function")save();}}
+    const prompt=on&&offer===1,showTut=on&&(!!cue||prompt);
+    tut.hidden=!showTut;if(endBox)endBox.hidden=!showTut||!prompt;
+    if(showTut){
+      if(cue&&tag&&main){tag.textContent="LEVEL 1 · "+(cue.tag||"LEARN");main.textContent=cue.text||"";main.hidden=false;if(sub){sub.textContent=cue.sub||"";sub.hidden=!cue.sub;}}
+      else{tag.textContent="LEVEL 1 · TUTORIAL";main.hidden=true;sub.hidden=true;}
+      endBox.hidden=!prompt;
+    }
+    const judgeOn=!!info&&!judgeHidden;judge.hidden=!judgeOn;
+    if(judgeOn){
+      const feed=(info.feed||[]).slice(-rows).reverse(),live=info.live||null,slots=live?Math.max(0,rows-1):rows;
+      for(let i=0;i<rows;i++){
+        const e=i<slots?feed[i]||null:null,rec=!!(e&&e.ms&&!e.wheel&&e.ms===flexRecordMs&&e.ms===flexBestMs);
+        setCueRow(cueRows[i],e?{...e,record:rec}:null,i);
+      }
+      if(liveEl){liveEl.hidden=!live;clearCueNode(liveEl);if(live){if(live.tag)liveEl.append(el("span",live.tag,"cue-mini-tag"));liveEl.append(el("b",live.text||"","cue-text"));if(live.detail)liveEl.append(el("small",live.detail,"cue-detail"));}}
+      if(idle)idle.hidden=!!(feed.length||live);
+    }
+    wrap.hidden=!showTut&&!judgeOn;
+  }
   function rideHUD(info){
     if(!Mob||!$("mobility-hud"))return;
     const n=$("mobility-hud"),touch=$("mob-touch"),quay=state.room==="quay";
     mobInfo=info||null;if(!info)mobPanel=null;
     renderMobPanels(mobInfo);touch.hidden=!info;frame.classList.toggle("mob-riding",!!info);
-    if(info)$("move-tip").textContent="W/S drive · air: release W, tap W for a hover burst, then F: Moonloop backflip (F works for 0.65s after the burst) · S tap: Moonball carve · stop S: reverse, double-tap: fast reverse · double-tap moving S: brake · W+S polarity lock · A/D carve · Q thrust, hold in air to lift · F/G flip/grab · F+G: Seraph Sling · 1–6 air tricks, pair digits to fuse · Shift+F halo · E latch, E+Z/X rail/magnet spin · E+R at a bowl rim: Moonwheel (press early or in the air; faster at high speed, magnetized to the rim, dives back in) · Z/X spin, Space+Z/X perfect landing sync · R Ophanim Retrospin · Space hop/brace · clean carve/spin/trick chains unlock Luxury Combo (arms behind back, extra chromatic trails and sparks) · J reset route · follow the glowing dive arrows into the bowls · B "+(quay?"dismount":"return");
-    else if(state.room==="quay"&&state.mobility?.selected)$("move-tip").textContent="W A S D / scroll to walk · B ride on eastern coast";
+    if(info)$("move-tip").textContent="W/S drive · air: release W, tap W for a hover burst, then F: Moonloop backflip (F works for 0.65s after the burst) · S: hold to brake at any speed; S tap under 18 km/h: reverse; S double-tap: fast reverse up to 100 km/h; S + A or S + D at 18 km/h and over: Moonball carve; S held at stop: reverse · W+S polarity lock (emergency brake at any speed) · A/D steer · Q thrust, hold in air to lift · F/G flip/grab · F+G: Seraph Sling · 1–6 air tricks, pair digits to fuse · Shift+F halo · E latch, E+C/X rail/magnet spin · E+R at a bowl rim: Moonwheel (press early or in the air; faster at high speed, magnetized to the rim, dives back in) · C/X spin, Space+C/X perfect landing sync · R Ophanim Retrospin · V Vanity Split: only in the air just after an R spin (Ophanim Retrospin), a Halo spin or a Moonloop — hold V for the splits with the board behind her back; let go before she gets too close to the ground to score the held seconds, hold too long and she falls and gets back up · Space hop/brace · Luxury Combo: land a Halo spin, Moonloop or Moonwheel perfectly, complete a Moonball carve and lock a C/X landing spin with Space at LOCK NOW while the flow is live (arms behind back, extra chromatic trails and sparks) · J reset route · follow the glowing dive arrows into the bowls · Lido Sunwheel (the spinning wheel on the checkered dance floor): it launches her up in a fast spin, W flies forward in the air, and a Vanity Split there has no timer and no high score · B "+(quay?"dismount":"return")+(quay?" · Hold K + L for 2 seconds: step off and carry the board under her arm at her side":"");
+    else if(state.room==="quay"&&state.mobility?.selected)$("move-tip").textContent="W A S D / scroll to walk · B ride on eastern coast · hold K + L for 2 seconds to mount"+(explorer?.isCarrying?.()?" · board carried at her side":"");
     else $("move-tip").innerHTML='W A S D / scroll to walk <span>·</span> drag to look';
-    if(!info){updatePrompt();return;}
+    if(!info){judgeHidden=false;renderRideCues(null);updatePrompt();return;}
     const {profile,sim:t,notice,route}=info,tele=t.telemetry,gs=t.groundSpin,airLiftBoard=(Mob.params(profile.id)?.airLiftTime||0)>0;
     $("mob-owner").textContent=profile.owner.toUpperCase()+" / NMF";$("mob-board").textContent=profile.name;$("mob-style").textContent=profile.style;
     $("mob-speed").textContent=Math.round(t.speed*3.6);$("mob-mode").textContent=tele.luxuryCombo?"LUXURY COMBO":t.reverse?"REVERSE":(tele.mode||"Hover").toUpperCase();
@@ -387,28 +516,49 @@
     const cart=t.rimCartwheel,cartReady=!!tele.rimCartwheelReady,cartNear=!!(tele.rimCartwheelNear||tele.rimCartwheelArmed);
     const cartRate=cart?Math.round((cart.spinRate||0)*180/Math.PI):Math.round(tele.rimCartwheelRate||0);
     const cartCue=cart?"E + R · MOONWHEEL · "+Math.round((cart.progress||0)*100)+"% · "+cartRate+"°/s":cartReady?"E + R · MOONWHEEL READY":cartNear?"E + R · MOONWHEEL · "+(tele.rimCartwheelArmed?"ARMED · ":"")+(tele.rimCartwheelReason||"GET READY"):"";
-    const latchCue=(cart?cartCue:t.latchSpin?((t.latchSpin.kind==="rail"?"RAIL":"MAGNET")+" SPIN · "+String(t.latchSpin.entry.name).toUpperCase()+" · "+Math.round((t.latchSpin.progress||0)*100)+"%"):t.wall?"E · WALL LATCHED · Z WHIP / X ROTOR":t.rail?"E · RAIL GRIND · Z WHIP / X ROTOR":cartReady?cartCue:tele.wallReady||tele.railReady?"E NOW · MAGNETIC LATCH":cartNear?cartCue:"HOLD E · MAGNETIC LATCH");
+    const latchCue=(cart?cartCue:t.latchSpin?((t.latchSpin.kind==="rail"?"RAIL":"MAGNET")+" SPIN · "+String(t.latchSpin.entry.name).toUpperCase()+" · "+Math.round((t.latchSpin.progress||0)*100)+"%"):t.wall?"E · WALL LATCHED · C WHIP / X ROTOR":t.rail?"E · RAIL GRIND · C WHIP / X ROTOR":cartReady?cartCue:tele.wallReady||tele.railReady?"E NOW · MAGNETIC LATCH":cartNear?cartCue:"HOLD E · MAGNETIC LATCH");
+    const luxDone=Array.isArray(tele.luxuryParts)?tele.luxuryParts:[false,false,false],luxCue=["AIR","CARVE","C/X LOCK"].map((l,i)=>luxDone[i]?"["+l+"]":l).join(" · ");
     const cues=[
       [t.wall||t.rail||tele.cornerReady?"Q · VAULT":airLiftBoard&&t.airborne?(t.telemetry.boost>20?"Q · AIR LIFT":"HOLD Q · AIR LIFT"):"Q · THRUST",!!(t.wall||t.rail||tele.cornerReady||airLiftBoard&&t.airborne&&t.telemetry.boost>20)],
       [airCue,!!(loopReady||tele.overheadReady||t.airborne)],
       [latchCue,!!(t.rimCartwheel||cartReady||cartNear||t.latchSpin||t.wall||t.rail||tele.wallReady||tele.railReady)],
       [t.maneuver?("AIR TRICK · "+(t.maneuver.fused?"FUSION · ":"")+String(t.maneuver.name).toUpperCase()+" · "+Math.round((t.maneuver.progress||0)*100)+"%"):(tele.airTricks&&tele.airTricks.length?"1–6 READY · "+tele.airTricks.join(" ")+" · PAIR TO FUSE":"1–6 · AIR TRICKS · "+(t.airborne?"NEED CLEARANCE / SPEED / AIR":"HOP FIRST")),!!(t.maneuver||tele.airTricks&&tele.airTricks.length)],
       [tele.retroActive?("OPHANIM RETROSPIN · "+Math.round(((t.retro&&t.retro.progress)||0)*100)+"% · "+((t.retro&&t.retro.air)?"COUNTERPROPULSION":"GROUND SPIN")):tele.retroReady?"R · OPHANIM RETROSPIN READY":"R · RETROSPIN · "+(tele.retroReason||"AIR OR GROUND"),!!(tele.retroActive||tele.retroReady)],
-      [gs?(tele.spinLockReady?"SPACE · LOCK NOW":t.spinName+" · "+Math.round(gs.progress*100)+"% · "+(gs.sign>0?"← LEFT":"RIGHT →")):t.airSpin?("Z/X "+t.airSpin.degrees+"° · SPACE PERFECT LANDING"):t.airborne&&tele.landingReady?"SPACE + Z/X · SPIN ON LANDING":"Z/X "+(tele.spinReady?"READY":"GAIN SPEED")+" · "+(t.spinDirection>0?"← LEFT":"RIGHT →"),!!(gs||tele.spinReady||t.airSpin||t.spinDirection>0||t.airborne&&tele.landingReady)],
+      [gs?(tele.spinLockReady?"SPACE · LOCK NOW":t.spinName+" · "+Math.round(gs.progress*100)+"% · "+(gs.sign>0?"← LEFT":"RIGHT →")):t.airSpin?("C/X "+t.airSpin.degrees+"° · SPACE PERFECT LANDING"):t.airborne&&tele.landingReady?"SPACE + C/X · SPIN ON LANDING":"C/X "+(tele.spinReady?"READY":"GAIN SPEED")+" · "+(t.spinDirection>0?"← LEFT":"RIGHT →"),!!(gs||tele.spinReady||t.airSpin||t.spinDirection>0||t.airborne&&tele.landingReady)],
       [tele.landingReady?"SPACE · LAND NOW":"SPACE · HOP / LANDING BRACE",!!tele.landingReady],
-      [t.reverse?("S · REVERSE"+(t.reverseDouble?" · DOUBLE SPEED":" ENGAGED")):t.sBrake?"S HELD · MAGNETIC BRAKE":tele.carveActive?"S TAP · MOONBALL CARVE · "+((tele.carveRemaining||0).toFixed(1))+"s":tele.mode==="Polarity lock"?"W + S · POLARITY LOCK":tele.reverseReady?("S · HOLD TO REVERSE "+(t.reverseDouble?"FAST ":"")+Math.round((tele.reverseProgress||0)*100)+"%"):"S · CARVE / STOP REVERSE · DOUBLE-TAP BRAKE",!!(t.reverse||t.sBrake||tele.carveActive||tele.reverseReady||tele.mode==="Polarity lock")],
-      [(t.driftBlend||0)>.13?(tele.counterReady?"COUNTERSTEER · OPPOSITE A/D":(tele.slidePhase||"Slide")+" · "+Math.round(Math.abs(t.slip||0)*180/Math.PI)+"°"):"SHIFT + A/D · POWERSLIDE",!!(tele.counterReady||(t.driftBlend||0)>.13)],
+      [t.reverse?("S · REVERSE"+(t.reverseDouble?" · DOUBLE SPEED":" ENGAGED")):t.reverseLatch?("S · REVERSE "+(t.reverseDouble?"FAST · ":"")+"BRAKING"):tele.carveActive?"S + A/D · MOONBALL CARVE · "+((tele.carveRemaining||0).toFixed(1))+"s":t.sBrake?"S HELD · MAGNETIC BRAKE":tele.mode==="Polarity lock"?"W + S · POLARITY LOCK AT ANY SPEED":tele.reverseReady?("S · HOLD TO REVERSE "+(t.reverseDouble?"FAST ":"")+Math.round((tele.reverseProgress||0)*100)+"%"):"S · HOLD BRAKE · S+A/D CARVE · TAP REVERSE < 18 KM/H · DOUBLE-TAP 100 KM/H",!!(t.reverse||t.reverseLatch||t.sBrake||tele.carveActive||tele.reverseReady||tele.mode==="Polarity lock")],
+      [(t.driftBlend||0)>.13?(tele.counterReady?"COUNTERSTEER · OPPOSITE A/D":(tele.slidePhase||"Slide")+" · "+Math.round(Math.abs(t.slip||0)*180/Math.PI)+"°"):"S + A/D · CARVE / BRAKE SLIDE",!!(tele.counterReady||(t.driftBlend||0)>.13)],
       [t.buffUntil>t.time?"CLEAN TRICK · DRIVE +"+Math.round(t.buffPower*100)+"% · "+(t.buffUntil-t.time).toFixed(1)+"s":t.airborne?"W · HOVER BURST ×"+(tele.airBursts??0)+(t.airBurst>0?" · BURNING":""):"W · PROPULSION"+(t.reverse?" · R":t.forwardSpeed<-.1?" · R COAST":"")+((tele.coastHold||0)>.05?" · GLIDE "+(tele.coastHold||0).toFixed(1)+"s":""),!!(t.buffUntil>t.time||t.previous&&t.previous.w||t.airBurst>0)],[tele.bowlGuide&&tele.bowlGuide.active?(tele.bowlGuide.ready?"W · DIVE LINE ALIGNED · A/D TRIM":"A/D · FOLLOW THE DIVE ARROWS"):"W · BOWL DIVE LINE · A/D ALIGN",!!(tele.bowlGuide&&tele.bowlGuide.active&&tele.bowlGuide.ready)],
-      [tele.luxuryCombo?"LUXURY COMBO · ARMS BEHIND BACK · "+(tele.luxuryChain||0)+" CLEAN CHAIN":"LUXURY COMBO · "+(tele.luxuryChain||0)+"/"+(tele.luxuryNeed||4)+" CLEAN MOVES",!!(tele.luxuryCombo||tele.luxuryChain>0)]
+      [tele.luxuryCombo?"LUXURY COMBO · ARMS BEHIND BACK · "+(tele.luxuryChain||0)+" CLEAN CHAIN":"LUXURY COMBO · "+(tele.luxuryChain||0)+"/"+(tele.luxuryNeed||3)+" · "+luxCue,!!(tele.luxuryCombo||tele.luxuryChain>0)],
+      [t.flex?(t.wheel?"VANITY SPLIT · WHEEL SPLIT · NO TIMER":"VANITY SPLIT · "+(t.flex.t||0).toFixed(3)+" s · LET GO BEFORE THE GROUND"):t.fallen?"FELL · GETTING BACK UP":tele.flexReady?"V · VANITY SPLIT READY · "+(tele.flexWindow||0).toFixed(1)+"s":"V · VANITY SPLIT · AFTER R SPIN, HALO OR MOONLOOP",!!(t.flex||t.fallen||tele.flexReady)],
+      [t.wheel?"SUNWHEEL SPIN · W · FLY FORWARD · V · WHEEL SPLIT (NO TIMER)":"",!!t.wheel]
     ];
     const container=$("mob-cues");if(!container.children.length)cues.forEach(()=>container.append(el("div")));
     cues.forEach(([txt,ready],i)=>{container.children[i].textContent=txt;container.children[i].classList.toggle("mob-ready",ready);});
     $("mob-reward").textContent=(notice?notice+" · ":"")+"TRICK POINTS "+t.score;
-    const flowBase=t.flowTags.length?t.flowTags.length+" STAGE FLOW · "+t.flowTags.map(v=>v.label).join(" → "):"",luxLine=tele.luxuryCombo?"LUXURY COMBO · "+(tele.luxuryChain||0)+" CLEAN CHAIN":(tele.luxuryChain>0?"LUXURY COMBO "+(tele.luxuryChain||0)+"/"+(tele.luxuryNeed||4)+" · KEEP IT CLEAN":"");
+    const flowBase=t.flowTags.length?t.flowTags.length+" STAGE FLOW · "+t.flowTags.map(v=>v.label).join(" → "):"",luxLine=tele.luxuryCombo?"LUXURY COMBO · "+(tele.luxuryChain||0)+" CLEAN CHAIN":(tele.luxuryChain>0?"LUXURY COMBO "+(tele.luxuryChain||0)+"/"+(tele.luxuryNeed||3)+" · "+luxCue:"");
     $("mob-flow").textContent=[luxLine,flowBase].filter(Boolean).join(" · ");
-    $("mob-route-label").hidden=quay;$("mob-reset").hidden=quay;$("mob-exit").textContent=quay?"Dismount · B":"Return to atelier · B";
+    noteFlexBest(t);const bestEl=$("mob-flex-best");if(bestEl)bestEl.textContent=(flexBestMs/1000).toFixed(3)+" s";
+    renderRideCues(info);
+    $("mob-route-label").hidden=quay;$("mob-floor-label").hidden=quay;$("mob-reset").hidden=quay;$("mob-exit").textContent=quay?"Dismount · B":"Return to atelier · B";
     if(!quay&&document.activeElement!==$("mob-route"))$("mob-route").value=route;
+    if(!quay&&document.activeElement!==$("mob-floor"))$("mob-floor").value=state.mobility?.terrainLook||Mob.terrainLook?.()||"black-water";
     updatePrompt();
+  }
+  // Freeride Pier floor screen look: saved in the memory card, applied live to the
+  // ride floor canvas, and cycled with T while riding. Visual only.
+  function setFloorLook(id){
+    if(!Mob||!Mob.valid)return false;
+    const list=Mob.terrainLooks||[],hit=list.find(([v])=>v===id);
+    if(!hit)return false;
+    if(!state.mobility)state.mobility={};
+    state.mobility.terrainLook=id;Mob.setTerrainLook?.(id);
+    const sel=$("mob-floor");if(sel)sel.value=id;
+    toast("Floor screen · "+hit[1],"crt-blue");return true;
+  }
+  function cycleFloorLook(){
+    const list=Mob?.terrainLooks||[],cur=state?.mobility?.terrainLook||Mob?.terrainLook?.(),i=list.findIndex(([v])=>v===cur),next=list[(i+1)%list.length];
+    if(next&&setFloorLook(next[0]))save();
   }
   function launchPier(id=state.mobility?.board){
     if(!Mob||!Mob.valid(id))return;
@@ -421,10 +571,10 @@
     if(!Mob||!inGame||transition||speech||panel.open||dance)return;
     if(state.room==="freeride"){
       const m=Mob.mounts.find(m=>m.id===state.mobility.board)||Mob.mounts[0];
-      Mob.silence();visit("coonglove",false,m.approach);return;
+      Mob.silence();toast("Stepped off · "+Mob.profiles[state.mobility.board].name+" back at Coonglove & Glass");visit("coonglove",false,m.approach);return;
     }
     if(explorer.isRiding?.()){
-      if(explorer.endQuayRide()){save();world.focus({preventScroll:true});toast("Dismounted · "+Mob.profiles[state.mobility.board].name);}
+      if(explorer.endQuayRide()){save();world.focus({preventScroll:true});toast("Stepped off · "+Mob.profiles[state.mobility.board].name+" carried under her arm");}
       return;
     }
     if(state.room==="quay"&&state.mobility?.selected&&explorer.startQuayRide?.()){
@@ -432,6 +582,39 @@
       world.focus({preventScroll:true});toast(Mob.profiles[state.mobility.board].name+" · "+Mob.profiles[state.mobility.board].style);return;
     }
     if(state.room==="quay")toast(state.mobility?.selected?"Mount on the wide eastern coast, beyond the gold seam.":"Select a board at Coonglove & Glass first.");
+  }
+  // Hold K + L together for two seconds to step off the board (or to mount again).
+  // K and L have no other binding. While riding on the coast she steps off and
+  // walks normally with the board under her arm at her side; holding K + L again
+  // on the wide eastern coast mounts the board; in the Freeride Pier the same hold leaves the ride and returns to the atelier. Releasing either key cancels.
+  const stepOff={ms:2000,keys:new Set(),start:0,fired:false,frame:0};
+  function stepOffReady(){return !!(Mob&&inGame&&!panel.open&&!speech&&!transition&&!dance&&!(typeof clawOpen!=="undefined"&&clawOpen)&&state&&(state.room==="quay"||(state.room==="freeride"&&explorer?.isRiding?.())));}
+  function stepOffHide(){const n=$("step-off");if(n){n.hidden=true;n.style.removeProperty("--p");}}
+  function stepOffClear(){stepOff.keys.clear();stepOff.start=0;stepOff.fired=false;if(stepOff.frame){cancelAnimationFrame(stepOff.frame);stepOff.frame=0;}stepOffHide();}
+  function stepOffPaint(now){
+    const n=$("step-off");if(!n)return;
+    if(!stepOffReady()||!stepOff.keys.has("k")||!stepOff.keys.has("l")){n.hidden=true;return;}
+    const p=stepOff.start?Math.max(0,Math.min(1,(now-stepOff.start)/stepOff.ms)):0,riding=!!explorer?.isRiding?.();
+    n.hidden=false;n.style.setProperty("--p",p.toFixed(3));
+    n.textContent=(riding?"Step off":"Mount")+" · hold K + L · "+(p*stepOff.ms/1000).toFixed(1)+" / "+(stepOff.ms/1000).toFixed(1)+" s";
+  }
+  function stepOffLoop(){
+    stepOff.frame=0;const now=performance.now();
+    if(!stepOffReady()||!stepOff.keys.has("k")||!stepOff.keys.has("l")){stepOff.start=0;stepOff.fired=false;stepOffHide();return;}
+    if(stepOff.start&&now-stepOff.start>=stepOff.ms){stepOff.start=0;stepOff.fired=true;stepOffHide();rideToggle();return;}
+    stepOffPaint(now);stepOff.frame=requestAnimationFrame(stepOffLoop);
+  }
+  function stepOffKey(k,down){
+    if(k!=="k"&&k!=="l")return false;
+    if(!down){
+      if(stepOff.keys.delete(k)&&stepOff.keys.size<2){stepOff.start=0;stepOff.fired=false;if(stepOff.frame){cancelAnimationFrame(stepOff.frame);stepOff.frame=0;}stepOffPaint(performance.now());}
+      return true;
+    }
+    if(!stepOffReady()){stepOffClear();return false;}
+    if(stepOff.keys.has(k))return true;
+    stepOff.keys.add(k);
+    if(stepOff.keys.size===2&&!stepOff.fired&&!stepOff.start){stepOff.start=performance.now();stepOffPaint(stepOff.start);if(!stepOff.frame)stepOff.frame=requestAnimationFrame(stepOffLoop);}
+    return true;
   }
   function boardPanel(id){
     if(!Mob||!Mob.valid(id))return;
@@ -456,6 +639,11 @@
     for(const [id,name] of Mob.routes){const op=el("option",name);op.value=id;$("mob-route").append(op);}
     $("mob-route").onchange=()=>{explorer?.resetRide?.($("mob-route").value);save();world.focus({preventScroll:true});};
     $("mob-reset").onclick=()=>{explorer?.resetRide?.($("mob-route").value);save();world.focus({preventScroll:true});};
+    if($("mob-floor")){
+      for(const [id,name] of Mob.terrainLooks||[]){const op=el("option",name);op.value=id;$("mob-floor").append(op);}
+      $("mob-floor").value=Mob.terrainLook?.()||"black-water";
+      $("mob-floor").onchange=()=>{setFloorLook($("mob-floor").value);save();world.focus({preventScroll:true});};
+    }
     $("mob-exit").onclick=rideToggle;
     for(const b of document.querySelectorAll("[data-ride]")){
       b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);explorer?.key(b.dataset.ride,true);});
@@ -465,6 +653,14 @@
   const toggleMobPanel=(name,ev)=>{mobPanel=mobPanel===name?null:name;renderMobPanels(mobInfo);if(ev?.detail>0)world.focus?.({preventScroll:true});};
   if($("mob-hud-toggle")&&$("mobility-hud"))$("mob-hud-toggle").onclick=ev=>toggleMobPanel("hud",ev);
   if($("mob-tip-toggle")&&$("move-tip"))$("mob-tip-toggle").onclick=ev=>toggleMobPanel("tip",ev);
+  const toggleRideCamera=ev=>{if(!state.mobility)state.mobility={};state.mobility.camera=state.mobility.camera==="far"?"near":"far";save();renderMobPanels(mobInfo);if(mobInfo)renderRideCues(mobInfo);if(ev?.detail>0)world.focus?.({preventScroll:true});};
+  if($("mob-cam-toggle"))$("mob-cam-toggle").onclick=toggleRideCamera;
+  function endRideTutorial(){setRideTutorialPreference(false);toast("Tutorial ended · turn the beginner cues back on in the menu at any time");renderMobPanels(mobInfo);if(mobInfo)renderRideCues(mobInfo);}
+  function keepRideTutorial(){finishTutOffer();if(mobInfo)renderRideCues(mobInfo);}
+  if($("cue-end-yes"))$("cue-end-yes").onclick=endRideTutorial;
+  if($("cue-end-no"))$("cue-end-no").onclick=keepRideTutorial;
+  if($("cue-judge-close"))$("cue-judge-close").onclick=()=>{judgeHidden=true;renderRideCues(mobInfo);};
+  initCuePanel($("cue-tutorial"),"cue-tutorial");initCuePanel($("cue-judge"),"cue-judge");
 
   function ensureClawHolo(){
     if(!clawHolo&&window.ClawHolo){clawHolo=window.ClawHolo;clawHolo.setup({onPlay:playClaw,onDismiss:dismissClaw});}
@@ -515,12 +711,15 @@
   }
   function checkClaw(){
     if(!clawOpen)return;
-    const info=clawProgress();if(!info)return;
-    if(info.prizes>clawPrizes){clawPrizes=info.prizes;if(!clawWinSeen){clawWinSeen=true;clawRevealSeen=false;clawWinAt=performance.now();}}
-    if(info.reveal)clawRevealSeen=true;
-    // Return after the prize reveal closes: the first prize in this memory card
-    // brings Fiji back to the arcade floor in front of the claw machine.
-    if(clawWinSeen&&((clawRevealSeen&&!info.reveal)||(!clawRevealSeen&&performance.now()-clawWinAt>6000))){
+    const info=clawProgress(),now=performance.now();if(!info)return;
+    if(info.prizes>clawPrizes){clawPrizes=info.prizes;clawWinAt=now;if(!clawWinSeen){clawWinSeen=true;clawRevealSeen=false;}}
+    if(info.reveal){clawRevealSeen=true;clawWinAt=now;}
+    // Return after the last prize reveal closes and the prize count stays quiet
+    // for CLAW_RETURN_QUIET: the first prize in this memory card brings Fiji
+    // back to the arcade floor in front of the claw machine. Two prizes caught
+    // together show both reveals first; a late prize restarts the quiet wait.
+    const quiet=now-clawWinAt;
+    if(clawWinSeen&&((clawRevealSeen&&!info.reveal&&quiet>=CLAW_RETURN_QUIET)||(!clawRevealSeen&&quiet>6000))){
       clawWinSeen=false;
       if(!state.clawReturned){state.clawReturned=true;save();closeClaw(true);}
     }
@@ -546,6 +745,55 @@
   function dismissClaw(){
     clawDismissed=true;
     clawHolo?.close();
+    if(inGame&&!panel.open&&!transition)world.focus({preventScroll:true});
+  }
+  // EchoDDT TV stack hologram (24 Dec 2026): the big claw-style phosphor
+  // notification that opens at the Signalwave CRT TV stack. The Skate Plex
+  // cover shows on the three light-blue screens while Fiji stands under the
+  // billboards; the question folds out early, as soon as she enters the EARLY
+  // approach zone (the Moon Basin exit and forecourt, the north end of the Moon
+  // Basin wall and the Moon Basin lip rail), so riders on the wall or the rail
+  // see it open ahead of them. YES saves the EchoDDT station
+  // (state.mobility.station = "echoddt") so the park radio plays the ten EchoDDT
+  // tracks in shuffled order instead of Asphalt Aquarium FM; NO closes the
+  // question until Fiji leaves the approach zone and comes back.
+  // Two-way prompt (25 Dec 2026): on EchoDDT the same prompt opens with the
+  // reverse question ("Back to Asphalt Aquarium FM?"); YES stores
+  // state.mobility.station = "aquarium" again, so the Aquarium list resumes.
+  // Audio bleed hint (25 Dec 2026): while the prompt is open, echoAuto sends
+  // EchoHolo.hint(x, z) to the ride audio engine (Mob.echoHint), which mixes the
+  // EchoDDT riff under the wind; YES, NO and leaving Freeride clear it at once.
+  function ensureEchoHolo(){
+    if(!echoHolo&&window.EchoHolo){echoHolo=window.EchoHolo;echoHolo.setup({onYes:echoYes,onNo:echoNo});}
+    return echoHolo;
+  }
+  function echoIn(zone){return !!zone&&state.x>=zone.x0&&state.x<=zone.x1&&state.z>=zone.z0&&state.z<=zone.z1;}
+  function echoAuto(cam){
+    const h=ensureEchoHolo();if(!h)return;
+    if(!cam||state.room!=="freeride"){echoDismissed=false;h.zone(false);if(h.invite())h.close();Mob?.echoHint?.(0);return;}
+    h.zone(echoIn(h.ZONE),state.x,state.z);
+    const approach=echoIn(h.EARLY),on=state.mobility?.station==="echoddt";
+    // The same TV stack prompt works both ways (25 Dec 2026): "Play EchoDDT?"
+    // on Asphalt Aquarium FM, "Back to Asphalt Aquarium FM?" on EchoDDT.
+    h.ask?.(on?"back":"play");
+    if(!approach)echoDismissed=false;
+    if(approach&&!echoDismissed){if(!h.invite())h.open();}
+    else if(h.invite())h.close();
+    // Audio bleed hint (25 Dec 2026): a quiet EchoDDT riff under the wind while
+    // the prompt is open, from the lip over the Moon Basin wall (z 99) into the
+    // forecourt; 0 as soon as the prompt is closed, dismissed or off the approach.
+    Mob?.echoHint?.(approach&&h.invite()?(h.hint?.(state.x,state.z)||0):0);
+    h.frame(cam);
+  }
+  function echoYes(){
+    const back=state.mobility?.station==="echoddt";
+    if(state.mobility)state.mobility.station=back?"aquarium":"echoddt";
+    echoDismissed=true;echoHolo?.close();Mob?.echoHint?.(0);save();
+    toast(back?"Park radio switched back to Asphalt Aquarium FM":"Park radio switched to EchoDDT · Ultra Zone Skate Plex");
+    if(inGame&&!panel.open&&!transition)world.focus({preventScroll:true});
+  }
+  function echoNo(){
+    echoDismissed=true;echoHolo?.close();Mob?.echoHint?.(0);
     if(inGame&&!panel.open&&!transition)world.focus({preventScroll:true});
   }
   // Local test shortcut only (127.0.0.1 / localhost): ?arcade=1 starts in the arcade
@@ -657,7 +905,7 @@
     controls.forEach(([key,label])=>{const row=el("div",null,"row");row.append(el("span",key),el("span",label));body.append(row);});
     p("On touchscreens, hold the directional buttons to walk and drag the world to look around. Touch the nearby action to use it.","muted");
     p("The memory card records your position, items and journal in this browser. You can also save from the pause menu.","small");
-    if(Mob){p("Hoverboards · Select Moonmilk or Thornscript at the two Coonglove & Glass workstations. B mounts or dismounts on the wide eastern coast; in the Freeride Pier, B returns to the atelier. Access the pier from either board or the launch sign by the cove, and pick a practice route or press J to restart it in the corner panel. W propels; release W to coast. Tap S for a Moonball carve: a powerslide and quick body spin in place, not a 180, with no brake and no speed loss; she crouches into a ball as a placeholder. At a standstill, hold S to reverse; double-tap S at a standstill for a faster reverse. Double-tap and hold S while moving to brake, then keep holding to reverse after a stop. W+S locks polarity without reverse. A/D carve. F flips and G grabs, and both arms reach for the board; on G the board tilts forward. Hold a direction for W front / nose, S back / tail, A heel / left rail, D 360 shuvit / right rail, or no direction for Kickflip / Indy. Press F and G together in the air for the Seraph Sling flip grab: she holds the board behind her in a backflip. Shift+F spins the halo overhead when clearance and air time allow; the spin fits the air she has left. For the Moonloop backflip, release W, tap W in the air for a hover burst, then press F within the Moonloop window (0.65 seconds after the burst); she pitches backward through a full inversion and balls up in a tuck. Moonloop and Halo spin show a large chrome gothic trick title with Y2K sparkles and the key combination below it. Q gives a hop, vertical thrust, timed corner boost or a wall/rail vault; hold Q for a stronger jump. In the air, hold Q to turn your momentum upward: the board rises and slows its outward speed, so you get a lot of air without flying far. E is the magnetic latch: hold E for a wall ride or rail grind, and release E to leave. At the top rim of any bowl, press E + R for a Moonwheel: the hover field pins the board magnetically to the rim edge, cancels outward flight, and sweeps her feet up and over her head and back down onto the board; higher entry speed makes the spin much faster, and the clean trick scores 260 points plus a speed bonus. Press E + R a little early or while airborne: Moonwheel arms for half a second or catches from farther away and higher up, then dives nose-down back into the bowl faster than she entered. Shift+A/D powerslides; steer opposite when the countersteer cue lights. Tap or hold A for left and D for right before Z (180°) or X (360°); the last press wins, a new ride starts RIGHT, and Space at LOCK NOW earns a perfect spin. Press Z/X in the air with Space at LAND NOW to sync the spin onto a perfect landing; the queued spin also works after an air R retrospin or any other trick. While latched on a rail or magnet wall with E, Z is a super tight 180 (Seraph Rail Whip or Ophanim Magnet Whip) and X is a tight 360 (Mecha Rail Rotor or Roswell Magnet Rotor); these latch combos only work while latched. R is the Ophanim Retrospin: on the ground she spins twice without losing speed; in the air she fires counterpropulsion thrust against her horizontal speed, lifts a little, and spins so she does not fly out of a bowl. It needs speed, clearance and enough air time. Press 1–6 in the air for themed tricks when the clearance, air time and speed gates pass: 1 Seraph Wingover, 2 Mecha Corkscrew, 3 Vapor Moon Drift, 4 Saucer Tractor Spin, 5 Chrome Sunset Double, 6 Nephilim Skyhook. Press a second number within a fifth of a second to fuse the pair; there are 15 combinations, such as 12 Archangel Overdrive or 56 Chrome Nephilim. Space also hops high and short and braces a landing at LAND NOW. On touch screens use the arrow pad to move and the 20-button ride pad for A, W, S, D, F, G, Hop, Q, Halo, Slide, E, Z, X, R and 1–6.","small");}
+    if(Mob){p("Hoverboards · Select Moonmilk or Thornscript at the two Coonglove & Glass workstations. B mounts or dismounts on the wide eastern coast; in the Freeride Pier, B returns to the atelier. Hold K and L together for two seconds to step off the board on the coast: she stands up and walks normally with the board under her arm at her side, and holds K + L for two seconds again on the wide eastern coast to get back on. K and L have no other binding; in the Freeride Pier, holding K and L together for two seconds leaves the ride and returns her to Coonglove & Glass. Access the pier from either board or the launch sign by the cove, and pick a practice route or press J to restart it in the corner panel. W propels; release W to coast. Tap S while going under 18 km/h to reverse; she brakes to a stop, then reverses at normal speed without holding S. Tap S twice to reverse faster, up to 100 km/h. At or above 18 km/h, tap S for a Moonball carve: a powerslide and quick body spin in place, not a 180, with no brake and no speed loss; she crouches into a ball as a placeholder. Holding S at a stop still reverses, and holding S after a double-tap brakes until she stops, then reverses. W+S locks polarity without reverse. A/D carve. F flips and G grabs, and both arms reach for the board; on G the board tilts forward. Hold a direction for W front / nose, S back / tail, A heel / left rail, D 360 shuvit / right rail, or no direction for Kickflip / Indy. Press F and G together in the air for the Seraph Sling flip grab: she holds the board behind her in a backflip. Shift+F spins the halo overhead when clearance and air time allow; the spin fits the air she has left. For the Moonloop backflip, release W, tap W in the air for a hover burst, then press F within the Moonloop window (0.65 seconds after the burst); she pitches backward through a full inversion and balls up in a tuck. Moonloop and Halo spin show a large chrome gothic trick title with Y2K sparkles and the key combination below it. Q gives a hop, vertical thrust, timed corner boost or a wall/rail vault; hold Q for a stronger jump. In the air, hold Q to turn your momentum upward: the board rises and slows its outward speed, so you get a lot of air without flying far. E is the magnetic latch: hold E for a wall ride or rail grind, and release E to leave. At the top rim of any bowl, press E + R for a Moonwheel: the hover field pins the board magnetically to the rim edge, cancels outward flight, and sweeps her feet up and over her head and back down onto the board; higher entry speed makes the spin much faster, and the clean trick scores 260 points plus a speed bonus. Press E + R a little early or while airborne: Moonwheel arms for half a second or catches from farther away and higher up, then dives nose-down back into the bowl faster than she entered. Shift+A/D powerslides; steer opposite when the countersteer cue lights. Tap or hold A for left and D for right before C (180°) or X (360°); the last press wins, a new ride starts RIGHT, and Space at LOCK NOW earns a perfect spin. Press C/X in the air with Space at LAND NOW to sync the spin onto a perfect landing; the queued spin also works after an air R retrospin or any other trick. While latched on a rail or magnet wall with E, C is a super tight 180 (Seraph Rail Whip or Ophanim Magnet Whip) and X is a tight 360 (Mecha Rail Rotor or Roswell Magnet Rotor); these latch combos only work while latched. R is the Ophanim Retrospin: on the ground she spins twice without losing speed; in the air she fires counterpropulsion thrust against her horizontal speed, lifts a little, and spins so she does not fly out of a bowl. It needs speed, clearance and enough air time. V is the Vanity Split: only in the air just after an air R spin (Ophanim Retrospin), a Halo spin or a Moonloop (a short 0.55-second window). Hold V for the splits with the board held flat behind her back while a timer runs; let go before she gets too close to the ground and the held seconds and milliseconds appear on screen in big chrome Y2K numerals (like the 2000 poster). If she still holds V when she is too close to the ground, she falls and has to get back up before she can ride again. Press 1–6 in the air for themed tricks when the clearance, air time and speed gates pass: 1 Seraph Wingover, 2 Mecha Corkscrew, 3 Vapor Moon Drift, 4 Saucer Tractor Spin, 5 Chrome Sunset Double, 6 Nephilim Skyhook. Press a second number within a fifth of a second to fuse the pair; there are 15 combinations, such as 12 Archangel Overdrive or 56 Chrome Nephilim. Space also hops high and short and braces a landing at LAND NOW. On touch screens use the arrow pad to move and the 21-button ride pad for A, W, S, D, F, G, Hop, Q, Halo, Slide, E, C, X, R, V Splits and 1–6.","small");}
   }
   function archives(from=null){
     page("archive","Disc booklet","World Archive",from);const grid=el("div",null,"cards");body.append(grid);
@@ -681,7 +929,7 @@
     function toggle(k,label){const b=btn(prefs[k]?"On":"Off",()=>{setting(k,!prefs[k]);b.textContent=prefs[k]?"On":"Off";b.setAttribute("aria-pressed",String(prefs[k]));});b.id="opt-"+k;b.setAttribute("aria-pressed",String(prefs[k]));line(label,b);}
     const audio=btn(soundOn?"Sound on":"Sound off",()=>toggleSound(audio));audio.id="opt-sound";audio.setAttribute("aria-pressed",String(soundOn));line("Audio output",audio);
     range("volume","Master volume",0,1,.05);range("music","Music / tape",0,1,.05);range("environment","Ambient sound",0,1,.05);toggle("notifications","Notification chime");toggle("dialogueSounds","Dialogue sounds");range("dialogueVolume","Dialogue volume",0,1,.05);toggle("signalVoice","Signal ghost voice (device speech)");
-    toggle("characterVoices","Individual character & emotion voices");
+    toggle("characterVoices","Individual character & emotion voices");toggle("rideTutorial","Ride tutorial · Level 1 beginner cues");
     select("dialogueStyle","Dialogue sound texture / audition",[["glitch","01 · Soft computer glitch"],["petal","02 · Petal chimes"],["chatter","03 · Tiny creature chatter"],["signal","04 · Signal syllables"],["bubble","05 · Bubble clicks"],["glass","06 · Glass echoes"]]);
     p("Individual voices use character and mood. Turn that option off to use the selected texture for every line.","small");
     const audioStatus=el("p","Preview plays the selected texture through your device.","small");audioStatus.setAttribute("role","status");audioStatus.id="audio-preview-status";
@@ -691,6 +939,30 @@
       soundOn=await S.enable(true);setting("audioEnabled",true);audio.textContent="Sound on";audio.setAttribute("aria-pressed","true");
       const played=S.preview(prefs.dialogueStyle);audioStatus.textContent=played?"Preview sent to audio output. Check browser tab mute and device volume if silent.":"No preview generated. Check audio settings.";
     }catch{audioStatus.textContent="Audio could not start. Check browser sound permissions and try again.";}finally{preview.disabled=false;}});body.append(preview,audioStatus);
+    const uiSection=el("section",null,"settings-section");body.append(uiSection);uiSection.append(el("h3","Cursor and panels","section-title"));
+    const cursorRow=el("div",null,"row"),cursorLabel=el("label","Cursor");cursorLabel.htmlFor="opt-cursor";
+    const cursorPick=el("div",null,"cursor-pick"),cursorPic=el("img");cursorPic.alt="";cursorPic.src=prefs.cursor==="chromatic"?"assets/ui/chromatic-cursor.svg":"assets/ui/cursorus-interneticus.png";
+    const cursorPreview=()=>{cursorPic.style.height=Math.round(34*prefs.cursorSize/100)+"px";cursorPic.style.opacity=String(1-prefs.cursorTransparency/100);};
+    const cursorControl=el("select");cursorControl.id="opt-cursor";for(const [v,t] of [["cursorus","Cursorus Internetics · bubble trail"],["chromatic","Chromatic microterminal · old"]]){const op=el("option",t);op.value=v;cursorControl.append(op);}
+    cursorControl.value=prefs.cursor;cursorControl.onchange=()=>{setting("cursor",cursorControl.value);cursorPic.src=cursorControl.value==="chromatic"?"assets/ui/chromatic-cursor.svg":"assets/ui/cursorus-interneticus.png";cursorPreview();};
+    cursorPick.append(cursorPic,cursorControl);cursorRow.append(cursorLabel,cursorPick);uiSection.append(cursorRow);
+    function cursorRange(k,label,min,max,step,suffix){
+      const row=el("div",null,"row"),lab=el("label",label);lab.htmlFor="opt-"+k;
+      const wrap=el("div",null,"range-pick"),input=el("input");input.type="range";input.id="opt-"+k;input.min=min;input.max=max;input.step=step;input.value=prefs[k];
+      const val=el("span",prefs[k]+suffix);
+      input.oninput=()=>{setting(k,Number(input.value));val.textContent=input.value+suffix;cursorPreview();};
+      wrap.append(input,val);row.append(lab,wrap);uiSection.append(row);
+    }
+    cursorRange("cursorSize","Cursor size",50,150,5,"%");cursorRange("cursorTransparency","Cursor transparency",0,50,5,"%");cursorRange("panelOpacity","Panel opacity",25,100,5,"%");cursorPreview();
+    uiSection.append(el("p","Cursorus Internetics is the new default at the original 20 px size. Size runs from 50% to 150%. Transparency stops at 50% so the cursor stays easy to see. The old chromatic arrow keeps its CRT fill and star trail. Reduced motion always uses the still pointer.","small"));
+    uiSection.append(el("p","Panel opacity fades the pink, orange and yellow CRT panels, side menus and the Level 1 and Level 2 ride cue panels. The default is 75%: the scene shows through one quarter. 100% is solid. The blue floor screen notice stays solid.","small"));
+    const cueSection=el("section",null,"settings-section");body.append(cueSection);cueSection.append(el("h3","Customize ride panels","section-title"));
+    const rowsRow=el("div",null,"row"),rowsLabel=el("label","Tricks in the Level 2 judge panel");rowsLabel.htmlFor="opt-cueRows";
+    const rowsPick=el("select");rowsPick.id="opt-cueRows";for(const [v,t] of [["1","1 line"],["2","2 lines · default"],["3","3 lines"],["4","4 lines"],["5","5 lines"],["6","6 lines"]]){const op=el("option",t);op.value=v;rowsPick.append(op);}
+    rowsPick.value=String(prefs.cueRows??2);rowsPick.onchange=()=>{setting("cueRows",Number(rowsPick.value));if(mobInfo)renderRideCues(mobInfo);};
+    rowsRow.append(rowsLabel,rowsPick);cueSection.append(rowsRow);
+    const cueReset=btn("Reset panel positions and sizes",()=>{resetCueLayout();cueReset.textContent="Panels back in their default place";});cueSection.append(cueReset);
+    cueSection.append(el("p","The Level 1 and Level 2 panels float over the ride. Drag a panel by its body or title bar to move it. Pull the small corner grip to make it bigger or smaller. The game remembers the place and size in this browser. The judge panel shows the newest trick lines: more lines show more tricks at once, and the live line takes one of the lines while it runs.","small"));
     select("resolution","Render resolution",[[320,"320 lines"],[480,"480 lines"],[720,"720 lines"]]);select("frame","Display frame",[["wide","Fit window"],["classic","Classic 4:3"]]);
     select("dialogueFont","Dialogue typography",[["cyber","Cybercore / geometric"],["terminal","Terminal / monospace"],["original","Original / humanist"]]);toggle("crt","CRT scanlines");select("motion","Motion",[["system","Follow device"],["still","Reduced"],["full","Full"]]);range("sensitivity","Camera sensitivity",.35,2,.05);
     if(explorer)p("Renderer · "+explorer.renderer,"small");
@@ -857,7 +1129,9 @@
       if(k==="escape"){e.preventDefault();stopSpeech();}else if(k==="e"&&!e.repeat){e.preventDefault();if(speech.choices&&speech.i===speech.lines.length-1&&$("responses").contains(document.activeElement))document.activeElement.click();else advance();}
       else if(k==="enter"&&e.target.tagName!=="BUTTON"){e.preventDefault();advance();}return;
     }
+    if((k==="k"||k==="l")&&stepOffReady()){if(!e.repeat){e.preventDefault();stepOffKey(k,true);}return;}
     if(Mob&&explorer?.isRiding?.()){
+      if(k==="t"&&!e.repeat&&state.room==="freeride"){e.preventDefault();cycleFloorLook();return;}
       if(k==="j"&&!e.repeat&&state.room==="freeride"){e.preventDefault();explorer.resetRide($("mob-route").value);save();return;}
       if(rideKeys.has(k)){if(k===" "&&e.target.closest?.("button"))return;e.preventDefault();explorer.key(k,true);return;}
       if(k==="b"&&!e.repeat){e.preventDefault();rideToggle();return;}
@@ -869,8 +1143,8 @@
     if(fn){e.preventDefault();fn();}
     else if(k==="enter"&&(e.target===world||e.target===document.body)){e.preventDefault();interact();}
   });
-  window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(inspectHeld.delete(k)&&!inspectHeld.size)stopInspectRotation();if(movement.has(k)||Mob&&rideKeys.has(k))explorer?.key(k,false);});
-  window.addEventListener("blur",stopInspectRotation);
+  window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(k==="k"||k==="l")stepOffKey(k,false);if(inspectHeld.delete(k)&&!inspectHeld.size)stopInspectRotation();if(movement.has(k)||Mob&&rideKeys.has(k))explorer?.key(k,false);});
+  window.addEventListener("blur",()=>{stopInspectRotation();stepOffClear();});
   for(const b of document.querySelectorAll("[data-dir]")){
     b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);explorer?.key(b.dataset.dir,true);});
     const release=()=>explorer?.key(b.dataset.dir,false);b.onpointerup=release;b.onpointercancel=release;b.onlostpointercapture=release;

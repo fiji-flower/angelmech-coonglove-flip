@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const dir=path.resolve(__dirname,'..');global.window=global;global.Image=class{};const storage=new Map();global.localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
 const ctx=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createRadialGradient:()=>({addColorStop(){}})}, {get:(o,k)=>o[k]||(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
-global.document={createElement:()=>({getContext:()=>ctx})};
+global.document={createElement:()=>({getContext:()=>ctx}),getElementById:()=>null};
 for(const f of ['data/disc.js','coast-geometry.js','expansion.js','jelly.js','memory.js','engine.js','models.js','nacre-side-b.js','environments.js'])vm.runInThisContext(fs.readFileSync(path.join(dir,f),'utf8'),{filename:f});
 const E=TuesdayExpansion,M=TuesdayMemory,G=Tuesday3D;
 let s=M.fresh();assert.equal(s.serviceGateUnlocked,false);assert.equal(s.friendshipStage,'');
@@ -51,6 +51,24 @@ const a=M.fresh();Object.assign(a,{serviceGateUnlocked:true,room:'quay',x:8,z:-1
 for(const [x,z] of [[8,-10.09],[15.12,-10.09],[15.12,-6.3],[14.45,-5.1]]){Object.assign(a,{x,z,yaw:0});ex.setRoom(a);for(let i=0;i<16;i++){ex.orbit(Math.PI/8);now+=50;nextFrame(now);assert(Math.hypot(...camera.eye.map((v,j)=>v-camera.look[j]))>2.3);for(const y of [.05,1.82])assert(G.project([x,y,z],camera.eye,camera.look,canvas.width/canvas.height,camera.opt.fov),`body offscreen ${x},${z},${i},${y}`);}}
 console.log('PASS RC5 full-body camera projection at four alley positions and sixteen orbit angles each (stub renderer)');
 const coast=TuesdayPlaces.build(G,G.group(),'quay');assert.equal(coast.seaBolts.length,15);coast.animate(0,false,true);assert(coast.seaBolts.some(v=>v.root.visible));coast.animate(0,true,true);assert(coast.seaBolts.every(v=>!v.root.visible));coast.animate(0,false,false);assert(coast.seaBolts.every(v=>!v.root.visible));assert(!coast.strike.visible);console.log('PASS offshore lightning visibility, reduced motion and clearing; independent dumpster strike');
+
+// Storm lightning over the sea stays visible through the glass of Coonglove & Glass.
+{
+  const glass=M.fresh();Object.assign(glass,{room:"coonglove",x:71.5,z:30,yaw:Math.PI,face:Math.PI,best:3,keeperHintHeard:true});
+  ex.preferences({motion:"full",resolution:320,sensitivity:1});ex.setRoom(glass);
+  assert.equal(currentEnv.seaBolts.length,15);
+  let lit=false;for(let i=0;i<300&&!lit;i++){now+=50;nextFrame(now);lit=currentEnv.seaBolts.some(b=>b.root.visible);}
+  assert(lit,'sea lightning visible from Coonglove & Glass in a storm');
+  assert.equal(camera.opt.storm,true,'storm sky in Coonglove & Glass');
+  assert.equal(camera.opt.exterior,true,'exterior sky in Coonglove & Glass');
+  assert.equal(camera.opt.coast,true,'coastal view in Coonglove & Glass');
+  ex.preferences({motion:"still",resolution:320,sensitivity:1});for(let i=0;i<4;i++){now+=50;nextFrame(now);}
+  assert(currentEnv.seaBolts.every(b=>!b.root.visible),'reduced motion hides sea lightning in Coonglove & Glass');
+  glass.weatherCleared=true;ex.preferences({motion:"full",resolution:320,sensitivity:1});
+  let afterLit=false;for(let i=0;i<300;i++){now+=50;nextFrame(now);afterLit=afterLit||currentEnv.seaBolts.some(b=>b.root.visible);}
+  assert(!afterLit,'sea lightning stops in Coonglove & Glass after the storm clears');
+  console.log('PASS storm lightning over the sea is visible from inside Coonglove & Glass; reduced motion hides it; clearing stops it');
+}
 
 const stormIntro=M.fresh();stormIntro.best=3;stormIntro.keeperHintHeard=true;stormIntro.keeperStormIntro=true;assert(E.keyReady(stormIntro));assert(!stormIntro.entries.includes('gesture'));M.save(stormIntro);const stormRestored=M.readCard();assert(E.keyReady(stormRestored));assert(stormRestored.keeperStormIntro);assert(!stormRestored.entries.includes('gesture'));assert(!stormRestored.entries.includes('resonance'));console.log('PASS storm introduction persists independently of cup observations');
 for(const puddle of coast.puddles){assert.equal(puddle.children.length,11);assert(puddle.children.slice(0,8).every(n=>n.vertices.length===270));assert.equal(puddle.children[8].vertices.length,45);assert.equal(puddle.liquidGlints.length,2);}console.log('PASS nested polygon puddle bands');

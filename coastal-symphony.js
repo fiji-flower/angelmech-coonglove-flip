@@ -104,12 +104,40 @@ window.TuesdayCoastal = (() => {
   // Gain .56 (.7 * .103 / .128) lands it at the same pre-layer level as the tracks.
   const SKATE_IDENT = { file: "assets/skatepark/pirate-frequency-fm-station-identity-audition-fm-clear-repeat.mp3", title: "Pirate Frequency FM — Station Identity", gain: .56 };
   const SKATE_GAIN = .7;
+  // EchoDDT station (24 Dec 2026): the ten owner-supplied tracks from the album
+  // "EchoDDT - Ultra Zone Skate Plex", copied in album order into
+  // assets/echo-ddt/ (01 ... 10). When the player answers YES on the Signalwave
+  // TV stack hologram, state.mobility.station becomes "echoddt" and the Freeride
+  // Pier radio switches from the Asphalt Aquarium FM tracklist to this list: just
+  // these ten tracks. No station identity and no aquarium track plays on this
+  // station. Gains are .7 * .0988 / measured RMS (decoded whole-track RMS in
+  // Chromium; After Dark measures .0988 at gain .7).
+  // EchoDDT shuffle (25 Dec 2026): the ten tracks play in a fresh random order
+  // each cycle instead of album order. A cycle is a shuffled permutation of all
+  // ten tracks; when a cycle is used up a new shuffle starts and never begins
+  // with the track that just ended, so no track plays twice in a row. Missing
+  // files are skipped. Switching the station back to "aquarium" resumes the
+  // Asphalt Aquarium FM list.
+  const ECHO_TRACKS = [
+    { file: "assets/echo-ddt/01-leather-fucking-pants.mp3", title: "Leather Fucking Pants", gain: .235 },
+    { file: "assets/echo-ddt/02-baby-dont-you-miss-me.mp3", title: "Baby Don't You Miss Me", gain: .379 },
+    { file: "assets/echo-ddt/03-lower-level.mp3", title: "Lower Level", gain: .218 },
+    { file: "assets/echo-ddt/04-hard-2-love-u.mp3", title: "Hard 2 Love U", gain: .259 },
+    { file: "assets/echo-ddt/05-a-million-reasons-to-cry.mp3", title: "A Million Reasons to Cry", gain: .219 },
+    { file: "assets/echo-ddt/06-life-will-always-suck-without-you-around.mp3", title: "Life Will Always Suck (Without You Around)", gain: .213 },
+    { file: "assets/echo-ddt/07-idiotwave.mp3", title: "Idiotwave", gain: .238 },
+    { file: "assets/echo-ddt/08-the-living-without-you-holiday.mp3", title: "The Living-Without-You Holiday", gain: .195 },
+    { file: "assets/echo-ddt/09-ten-times-better.mp3", title: "Ten Times Better", gain: .203 },
+    { file: "assets/echo-ddt/10-as-perfect-as-a-locked-door.mp3", title: "As Perfect as a Locked Door", gain: .200 }
+  ];
 
   let ctx = null, out = null, musicOut = null, envOut = null, tailMusic = null, indoor = null, railLayer = null, arcadeLayer = null, surfRoom = null;
   let skateBufs = [], skateIndex = 0, skateNextIndex = 0, skateIdentBuf = null, skatePlayingIdent = false, skateLayer = null;
+  let skateStation = "aquarium", echoIndex = 0, echoBuf = null, echoBufIndex = -1, echoWant = -1, echoReq = 0, echoError = "", echoBad = new Set();
+  let echoOrder = [], echoPos = -1, echoShuffles = 0, echoLast = -1;
   let musicLayers = [], surfLayers = [], railGoal = 0;
   let active = false, timer = 0, origin = 0, lastHorizon = 0, lastWeight = 0, lastTick = 0;
-  let listener = { room: "quay", x: .18, z: 7.55 };
+  let listener = { room: "quay", x: .18, z: 7.55, station: "aquarium" };
   let weights = [0, 0, 0, 0, 0, 0], targets = [0, 0, 0, 0, 0, 0], glassArmed = true, glassPending = false, glassBase = 0, lastGlassAt = -1, lastRoom = "quay";
   const counts = { tap: 0, rail: 0, latch: 0, glass: 0, glassPhrase: 0 };
   let ready = false, loading = false, loadError = "";
@@ -202,6 +230,7 @@ window.TuesdayCoastal = (() => {
   // with no next track and no identity loops on itself; otherwise the ended
   // event starts the identity, then the next track.
   function startSkate(index, ident) {
+    if (skateStation === "echoddt") { startEcho(); return; }
     if (!ctx || !skateLayer || loopNodes.some(n => n.__skate)) return;
     const avail = [];
     for (let i = 0; i < skateBufs.length; i++) if (skateBufs[i]) avail.push(i);
@@ -245,6 +274,110 @@ window.TuesdayCoastal = (() => {
       else if (avail.length > 1) startSkate(skateNextIndex);
     };
     loopNodes.push(src);
+  }
+  // ---------- EchoDDT station: the ten tracks, shuffled, nothing else ----------
+  function echoDead() { return echoBad.size >= ECHO_TRACKS.length; }
+  // Fisher-Yates shuffle of the ten tracks. `prev` is the track that just ended
+  // (or -1 on a station switch): the new order never starts with it when another
+  // track exists. Each shuffle sets echoPos to -1 and counts up in echoShuffles.
+  function echoShuffle(prev) {
+    const n = ECHO_TRACKS.length, order = [];
+    for (let i = 0; i < n; i++) order.push(i);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; }
+    if (n > 1 && order[0] === prev) { const j = 1 + Math.floor(Math.random() * (n - 1)), t = order[0]; order[0] = order[j]; order[j] = t; }
+    echoOrder = order; echoPos = -1; echoShuffles++;
+  }
+  // Next good track in the current shuffled cycle. `fresh` starts a new shuffle
+  // at once (station switch to EchoDDT). At the end of a cycle a new shuffle
+  // starts that never begins with the track that last started (echoLast), also
+  // when a missing track is only tried at the very end of the cycle. A bad
+  // (missing) track is skipped without being played; -1 means every track failed.
+  function echoNext(fresh) {
+    if (fresh) echoShuffle(-1);
+    else {
+      for (let k = echoPos + 1; k < echoOrder.length; k++) { const j = echoOrder[k]; if (!echoBad.has(j)) { echoPos = k; return j; } }
+      echoShuffle(echoLast);
+    }
+    for (let k = 0; k < echoOrder.length; k++) { const j = echoOrder[k]; if (!echoBad.has(j)) { echoPos = k; return j; } }
+    return -1;
+  }
+  // Only the current EchoDDT track is decoded: ten 3-4 minute 320 kb/s tracks
+  // would be about 750 MB of PCM if they were all decoded at attach. The
+  // finished track's buffer is dropped before the next track is requested.
+  function wantEcho(index) {
+    if (echoBufIndex === index && echoBuf) return;
+    if (echoWant === index) return;
+    echoWant = index;
+    const req = ++echoReq;
+    loadBuffer(ECHO_TRACKS[index].file, true).then(buf => {
+      if (req !== echoReq) return;
+      echoWant = -1; echoBuf = buf; echoBufIndex = index;
+      if (ctx && active && ctx.state === "running" && !document.hidden && skateStation === "echoddt") startEcho();
+    }).catch(error => {
+      // Ignore a stale failure (the station changed or the track was requested again).
+      if (req !== echoReq) return;
+      echoWant = -1;
+      echoError = error && error.message ? error.message : String(error);
+      try { console.warn("EchoDDT track unavailable:", ECHO_TRACKS[index].file, echoError); } catch {}
+      echoBad.add(index);
+      if (skateStation !== "echoddt") return;
+      // A missing file must not stall the station: the shuffle moves on to the
+      // next good track. After ten failures the station stands down and the
+      // legacy park sound returns.
+      const next = echoNext(false);
+      if (next < 0) return;
+      echoIndex = next;
+      if (ctx && active && ctx.state === "running" && !document.hidden) startEcho();
+    });
+  }
+  // One EchoDDT track at a time, in shuffled order. No station identity sits
+  // between them and no aquarium track plays on this station: when a track ends
+  // echoNext(false) picks the next track of the shuffled cycle.
+  function startEcho() {
+    if (!ctx || !skateLayer || loopNodes.some(n => n.__echo)) return;
+    if (echoDead()) return;
+    if (echoBad.has(echoIndex) || !echoOrder.length) { const next = echoNext(false); if (next < 0) return; echoIndex = next; }
+    if (echoBufIndex !== echoIndex || !echoBuf) { wantEcho(echoIndex); return; }
+    echoLast = echoIndex; // the track that really starts: prev for the next shuffle
+    const entry = ECHO_TRACKS[echoIndex], buf = echoBuf, src = ctx.createBufferSource(), trackGain = ctx.createGain();
+    trackGain.gain.value = entry.gain / SKATE_GAIN;
+    src.buffer = buf; src.loop = false; src.loopStart = 0; src.loopEnd = buf.duration || 200; src.__echo = true;
+    src.connect(trackGain); trackGain.connect(skateLayer);
+    src.start(ctx.currentTime + .05, 0);
+    src.onended = () => {
+      try { src.disconnect(); } catch {}
+      try { trackGain.disconnect(); } catch {}
+      if (src.__stopped) return;
+      src.__stopped = true;
+      const at = loopNodes.indexOf(src);
+      if (at >= 0) loopNodes.splice(at, 1);
+      if (skateStation !== "echoddt") return;
+      const next = echoNext(false);
+      if (next >= 0) echoIndex = next;
+      echoBuf = null; echoBufIndex = -1;
+      startEcho();
+    };
+    loopNodes.push(src);
+  }
+  // Stop the aquarium list, its ident or the current EchoDDT track before the
+  // other station takes over the same skatepark layer.
+  function stopSkate() {
+    if (!ctx) { skatePlayingIdent = false; return; }
+    const dead = loopNodes.filter(n => n.__skate || n.__echo);
+    for (const src of dead) { src.__stopped = true; try { src.stop(ctx.currentTime + .02); } catch {} }
+    loopNodes = loopNodes.filter(n => dead.indexOf(n) < 0);
+    skatePlayingIdent = false;
+  }
+  // state.mobility.station drives the station: "echoddt" switches from Asphalt
+  // Aquarium FM to the EchoDDT list, which starts at the first track of a new
+  // shuffle; "aquarium" stops the EchoDDT voice and resumes the Aquarium list.
+  function setStation(next) {
+    if (next === skateStation) return;
+    skateStation = next; echoIndex = 0; echoBad = new Set(); echoBuf = null; echoBufIndex = -1; echoWant = -1; echoReq++; echoError = "";
+    echoOrder = []; echoPos = -1; echoLast = -1;
+    if (next === "echoddt") { const first = echoNext(true); echoIndex = first < 0 ? 0 : first; }
+    stopSkate();
+    if (ctx && active && ctx.state === "running" && !document.hidden) startSkate();
   }
   function ensureLoops() {
     if (!ready || loopsRunning || !ctx) return;
@@ -346,8 +479,10 @@ window.TuesdayCoastal = (() => {
       surfLayers[i].gain.setTargetAtTime(weights[i] * (insideShop ? .7 : 1), now, .06);
     }
     indoor.gain.setTargetAtTime(weights[5], now, .06);
-    // The recorded Arcade stem loops inside the arcade room.
-    arcadeLayer.gain.setTargetAtTime(room === "shop" ? 1 : 0, now, .12);
+    // The recorded Arcade stem loops inside the arcade floor, the merch room
+    // and the listening lounge, so the arcade music keeps playing in all three.
+    const arcadeRoom = room === "shop" || room === "merch" || room === "upstairs";
+    arcadeLayer.gain.setTargetAtTime(arcadeRoom ? 1 : 0, now, .12);
     // Skatepark tracklist: open only at the Freeride Pier. The coastal
     // passage layers above are zero there, so the Symphony is silent at the park.
     skateLayer.gain.setTargetAtTime(room === "freeride" ? SKATE_GAIN : 0, now, room === "freeride" ? .25 : .30);
@@ -400,9 +535,9 @@ window.TuesdayCoastal = (() => {
     // The skatepark tracklist holds the park, so the legacy exterior melody
     // and the recorded-symphony surf balance stay off there, even if a
     // Symphony stem failed to load.
-    if (listener.room === "freeride") return skateBufs.some(Boolean) || !!skateIdentBuf ? 1 : 0;
+    if (listener.room === "freeride") return skateStation === "echoddt" ? (echoDead() ? 0 : 1) : (skateBufs.some(Boolean) || !!skateIdentBuf ? 1 : 0);
     if (!ready) return 0;
-    if (listener.room === "shop") return 1;
+    if (listener.room === "shop" || listener.room === "merch" || listener.room === "upstairs") return 1;
     return clamp(weights[0] + weights[1] + weights[2] + weights[3] + weights[4] * .85 + weights[5] * .6, 0, 1);
   }
 
@@ -443,7 +578,8 @@ window.TuesdayCoastal = (() => {
   }
   function setListener(state) {
     if (!state) return;
-    listener = { room: state.room || "quay", x: state.x ?? 0, z: state.z ?? 7.55 };
+    listener = { room: state.room || "quay", x: state.x ?? 0, z: state.z ?? 7.55, station: state.mobility?.station === "echoddt" ? "echoddt" : "aquarium" };
+    if (listener.station !== skateStation) setStation(listener.station);
     if (!ctx) return;
     if (listener.room !== lastRoom) { lastRoom = listener.room; updateWeights(true); }
     else updateWeights(false);
@@ -455,9 +591,10 @@ window.TuesdayCoastal = (() => {
       glassArmed, glassPending, glassBase, lastGlassAt, counts: { ...counts }, active, state: ctx?.state || "none",
       ready, loading, loadError, loopsRunning, loopNodes: loopNodes.length, glassPlaying: !!glassVoice, railGoal, railGain: railLayer?.gain.value ?? 0,
       arcadeGain: arcadeLayer?.gain.value ?? 0, skateGain: skateLayer?.gain.value ?? 0, skateReady: skateBufs.some(Boolean), skateIdentReady: !!skateIdentBuf, skateTrack: skatePlayingIdent ? SKATE_IDENT.title : SKATE_TRACKS[skateIndex]?.title || "", surfCutoff: surfRoom?.frequency.value ?? 0,
+      station: skateStation, echoIndex, echoTrack: skateStation === "echoddt" && !echoDead() ? ECHO_TRACKS[echoIndex]?.title || "" : "", echoReady: !!echoBuf, echoBufferIndex: echoBufIndex, echoWant, echoError, echoBad: [...echoBad], echoCount: ECHO_TRACKS.length, echoOrder: echoOrder.slice(), echoPos, echoShuffles,
       route: ROUTE.map(p => p.slice()), bounds: BOUNDS.slice(), score: SCORE
     };
   }
-  const api = { attach, setLevels, setEnabled, setListener, presence, playLatchCue, debug, zonesFor, SCORE, LOOP, BAR };
+  const api = { attach, setLevels, setEnabled, setListener, presence, playLatchCue, debug, zonesFor, SCORE, LOOP, BAR, ECHO_TRACKS, SKATE_TRACKS, SKATE_IDENT };
   return api;
 })();

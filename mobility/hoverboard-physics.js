@@ -11,7 +11,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   const C=(n,a,b)=>Math.max(a,Math.min(b,n)), lerp=(a,b,t)=>a+(b-a)*t, TAU=Math.PI*2;
-  const defaults=Object.freeze({mass:76,thrust:720,topSpeed:40,drag:0.13,brakeForce:1150,lockForce:2200,turnRate:2.6,grip:4.6,carveGrip:0.72,hoverHeight:0.78,spring:2450,damping:0.82,fieldRange:1.5,hopSpeed:7.1,airControl:0.35,flipTime:0.68,gravity:9.81,boostSpeed:7.8,boostAccel:16,boostDuration:.34,cornerBonus:3.5,cornerMinSpeed:8,cornerGrace:.15,slopeGain:1.15,overheadTime:1.05,overheadMinHeight:2.4,wallMinSpeed:5.5,wallClimbAccel:17,wallHoldTime:3.0,wallFieldG:5.6,wallPopSpeed:6.5,wallCaptureRange:4.4,wallCaptureAccel:12,wallAutoClimb:.58,landingWindow:.39,perfectRetention:1,cleanRetention:.91,hardRetention:.72,railMinSpeed:5,railReach:1.18,railDrag:.048,railPopSpeed:8.6,railThrust:.78,reverseSpeed:6.5,reverseThrust:.48,reverseDelay:.08,reverseStopSpeed:.16,driftMinSpeed:8,driftTurnGain:1.65,driftBrakeFactor:.38,driftMaxAngle:1.05,driftRecover:4.8,counterGrip:1.45,driftMomentum:.65,trickBuffTime:2.5,trickBuffPower:.26,perfectBuffPower:.42,spinMinSpeed:7.5,spin180Time:.88,spin360Time:1.08,spinDrag:.12,spinLockWindow:.27,spinCooldown:.75,transferReach:2.1,transferRedirect:.65,transferLandingRetention:.98,airWallReach:1.55,flowWindow:4.0,coastHoldTime:5,airBursts:5,airBurstAccel:28,airBurstTime:.18,airBurstLift:6,airBurstSpeed:52,moonloopWindow:.65,rimCartwheelMinSpeed:4,rimCartwheelBaseTime:.95,rimCartwheelSpeedRef:8,rimCartwheelSpeedPower:.85,rimCartwheelMinTime:.24,rimCartwheelMaxTime:1.05,rimCartwheelReach:6.5,rimCartwheelCooldown:.45,rimCartwheelPoints:260,rimCartwheelBonusRate:6,rimCartwheelBonusMax:140,rimCartwheelMaxLift:7.5,rimCartwheelMaxDepth:4,rimCartwheelArmTime:.55,rimCartwheelDiveBoost:1.15,rimCartwheelDiveMinSpeed:24,rimCartwheelDiveDrop:.24,rimCartwheelDivePitch:1.05,rimCartwheelDiveRoll:.38,rimCartwheelDiveTime:.5,rimCartwheelDiveLock:.28,bowlAssistRate:3.2,bowlAssistAccel:9,trickBuffer:.16,fusionWindow:.20,grabMinHold:.14,grabPitch:.42,flipGrabTime:.78,flipGrabPitch:.24,flipGrabBack:.62,doubleTapWindow:.32,tapHoldTime:.18,tapCarveMinSpeed:6,tapCarveTime:.72,retroMinSpeed:9,retroMinAirSpeed:8,retroMinHeight:.9,retroTime:.62,retroCooldown:1,retroAirCancel:.62,retroLift:1.8,retroThrust:22,retroThrustTime:.26,retroPoints:260,maneuverMaxVy:8,fusionClearanceBonus:.35,fusionTimeBonus:.10,reverseDoubleSpeed:13,reverseDoubleThrust:.8,latchSpinMinSpeed:7,latchSpinCooldown:.55,railWhipTime:.20,railRotorTime:.34,wallWhipTime:.24,wallRotorTime:.38});
+  const defaults=Object.freeze({mass:76,thrust:720,topSpeed:40,drag:0.13,brakeForce:1150,lockForce:2200,turnRate:2.6,grip:4.6,carveGrip:0.72,hoverHeight:0.78,spring:2450,damping:0.82,fieldRange:1.5,hopSpeed:7.1,airControl:0.35,flipTime:0.68,gravity:9.81,boostSpeed:7.8,boostAccel:16,boostDuration:.34,cornerBonus:3.5,cornerMinSpeed:8,cornerGrace:.15,slopeGain:1.15,overheadTime:1.05,overheadMinHeight:2.4,wallMinSpeed:5.5,wallClimbAccel:17,wallHoldTime:3.0,wallFieldG:5.6,wallPopSpeed:6.5,wallCaptureRange:4.4,wallCaptureAccel:12,wallAutoClimb:.58,landingWindow:.39,perfectRetention:1,cleanRetention:.91,hardRetention:.72,railMinSpeed:5,railReach:1.18,railDrag:.048,railPopSpeed:8.6,railThrust:.78,reverseSpeed:6.5,reverseThrust:.48,reverseDelay:.08,reverseStopSpeed:.16,driftMinSpeed:8,driftTurnGain:1.65,driftBrakeFactor:.38,driftMaxAngle:1.05,driftRecover:4.8,counterGrip:1.45,driftMomentum:.65,trickBuffTime:2.5,trickBuffPower:.26,perfectBuffPower:.42,spinMinSpeed:7.5,spin180Time:.88,spin360Time:1.08,spinDrag:.12,spinLockWindow:.27,spinCooldown:.75,transferReach:2.1,transferRedirect:.65,transferLandingRetention:.98,airWallReach:1.55,flowWindow:4.0,coastHoldTime:5,airBursts:5,airBurstAccel:28,airBurstTime:.18,airBurstLift:6,airBurstSpeed:52,moonloopWindow:.65,flexWindow:.55,flexDangerGap:1.3,flexFloat:.72,flexDrag:1.1,flexGetUp:1.3,flexPoints:220,flexRate:720,wheelHeight:7,wheelSpinRate:13,wheelThrust:24,wheelThrustMax:30,wheelCooldown:1.2,rimCartwheelMinSpeed:4,rimCartwheelBaseTime:.95,rimCartwheelSpeedRef:8,rimCartwheelSpeedPower:.85,rimCartwheelMinTime:.24,rimCartwheelMaxTime:1.05,rimCartwheelReach:6.5,rimCartwheelCooldown:.45,rimCartwheelPoints:260,rimCartwheelBonusRate:6,rimCartwheelBonusMax:140,rimCartwheelMaxLift:7.5,rimCartwheelMaxDepth:4,rimCartwheelArmTime:.55,rimCartwheelDiveBoost:1.15,rimCartwheelDiveMinSpeed:24,rimCartwheelDiveDrop:.24,rimCartwheelDivePitch:1.05,rimCartwheelDiveRoll:.38,rimCartwheelDiveTime:.5,rimCartwheelDiveLock:.28,bowlAssistRate:3.2,bowlAssistAccel:9,trickBuffer:.16,fusionWindow:.20,grabMinHold:.14,grabPitch:.42,flipGrabTime:.78,flipGrabPitch:.24,flipGrabBack:.62,doubleTapWindow:.32,tapHoldTime:.18,tapCarveMinSpeed:6,tapCarveTime:.72,retroMinSpeed:9,retroMinAirSpeed:8,retroMinHeight:.9,retroTime:.62,retroCooldown:1,retroAirCancel:.62,retroLift:1.8,retroThrust:22,retroThrustTime:.26,retroPoints:260,maneuverMaxVy:8,fusionClearanceBonus:.35,fusionTimeBonus:.10,reverseDoubleSpeed:13,reverseDoubleThrust:.8,latchSpinMinSpeed:7,latchSpinCooldown:.55,railWhipTime:.20,railRotorTime:.34,wallWhipTime:.24,wallRotorTime:.38});
   const presets=Object.freeze({
     coast:{...defaults},
     surf:{...defaults,thrust:610,topSpeed:42,drag:0.075,grip:2.1,carveGrip:0.36,turnRate:2.15,brakeForce:900,hoverHeight:0.96,spring:1900,damping:0.64},
@@ -51,6 +51,10 @@
   });
   const SLING=Object.freeze({name:'Seraph Sling',points:380});
   const RETRO_NAME='Ophanim Retrospin';
+  // Vanity Split (V hold): air-only splits with the board held behind her back,
+  // right after an air Retrospin, Halo spin or Moonloop. Let go in time to score
+  // the held seconds; hold too long and she falls and gets back up.
+  const FLEX_NAME='Vanity Split';
   // User-facing name is Moonwheel. Internal rimCartwheel* state fields and
   // rim-cartwheel-* events/tones keep their earlier ids for compatibility;
   // moonwheelDive* fields hold the exit dive and landing state.
@@ -66,10 +70,51 @@
   function terrainAt(fn,x,z,s){
     let t=fn(x,z,s)||{},base=Number.isFinite(t.height)?t.height:0,roof=Number.isFinite(t.roofHeight)?t.roofHeight:null;
     const elevated=roof!==null&&s&&s.y>=roof+.12;
-    return {height:elevated?roof:base,base,roof,roofActive:!!elevated,solidRoof:t.solidRoof!==false,
+    return {height:elevated?roof:base,base,roof,roofActive:!!elevated,solidRoof:t.solidRoof!==false,roofBody:t.roofBody!==false,
       magnet:C(t.magnet??1,0,2),grip:C(t.grip??1,0,3),name:elevated?(t.roofName||'Rooftop'):t.name||'Deck',
       slopeX:elevated?0:(Number.isFinite(t.slopeX)?t.slopeX:0),slopeZ:elevated?0:(Number.isFinite(t.slopeZ)?t.slopeZ:0),
-      launch:!!t.launch,launchDirection:t.launchDirection||null,wall:t.wall||null,rails:t.rails||[],rims:t.rims||[],bowl:t.bowl||null,roofId:t.roofId||null,shortcutId:t.shortcutId||null,landingTarget:elevated?(t.roofTarget||null):(t.landingTarget||null)};
+      launch:!!t.launch,launchDirection:t.launchDirection||null,wall:t.wall||null,rails:t.rails||[],rims:t.rims||[],bowl:t.bowl||null,roofId:t.roofId||null,shortcutId:t.shortcutId||null,landingTarget:elevated?(t.roofTarget||null):(t.landingTarget||null),wheel:!!t.wheel&&(t.roofWheel?elevated:!elevated),wheelName:t.roofWheel?OPAL_WHEEL_NAME:null,solids:t.solids||null,rounds:t.rounds||null};
+  }
+  // Optional host blockers (AABB solids + round posts). The board is pushed out
+  // along the contact normal and keeps its tangential speed, so it slides
+  // around pillars and through door and window openings. A near head-on hit on
+  // a round post adds a small sideways kick so the board rolls around it
+  // instead of stopping dead. Vertical overlap is tested against the board
+  // height, so open windows and low furniture work. When the board centre is
+  // inside a solid (rising into the lobby ceiling, landing on furniture or the
+  // tower roof) the push is vertical only: solids act as floors and ceilings,
+  // so a ceiling never snaps her sideways out through a wall.
+  function resolveBlockers(t,s,x,z){
+    const R=.42,hi=s.y+.3,lo=s.y-.38;let hx=x,hz=z;
+    const vert=o=>(o.y1??1e9)>lo&&(o.y0||0)<hi;
+    for(let pass=0;pass<2;pass++){
+      for(const o of t.rounds||[]){
+        if(!vert(o))continue;
+        const dx=hx-o.x,dz=hz-o.z,d=Math.hypot(dx,dz),min=o.r+R;
+        if(d<min){const nx=d>1e-6?dx/d:0,nz=d>1e-6?dz/d:1,pen=min-d;hx+=nx*pen;hz+=nz*pen;const vn=s.vx*nx+s.vz*nz;
+          if(vn<0){const tx=-nz,tz=nx,vt=s.vx*tx+s.vz*tz;let side=Math.sin(s.yaw||0)*tx+Math.cos(s.yaw||0)*tz;side=side<0?-1:1;
+            if(Math.abs(vt)<-.7*vn){const kick=Math.min(-vn*.9,Math.hypot(s.vx,s.vz)*.72);s.vx+=tx*side*kick;s.vz+=tz*side*kick;}
+            s.vx-=nx*vn*1.04;s.vz-=nz*vn*1.04;}}
+      }
+      for(const b of t.solids||[]){
+        if(!vert(b))continue;
+        const top=b.y1??1e9,bot=b.y0||0,penTop=top-(s.y-.38),penBot=(s.y+.3)-bot;
+        const cx=C(hx,b.x0,b.x1),cz=C(hz,b.z0,b.z1),dx=hx-cx,dz=hz-cz,d2=dx*dx+dz*dz;
+        let nx=0,nz=0,pen=0;
+        if(d2>1e-10){if(d2<R*R){const d=Math.sqrt(d2);nx=dx/d;nz=dz/d;pen=R-d;}}
+        else{const l=hx-b.x0,r=b.x1-hx,u=hz-b.z0,v=b.z1-hz,m=Math.min(l,r,u,v);if(m===l){nx=-1;pen=R+l;}else if(m===r){nx=1;pen=R+r;}else if(m===u){nz=-1;pen=R+u;}else{nz=1;pen=R+v;}}
+        if(d2<=1e-10){
+          // Centre is inside this solid: resolve vertically only, never sideways out through a wall.
+          if(penTop<=penBot){s.y=top+.38;if(s.vy<0)s.vy=0;}else{s.y=bot-.3;if(s.vy>0)s.vy=0;}
+        }else if(pen>0){
+          // Smallest push wins: graze a top or an underside vertically, otherwise slide along the side.
+          if(penTop<=.12&&penTop<=pen){s.y=top+.38;if(s.vy<0)s.vy=0;}
+          else if(penBot<=.12&&penBot<=pen){s.y=bot-.3;if(s.vy>0)s.vy=0;}
+          else{hx+=nx*pen;hz+=nz*pen;const vn=s.vx*nx+s.vz*nz;if(vn<0){s.vx-=nx*vn*1.04;s.vz-=nz*vn*1.04;}}
+        }
+      }
+    }
+    return [hx,hz];
   }
   const smooth=t=>{t=C(t,0,1);return t*t*(3-2*t);};
   function flightGauges(s,p,t){
@@ -109,6 +154,7 @@
   }
   function retroCheck(s,p,g,contact){
     if(s.wall||s.rail)return {ok:false,reason:'NO DECK CONTACT'};
+    if(s.flex||s.fallen)return {ok:false,reason:'FINISH CURRENT TRICK'};
     if(s.overhead||s.flip&&s.flip.progress<.97||s.maneuver&&s.maneuver.progress<.97||s.flipGrab&&s.flipGrab.progress<.97||s.groundSpin)return {ok:false,reason:'FINISH CURRENT TRICK'};
     if(s.retroCooldown>0)return {ok:false,reason:'COOLDOWN'};
     if(s.reverse||s.sBrake)return {ok:false,reason:'RELEASE BRAKE'};
@@ -156,14 +202,20 @@
     s.sCarve=p.tapCarveTime??.72;s.tapCarveCount=(s.tapCarveCount||0)+1;s.tapCarveEntrySpeed=s.speed;s.slideActive=false;
     s.events.push({type:'carve-enter',duration:s.sCarve});return true;
   }
+  // Any interruption (polarity lock, spin, retro, wall, rail, Moonwheel or the
+  // fast-reverse double tap) ends a carve without clean credit.
+  function cancelCarve(s,reason){
+    if(s.sCarve<=0)return;
+    s.sCarve=0;s.events.push({type:'carve-exit',clean:false,canceled:true,retention:0,reason:reason||'canceled'});
+  }
   function startRetro(s,p,air){
     const dir=s.spinDirection===-1?-1:1;
-    // A queued Z/X landing spin survives an air R press, so Space + Z/X still
+    // A queued C/X landing spin survives an air R press, so Space + C/X still
     // starts the spin when the retrospin finishes on a perfect landing.
     s.reverseDouble=false;s.reverseLatch=false;s.moonloopUntil=-100;s.moonwheelDiveLand=false;
     s.retro={progress:0,duration:p.retroTime,air:!!air,dir,thrustLeft:p.retroThrustTime??.26,entrySpeed:s.speed};
     s.retroCooldown=p.retroCooldown??1;s.retroAt=s.time;s.retroYaw=0;s.lastBoostAt=s.time;s.lastBoost='Counterpropulsion';
-    s.sCarve=0;s.sBrake=false;s.tapPending=false;s.driftBlend=0;s.slideActive=false;s.slidePhase='';
+    cancelCarve(s,'retro');s.sBrake=false;s.tapPending=false;s.driftBlend=0;s.slideActive=false;s.slidePhase='';
     if(air){
       const keep=1-(p.retroAirCancel??.62);s.vx*=keep;s.vz*=keep;
       s.vy=Math.min(s.vy+(p.retroLift??1.8),p.maneuverMaxVy??8);
@@ -179,13 +231,84 @@
     if(!s.retro)return;const r=s.retro;s.retro=null;s.retroYaw=0;
     if(r.air){
       if(interrupted){dropEntry(s,r.entry);s.events.push({type:'retro-exit',air:true,clean:false,name:RETRO_NAME});}
-      else s.events.push({type:'retro-exit',air:true,clean:true,name:RETRO_NAME});
+      else{s.events.push({type:'retro-exit',air:true,clean:true,name:RETRO_NAME});s.flexUntil=s.time+(p.flexWindow??.55);}
     }else{
       const clean=!interrupted&&r.progress>=.9;
       // The ground spin is a free style move: no points and no drive buff, so it cannot be farmed.
       if(clean){s.lastTrick=RETRO_NAME;s.events.push({type:'retro-exit',air:false,clean:true,points:0,name:RETRO_NAME});}
       else s.events.push({type:'retro-exit',air:false,clean:false,name:RETRO_NAME});
     }
+  }
+  function snapInput(i){const prev={turn180:!!i.turn180,turn360:!!i.turn360,shift:!!i.shift,e:!!i.e,q:!!i.q,overhead:!!i.overhead,w:!!i.w,s:!!i.s,a:!!i.a,d:!!i.d,f:!!i.f,g:!!i.g,hop:!!i.hop,r:!!i.r,v:!!i.v};for(const k of DIGITS)prev[k]=!!i[k];return prev;}
+  function baseTelemetry(s,p,t,mode){return {boost:0,cornerReady:false,overheadReady:false,slopeAccel:0,thrust:0,brake:0,magnetic:0,lateral:0,accel:0,hoverError:0,zone:t.name||'Deck',mode,magnet:t.magnet??1,kinetic:0,landingReady:false,landingTarget:null,railReady:false,railActive:false,wallReady:false,wallCharge:s.wallCharge??0,wallAngle:0,wallLoad:0,wallGuiding:false,wallGuide:null,airBursts:s.airBursts??0,airBurst:0,moonloopReady:false,moonloopWindow:0,coastHold:0,ballPose:0,carveActive:false,carveRemaining:0,sBrake:false,tapPending:false,retroReady:false,retroReason:'',retroActive:false,grab:false,flipGrab:false,grabBack:0,airSpin:null,maneuver:null,airTricks:[],driftBlend:0,slidePhase:'',counterReady:false,buffPower:0,buffRemaining:0,driveGear:'N',reverseReady:false,reverseProgress:0,reverseDouble:false,reverseTopSpeed:p.reverseSpeed??6.5,rimCartwheelReady:false,rimCartwheelNear:false,rimCartwheelReason:'',rimCartwheelActive:false,rimCartwheelProgress:0,rimCartwheelRate:0,rimCartwheelEntrySpeed:0,rimCartwheelArmed:false,moonwheelDive:0,flowCount:0,flowBest:s.flowBest||0,luxuryCombo:false,luxuryChain:s.luxuryChain||0,luxuryNeed:3,luxuryProgress:0,luxuryCount:s.luxuryCount||0,luxuryBest:s.luxuryBest||0,luxuryParts:[!!s.luxuryAir,!!s.luxuryCarve,!!s.luxuryTurn],spinReady:false,spinLockReady:false,flexActive:false,flexTime:0,flexReady:false,flexWindow:0,flexLast:s.flexLast||null,fallen:!!s.fallen,fallenLeft:0};}
+  // The Vanity Split starts only in the air inside the short window that opens when
+  // an air Retrospin, a Halo spin or a Moonloop finishes. Any other V press is denied.
+  function beginFlex(s,p){
+    if(s.flip&&s.flip.progress>=1)s.flip=null;
+    if(s.grab){dropEntry(s,s.grab.entry);s.grab=null;}
+    const entry={kind:'flex',name:FLEX_NAME,points:0,hold:0,code:'V'};
+    s.flex={t:0,entry};s.combo.push(entry);s.flexCount=(s.flexCount||0)+1;
+    s.lastTrick=FLEX_NAME;s.events.push({type:'flex-enter',name:FLEX_NAME});
+  }
+  function denyFlex(s,p,reason){s.flexDeniedAt=s.time;s.trickDeniedAt=s.time;s.events.push({type:'trick-denied',name:FLEX_NAME,reason});}
+  // Lido Sunwheel (22 Dec 2026): the spinning wheel in the middle of the checkered
+  // dance floor at Lido Nacre beach (x 0, z -460). The terrain there carries
+  // wheel:true; riding onto it throws the board up in a fast spin. W propels her
+  // forward in the air. The Vanity Split can be held during this spin, and that
+  // split is the one place where the split timer and the best-time record do not run.
+  // 24 Dec 2026: the same wheel physics also runs on the opal deck spin pad on the
+  // Lido opal pavilion roof. A roof wheel carries wheel:true and roofWheel:true, so
+  // terrainAt only arms it while she is up on the roof (elevated), never on the floor
+  // under the deck. It launches the same 7-unit spin, with its own name, and a
+  // bailed split on either wheel carries that name (flex-fall spin).
+  const WHEEL_NAME='Sunwheel spin';
+  const OPAL_WHEEL_NAME='Opal deck spin';
+  function beginWheel(s,p,t){
+    const wn=t.wheelName||WHEEL_NAME;
+    s.wheel={t:0,yaw:0,name:wn};s.wheelCool=s.time+(p.wheelCooldown??1.2);s.wheelCount=(s.wheelCount||0)+1;
+    s.airborne=true;s.grounded=false;s.airLock=Math.max(s.airLock||0,.2);s.airTime=0;s.onRoof=false;
+    s.vy=Math.max(s.vy||0,Math.sqrt(2*p.gravity*(p.wheelHeight??7)));
+    s.spin=0;s.pitch=0;s.roll=0;s.lean=0;s.trickYaw=0;s.groundSpin=null;s.groundSpinYaw=0;s.retro=null;s.flip=null;s.grab=null;s.overhead=null;s.maneuver=null;s.airBurst=0;s.burn=0;
+    s.flexUntil=-100;
+    s.lastBoostAt=s.time;s.lastBoost=wn;
+    s.events.push({type:'wheel-launch',speed:s.vy,name:wn});
+  }
+  function endWheel(s,p){
+    if(!s.wheel)return 0;const t=s.wheel.t;s.wheel=null;s.wheelYaw=0;s.wheelCool=s.time+(p.wheelCooldown??1.2);return t;
+  }
+  function finishFlex(s,p){
+    if(!s.flex)return;const sec=Math.max(0,s.flex.t),entry=s.flex.entry;s.flex=null;
+    const ms=Math.round(sec*1000);
+    if(s.wheel){
+      // Wheel split: no points, no clean split count, no best hold time and no
+      // high score record. The event is marked wheel:true so the host hides the timer.
+      if(entry){entry.points=0;entry.hold=sec;entry.wheel=true;}
+      s.flexWheel=(s.flexWheel||0)+1;
+      s.flexLast={t:sec,ms,name:FLEX_NAME,clean:true,points:0,wheel:true,spin:s.wheel.name||WHEEL_NAME};
+      s.lastTrick=FLEX_NAME;
+      s.events.push({type:'flex-exit',clean:true,name:FLEX_NAME,t:sec,ms,points:0,wheel:true,spin:s.wheel.name||WHEEL_NAME});
+      return;
+    }
+    const pts=Math.round((p.flexPoints??220)+(p.flexRate??720)*sec);
+    s.flexClean=(s.flexClean||0)+1;s.flexBest=Math.max(s.flexBest||0,sec);
+    s.flexLast={t:sec,ms,name:FLEX_NAME,clean:true,points:pts};
+    if(entry){entry.points=pts;entry.hold=sec;}
+    s.lastTrick=FLEX_NAME;
+    s.events.push({type:'flex-exit',clean:true,name:FLEX_NAME,t:sec,ms,points:pts});
+  }
+  // Held too low: she drops the pose, falls to the deck and has to get back up.
+  function bailFlex(s,p,t){
+    if(!s.flex)return;const sec=Math.max(0,s.flex.t);s.flex=null;
+    const ms=Math.round(sec*1000),onWheel=!!s.wheel,wheelName=onWheel?(s.wheel.name||WHEEL_NAME):null;endWheel(s,p);
+    s.flexDrops=(s.flexDrops||0)+1;if(!onWheel)s.flexBest=Math.max(s.flexBest||0,sec);
+    s.flexLast={t:sec,ms,name:FLEX_NAME,clean:false,points:0,wheel:onWheel,spin:wheelName};
+    s.combo=[];s.vx=0;s.vz=0;s.vy=0;s.speed=0;s.forwardSpeed=0;s.slideActive=false;s.driftBlend=0;s.slidePhase='';
+    s.airborne=false;s.grounded=true;s.airTime=0;s.airLock=0;s.onRoof=false;s.airSpin=null;s.groundSpin=null;s.groundSpinYaw=0;
+    s.overhead=null;s.retro=null;s.flip=null;s.grab=null;s.flipGrab=null;s.maneuver=null;s.latchSpin=null;s.rimCartwheel=null;s.rimCartwheelArmUntil=-100;
+    s.roll=0;s.spin=0;s.pitch=0;s.trickYaw=0;s.lean=0;s.overheadLift=0;s.overheadYaw=0;s.grabBack=0;s.flipGrabMix=0;s.ballPose=0;s.grabPose=0;s.flexPose=0;s.airBurst=0;s.burn=0;s.sCarve=0;s.reverse=false;s.sBrake=false;s.reverseLatch=false;s.reverseDouble=false;s.retroYaw=0;s.latchSpinYaw=0;s.maneuverYaw=0;s.maneuverPitch=0;s.maneuverRoll=0;
+    s.y=t.height+p.hoverHeight;
+    s.fallen={time:0,duration:p.flexGetUp??1.3};
+    s.events.push({type:'flex-fall',name:FLEX_NAME,t:sec,ms,points:0,wheel:onWheel,spin:wheelName});
   }
   function rimCartwheelDuration(p,speed){
     const ref=p.rimCartwheelSpeedRef??8,base=p.rimCartwheelBaseTime??.95,power=p.rimCartwheelSpeedPower??.85;
@@ -224,6 +347,7 @@
       anchor:{x:best.px,y:0,z:best.pz,tx,tz,nx,nz,yaw,rollSign,bowl:best.seg.bowl,bowlName:best.seg.bowlName,edge:best.seg.edge}};
   }
   function beginRimCartwheel(s,p,chk){
+    endWheel(s,p);
     const anchor={...chk.anchor},speed=chk.speed,duration=rimCartwheelDuration(p,speed),dir=anchor.rollSign;
     if(s.groundSpin)finishSpin(s,p,true);if(s.retro)finishRetro(s,p,true);
     s.rimCartwheel={progress:0,duration,entrySpeed:speed,tangentSpeed:chk.tangentSpeed||0,spinRate:TAU/duration,anchor,dir};
@@ -231,7 +355,7 @@
     s.reverse=false;s.reverseHold=0;s.reverseLatch=false;s.reverseDouble=false;s.sBrake=false;s.sCarve=0;s.tapPending=false;
     s.groundSpin=null;s.groundSpinYaw=0;s.retro=null;s.retroYaw=0;s.latchSpin=null;s.latchSpinYaw=0;s.airSpin=null;
     s.slideActive=false;s.slidePhase='';s.driftBlend=0;s.counterActive=false;s.wallGuiding=false;s.wallTilt=0;
-    s.airborne=false;s.grounded=true;s.onRoof=false;s.airTime=0;s.airLock=0;s.airBurst=0;s.burn=0;s.airLift=0;s.coastHold=0;s.qUsed=false;s.braceAt=-100;
+    s.airborne=false;s.grounded=true;s.onRoof=false;s.airTime=0;s.airLock=0;s.airBurst=0;s.burn=0;s.airLift=0;s.coastHold=0;s.qUsed=false;s.qRestore=0;s.qHold=0;s.braceAt=-100;
     s.flip=null;s.grab=null;s.overhead=null;s.overheadLift=0;s.overheadYaw=0;s.flipGrab=null;s.flipGrabMix=0;s.grabBack=0;s.grabPose=0;
     s.maneuver=null;s.maneuverYaw=0;s.maneuverPitch=0;s.maneuverRoll=0;s.lean=0;s.pitch=0;s.roll=0;s.spin=0;s.trickYaw=0;s.slip=0;s.ballPose=0;
     s.moonloopUntil=-100;s.combo=[];
@@ -268,7 +392,7 @@
   }
   function createState(params=defaults,position={}){
     return {x:position.x??0,z:position.z??-28,y:position.y??params.hoverHeight,vx:0,vz:0,vy:0,yaw:position.yaw??0,lean:0,pitch:0,roll:0,
-      speed:0,forwardSpeed:0,groundSpin:null,groundSpinYaw:0,spinCooldown:0,spinCount:0,spinPerfect:0,spinAt:-100,spinGrade:"",spinRetention:0,spinName:"",spinDirection:-1,spinDeniedAt:-100,airSpin:null,latchSpin:null,latchSpinYaw:0,latchSpinCooldown:0,latchSpinCount:0,flowTags:[],flowBest:0,flowLastAt:-100,flowTotal:0,flowLast:"",flowActive:false,flowStartSpeed:0,flowRetention:0,railExitId:null,slip:0,reverse:false,reverseDouble:false,reverseLatch:false,reverseHold:0,reverseAt:-100,driftBlend:0,slideActive:false,slidePhase:"",slideCount:0,slideDistance:0,slideBest:0,slideEntrySpeed:0,slideExitRetention:0,slideTime:0,counterCount:0,counterActive:false,buffUntil:-100,buffPower:0,buffAt:-100,buffCount:0,wallGuiding:false,grounded:true,airborne:false,airTime:0,airLock:0,flip:null,grab:null,spin:0,trickYaw:0,grabPose:0,overhead:null,overheadLift:0,overheadYaw:0,flipGrab:null,flipGrabMix:0,grabBack:0,maneuver:null,maneuverYaw:0,maneuverPitch:0,maneuverRoll:0,maneuverId:0,maneuverCount:0,fusionCount:0,retro:null,retroYaw:0,retroAt:-100,retroCooldown:0,retroCount:0,retroGroundCount:0,sTapAt:-100,sBrake:false,sHoldTime:0,sCarve:0,tapPending:false,tapCarveCount:0,tapCarveEntrySpeed:0,tapCarveExitRetention:0,ballPose:0,buffer:{},trickDeniedAt:-100,qUsed:false,burn:0,airLift:0,cornerAt:-100,lastBoostAt:-100,lastBoost:"",roofLandings:0,roofAt:-100,onRoof:false,roofBlockedAt:-100,overheadDeniedAt:-100,wall:null,wallTilt:0,wallHeading:0,wallCharge:1,wallAt:-100,wallExitAt:-100,wallExitReason:"",wallCooldown:0,wallRides:0,wallBestAngle:0,wallDistance:0,haloUsed:false,braceAt:-100,landingGrade:"",landingRetention:0,precisionLandings:0,perfectLandings:0,maxChain:0,lastChain:0,landingReady:false,coastHold:0,airBurst:0,airBursts:params.airBursts??0,airBurstCount:0,moonloopUntil:-100,rimCartwheel:null,rimCartwheelRoll:0,rimCartwheelCooldown:0,rimCartwheelCount:0,rimCartwheelArmUntil:-100,rimCartwheelArmReason:'',moonwheelDive:0,moonwheelDivePose:0,moonwheelDiveDir:1,moonwheelDiveLand:false,luxuryCombo:false,luxuryChain:0,luxuryBest:0,luxuryCount:0,luxuryAt:-100,luxuryLastAt:-100,luxuryResetAt:-100,
+      speed:0,forwardSpeed:0,groundSpin:null,groundSpinYaw:0,spinCooldown:0,spinCount:0,spinPerfect:0,spinAt:-100,spinGrade:"",spinRetention:0,spinName:"",spinDirection:-1,spinDeniedAt:-100,airSpin:null,latchSpin:null,latchSpinYaw:0,latchSpinCooldown:0,latchSpinCount:0,flowTags:[],flowBest:0,flowLastAt:-100,flowTotal:0,flowLast:"",flowActive:false,flowStartSpeed:0,flowRetention:0,railExitId:null,slip:0,reverse:false,reverseDouble:false,reverseLatch:false,reverseHold:0,reverseAt:-100,driftBlend:0,slideActive:false,slidePhase:"",slideCount:0,slideDistance:0,slideBest:0,slideEntrySpeed:0,slideExitRetention:0,slideTime:0,counterCount:0,counterActive:false,buffUntil:-100,buffPower:0,buffAt:-100,buffCount:0,wallGuiding:false,grounded:true,airborne:false,airTime:0,airLock:0,flip:null,grab:null,spin:0,trickYaw:0,grabPose:0,overhead:null,overheadLift:0,overheadYaw:0,flipGrab:null,flipGrabMix:0,grabBack:0,maneuver:null,maneuverYaw:0,maneuverPitch:0,maneuverRoll:0,maneuverId:0,maneuverCount:0,fusionCount:0,retro:null,retroYaw:0,retroAt:-100,wheel:null,wheelYaw:0,wheelCool:-100,wheelCount:0,flexWheel:0,flex:null,flexUntil:-100,flexPose:0,flexCount:0,flexClean:0,flexDrops:0,flexBest:0,flexLast:null,flexDeniedAt:-100,fallen:null,retroCooldown:0,retroCount:0,retroGroundCount:0,sTapAt:-100,sBrake:false,sHoldTime:0,sCarve:0,sCarveUsed:false,tapPending:false,tapCarveCount:0,tapCarveEntrySpeed:0,tapCarveExitRetention:0,ballPose:0,buffer:{},trickDeniedAt:-100,qUsed:false,qRestore:0,qHold:0,burn:0,airLift:0,cornerAt:-100,lastBoostAt:-100,lastBoost:"",roofLandings:0,roofAt:-100,onRoof:false,roofBlockedAt:-100,overheadDeniedAt:-100,wall:null,wallTilt:0,wallHeading:0,wallCharge:1,wallAt:-100,wallExitAt:-100,wallExitReason:"",wallCooldown:0,wallRides:0,wallBestAngle:0,wallDistance:0,haloUsed:false,braceAt:-100,landingGrade:"",landingRetention:0,precisionLandings:0,perfectLandings:0,maxChain:0,lastChain:0,landingReady:false,coastHold:0,airBurst:0,airBursts:params.airBursts??0,airBurstCount:0,moonloopUntil:-100,rimCartwheel:null,rimCartwheelRoll:0,rimCartwheelCooldown:0,rimCartwheelCount:0,rimCartwheelArmUntil:-100,rimCartwheelArmReason:'',moonwheelDive:0,moonwheelDivePose:0,moonwheelDiveDir:1,moonwheelDiveLand:false,luxuryCombo:false,luxuryChain:0,luxuryBest:0,luxuryCount:0,luxuryAt:-100,luxuryLastAt:-100,luxuryResetAt:-100,luxuryAir:false,luxuryCarve:false,luxuryTurn:false,
       rail:null,railRides:0,railDistance:0,railAt:-100,railExitAt:-100,railExitReason:"",railCooldown:0,shortcuts:[],time:0,score:0,combo:[],attempts:0,landed:0,rough:0,lastTrick:'',lastLanding:'',landingAt:-100,previous:{},events:[],
       telemetry:{thrust:0,brake:0,magnetic:params.mass*params.gravity,lateral:0,accel:0,hoverError:0,zone:'Standard deck',mode:'Hover',magnet:1,kinetic:0}};
   }
@@ -288,7 +412,8 @@
     s.events.push({type:'trick-buff',power:s.buffPower,duration,perfect});
   }
   function spinReady(s,p,minSpeed,minForward){
-    return s.grounded&&!s.airborne&&!s.wall&&!s.rail&&!s.reverse&&!s.groundSpin&&!s.retro&&s.spinCooldown<=0&&s.speed>=(minSpeed??p.spinMinSpeed)&&s.forwardSpeed>=(minForward??1);
+    const fwd=minForward??1;
+    return s.grounded&&!s.airborne&&!s.wall&&!s.rail&&!s.groundSpin&&!s.retro&&s.spinCooldown<=0&&s.speed>=(minSpeed??p.spinMinSpeed)&&(s.reverse?s.forwardSpeed<=-Math.max(fwd,0):s.forwardSpeed>=fwd);
   }
   // Steering intent is remembered even after release. A host may supply the last
   // discrete steering press as spinSteer (-1 / +1), catching taps between steps.
@@ -306,17 +431,19 @@
   function startSpin(s,i,p,degrees,opts={}){
     const sign=s.spinDirection===-1?-1:1;
     const travel=Math.atan2(s.vx,s.vz);
-    const landingSync=!!opts.landingSync;
-    s.groundSpin={degrees,sign,progress:0,duration:(degrees===180?p.spin180Time:p.spin360Time)*(degrees===180?1+Math.max(0,s.speed-12)*.018:1),entrySpeed:s.speed,travel,initialYaw:s.yaw,offset:wrap(s.yaw-travel),locked:false,landingSync};
+    const landingSync=!!opts.landingSync,fromReverse=!!s.reverse,reverseDouble=!!s.reverseDouble;
+    s.groundSpin={degrees,sign,progress:0,duration:(degrees===180?p.spin180Time:p.spin360Time)*(degrees===180?1+Math.max(0,s.speed-12)*.018:1),entrySpeed:s.speed,travel,initialYaw:s.yaw,offset:wrap(s.yaw-travel),locked:false,landingSync,fromReverse,reverseDouble,sHold:fromReverse&&!!i.s};
     s.spinDirection=sign;s.spinName=degrees===180?'Nacre Reversal':'Pearl Pirouette';
-    s.airSpin=null;s.reverseDouble=false;s.reverseLatch=false;s.moonloopUntil=-100;s.driftBlend=0;s.slideActive=false;s.slidePhase='';s.counterActive=false;s.sBrake=false;s.sCarve=0;s.tapPending=false;
-    s.events.push({type:'spin-enter',degrees,sign,landingSync});
+    if(fromReverse){s.reverse=false;s.reverseHold=0;}
+    s.airSpin=null;s.reverseDouble=false;s.reverseLatch=false;s.moonloopUntil=-100;s.driftBlend=0;s.slideActive=false;s.slidePhase='';s.counterActive=false;s.sBrake=false;cancelCarve(s,'spin');s.tapPending=false;
+    s.events.push({type:'spin-enter',degrees,sign,landingSync,fromReverse});
   }
   function finishSpin(s,p,interrupted=false){
     if(!s.groundSpin)return;
     const spin=s.groundSpin,ratio=spin.entrySpeed?Math.hypot(s.vx,s.vz)/spin.entrySpeed:0;
     s.spinCooldown=p.spinCooldown;s.spinAt=s.time;s.spinRetention=ratio;
     s.groundSpin=null;s.groundSpinYaw=interrupted?wrap(s.groundSpinYaw):0;
+    if(!interrupted&&spin.fromReverse&&spin.degrees===360){s.reverse=true;s.reverseDouble=!!spin.reverseDouble;s.reverseLatch=true;s.reverseAt=s.time;}
     if(interrupted||ratio<.72){s.spinGrade='RELEASED';s.events.push({type:'spin-exit',degrees:spin.degrees,clean:false,retention:ratio,landingSync:!!spin.landingSync});return;}
     s.spinGrade=spin.locked?'PERFECT':'CLEAN';s.spinCount++;if(spin.locked)s.spinPerfect++;
     s.score+=(spin.degrees===180?160:220)+(spin.locked?100:0);
@@ -324,6 +451,7 @@
     s.events.push({type:'spin-exit',degrees:spin.degrees,clean:true,perfect:spin.locked,retention:ratio,landingSync:!!spin.landingSync});
   }
   function endAir(s,p,t,impact){
+    if(s.wheel)s.events.push({type:'wheel-land',t:s.wheel.t,name:s.wheel.name||WHEEL_NAME});
     const spinReq=s.airSpin?s.airSpin.degrees:0;
     const flipOK=(!s.flip||s.flip.progress>=.97)&&(!s.overhead||s.overhead.progress>=.97)&&(!s.maneuver||s.maneuver.progress>=.97)&&(!s.retro||s.retro.progress>=.97)&&(!s.flipGrab||s.flipGrab.progress>=.97)&&(!s.latchSpin||s.latchSpin.progress>=.97);
     const heading=Math.abs(Math.atan2(s.vx*Math.cos(s.yaw)-s.vz*Math.sin(s.yaw),Math.max(.25,s.vx*Math.sin(s.yaw)+s.vz*Math.cos(s.yaw))));
@@ -342,7 +470,7 @@
     if(perfect&&target)s.precisionLandings++;
     s.lastChain=s.combo.length;s.maxChain=Math.max(s.maxChain,s.lastChain);
     const kinds=new Set(s.combo.map(v=>v.name)),mult=1+Math.min(.75,Math.max(0,kinds.size-1)*.15);
-    const raw=s.combo.reduce((a,b)=>a+(b.kind==='overhead'?400:(b.kind==='wall'||b.kind==='rail'||b.kind==='latchspin')?b.points:b.kind==='moonloop'?320:b.kind==='flip'?150:b.kind==='flipgrab'?b.points:b.kind==='retro'?b.points:(b.kind==='maneuver'||b.kind==='fusion')?b.points:60+Math.round((b.hold||0)*70)),0);
+    const raw=s.combo.reduce((a,b)=>a+(b.kind==='overhead'?400:(b.kind==='wall'||b.kind==='rail'||b.kind==='latchspin')?b.points:b.kind==='moonloop'?320:b.kind==='flip'?150:b.kind==='flipgrab'?b.points:b.kind==='retro'?b.points:b.kind==='flex'?b.points:(b.kind==='maneuver'||b.kind==='fusion')?b.points:60+Math.round((b.hold||0)*70)),0);
     const bonus=(perfect&&target?200:perfect?100:0),points=clean?Math.round(raw*mult)+bonus:0;
     if(s.combo.length){s.attempts++;if(clean)s.landed++;else s.rough++;}
     s.score+=points;
@@ -350,7 +478,7 @@
     s.lastTrick=s.combo.length?s.combo.map(v=>v.name).join(' + '):'Landing';
     s.lastLanding=s.landingGrade+' · '+Math.round(retention*100)+'% momentum'+(points?' · +'+points:'');
     s.landingAt=s.time;s.events.push({type:'landing',clean,points,tricks:s.combo.map(v=>v.name),grade:s.landingGrade,retention,target:t.landingTarget||null,impact,chain:kinds.size,multiplier:mult});
-    s.flip=null;s.grab=null;s.combo=[];s.airTime=0;s.airborne=false;s.roll=0;s.pitch=0;s.spin=0;s.trickYaw=0;s.overhead=null;s.overheadLift=0;s.overheadYaw=0;s.flipGrab=null;s.flipGrabMix=0;s.grabBack=0;s.maneuver=null;s.maneuverYaw=0;s.maneuverPitch=0;s.maneuverRoll=0;s.retro=null;s.retroYaw=0;s.latchSpin=null;s.latchSpinYaw=0;s.airSpin=null;s.haloUsed=false;s.qUsed=false;s.burn=0;s.airLift=0;s.braceAt=-100;s.airBursts=p.airBursts??0;s.airBurst=0;s.moonloopUntil=-100;s.rimCartwheel=null;s.rimCartwheelRoll=0;s.rimCartwheelArmUntil=-100;s.moonwheelDive=0;s.moonwheelDivePose=0;s.buffer={};s.tapPending=false;s.sBrake=false;s.reverseDouble=false;s.reverseLatch=false;
+    if(s.wheel){s.wheel=null;s.wheelYaw=0;s.wheelCool=s.time+(p.wheelCooldown??1.2);}s.flex=null;s.flexUntil=-100;s.flexPose=0;s.flip=null;s.grab=null;s.combo=[];s.airTime=0;s.airborne=false;s.roll=0;s.pitch=0;s.spin=0;s.trickYaw=0;s.overhead=null;s.overheadLift=0;s.overheadYaw=0;s.flipGrab=null;s.flipGrabMix=0;s.grabBack=0;s.maneuver=null;s.maneuverYaw=0;s.maneuverPitch=0;s.maneuverRoll=0;s.retro=null;s.retroYaw=0;s.latchSpin=null;s.latchSpinYaw=0;s.airSpin=null;s.haloUsed=false;s.qUsed=false;s.qRestore=0;s.qHold=0;s.burn=0;s.airLift=0;s.braceAt=-100;s.airBursts=p.airBursts??0;s.airBurst=0;s.moonloopUntil=-100;s.rimCartwheel=null;s.rimCartwheelRoll=0;s.rimCartwheelArmUntil=-100;s.moonwheelDive=0;s.moonwheelDivePose=0;s.buffer={};s.tapPending=false;s.sBrake=false;s.reverseDouble=false;s.reverseLatch=false;
     return {perfect,spinDegrees:perfect?spinReq:0};
   }
   // Parametric quarter-pipe + vertical facade, facing the lane. Arc coordinate u is
@@ -376,6 +504,17 @@
     if(!w||s.wall||s.rail||!s.grounded||s.airborne||s.reverse||s.wallCooldown>0||s.wallCharge<.65||s.speed<(w.wallMinSpeed??p.wallMinSpeed))return false;
     const side=w.side||1,d=(s.x-w.x0)*side;
     return s.z>=w.z0&&s.z<=w.z1-1&&d>=-p.wallCaptureRange&&d<=.85&&side*s.vx> -1.5&&Math.abs(s.vz)>2.4;
+  }
+  // Wall entry guide (24 Dec 2026): where to press E and the diagonal line to follow
+  // into a wall ride. It exists only while the ground latch is ready (grounded, at
+  // the foot of the wall, in the E spot) and never in the air, so the chevrons stay
+  // at the bottom of the wall. The line aims toward the wall and along her travel
+  // direction: the diagonal flips with her side of the wall (north or south run).
+  // A rail in reach (railBlocked) hides the guide: at a rail foot E takes the rail.
+  function wallGuide(s,p,w,railBlocked){
+    if(railBlocked||!w||s.airborne||s.wall||s.rail||!wallReady(s,p,w))return null;
+    const side=w.side||1,dir=s.vz<0?-1:1,x=w.x0+side*.15,z=C(s.z+dir*1.0,w.z0+.3,w.z1-1.3);
+    return {id:w.id,x,z,dx:side*Math.SQRT1_2,dz:dir*Math.SQRT1_2,dir};
   }
   function latchSpinCheck(s,p,speed){
     if((s.latchSpinCooldown||0)>0)return {ok:false,reason:'COOLDOWN'};
@@ -413,10 +552,11 @@
     s.events.push({type:'latch-spin-exit',name:ls.entry.name,degrees:ls.degrees,kind:ls.kind,points:ls.entry.points,clean:false});
   }
   function beginWall(s,p,w,air=null){
+    endWheel(s,p);
     const side=w.side||1,r=Math.max(1,w.radius-p.hoverHeight),d=C((s.x-w.x0)*side,0,r*.2);
     const u=air?air.u:r*Math.asin(d/r),pose=wallPose(w,u,p.hoverHeight);
     s.wall={surface:w,u,vu:air?side*s.vx*Math.cos(pose.angle)+s.vy*Math.sin(pose.angle):Math.max(0,side*s.vx*Math.cos(pose.angle)+s.vy*Math.sin(pose.angle)),vz:s.vz,time:0,distance:0,maxAngle:pose.angle};
-    const fromAir=s.airborne;if(s.groundSpin)finishSpin(s,p,true);if(s.retro)finishRetro(s,p,true);if(s.flip&&s.flip.progress<.97&&!s.flip.flipGrab)dropEntry(s,s.flip.entry);if(s.grab)dropEntry(s,s.grab.entry);if(s.overhead&&s.overhead.progress<.97)dropEntry(s,s.overhead.entry);if(s.flipGrab&&s.flipGrab.progress<.97)dropEntry(s,s.flipGrab.entry);if(s.maneuver&&s.maneuver.progress<.97)dropEntry(s,s.maneuver.comboEntry);s.groundSpinYaw=0;s.latchSpin=null;s.latchSpinYaw=0;s.airSpin=null;s.reverseDouble=false;s.reverseLatch=false;s.sBrake=false;s.sCarve=0;s.tapPending=false;s.rimCartwheelArmUntil=-100;s.rimCartwheelArmReason='';s.moonwheelDiveLand=false;s.wallAt=s.time;s.wallRides++;s.wallGuiding=false;s.driftBlend=0;s.slideActive=false;s.slidePhase="";s.airborne=false;s.grounded=false;s.onRoof=false;s.airTime=0;s.burn=0;s.airLift=0;s.moonloopUntil=-100;if(!fromAir)s.combo=[];s.flip=null;s.grab=null;s.overhead=null;s.overheadLift=0;s.overheadYaw=0;s.flipGrab=null;s.flipGrabMix=0;s.grabBack=0;s.maneuver=null;s.maneuverYaw=0;s.maneuverPitch=0;s.maneuverRoll=0;s.roll=0;s.spin=0;s.trickYaw=0;s.x=pose.x;s.y=pose.y;
+    const fromAir=s.airborne;if(s.groundSpin)finishSpin(s,p,true);if(s.retro)finishRetro(s,p,true);if(s.flip&&s.flip.progress<.97&&!s.flip.flipGrab)dropEntry(s,s.flip.entry);if(s.grab)dropEntry(s,s.grab.entry);if(s.overhead&&s.overhead.progress<.97)dropEntry(s,s.overhead.entry);if(s.flipGrab&&s.flipGrab.progress<.97)dropEntry(s,s.flipGrab.entry);if(s.maneuver&&s.maneuver.progress<.97)dropEntry(s,s.maneuver.comboEntry);s.groundSpinYaw=0;s.latchSpin=null;s.latchSpinYaw=0;s.airSpin=null;s.reverseDouble=false;s.reverseLatch=false;s.sBrake=false;cancelCarve(s,'latch');s.tapPending=false;s.rimCartwheelArmUntil=-100;s.rimCartwheelArmReason='';s.moonwheelDiveLand=false;s.wallAt=s.time;s.wallRides++;s.wallGuiding=false;s.driftBlend=0;s.slideActive=false;s.slidePhase="";s.airborne=false;s.grounded=false;s.onRoof=false;s.airTime=0;s.burn=0;s.airLift=0;s.moonloopUntil=-100;if(!fromAir)s.combo=[];s.flip=null;s.grab=null;s.overhead=null;s.overheadLift=0;s.overheadYaw=0;s.flipGrab=null;s.flipGrabMix=0;s.grabBack=0;s.maneuver=null;s.maneuverYaw=0;s.maneuverPitch=0;s.maneuverRoll=0;s.roll=0;s.spin=0;s.trickYaw=0;s.x=pose.x;s.y=pose.y;
     s.events.push({type:'wall-enter',id:w.id,transfer:fromAir});
   }
   function leaveWall(s,p,reason,pop=false){
@@ -424,10 +564,18 @@
     const w=s.wall,pose=wallPose(w.surface,w.u,p.hoverHeight),[tx,ty]=pose.tangent,[nx,ny]=pose.normal,kick=pop?p.wallPopSpeed:2.7;
     // A soft release at the top of a tall facade settles onto the sky deck instead of
     // launching upward with the remaining climb speed; a Q vault still pops.
-    const outVu=w.surface.facadeSpeed>0&&!pop&&w.u>=pose.maxU-.45?Math.min(w.vu,1.2):w.vu;
+    const settle=w.surface.facadeSpeed>0&&!pop&&w.u>=pose.maxU-.45,outVu=settle?Math.min(w.vu,1.2):w.vu;
     s.vx=tx*outVu+nx*kick;s.vy=ty*outVu+ny*kick+(pop?3.5:0);s.vz=w.vz;
     // A release always moves away from the face, even when the rider was climbing.
     s.vx=pose.side*Math.min(-1.8,s.vx*pose.side);
+    if(settle){
+      // Top release on a tall tower steps onto the roof over the tower (toward the
+      // wall side) and keeps the travel direction along the facade, at a settling
+      // speed. The landing yaw runs along the sky deck, so W rides across the roof
+      // instead of off its narrow front edge, and holding toward the tower reaches
+      // the roof pad over the building.
+      s.vx=pose.side*.9;s.vz=Math.sign(w.vz||1)*Math.min(Math.abs(w.vz),12);s.vy=Math.max(s.vy,0);
+    }
     s.yaw=Math.atan2(s.vx,s.vz);    s.wallTilt=pose.side*(w.vz<0?-1:1)*pose.angle;s.wallHeading=s.yaw;
     s.wallBestAngle=Math.max(s.wallBestAngle,w.maxAngle*180/Math.PI);s.wallDistance+=w.distance;
     if(w.time>=.45&&w.maxAngle>=Math.PI/6)s.combo.push({kind:'wall',name:'Magnetic wall ride',points:Math.round(100+120*w.time+70*w.maxAngle)});
@@ -452,7 +600,7 @@
       leaveWall(s,p,pop?'Vault':!i.e?'Field released':s.wallCharge<=0?'Field depleted':lowMomentum?'Low momentum':'Field overload',pop);
       s.previous={...i};return;
     }
-    // Latch-only magnet combos: E + Z tight 180 (reverses along the wall), E + X tight 360.
+    // Latch-only magnet combos: E + C tight 180 (reverses along the wall), E + X tight 360.
     const latch180=!!i.turn180&&!s.previous.turn180,latch360=!!i.turn360&&!s.previous.turn360;
     if((latch180||latch360)&&!s.latchSpin){
       const chk=latchSpinCheck(s,p,speed);
@@ -535,9 +683,10 @@
     return best;
   }
   function beginRail(s,p,c){
+    endWheel(s,p);
     const pose=railPose(c.rail,c.u);
     s.rail={surface:c.rail,u:c.u,v:c.along,time:0,distance:0};
-    if(s.groundSpin)finishSpin(s,p,true);if(s.retro)finishRetro(s,p,true);if(s.flip&&s.flip.progress<.97&&!s.flip.flipGrab)dropEntry(s,s.flip.entry);if(s.grab)dropEntry(s,s.grab.entry);if(s.overhead&&s.overhead.progress<.97)dropEntry(s,s.overhead.entry);if(s.flipGrab&&s.flipGrab.progress<.97)dropEntry(s,s.flipGrab.entry);if(s.maneuver&&s.maneuver.progress<.97)dropEntry(s,s.maneuver.comboEntry);s.groundSpinYaw=0;s.latchSpin=null;s.latchSpinYaw=0;s.airSpin=null;s.reverseDouble=false;s.reverseLatch=false;s.sBrake=false;s.sCarve=0;s.tapPending=false;s.rimCartwheelArmUntil=-100;s.rimCartwheelArmReason='';s.moonwheelDiveLand=false;s.railAt=s.time;s.railRides++;s.airborne=false;s.grounded=false;s.onRoof=false;s.airTime=0;s.burn=0;s.airLift=0;s.moonloopUntil=-100;s.flip=null;s.grab=null;s.overhead=null;s.flipGrab=null;s.flipGrabMix=0;s.grabBack=0;s.maneuver=null;s.maneuverYaw=0;s.maneuverPitch=0;s.maneuverRoll=0;s.roll=0;s.spin=0;s.trickYaw=0;s.overheadLift=0;s.overheadYaw=0;s.wallTilt=0;
+    if(s.groundSpin)finishSpin(s,p,true);if(s.retro)finishRetro(s,p,true);if(s.flip&&s.flip.progress<.97&&!s.flip.flipGrab)dropEntry(s,s.flip.entry);if(s.grab)dropEntry(s,s.grab.entry);if(s.overhead&&s.overhead.progress<.97)dropEntry(s,s.overhead.entry);if(s.flipGrab&&s.flipGrab.progress<.97)dropEntry(s,s.flipGrab.entry);if(s.maneuver&&s.maneuver.progress<.97)dropEntry(s,s.maneuver.comboEntry);s.groundSpinYaw=0;s.latchSpin=null;s.latchSpinYaw=0;s.airSpin=null;s.reverseDouble=false;s.reverseLatch=false;s.sBrake=false;cancelCarve(s,'latch');s.tapPending=false;s.rimCartwheelArmUntil=-100;s.rimCartwheelArmReason='';s.moonwheelDiveLand=false;s.railAt=s.time;s.railRides++;s.airborne=false;s.grounded=false;s.onRoof=false;s.airTime=0;s.burn=0;s.airLift=0;s.moonloopUntil=-100;s.flip=null;s.grab=null;s.overhead=null;s.flipGrab=null;s.flipGrabMix=0;s.grabBack=0;s.maneuver=null;s.maneuverYaw=0;s.maneuverPitch=0;s.maneuverRoll=0;s.roll=0;s.spin=0;s.trickYaw=0;s.overheadLift=0;s.overheadYaw=0;s.wallTilt=0;
     s.x=pose.point[0];s.y=pose.point[1]+.32;s.z=pose.point[2];
     s.events.push({type:'rail-enter',id:c.rail.id,distance:c.dist,transfer:c.transfer});
   }
@@ -558,8 +707,11 @@
   }
   function stepRail(s,i,dt,p){
     const r=s.rail,pose=railPose(r.surface,r.u),t=pose.tangent,pop=i.q&&!s.previous.q,lock=i.w&&i.s&&!s.sBrake,brake=!!s.sBrake,speed=Math.abs(r.v);
+    // A magnetic rail also refills the wall field reserve (24 Dec 2026), so a rider
+    // who rides a rail to a magnetic wall starts there with a full field reserve.
+    s.wallCharge=C(s.wallCharge+dt*.65,0,1);
     if(pop||!i.e||speed<p.railMinSpeed*.55){leaveRail(s,p,pop?'Vault':!i.e?'Latch released':'Low momentum',pop);s.previous={...i};return;}
-    // Latch-only rail combos: E + Z super tight 180 (reverses along the rail), E + X tight 360.
+    // Latch-only rail combos: E + C super tight 180 (reverses along the rail), E + X tight 360.
     const latch180=!!i.turn180&&!s.previous.turn180,latch360=!!i.turn360&&!s.previous.turn360;
     if((latch180||latch360)&&!s.latchSpin){
       const chk=latchSpinCheck(s,p,speed);
@@ -585,6 +737,37 @@
     dt=C(dt,0,1/60);if(!dt)return s;
     rememberSpinDirection(s,i);
     s.time+=dt;if(!s.groundSpin)s.groundSpinYaw*=Math.exp(-16*dt);s.spinCooldown=Math.max(0,s.spinCooldown-dt);s.retroCooldown=Math.max(0,(s.retroCooldown||0)-dt);s.latchSpinCooldown=Math.max(0,(s.latchSpinCooldown||0)-dt);s.rimCartwheelCooldown=Math.max(0,(s.rimCartwheelCooldown||0)-dt);s.moonwheelDive=Math.max(0,(s.moonwheelDive||0)-dt);s.moonwheelDivePose=lerp(s.moonwheelDivePose||0,(s.moonwheelDive||0)>0?1:0,1-Math.exp(-9*dt));
+    // Wall and rail cooldowns tick in every state (24 Dec 2026): on the rail a wall
+    // cooldown clears, and on the wall a rail cooldown clears, so a rider can move
+    // between a wall and a nearby rail without waiting.
+    s.railCooldown=Math.max(0,(s.railCooldown||0)-dt);s.wallCooldown=Math.max(0,(s.wallCooldown||0)-dt);
+    // Vanity Split (V hold): only in the air just after an air Retrospin, a Halo
+    // spin or a Moonloop. Holding V locks her into the splits with the board
+    // behind her back while the timer runs; letting go before she gets too close
+    // to the ground scores the held seconds, and holding too long makes her fall.
+    const vDown=!!i.v,vPress=vDown&&!s.previous.v;
+    if(s.fallen){
+      const f=s.fallen,ft=terrainAt(terrain,s.x,s.z,s);
+      f.time+=dt;s.vx=0;s.vz=0;s.vy=0;s.speed=0;s.forwardSpeed=0;s.grounded=true;s.airborne=false;s.airTime=0;s.airLock=0;s.roll=0;s.spin=0;s.pitch=0;s.lean=0;s.trickYaw=0;s.flexPose=0;s.y=ft.height+p.hoverHeight;
+      if(f.time>=f.duration){s.fallen=null;s.events.push({type:'get-up',name:FLEX_NAME});}
+      s.previous=snapInput(i);s.telemetry=baseTelemetry(s,p,ft,'Fallen');
+      if(s.fallen){s.telemetry.fallen=true;s.telemetry.fallenLeft=Math.max(0,f.duration-f.time);}
+      return s;
+    }
+    if(s.flex){
+      if(vDown){
+        const ft=terrainAt(terrain,s.x,s.z,s);
+        if(s.y-ft.height<=p.flexDangerGap){bailFlex(s,p,ft);s.previous=snapInput(i);s.telemetry=baseTelemetry(s,p,ft,'Fallen');s.telemetry.fallen=true;s.telemetry.fallenLeft=s.fallen.duration;return s;}
+        s.flex.t+=dt;i={v:true};
+      }else finishFlex(s,p);
+    }else if(vPress){
+      const ft=terrainAt(terrain,s.x,s.z,s);
+      if(!s.airborne||s.wall||s.rail)denyFlex(s,p,'AIR ONLY');
+      else if(s.time>(s.flexUntil??-100)&&!s.wheel)denyFlex(s,p,'AFTER R SPIN, HALO OR MOONLOOP');
+      else if(s.overhead||s.retro||s.grab||s.flip&&s.flip.progress<1||s.flipGrab||s.maneuver&&s.maneuver.progress<1)denyFlex(s,p,'FINISH CURRENT TRICK');
+      else if(s.y-ft.height<=p.flexDangerGap+.12)denyFlex(s,p,'TOO CLOSE TO THE GROUND');
+      else beginFlex(s,p);
+    }
     s.buffer=s.buffer||{};const expiredDigits=[];
     for(const k of ['f','g',...DIGITS]){
       if(!!i[k]&&!s.previous[k])s.buffer[k]=p.trickBuffer??.16;
@@ -597,14 +780,23 @@
     if(sEdge&&sCanTap){
       const gap=s.time-(s.sTapAt??-100);
       if(gap<=(p.doubleTapWindow??.32)&&gap>.01){
-        const mag=Math.hypot(s.vx,s.vz),atGroundRest=!s.wall&&!s.rail&&!s.airborne&&s.grounded&&(mag<=1.5||s.reverse&&mag<=3);
-        if(atGroundRest){s.reverseDouble=true;s.reverseLatch=true;s.sBrake=false;s.events.push({type:'reverse-double'});}
+        // S double tap on the ground latches fast reverse at any speed: the board
+        // brakes to a stop, then reverses up to reverseDoubleSpeed (100 km/h).
+        const onGround=!s.wall&&!s.rail&&!s.airborne&&s.grounded;
+        if(onGround){s.reverseDouble=true;s.reverseLatch=true;s.sBrake=false;s.events.push({type:'reverse-double'});}
         else{s.sBrake=true;s.events.push({type:'brake-engage'});}
-        s.sTapAt=-100;s.sCarve=0;s.tapPending=false;sWasDouble=true;
+        s.sTapAt=-100;cancelCarve(s,'reverse');s.tapPending=false;sWasDouble=true;
       }else s.sTapAt=s.time;
     }
-    if(!i.s)s.sBrake=false;
+    if(!i.s){s.sBrake=false;s.sCarveUsed=false;}
     const t=terrainAt(terrain,s.x,s.z,s),speed=Math.hypot(s.vx,s.vz),prevGround=s.grounded;
+    // Lido Sunwheel and the opal deck spin pad: a grounded rider on a wheel disc launches up in a fast spin.
+    if(t.wheel&&!s.wheel&&!s.flex&&!s.airborne&&s.grounded&&s.airLock<=0&&s.time>=(s.wheelCool??-100))beginWheel(s,p,t);
+    if(s.wheel){
+      const w=s.wheel;w.t+=dt;w.yaw=(w.yaw+(p.wheelSpinRate??13)*dt)%(Math.PI*2);s.wheelYaw=w.yaw;
+      // W in the wheel flight propels her forward along her heading, up to the cap.
+      if(i.w&&!s.flex){const a=(p.wheelThrust??24)*dt,mx=p.wheelThrustMax??30;s.vx+=Math.sin(s.yaw)*a;s.vz+=Math.cos(s.yaw)*a;const sp=Math.hypot(s.vx,s.vz);if(sp>mx){s.vx*=mx/sp;s.vz*=mx/sp;}s.lastBoostAt=s.time;s.lastBoost=s.wheel.name||WHEEL_NAME;}
+    }
     if(s.rimCartwheel){stepRimCartwheel(s,i,dt,p);return s;}
     const rEdge=!!i.r&&!s.previous.r,eEdge=!!i.e&&!s.previous.e;
     const rimChord=(rEdge&&i.e)||(eEdge&&i.r);
@@ -629,10 +821,8 @@
     }
     if(s.wall){s.reverse=false;s.reverseHold=0;s.reverseLatch=false;s.driftBlend=0;s.slideActive=false;s.slidePhase="";s.wallGuiding=false;stepWall(s,i,dt,p);return s;}
     if(s.rail){s.reverse=false;s.reverseHold=0;s.reverseLatch=false;s.driftBlend=0;s.slideActive=false;s.slidePhase="";s.wallGuiding=false;stepRail(s,i,dt,p);return s;}
-    s.railCooldown=Math.max(0,s.railCooldown-dt);
     const railPick=railCandidate(s,p,t.rails);
     if(i.e&&!i.s&&railPick){beginRail(s,p,railPick);stepRail(s,i,dt,p);return s;}
-    s.wallCooldown=Math.max(0,s.wallCooldown-dt);
     if(s.grounded)s.wallCharge=C(s.wallCharge+dt*.65,0,1);
     s.wallTilt*=Math.exp(-8*dt);
     const airCatch=i.e&&!i.s?airWallCandidate(s,p,t.wall):null;
@@ -640,7 +830,9 @@
     s.wallGuiding=!!(i.e&&!i.s&&wallReady(s,p,t.wall)&&!s.airborne);
     if(s.wallGuiding&&(s.x-t.wall.x0)*(t.wall.side||1)>=-.14){beginWall(s,p,t.wall);stepWall(s,i,dt,p);return s;}
 
-    const fieldLock=!!(i.w&&i.s&&!s.sBrake&&s.sCarve<=0&&(s.sHoldTime||0)>=(p.tapHoldTime??.18)),steer=(i.a?1:0)-(i.d?1:0);
+    // W+S polarity lock is the emergency brake: it engages on the first grounded
+    // step at any speed, during a carve, spin or reverse, and cancels carving.
+    const fieldLock=!!(i.w&&i.s&&s.grounded&&!s.airborne),steer=(i.a?1:0)-(i.d?1:0);
     let pHop=i.hop&&!s.previous.hop;
     const fRaw=!!i.f&&!s.previous.f&&!i.overhead, gRaw=!!i.g&&!s.previous.g;
     const f=i.f&&!s.previous.f&&!i.overhead, g=i.g&&!s.previous.g;
@@ -666,27 +858,42 @@
         // Queue the landing spin through any air trick (flip, R retrospin, halo,
         // numbered trick or grab); Space on a perfect landing starts it.
         if(!s.wall&&!s.rail){s.airSpin={degrees:spin360?360:180,at:s.time};s.events.push({type:'spin-buffer',degrees:s.airSpin.degrees});}
-      }else if(!s.retro&&!s.overhead&&!i.s&&!q){
+      }else if(!s.retro&&!s.overhead&&(!i.s||s.reverse)&&!q){
         if(spinReady(s,p))startSpin(s,i,p,spin360?360:180);
-        else{s.spinDeniedAt=s.time;s.events.push({type:'spin-denied',reason:s.reverse?'RELEASE REVERSE':s.spinCooldown>0?'COOLDOWN':'NEED SPEED '+(p.spinMinSpeed??10.5)});}
+        else{s.spinDeniedAt=s.time;s.events.push({type:'spin-denied',reason:s.spinCooldown>0?'COOLDOWN':(s.reverse?'REVERSE SPEED ':'NEED SPEED ')+(p.spinMinSpeed??10.5)});}
       }
     }
-    if(s.groundSpin&&(!s.grounded||i.s||q||f||g||over||rPress||fPress||gPress||s.sCarve>0||s.retro||s.wallGuiding)){finishSpin(s,p,true);}
+    // A ground spin stays through a small hover bounce off the deck, so a hard
+    // landing does not cancel a C 180 or X 360 right after touchdown. It ends on
+    // completion or on a deliberate input (brake, boost, trick, spin, carve, latch).
+    if(s.groundSpin)s.groundSpin.sHold=!!(s.groundSpin.sHold&&i.s);
+    if(s.groundSpin&&((i.s&&!s.groundSpin.sHold)||q||f||g||over||rPress||fPress||gPress||s.sCarve>0||s.retro||s.wallGuiding||(pHop&&!s.airborne&&s.groundSpin.progress<1-p.spinLockWindow))){finishSpin(s,p,true);}
     const gs=s.groundSpin;
-    if(gs&&pHop){if(gs.progress>=1-p.spinLockWindow){gs.locked=true;s.events.push({type:'spin-lock'});}pHop=false;}
+    // Space on the ground locks a late spin; in the air Space only braces a landing.
+    if(gs&&pHop){if(!s.airborne&&gs.progress>=1-p.spinLockWindow){gs.locked=true;s.events.push({type:'spin-lock'});}pHop=false;}
     const forwardLaunch=!t.launchDirection||(s.vx*t.launchDirection[0]+s.vz*t.launchDirection[1])>p.cornerMinSpeed*.72;
     const cornerNow=t.launch&&speed>=p.cornerMinSpeed&&forwardLaunch&&(s.grounded||s.airTime<.20);
     if(cornerNow)s.cornerAt=s.time;
     const cornerReady=s.time-s.cornerAt<=p.cornerGrace&&!s.qUsed;
     if(q&&!s.qUsed){
       if(s.grounded)hop(s,p,false);
+      // A quick Q tap jumps slightly lower; holding Q past boostTapHold adds
+      // the rest of the launch back so a held jump keeps its full height.
+      const tap=p.boostTapSpeed!=null&&p.boostTapSpeed<p.boostSpeed,launch=tap?p.boostTapSpeed:p.boostSpeed;
       s.qUsed=true;s.burn=p.boostDuration;s.airLock=Math.max(s.airLock,.24);
-      s.vy=Math.max(s.vy,p.boostSpeed+(cornerReady?p.cornerBonus+Math.min(1.2,speed*.035):0));
+      s.vy=Math.max(s.vy,launch+(cornerReady?p.cornerBonus+Math.min(1.2,speed*.035):0));
+      s.qRestore=tap?p.boostSpeed-p.boostTapSpeed:0;s.qHold=0;
       s.lastBoostAt=s.time;s.lastBoost=cornerReady?'Corner impulse':'Vertical thrust';
       s.events.push({type:'boost',corner:cornerReady});
     }
+    if(s.qRestore>0){
+      if(i.q&&!s.grounded){
+        s.qHold+=dt;const hold=p.boostTapHold??.12;
+        if(s.qHold>=hold){s.vy+=s.qRestore;s.qRestore=0;}
+      }else if(!i.q){s.qRestore=0;s.qHold=0;}
+    }
     if(!i.q)s.burn=0;
-    let liftBoost=s.burn>0&&i.q?p.mass*p.boostAccel:0;
+    let liftBoost=s.burn>0&&i.q?p.mass*p.boostAccel:0;if(s.flex)liftBoost+=p.mass*p.gravity*(p.flexFloat??.72);
     const airHold=!!(s.airborne&&i.q&&p.airLiftTime>0&&s.airLift<p.airLiftTime);
     const airLift=!!(airHold&&s.burn<=0&&(p.airLiftAccel||p.airLiftDrag||p.airLiftConvert));
     const airRedirect=!!(airHold&&(p.airLiftDrag||p.airLiftConvert));
@@ -701,7 +908,7 @@
       }else{const reason=haloReason(s,p,t);s.overheadDeniedAt=s.time;s.trickDeniedAt=s.time;s.events.push({type:'trick-denied',name:'Halo spin',reason});}
     }
     // W in the air is a short forward hover burst, limited per jump and refilled on landing.
-    if(!!i.w&&!s.previous.w&&s.airborne&&s.airBursts>0&&p.airBurstTime>0){
+    if(!!i.w&&!s.previous.w&&s.airborne&&!s.wheel&&s.airBursts>0&&p.airBurstTime>0){
       s.airBursts--;s.airBurst=p.airBurstTime;s.airBurstCount=(s.airBurstCount||0)+1;
       s.moonloopUntil=s.time+(p.moonloopWindow??.65);
       s.lastBoostAt=s.time;s.lastBoost='Hover burst';s.events.push({type:'air-burst',remaining:s.airBursts});
@@ -767,22 +974,32 @@
     const fieldContact=s.airLock<=0&&s.y-t.height-p.hoverHeight<=.50&&s.vy-surfaceVy<3.5;
     const contact=fieldContact&&!s.airborne;
     const headingSpeed=s.vx*Math.sin(s.yaw)+s.vz*Math.cos(s.yaw);
-    // S single tap: Moonball carve (no brake, no speed loss, ball crouch).
-    // S double tap: magnetic brake, then reverse after a stop. W+S stays polarity lock.
+    // S is the brake. S alone holds a clean magnetic brake at speed; under 18 km/h
+    // (reverseTapMaxSpeed 5 m/s) an S tap latches normal reverse instead. Carving
+    // needs S + A or S + D: a held S with steer at 18 km/h or over starts the
+    // Moonball carve (no brake during the 0.72 s ball spin) and keeps braking
+    // after it. S double tap latches fast reverse (100 km/h). W+S is polarity
+    // lock at any speed and cancels any carve at once.
+    const sTapReverse=()=>{s.reverseLatch=true;s.reverseDouble=false;s.sBrake=false;s.tapPending=false;};
     if(sEdge&&!sWasDouble&&contact&&!fieldLock&&!gs&&!s.reverse&&!s.overhead&&!s.retro&&s.sCarve<=0){
-      if(i.w)s.tapPending=true;
-      else{startCarveTap(s,p);s.tapPending=false;}
-    }
-    if(!i.s&&s.previous.s&&s.tapPending){
-      if(contact&&!fieldLock&&!gs&&!s.reverse&&s.time-(s.sTapAt??-100)<=(p.tapHoldTime??.18)+.08)startCarveTap(s,p);
       s.tapPending=false;
+      if(speed<(p.reverseTapMaxSpeed??5))sTapReverse();
+      else{s.sBrake=true;if(steer&&startCarveTap(s,p))s.sCarveUsed=true;}
     }
     if(!contact||fieldLock||gs||s.overhead||s.retro){s.sBrake=false;s.tapPending=false;}
+    // Holding S on the ground is always the brake, also after releasing W from
+    // polarity lock or landing with S already held.
+    if(i.s&&!i.w&&contact&&!fieldLock&&!gs&&!s.reverse&&!s.overhead&&!s.retro&&!s.sBrake&&!s.reverseLatch&&!s.reverseDouble)s.sBrake=true;
+    // S first, steer a moment later: the same held S starts its one carve.
+    if(s.sBrake&&i.s&&!i.w&&steer&&s.sCarve<=0&&!s.sCarveUsed&&contact&&!fieldLock&&!gs&&!s.reverse&&!s.overhead&&!s.retro&&speed>=(p.reverseTapMaxSpeed??5)){
+      if(startCarveTap(s,p))s.sCarveUsed=true;
+    }
+    if(fieldLock)cancelCarve(s,'lock');
     if(!contact&&!s.wall&&!s.rail)s.sTapAt=-100;
-    if(s.sCarve>0){const before=s.sCarve;s.sCarve=Math.max(0,s.sCarve-dt);if(before>0&&s.sCarve===0)s.events.push({type:'carve-exit',retention:s.tapCarveEntrySpeed?speed/s.tapCarveEntrySpeed:0});}
+    if(s.sCarve>0){const before=s.sCarve;s.sCarve=Math.max(0,s.sCarve-dt);if(before>0&&s.sCarve===0){const ret=s.tapCarveEntrySpeed?speed/s.tapCarveEntrySpeed:0;s.tapCarveExitRetention=ret;s.events.push({type:'carve-exit',clean:ret>=.72,canceled:false,retention:ret});}}
     const moonball=s.sCarve>0&&contact&&!s.reverse&&!fieldLock&&!s.wallGuiding;
     const atRestHold=contact&&!s.reverse&&!s.sBrake&&speed<=p.reverseStopSpeed&&!s.sCarve&&!s.retro;
-    // A double-tap at a stop latches fast reverse, so she reverses without S held.
+    // A double-tap, or a single tap under 18 km/h, latches reverse, so she reverses without S held.
     const wantReverse=contact&&!gs&&!s.sCarve&&!s.retro&&(s.reverseLatch||(i.s&&(s.sBrake||s.reverse||atRestHold)));
     const canReverse=wantReverse&&!i.w&&!i.q&&!i.f&&!i.g&&!i.hop&&!i.overhead;
     if(!canReverse){s.reverse=false;s.reverseHold=0;s.reverseDouble=false;s.reverseLatch=false;}
@@ -795,10 +1012,11 @@
     // W cancels reverse and applies forward thrust (with opposing brake while
     // travelling backwards); W+S always holds magnetic polarity lock.
     const forwardBrake=!gs&&!!i.w&&!i.s&&contact&&headingSpeed<-.18;
-    const brake=((!!i.s&&s.sBrake&&!fieldLock&&!s.reverse)||forwardBrake)&&!s.retro,carve=brake&&!!steer&&!forwardBrake;
+    const latchBrake=s.reverseLatch&&!s.reverse&&!forwardBrake&&!fieldLock&&!gs;
+    const brake=((!!i.s&&s.sBrake&&!fieldLock&&!s.reverse&&!moonball)||forwardBrake||latchBrake)&&!s.retro,carve=brake&&!!steer&&!forwardBrake;
     const reverseMotion=s.reverse||headingSpeed<-.18&&contact&&!brake;
     const preLateral=s.vx*Math.cos(s.yaw)-s.vz*Math.sin(s.yaw),preSlip=Math.atan2(preLateral,Math.max(.25,headingSpeed));
-    const slideIntent=moonball?speed>=(p.tapCarveMinSpeed??6)*.7:(!gs&&contact&&!s.reverse&&!fieldLock&&!s.wallGuiding&&headingSpeed>2&&speed>=p.driftMinSpeed&&!!steer&&(carve||i.shift&&!i.s&&!i.f));
+    const slideIntent=moonball?speed>=(p.tapCarveMinSpeed??6)*.7:(!gs&&contact&&!s.reverse&&!fieldLock&&!s.wallGuiding&&headingSpeed>2&&speed>=p.driftMinSpeed&&!!steer&&carve);
     const counter=!gs&&contact&&!s.reverse&&s.driftBlend>.13&&Math.abs(preSlip)>.13&&steer*preSlip>0;
     const slideDemand=slideIntent&&!counter;
     if(slideDemand&&!s.slideActive){s.slideActive=true;s.slideCount++;s.slideEntrySpeed=speed;s.slideTime=0;s.events.push({type:'slide-enter',braking:carve,moonball});}
@@ -809,7 +1027,7 @@
     if(!contact||s.reverse||fieldLock){s.driftBlend=0;s.counterActive=false;}
     if(s.slideActive){s.slideTime+=dt;s.slideDistance+=speed*dt;s.slideBest=Math.max(s.slideBest,Math.abs(preSlip)*180/Math.PI);
       if(!contact||s.reverse||fieldLock||s.driftBlend<.08&&!slideDemand){s.slideActive=false;s.slideExitRetention=s.slideEntrySpeed?speed/s.slideEntrySpeed:0;s.events.push({type:'slide-exit',retention:s.slideExitRetention,duration:s.slideTime});}}
-    s.slidePhase=counter?'Countersteer':moonball?'Moonball carve':slideDemand?(carve?'Brake slide':'Powerslide'):s.driftBlend>.10?'Grip recovery':'';
+    s.slidePhase=counter?'Countersteer':moonball?'Moonball carve':slideDemand?(carve?'Brake slide':'Carve'):s.driftBlend>.10?'Grip recovery':'';
     const turnEffect=contact?1:p.airControl;
     const slideTurn=lerp(1,p.driftTurnGain,s.driftBlend),angleLimit=(s.driftBlend>.13&&steer*preSlip<0)?C((p.driftMaxAngle-Math.abs(preSlip))/.23,0,1):1;
     const turn=p.turnRate*(.30+.70*Math.min(speed/6,1))*slideTurn*(fieldLock?.70:1)*turnEffect*angleLimit;
@@ -822,7 +1040,7 @@
         s.vx=Math.sin(heading)*v;s.vz=Math.cos(heading)*v;s.yaw=heading+gs.offset*(1-smooth(Math.min(1,gs.progress*3)));
         s.groundSpinYaw=gs.sign*.48*Math.sin(gs.progress*Math.PI);
       }else{
-        s.yaw=gs.travel+gs.offset*(1-smooth(Math.min(1,gs.progress*3)));
+        s.yaw=gs.fromReverse?gs.initialYaw:gs.travel+gs.offset*(1-smooth(Math.min(1,gs.progress*3)));
         s.groundSpinYaw=theta*smooth(gs.progress);
       }
     }else if(!(s.retro&&contact))s.yaw+=steer*(reverseMotion?-1:1)*turn*dt/(1+speed*.023);
@@ -842,7 +1060,9 @@
     const airBurstOn=!!(s.airBurst>0&&!contact&&!s.reverse&&!fieldLock&&!forwardBrake&&p.airBurstTime>0);
     const groundThrust=!gs&&i.w&&!fieldLock&&!forwardBrake&&!s.sBrake&&contact?p.thrust*(1+driveBuff)*Math.max(0,1-(Math.max(0,forward)/(p.topSpeed*(1+driveBuff*.35)))**3):0;
     const reverseMax=s.reverse&&s.reverseDouble?(p.reverseDoubleSpeed??((p.reverseSpeed??6.5)*2)):(p.reverseSpeed??6.5);
-    const reverseThrust=s.reverse?p.thrust*(s.reverseDouble?(p.reverseDoubleThrust??p.reverseThrust):p.reverseThrust)*Math.max(0,1-(Math.max(0,-forward)/reverseMax)**3):0;
+    // The 12th-power taper keeps fast reverse close to reverseDoubleSpeed (about
+    // 100 km/h in play) while drag still acts, instead of stalling far below it.
+    const reverseThrust=!gs&&s.reverse?p.thrust*(s.reverseDouble?(p.reverseDoubleThrust??p.reverseThrust):p.reverseThrust)*Math.max(0,1-(Math.max(0,-forward)/reverseMax)**12):0;
     const airThrust=airBurstOn?p.mass*p.airBurstAccel*Math.max(0,1-(Math.max(0,forward)/Math.max(p.topSpeed,p.airBurstSpeed||p.topSpeed))**4):0;
     const thrust=groundThrust+reverseThrust+airThrust,driveSign=s.reverse?-1:1;
     s.vx+=driveSign*fx*thrust/p.mass*dt;s.vz+=driveSign*fz*thrust/p.mass*dt;
@@ -865,13 +1085,15 @@
     const after=Math.hypot(s.vx,s.vz),brakeRequest=(fieldLock?p.lockForce:brake?p.brakeForce*(carve&&s.driftBlend>.1?lerp(.62,p.driftBrakeFactor,s.driftBlend):carve?.62:1):0)*(contact?Math.max(.16,t.magnet):.10);
     const noDrag=freeCoast||moonball||(s.retro&&contact);
     const brakeMag=Math.min(after,brakeRequest/p.mass*dt),d=after?brakeMag/after:0,drag=Math.exp(-(noDrag?0:p.drag+(contact&&t.magnet>1.3?.05:0))*(gs?p.spinDrag:1)*dt);
-    s.vx*= (1-d)*drag;s.vz*= (1-d)*drag;
+    s.vx*= (1-d)*drag;s.vz*= (1-d)*drag;if(s.flex){const kf=Math.exp(-(p.flexDrag??1.1)*dt);s.vx*=kf;s.vz*=kf;}
     // Air lift (hold Q in the air): turn outward speed into upward lift.
     if(airRedirect||airLift){if(airRedirect){const h0=Math.hypot(s.vx,s.vz),keep=Math.exp(-(p.airLiftDrag||0)*dt);s.vx*=keep;s.vz*=keep;const lost=h0-Math.hypot(s.vx,s.vz);s.vy+=(p.airLiftConvert||0)*lost;}s.airLift+=dt;}
     if(Math.hypot(s.vx,s.vz)<.035&&!i.w&&!s.reverse&&(slopeFactor*Math.hypot(t.slopeX,t.slopeZ)<.05||brake||fieldLock)){s.vx=0;s.vz=0}
     const oldX=s.x,oldZ=s.z;
     let nextX=s.x+s.vx*dt,nextZ=s.z+s.vz*dt,nt=terrainAt(terrain,nextX,nextZ,s);
-    if(nt.wall&&s.y<nt.wall.radius+(nt.wall.verticalHeight||0)+.15){
+    // On a sky-deck roof she is above the facade (roofActive): the roof carries her
+    // over the tower top, so the wall solid must not stop her at the facade line.
+    if(nt.wall&&!nt.roofActive&&s.y<nt.wall.radius+(nt.wall.verticalHeight||0)+.15){
       const w=nt.wall,side=w.side||1,r=w.radius,surf=wallLimit(w,s.y),front=surf-side*.18;
       const dOld=(oldX-surf)*side,dNew=(nextX-surf)*side,topX=w.x0+side*r;
       if(dOld<=0){
@@ -887,15 +1109,21 @@
       }
     }
     // No invisible vertical snap through a building. Host may provide its own richer collision.
-    if(nt.roof!==null&&nt.solidRoof&&!nt.roofActive){
+    // Only the roof body (the part with the building below it) blocks sideways; a
+    // tower sky deck's cantilevered strip over the magnetic ramp is not a side
+    // wall, so the wall solid below handles a rider who falls off the facade.
+    if(nt.roof!==null&&nt.solidRoof&&nt.roofBody&&!nt.roofActive){
       const xOnly=terrainAt(terrain,nextX,oldZ,s),zOnly=terrainAt(terrain,oldX,nextZ,s);
-      if(xOnly.roof!==null&&!xOnly.roofActive){nextX=oldX;s.vx*=.12;}
-      if(zOnly.roof!==null&&!zOnly.roofActive){nextZ=oldZ;s.vz*=.12;}
+      if(xOnly.roof!==null&&xOnly.roofBody&&!xOnly.roofActive){nextX=oldX;s.vx*=.12;}
+      if(zOnly.roof!==null&&zOnly.roofBody&&!zOnly.roofActive){nextZ=oldZ;s.vz*=.12;}
       nt=terrainAt(terrain,nextX,nextZ,s);
-      if(nt.roof!==null&&!nt.roofActive){nextX=oldX;nextZ=oldZ;s.vx*=.2;s.vz*=.2;}
+      if(nt.roof!==null&&nt.roofBody&&!nt.roofActive){nextX=oldX;nextZ=oldZ;s.vx*=.2;s.vz*=.2;}
       s.roofBlockedAt=s.time;
     }
+    if(nt.solids||nt.rounds){const bl=resolveBlockers(nt,s,nextX,nextZ);nextX=bl[0];nextZ=bl[1];}
     s.x=nextX;s.z=nextZ;nt=terrainAt(terrain,s.x,s.z,s);
+    // Holding V over rising ground (a lip, rim or steep ramp) bails before she can touch down.
+    if(s.flex&&s.y-nt.height<=p.flexDangerGap){bailFlex(s,p,nt);s.previous=snapInput(i);s.telemetry=baseTelemetry(s,p,nt,'Fallen');s.telemetry.fallen=true;s.telemetry.fallenLeft=s.fallen.duration;return s;}
     const gap=s.y-nt.height,err=p.hoverHeight-gap,nextSurfaceVy=s.vx*nt.slopeX+s.vz*nt.slopeZ;
     let mag=0;
     if(s.airLock<=0&&gap<p.hoverHeight+p.fieldRange&&(!s.airborne||s.vy<=0)){
@@ -905,6 +1133,9 @@
       mag=C((p.mass*p.gravity*nt.magnet+k*err-damping*(s.vy-nextSurfaceVy))*falloff,0,p.mass*p.gravity*4.5);
     }
     s.vy+=((mag+liftBoost)/p.mass-p.gravity)*dt;s.y+=s.vy*dt;
+    // A ground spin is planted: the hover field catches the board at hover height
+    // instead of letting a hard landing sink to the floor clamp and rebound.
+    if(s.groundSpin&&s.airLock<=0&&!s.airborne&&s.y-nt.height<p.hoverHeight&&nt.magnet>.06){s.y=nt.height+p.hoverHeight;s.vy=nextSurfaceVy;}
     const impact=Math.max(0,nextSurfaceVy-s.vy);
     const floor=nt.height+.14;
     if(s.y<floor){s.y=floor;if(s.vy<0)s.vy=0;}
@@ -918,18 +1149,18 @@
     }
     s.onRoof=nowGround&&nt.roofActive;
     if(s.onRoof&&nt.shortcutId&&!s.shortcuts.includes(nt.shortcutId)){s.shortcuts.push(nt.shortcutId);s.events.push({type:"shortcut",id:nt.shortcutId});}
-    s.grounded=nowGround;if(gs&&!nowGround)finishSpin(s,p,true);else if(gs&&gs.progress>=1)finishSpin(s,p,false);
+    s.grounded=nowGround;if(gs&&gs.progress>=1)finishSpin(s,p,false);
     if(landed&&landed.spinDegrees){
-      // A Z/X press buffered in the air starts its spin on touchdown, but only after a
+      // A C/X press buffered in the air starts its spin on touchdown, but only after a
       // Space-timed perfect landing. Other landings drop the request.
       s.speed=Math.hypot(s.vx,s.vz);s.forwardSpeed=s.vx*Math.sin(s.yaw)+s.vz*Math.cos(s.yaw);
       // The perfect landing starts the queued spin at any speed, so it still
       // fires after an air R retrospin, halo, numbered trick or Moonwheel dive.
       if(spinReady(s,p,0,0))startSpin(s,i,p,landed.spinDegrees,{landingSync:true});
-      else{s.spinDeniedAt=s.time;s.events.push({type:'spin-denied',reason:s.reverse?'RELEASE REVERSE':s.spinCooldown>0?'COOLDOWN':(s.groundSpin||s.retro)?'FINISH CURRENT TRICK':'LANDING BLOCKED',landing:true});}
+      else{s.spinDeniedAt=s.time;s.events.push({type:'spin-denied',reason:s.spinCooldown>0?'COOLDOWN':(s.groundSpin||s.retro)?'FINISH CURRENT TRICK':'LANDING BLOCKED',landing:true});}
     }
-    if(s.flip){const fd=s.flip.flipGrab?(p.flipGrabTime??.78):p.flipTime;s.flip.progress=Math.min(1,s.flip.progress+dt/fd);if(s.flipGrab){s.flipGrab.progress=s.flip.progress;s.flipGrab.entry.hold+=dt;if(s.flip.progress>=1)s.flipGrab=null;}}
-    if(s.overhead){s.overhead.progress=Math.min(1,s.overhead.progress+dt/(s.overhead.duration||p.overheadTime));if(s.overhead.progress>=1)s.overhead=null;}
+    if(s.flip){const fd=s.flip.flipGrab?(p.flipGrabTime??.78):p.flipTime;s.flip.progress=Math.min(1,s.flip.progress+dt/fd);if(s.flipGrab){s.flipGrab.progress=s.flip.progress;s.flipGrab.entry.hold+=dt;if(s.flip.progress>=1)s.flipGrab=null;}if(s.flip.progress>=1&&s.flip.kind==='moonloop'&&!s.flip.flipGrab&&!s.flip.loopDone){s.flip.loopDone=true;s.flexUntil=s.time+(p.flexWindow??.55);}}
+    if(s.overhead){s.overhead.progress=Math.min(1,s.overhead.progress+dt/(s.overhead.duration||p.overheadTime));if(s.overhead.progress>=1){s.overhead=null;s.flexUntil=s.time+(p.flexWindow??.55);}}
     if(s.maneuver){const m=s.maneuver;m.progress=Math.min(1,m.progress+dt/m.duration);m.comboEntry.hold+=dt;if(m.progress>=1)s.maneuver=null;}
     if(s.retro){const rr=s.retro;rr.progress=Math.min(1,rr.progress+dt/rr.duration);s.retroYaw=TAU*2*smooth(rr.progress);if(rr.progress>=1)finishRetro(s,p,false);}
     const op=s.overhead?.progress??0;
@@ -939,7 +1170,12 @@
     const man=s.maneuver;
     if(man){const me=smooth(man.progress),env=Math.sin(man.progress*Math.PI);s.maneuverYaw=(man.yaw||0)*me;s.maneuverPitch=(man.pitch||0)*me;s.maneuverRoll=(man.roll||0)*me+(man.sway?.55*Math.sin(man.progress*TAU)*env:0);if(man.sway)s.maneuverPitch+=.22*env;}
     else{s.maneuverYaw=0;s.maneuverPitch=0;s.maneuverRoll=0;}
-    s.lean=lerp(s.lean,gs?-gs.sign*.29*Math.sin(gs.progress*Math.PI):s.retro?-s.retro.dir*.24*Math.sin(s.retro.progress*Math.PI):-steer*lerp(.38,.78,s.driftBlend)*Math.min(speed/4+.25,1),1-Math.exp(-8*dt));
+    // Carving lean (23 Dec 2026): a sharp turn, a powerslide or a Moonball carve
+    // banks the deck harder and reacts faster, and steep ground adds to the lean.
+    const leanSteep=Math.min(1.3,Math.hypot(nt.slopeX,nt.slopeZ)),leanSpeed=Math.min(speed/4+.25,1),leanGrip=Math.min(speed/38,1);
+    const leanTarget=gs?-gs.sign*.29*Math.sin(gs.progress*Math.PI):s.retro?-s.retro.dir*.24*Math.sin(s.retro.progress*Math.PI):-steer*Math.min(.96,lerp(.38,.78,s.driftBlend)+.14*leanGrip*leanSteep+(moonball?.12:0))*leanSpeed;
+    const leanRate=8+11*Math.min(1,s.driftBlend)+7*leanSteep*leanGrip+(moonball?5:0);
+    s.lean=lerp(s.lean,leanTarget,1-Math.exp(-leanRate*dt));
     const divePose=s.moonwheelDivePose||0;
     const pitchTarget=(fieldLock?-.17:s.retro&&contact?0:brake?-.12:s.reverse?-.06:s.grab?-p.grabPitch:s.flipGrab?-p.flipGrabPitch:i.w?.08:0)+divePose*(p.rimCartwheelDivePitch??1.05);
     s.pitch=lerp(s.pitch,pitchTarget,1-Math.exp(-8*dt));
@@ -947,26 +1183,32 @@
     s.spin=(s.flip?.axis==='pitch'?rotation:0)+(s.maneuverPitch||0);
     s.trickYaw=(s.flip?.axis==='yaw'?rotation:0)+(s.maneuverYaw||0);
     s.grabPose=lerp(s.grabPose,(s.grab||s.flipGrab)?1:0,1-Math.exp(-11*dt));
-    s.grabBack=lerp(s.grabBack||0,s.flipGrab?1:0,1-Math.exp(-14*dt));s.flipGrabMix=s.grabBack;
+    s.grabBack=lerp(s.grabBack||0,s.flipGrab?1:0,1-Math.exp(-14*dt));s.flipGrabMix=s.grabBack;s.flexPose=lerp(s.flexPose||0,s.flex?1:0,1-Math.exp(-16*dt));
     s.ballPose=lerp(s.ballPose||0,s.sCarve>0?1:0,1-Math.exp(-14*dt));
     s.speed=Math.hypot(s.vx,s.vz);s.forwardSpeed=s.vx*fx+s.vz*fz;s.slip=Math.atan2(s.vx*rx+s.vz*rz,Math.max(.25,Math.abs(s.forwardSpeed)));
     const gNow=flightGauges(s,p,nt),retroChk=retroCheck(s,p,gNow,contact&&s.grounded&&!s.airborne);
     const rimNow=rimCartwheelCheck(s,p,nt,Math.hypot(s.vx,s.vz));
-    const modeNow=s.airborne?(s.retro?RETRO_NAME:liftBoost?'Vertical thrust':airThrust>0?'Hover burst':'Airborne'):fieldLock?'Polarity lock':s.reverse?'Reverse':s.retro?RETRO_NAME:s.groundSpin?s.spinName:s.sCarve>0?'Moonball carve':s.slidePhase||(carve?'Brake carve':brake?'Magnetic brake':i.w?'Propulsion':Math.abs(steer)>0?'Carving':'Inertial coast');
+    const modeNow=s.airborne?(s.flex?FLEX_NAME:s.wheel?(s.wheel.name||WHEEL_NAME):s.retro?RETRO_NAME:liftBoost?'Vertical thrust':airThrust>0?'Hover burst':'Airborne'):fieldLock?'Polarity lock':s.reverse?'Reverse':s.retro?RETRO_NAME:s.groundSpin?s.spinName:s.sCarve>0?'Moonball carve':s.slidePhase||(carve?'Brake carve':brake?'Magnetic brake':i.w?'Propulsion':Math.abs(steer)>0?'Carving':'Inertial coast');
     s.telemetry={boost:liftBoost+airThrust,cornerReady:cornerReady&&!s.qUsed,overheadReady:trickReady(s,p,nt),slopeAccel:Math.hypot(t.slopeX,t.slopeZ)*slopeFactor,thrust,brake:dt>0?brakeMag*p.mass/dt:0,magnetic:mag,lateral:Math.abs(latDelta)*p.mass/dt,accel:(s.speed-speed)/dt,hoverError:p.hoverHeight-(s.y-nt.height),zone:nt.name,mode:modeNow,magnet:nt.magnet,kinetic:.5*p.mass*s.speed*s.speed};
     s.landingReady=landingCue(s,p,nt);
     const rimArmed=(s.rimCartwheelArmUntil||-100)>s.time;
-    Object.assign(s.telemetry,{rimCartwheelReady:rimNow.ok,rimCartwheelNear:!!rimNow.near,rimCartwheelReason:rimNow.ok?'READY':rimArmed?(s.rimCartwheelArmReason||'CLIMB TO RIM'):rimNow.reason,rimCartwheelActive:false,rimCartwheelProgress:0,rimCartwheelRate:0,rimCartwheelEntrySpeed:0,rimCartwheelArmed:rimArmed,moonwheelDive:s.moonwheelDivePose||0,driftBlend:s.driftBlend,slidePhase:s.slidePhase,counterReady:s.driftBlend>.13&&Math.abs(s.slip)>.13,wallGuiding:s.wallGuiding,buffPower:s.buffUntil>s.time?s.buffPower:0,buffRemaining:Math.max(0,s.buffUntil-s.time),driveGear:s.reverse?'R':s.forwardSpeed<-.1?'R coast':i.w?'D':'N',reverseReady:canReverse&&!s.reverse&&speed<=p.reverseStopSpeed,reverseProgress:C(s.reverseHold/p.reverseDelay,0,1),reverseDouble:!!s.reverseDouble,reverseTopSpeed:reverseMax,landingReady:s.landingReady,landingTarget:nt.landingTarget,railReady:!!railCandidate(s,p,nt.rails),railActive:false,wallReady:wallReady(s,p,nt.wall),wallCharge:s.wallCharge,wallAngle:0,wallLoad:0,airBursts:s.airBursts,airBurst:s.airBurst||0,moonloopReady:!!(s.airborne&&(s.airBurst>0||s.time<=s.moonloopUntil)&&!s.grab&&!s.overhead&&!s.retro&&!s.flipGrab&&!(s.maneuver&&s.maneuver.progress<.97)&&(!s.flip||s.flip.progress>=.97)),moonloopWindow:Math.max(0,(s.moonloopUntil??-100)-s.time),coastHold:s.coastHold||0,ballPose:s.ballPose,carveActive:s.sCarve>0,carveRemaining:s.sCarve,sBrake:s.sBrake,tapPending:s.tapPending,retroReady:retroChk.ok,retroReason:retroChk.ok?'READY':retroChk.reason,retroActive:!!s.retro,grab:!!s.grab,flipGrab:!!s.flipGrab,grabBack:s.grabBack,airSpin:s.airSpin?{degrees:s.airSpin.degrees}:null,maneuver:s.maneuver?{name:s.maneuver.name,code:s.maneuver.codes.join('+'),progress:s.maneuver.progress,fused:!!s.maneuver.fused}:null,airTricks:s.airborne?DIGITS.filter(k=>maneuverCheck(s,p,gNow,TRICKS[k]).ok):[]});
-    const prev={turn180:!!i.turn180,turn360:!!i.turn360,shift:!!i.shift,e:!!i.e,q:!!i.q,overhead:!!i.overhead,w:!!i.w,s:!!i.s,a:!!i.a,d:!!i.d,f:!!i.f,g:!!i.g,hop:!!i.hop,r:!!i.r};for(const k of DIGITS)prev[k]=!!i[k];s.previous=prev;return s;
+    Object.assign(s.telemetry,{flexActive:!!s.flex,flexTime:s.flex?s.flex.t:0,wheelActive:!!s.wheel,wheelTime:s.wheel?s.wheel.t:0,wheelYaw:s.wheelYaw||0,flexWheel:!!(s.flex&&s.wheel),flexReady:!!(s.airborne&&!s.flex&&(s.time<=s.flexUntil||!!s.wheel)&&!s.wall&&!s.rail&&!s.overhead&&!s.retro),flexWindow:Math.max(0,(s.flexUntil??-100)-s.time),flexLast:s.flexLast||null,fallen:false,rimCartwheelReady:rimNow.ok,rimCartwheelNear:!!rimNow.near,rimCartwheelReason:rimNow.ok?'READY':rimArmed?(s.rimCartwheelArmReason||'CLIMB TO RIM'):rimNow.reason,rimCartwheelActive:false,rimCartwheelProgress:0,rimCartwheelRate:0,rimCartwheelEntrySpeed:0,rimCartwheelArmed:rimArmed,moonwheelDive:s.moonwheelDivePose||0,driftBlend:s.driftBlend,slidePhase:s.slidePhase,counterReady:s.driftBlend>.13&&Math.abs(s.slip)>.13,wallGuiding:s.wallGuiding,wallGuide:wallGuide(s,p,nt.wall,!!railPick),buffPower:s.buffUntil>s.time?s.buffPower:0,buffRemaining:Math.max(0,s.buffUntil-s.time),driveGear:s.reverse?'R':s.forwardSpeed<-.1?'R coast':i.w?'D':'N',reverseReady:canReverse&&!s.reverse&&speed<=p.reverseStopSpeed,reverseProgress:C(s.reverseHold/p.reverseDelay,0,1),reverseDouble:!!s.reverseDouble,reverseTopSpeed:reverseMax,landingReady:s.landingReady,landingTarget:nt.landingTarget,railReady:!!railCandidate(s,p,nt.rails),railActive:false,wallReady:wallReady(s,p,nt.wall),wallCharge:s.wallCharge,wallAngle:0,wallLoad:0,airBursts:s.airBursts,airBurst:s.airBurst||0,moonloopReady:!!(s.airborne&&(s.airBurst>0||s.time<=s.moonloopUntil)&&!s.grab&&!s.overhead&&!s.retro&&!s.flipGrab&&!(s.maneuver&&s.maneuver.progress<.97)&&(!s.flip||s.flip.progress>=.97)),moonloopWindow:Math.max(0,(s.moonloopUntil??-100)-s.time),coastHold:s.coastHold||0,ballPose:s.ballPose,carveActive:s.sCarve>0,carveRemaining:s.sCarve,sBrake:s.sBrake,tapPending:s.tapPending,retroReady:retroChk.ok,retroReason:retroChk.ok?'READY':retroChk.reason,retroActive:!!s.retro,grab:!!s.grab,flipGrab:!!s.flipGrab,grabBack:s.grabBack,airSpin:s.airSpin?{degrees:s.airSpin.degrees}:null,maneuver:s.maneuver?{name:s.maneuver.name,code:s.maneuver.codes.join('+'),progress:s.maneuver.progress,fused:!!s.maneuver.fused}:null,airTricks:s.airborne?DIGITS.filter(k=>maneuverCheck(s,p,gNow,TRICKS[k]).ok):[]});
+    s.previous=snapInput(i);return s;
   }
   // The flow ledger follows actual events and keeps a live line only while moving.
   function updateFlow(s,p,events){
-    const need=Math.max(2,p.luxuryChainNeed??4);
+    // Luxury Combo needs all three clean pieces while the flow ledger is live:
+    // AIR: a PERFECT/PRECISION landing of a Halo spin, Moonloop or Moonwheel Dive;
+    // CARVE: a completed clean Moonball carve (S + A or S + D, retention >= .72);
+    // C/X LOCK: a clean landing-synced C/X spin locked with Space at LOCK NOW.
+    // Plain braking, other spins, other tricks and retro/latch finishes add no
+    // Luxury credit, so braking alone can never build the combo.
+    const need=3,parts=()=>[!!s.luxuryAir,!!s.luxuryCarve,!!s.luxuryTurn];
     function endLuxury(reason){
-      s.luxuryChain=0;s.luxuryLastAt=-100;
+      s.luxuryChain=0;s.luxuryLastAt=-100;s.luxuryAir=false;s.luxuryCarve=false;s.luxuryTurn=false;
       if(s.luxuryCombo){s.luxuryCombo=false;s.events.push({type:'luxury-exit',reason});}
     }
-    const sustained=!!(s.wall||s.rail||s.groundSpin||s.slideActive||s.retro||s.maneuver||s.overhead||s.flipGrab||s.latchSpin||s.rimCartwheel);
+    const sustained=!!(s.wall||s.rail||s.groundSpin||s.slideActive||s.retro||s.maneuver||s.overhead||s.flipGrab||s.latchSpin||s.rimCartwheel||s.flex||s.fallen);
     if(s.flowActive&&s.speed<2&&!s.airborne&&!sustained||s.flowActive&&s.time-s.flowLastAt>p.flowWindow&&!sustained){
       s.flowActive=false;s.flowTags=[];s.flowLast='';s.flowRetention=0;endLuxury('flow ended');
     }
@@ -977,45 +1219,44 @@
       s.flowTags.push({label,key});s.flowLast=label;s.flowLastAt=s.time;s.flowBest=Math.max(s.flowBest,s.flowTags.length);
       if(s.flowTags.length>1){s.flowTotal++;s.events.push({type:'flow-link',label,count:s.flowTags.length});}
     }
-    // Luxury Combo: a chain of clean style moves (clean carve/slide exits,
-    // clean spins, clean trick landings, clean retro/latch/rim finishes) turns
-    // the loose G-grab arms-behind quirk into a named, intentional mode. One
-    // move counts at most once per 120 ms; a rough landing or flow end ends it.
-    function styleMove(){
-      if(!s.flowActive)return;
+    function stamp(part,label){
+      if(!s.flowActive||s[part])return;
       if(s.time-(s.luxuryResetAt??-100)<.35)return;
-      if(s.time-(s.luxuryLastAt??-100)<=.12)return;
-      s.luxuryLastAt=s.time;s.luxuryChain=(s.luxuryChain||0)+1;s.luxuryBest=Math.max(s.luxuryBest||0,s.luxuryChain);
+      s[part]=true;s.luxuryChain=(s.luxuryChain||0)+1;s.luxuryBest=Math.max(s.luxuryBest||0,s.luxuryChain);s.luxuryLastAt=s.time;
+      s.events.push({type:'luxury-step',part,label,chain:s.luxuryChain,need});
       if(!s.luxuryCombo&&s.luxuryChain>=need){
         s.luxuryCombo=true;s.luxuryAt=s.time;s.luxuryCount=(s.luxuryCount||0)+1;
-        s.events.push({type:'luxury-enter',name:'Luxury Combo',chain:s.luxuryChain});
+        s.events.push({type:'luxury-enter',name:'Luxury Combo',chain:s.luxuryChain,need,parts:parts()});
       }
     }
     for(const e of events){
       if(e.type==='slide-enter')add(e.moonball?'Moonball carve':'Carve',e.moonball?'moonball':'carve');
       if(e.type==='carve-enter')add('Moonball carve','moonball');
-      if(e.type==='carve-exit'&&e.retention>=.72)styleMove();
-      if(e.type==='slide-exit'&&e.retention>=.72&&e.duration>=.25)styleMove();
+      if(e.type==='carve-exit'&&e.clean&&e.retention>=.72)stamp('luxuryCarve','CARVE');
       if(e.type==='flip-grab')add('Seraph Sling','flipgrab');
       if(e.type==='maneuver')add(e.name,'air:'+e.codes.join('+'));
       if(e.type==='fusion')add(e.name,'fusion:'+e.codes.join('+'));
       if(e.type==='retro-enter')add('Counterpropulsion','retro');
-      if(e.type==='retro-exit'&&e.clean){add('Retrospin','retro');styleMove();}
+      if(e.type==='retro-exit'&&e.clean)add('Retrospin','retro');
       if(e.type==='rim-cartwheel-enter')add('Moonwheel','rimcartwheel');
-      if(e.type==='rim-cartwheel-exit'&&e.clean){add('Moonwheel dive','rimcartwheelclean');styleMove();}
-      if(e.type==='spin-exit'&&e.clean){add(e.degrees+'° spin','spin'+e.degrees);styleMove();}
+      if(e.type==='rim-cartwheel-exit'&&e.clean)add('Moonwheel dive','rimcartwheelclean');
+      if(e.type==='flex-exit'&&e.clean)add(FLEX_NAME,'flex');
+      if(e.type==='spin-exit'&&e.clean){add(e.degrees+'° spin','spin'+e.degrees);if(e.landingSync&&e.perfect)stamp('luxuryTurn','C/X LOCK');}
       if(e.type==='wall-enter')add('Wall ride','wall:'+e.id);
       if(e.type==='rail-enter')add('Rail grind','rail:'+e.id);
       if(e.type==='latch-spin')add(e.name,'latch:'+e.kind+':'+e.degrees);
-      if(e.type==='latch-spin-exit'&&e.clean){add(e.name+' clean','latchclean:'+e.kind+':'+e.degrees);styleMove();}
+      if(e.type==='latch-spin-exit'&&e.clean)add(e.name+' clean','latchclean:'+e.kind+':'+e.degrees);
       if((e.type==='wall-exit'||e.type==='rail-exit')&&e.pop)add('Vault','vault');
       if(e.type==='roof-landing'&&!events.some(v=>v.type==='landing'&&(!v.clean||v.grade==='HARD')))add('Rooftop','roof:'+(e.id||'deck'));
-      if(e.type==='landing'&&e.clean&&e.tricks.some(t=>!t.startsWith('Grind')&&t!=='Magnetic wall ride')){add('Trick landing','trick');styleMove();}
+      if(e.type==='landing'&&e.clean&&e.tricks.some(t=>!t.startsWith('Grind')&&t!=='Magnetic wall ride')){
+        add('Trick landing','trick');
+        if((e.grade==='PERFECT'||e.grade==='PRECISION')&&e.tricks.some(t=>t==='Halo spin'||t==='Moonloop'||t==='Moonwheel Dive'))stamp('luxuryAir','AIR');
+      }
       if(e.type==='landing'&&(!e.clean||e.grade==='HARD')){s.flowActive=false;s.flowTags=[];s.flowLast='';s.luxuryResetAt=s.time;endLuxury(e.grade==='HARD'?'hard landing':'rough landing');}
     }
     if(s.flowActive)s.flowRetention=s.rimCartwheel?1:s.speed/s.flowStartSpeed;
     s.telemetry.flowCount=s.flowTags.length;s.telemetry.flowBest=s.flowBest;
-    s.telemetry.luxuryCombo=!!s.luxuryCombo;s.telemetry.luxuryChain=s.luxuryChain||0;s.telemetry.luxuryNeed=need;s.telemetry.luxuryProgress=s.luxuryCombo?1:Math.min(1,(s.luxuryChain||0)/need);s.telemetry.luxuryCount=s.luxuryCount||0;s.telemetry.luxuryBest=s.luxuryBest||0;
+    s.telemetry.luxuryCombo=!!s.luxuryCombo;s.telemetry.luxuryChain=s.luxuryChain||0;s.telemetry.luxuryNeed=need;s.telemetry.luxuryProgress=s.luxuryCombo?1:Math.min(1,(s.luxuryChain||0)/need);s.telemetry.luxuryCount=s.luxuryCount||0;s.telemetry.luxuryBest=s.luxuryBest||0;s.telemetry.luxuryParts=parts();
     s.telemetry.spinReady=spinReady(s,p);s.telemetry.spinLockReady=!!(s.groundSpin&&!s.groundSpin.locked&&s.groundSpin.progress>=1-p.spinLockWindow);
   }
   function step(s,i,dt,p=defaults,terrain=flat){
@@ -1023,5 +1264,5 @@
   }
   // Host can call once per animation tick; substeps maintain stability without a DOM.
   function advance(s,input,dt,p=defaults,terrain=flat){let remaining=C(dt,0,.1);s.events.length=0;while(remaining>1e-7){const d=Math.min(1/120,remaining);step(s,input,d,p,terrain);remaining-=d;}return s;}
-  return {defaults,presets,createState,advance,step,flat,FLIPS,GRABS,TRICKS,FUSIONS,DIGITS,SLING,RETRO_NAME,MOONWHEEL_NAME,LATCH_SPINS,fusionKey,fuseTricks,maneuverCheck,retroCheck,terrainAt,trickReady,wallPose,wallReady,landingCue,railPose,railGeometry,railCandidate,spinReady,airWallCandidate,rimCartwheelCheck,rimCartwheelDuration};
+  return {defaults,presets,createState,advance,step,flat,FLIPS,GRABS,TRICKS,FUSIONS,DIGITS,SLING,RETRO_NAME,FLEX_NAME,MOONWHEEL_NAME,LATCH_SPINS,fusionKey,fuseTricks,maneuverCheck,retroCheck,terrainAt,trickReady,wallPose,wallReady,landingCue,railPose,railGeometry,railCandidate,spinReady,airWallCandidate,rimCartwheelCheck,rimCartwheelDuration};
 });
