@@ -788,6 +788,7 @@
   function echoYes(){
     const back=state.mobility?.station==="echoddt";
     if(state.mobility)state.mobility.station=back?"aquarium":"echoddt";
+    Mob?.setStation?.(state.mobility?.station);
     echoDismissed=true;echoHolo?.close();Mob?.echoHint?.(0);save();
     toast(back?"Park radio switched back to Asphalt Aquarium FM":"Park radio switched to EchoDDT · Ultra Zone Skate Plex");
     if(inGame&&!panel.open&&!transition)world.focus({preventScroll:true});

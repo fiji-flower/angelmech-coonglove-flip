@@ -1846,12 +1846,12 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   const rd = p => fs.readFileSync(path.join(dir, p), 'utf8');
   const engine = rd('engine.js'), html = rd('index.html'), sign = rd('mobility/sign-art.js'), integ = rd('mobility/integration.js');
   const ids = signArtIds.map(v => v.id);
-  assert.equal(ids.length, 34, 'sign-art registers 34 painted billboards (' + ids.length + ')');
+  assert.equal(ids.length, 35, 'sign-art registers 35 painted billboards (' + ids.length + ')');
   assert.equal(new Set(ids).size, ids.length, 'sign-art board ids are unique');
-  assert(/window\.NacreSignArt/.test(sign) && /function painter\(id\)/.test(sign) && /return \{paint,painter,size,ids,registry,imgRev\}/.test(sign), 'sign-art exports paint, painter, size, ids, registry and imgRev');
+  assert(/window\.NacreSignArt/.test(sign) && /function painter\(id\)/.test(sign) && /return \{paint,painter,size,ids,registry,imgRev,tvRev\}/.test(sign), 'sign-art exports paint, painter, size, ids, registry, imgRev and tvRev');
   ART.length = 0; BOX.length = 0; collectBoxes = true;
   try { Mob.buildCourse(G, G.group()); } finally { collectBoxes = false; }
-  assert.equal(ART.length, 46, 'buildCourse places 46 painted billboard planes (' + ART.length + ')');
+  assert.equal(ART.length, 47, 'buildCourse places 47 painted billboard planes (' + ART.length + ')');
   const cardinal = [0, Math.PI, -Math.PI / 2, Math.PI / 2];
   for (const a of ART) {
     assert(a.hasDraw === true, a.id + ' gets a painter function');
@@ -1903,7 +1903,7 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
     }, { get(t, k) { if (k in t) return t[k]; return typeof k === 'symbol' ? undefined : () => {}; }, set(t, k, v) { t[k] = v; return true; } });
     global.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctxStub }) };
     let sb; try { sb = { window: {}, document: global.document }; vm.runInNewContext(sign, sb); } finally { global.document = prevDoc; }
-    assert(sb.window.NacreSignArt && sb.window.NacreSignArt.ids().length === 34, 'sign-art.js loads in a canvas stub with 34 boards');
+    assert(sb.window.NacreSignArt && sb.window.NacreSignArt.ids().length === 35, 'sign-art.js loads in a canvas stub with 35 boards');
     for (const [mid, mw, mh, mtxt] of [['motel-nacre-mini-kitchenette', 640, 128, 'KITCHENETTE'], ['motel-nacre-mini-tv', 512, 128, 'FREE TV'], ['motel-nacre-mini-ac', 768, 128, 'AIR CONDITIONING']]) {
       arcs = 0; masks = 0; texts = [];
       const p = sb.window.NacreSignArt.painter(mid);
@@ -1979,7 +1979,7 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   for (const s of ['Broadcast billboards', 'Angelwing', 'NIGHTCALL', 'nightcall-billboard', 'melt-garden-billboard', 'signalwave-monolith-billboard', 'chrome-goth', 'nacre-heights-gate']) assert(readme.includes(s) && doc.includes(s), 'README and doc cover ' + s);
   assert(!integ.includes('nightcall-marquee') && !sign.includes('nightcall-marquee') && !ids.includes('nightcall-marquee') && !ART.some(a => a.id === 'nightcall-marquee'), 'the small NIGHTCALL marquee on the kiosk front under the giant billboard is removed');
   assert(!/pink brush-script `NIGHTCALL` marquee/.test(readme) && !/NIGHTCALL` brush-script/.test(doc) && /small\s+NIGHTCALL\s+marquee[\s\S]{0,160}?was removed/i.test(doc) && /NIGHTCALL marquee[^.]*removed/i.test(readme), 'README and doc note the removed small NIGHTCALL marquee');
-  console.log('PASS RC24 broadcast billboards: 34 painted boards on 46 planes (motel-nacre-pylon on the forecourt pylon and motel-nacre-pylon-ahead, 1 MILE AHEAD, on the Rooftop deck pylon at (4, 112) with the LED amenity boards KITCHENETTE, FREE TV and AIR CONDITIONING under it on both faces, each double-sided), two slightly larger Venice bowls signs hung in front of their posts at the post tops, facing opposite ways, the smaller lower-left Motel Nacre east plaque, cardinal orientations, registered canvas sizes, Angelwing rename, G.art linear textures, the removed small NIGHTCALL kiosk marquee and doc coverage');
+  console.log('PASS RC24 broadcast billboards: 35 painted boards on 47 planes (motel-nacre-pylon on the forecourt pylon and motel-nacre-pylon-ahead, 1 MILE AHEAD, on the Rooftop deck pylon at (4, 112) with the LED amenity boards KITCHENETTE, FREE TV and AIR CONDITIONING under it on both faces, each double-sided), two slightly larger Venice bowls signs hung in front of their posts at the post tops, facing opposite ways, the smaller lower-left Motel Nacre east plaque, cardinal orientations, registered canvas sizes, Angelwing rename, G.art linear textures, the removed small NIGHTCALL kiosk marquee and doc coverage');
 }
 
 // 2w. Pirate TV live signalwave screen: liquid-chrome "princess" blackletter,
@@ -2012,7 +2012,7 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
     // Behaviour: build the course, then drive animate() with a recording paintArt stub.
     const calls = [], prevPaint = G.paintArt;
     G.paintArt = (id, t, still) => { calls.push([id, t, still]); return true; };
-    const LIVE = ['nacre-riviera-gate', 'lido-nacre', 'motel-nacre-retrowave', 'nacre-heights-gate', 'moon-basin-apartments', 'pirate-tv-billboard', 'pirate-tv-side-sign', 'spire-channel-screen', 'signalwave-spire-billboard', 'signalwave-monolith-billboard', 'melt-garden-billboard', 'melt-garden-blade', 'melt-garden-neon', 'slush-house-billboard', 'nightcall-billboard'];
+    const LIVE = ['nacre-riviera-gate', 'lido-nacre', 'motel-nacre-retrowave', 'nacre-heights-gate', 'moon-basin-apartments', 'moon-basin-tv', 'pirate-tv-billboard', 'pirate-tv-side-sign', 'spire-channel-screen', 'signalwave-spire-billboard', 'signalwave-monolith-billboard', 'melt-garden-billboard', 'melt-garden-blade', 'melt-garden-neon', 'slush-house-billboard', 'nightcall-billboard'];
     let scene = null;
     try {
       scene = Mob.buildCourse(G, G.group());
@@ -2033,6 +2033,21 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
       scene.animate(.17, false, { grow: 1, swirl: 0, hue: 0 });
       const slCalls = calls.slice(before14);
       assert(slCalls.length === LIVE.length && slCalls[slCalls.length - 2][0] === 'slush-house-billboard' && slCalls[slCalls.length - 1][0] === 'nightcall-billboard' && slCalls[slCalls.length - 1][1] === .17 && slCalls[slCalls.length - 1][2] === false, 'the Slush House and Nightcall billboards repaint at 14 Hz with the other live screens');
+      // The wall TV switches at once when the park radio station changes, even inside the 14 Hz window and on a held still frame.
+      const beforeSwitch = calls.length, sw1 = Mob.setStation('echoddt');
+      scene.animate(.20, false, { grow: 1, swirl: 0, hue: 0 });
+      const swCalls = calls.slice(beforeSwitch);
+      assert(sw1 === true && Mob.station() === 'echoddt' && swCalls.length === 1 && swCalls[0][0] === 'moon-basin-tv' && swCalls[0][1] === .20 && swCalls[0][2] === false, 'setStation("echoddt") repaints the wall TV at once (.20 s, inside the 14 Hz window) while the other live boards wait');
+      const beforeThrottle = calls.length;
+      scene.animate(.21, false, { grow: 1, swirl: 0, hue: 0 });
+      assert(calls.length === beforeThrottle && Mob.setStation('echoddt') === false && Mob.setStation('bogus') === false && Mob.station() === 'echoddt', 'a repeated or unknown station changes nothing and the wall TV does not repaint again inside the 14 Hz window');
+      scene.animate(.30, true, { grow: 1, swirl: 0, hue: 0 });
+      const stillAll = calls.length;
+      scene.animate(.40, true, { grow: 1, swirl: 0, hue: 0 });
+      const stillHeld = calls.length, sw2 = Mob.setStation('aquarium');
+      scene.animate(.50, true, { grow: 1, swirl: 0, hue: 0 });
+      const stillSw = calls.slice(stillAll);
+      assert(stillAll - beforeThrottle === LIVE.length && stillHeld === stillAll && sw2 === true && Mob.station() === 'aquarium' && stillSw.length === 1 && stillSw[0][0] === 'moon-basin-tv' && stillSw[0][1] === 0 && stillSw[0][2] === true, 'a held reduced-motion frame repaints the wall TV at once when setStation("aquarium") switches back, and only the wall TV');
     } finally { G.paintArt = prevPaint; }
   }
   assert(integ.includes("bb(104,9.2,32.3,7.2,2.3,'pirate-tv-side-sign')") && !/sg\(104,9\.2,32\.3/.test(integ), 'Pirate TV side sign is a live painted board, not a static text sign');
@@ -2207,6 +2222,21 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   assert(!sign.includes('MOON BASIN FORECOURT') && !sign.includes("fitChrome(c,'MOON BASIN'"), 'the old static Moon Basin Apartments painter is replaced');
   assert(/const mbH=60,mbW=120/.test(integ) && integ.includes("bb(ax1+1.85,mbY,acz,mbW,mbH,'moon-basin-apartments',Math.PI/2)") && integ.includes("bx(ax1+.5,mbY,acz,2.5,mbH+3.1,mbW+4,'#1c1038',{texture:'tile'"), 'the Moon Basin Apartments billboard plane is 5x larger (120 x 60 from 24 x 12) with a scaled tile cabinet on the roof');
   assert(integ.includes("G.paintArt('moon-basin-apartments',0,true)") && integ.includes("G.paintArt('moon-basin-apartments',t,false)") && /t-dyn\.hgLast>=1\/14/.test(integ), 'decorateHeights.animate holds and repaints the Moon Basin Apartments billboard with the Nacre Heights gate at 14 Hz');
+  // Moon Basin Apartments wall TV: NOW PLAYING (25 Dec 2026). A very tall
+  // rectangular TV screen on the south wall of the tower that shows the park
+  // radio station: the Asphalt Aquarium FM screen, or the EchoDDT screen.
+  {
+    const tv = sign.slice(sign.indexOf('// ---------- Moon Basin Apartments wall TV: NOW PLAYING (25 Dec 2026) ----------'), b);
+    assert(tv.length > 4000 && /function mbTvCompose\(/.test(tv) && /function mbTvAquariumScreen\(/.test(tv) && /function mbTvEchoScreen\(/.test(tv) && /function mbTvStation\(/.test(tv) && /function mbTvLayer\(/.test(tv) && /function mbTvBars\(/.test(tv) && /function mbTvBubbles\(/.test(tv) && /function mbTvGlitch\(/.test(tv) && /function tvRev\(\)\{return MBTV_COVER_LOADED\+SIG_AD_LOADED;\}/.test(tv), 'sign-art has the Moon Basin Apartments wall TV section: station read, cached layer, Aquarium and EchoDDT screens, bubbles, glitch, bars and tvRev');
+    assert(sign.includes("def('moon-basin-tv',768,1536,(c,W,H,t,still)=>{mbTvCompose(c,W||768,H||1536,t||0,!!still);});"), 'moon-basin-tv is a 768 x 1536 live board painted by mbTvCompose');
+    assert(tv.includes("mbTvFit(c,'NOW PLAYING'") && tv.includes("mbTvTracked(c,'NOW PLAYING'") && tv.includes("mbTvTracked(c,'ON AIR'") && tv.includes("sigAdText(c,SIG_AD_JP,x+w*.5,y+130") && tv.includes("sigAdText(c,SIG_AD_TEXT,x+w*.5,py+ph+142,px)") && tv.includes("'✧  SIGNALWAVE 88.8  ✧'") && tv.includes("mbTvTracked(c,'ECHODDT'") && tv.includes("'ULTRA ZONE SKATE PLEX'") && tv.includes("'ウルトラ ゾーン スケート プレックス'") && tv.includes("'ASPHALT AQUARIUM FM  ·  88.8'") && tv.includes("'ECHODDT  ·  ULTRA ZONE SKATE PLEX'") && /SIG_AD_IMG\[0\]/.test(tv) && /MBTV_COVER\[0\]/.test(tv) && /M\.station\(\)==='echoddt'\?'echoddt':'aquarium'/.test(tv), 'the wall TV shows NOW PLAYING over an ON AIR badge and a station strip; its screen shows the Asphalt Aquarium FM ad (dolphin photo, Japanese line, asphalt aquarium FM) or the EchoDDT Skate Plex screen (cover, ECHODDT, ULTRA ZONE SKATE PLEX, katakana line)');
+    assert(tv.includes("const MBTV_W=768,MBTV_H=1536,MBTV_SX=36,MBTV_SY=150,MBTV_SW=696,MBTV_SH=1258;") && tv.includes("if(st==='aquarium')mbTvBubbles(c,t);else mbTvGlitch(c,L,t,k);") && tv.includes("const on=still?1:.3+.7*(.5+.5*Math.sin(t*3.4+1));") && tv.includes("if(still)a=.22+.42*Math.abs(Math.sin(i*1.7+1.2));") && tv.includes("const MBTV_CACHE={key:'',cv:null};") && /echo\?'#ff8ce0':'#63e9ff'/.test(tv), 'the wall TV screen area is 696 x 1258 on the 768 x 1536 art: bubbles on Asphalt Aquarium FM, a CRT slice glitch on EchoDDT, a cyan or pink accent per station, live equalizer bars with a held frame and an ON AIR pulse at rest, and a cached static layer');
+    assert(integ.includes("bb(acx,tvY,tvZ,tvW,tvH,'moon-basin-tv',Math.PI)") && integ.includes("bx(acx,tvY,az0-.72,tvW+4,tvH+2.4,1.5,'#120b26',{texture:'tile',repeat:[4,8],glow:.08})") && /const tvW=17,tvH=34,tvY=19,tvZ=az0-1\.57;/.test(integ), 'the wall TV is a 17 x 34 plane on a tile cabinet 1.5 out from the Moon Basin Apartments south wall (x -122, z 174), facing south');
+    assert(/let radioStation='aquarium';/.test(integ) && /function setStation\(id\)\{if\(id!=='echoddt'&&id!=='aquarium'\)return false;if\(id===radioStation\)return false;radioStation=id;return true;\}/.test(integ) && /function station\(\)\{return radioStation;\}/.test(integ) && /radioStation=m\.station==='echoddt'\?'echoddt':'aquarium';/.test(integ) && integ.includes('echoHint,setStation,station,terrainLooks'), 'the park radio station lives in integration.js: init() reads state.mobility.station and the module exports setStation() and station()');
+    assert(/if\(state\.mobility\)state\.mobility\.station=back\?"aquarium":"echoddt";\s*Mob\?\.setStation\?\.\(state\.mobility\?\.station\);/.test(rd('interface.js')), 'interface.js echoYes() tells the park radio (and the wall TV) when the TV stack prompt switches the station');
+    assert(integ.includes("G.paintArt('moon-basin-tv',0,true)") && integ.includes("G.paintArt('moon-basin-tv',t,false)") && /mbTvLast:-100,mbTvStill:false,mbTvStation:'',mbTvRev:-1/.test(integ) && /const changed=radioStation!==dyn\.mbTvStation;/.test(integ) && /if\(still\)\{if\(dyn\.mbTvStill!==true\|\|changed\|\|dyn\.mbTvRev!==tvRev\)\{dyn\.mbTvStill=true;dyn\.mbTvRev=tvRev;G\.paintArt\('moon-basin-tv',0,true\);\}\}/.test(integ) && /else\{dyn\.mbTvStill=false;if\(changed\|\|dyn\.mbTvRev!==tvRev\|\|t-dyn\.mbTvLast>=1\/14\)\{dyn\.mbTvLast=t;dyn\.mbTvRev=tvRev;G\.paintArt\('moon-basin-tv',t,false\);\}\}/.test(integ), 'decorateHeights.animate repaints the wall TV at 14 Hz and at once when the station or a station image changes, also on a held reduced-motion frame');
+    assert(readme.includes('Moon Basin Apartments wall TV') && doc.includes('Moon Basin Apartments wall TV') && readme.includes('NOW PLAYING') && doc.includes('NOW PLAYING') && readme.includes('moon-basin-tv') && doc.includes('moon-basin-tv') && readme.includes('tvRev') && doc.includes('tvRev') && readme.includes('setStation') && doc.includes('setStation') && readme.includes('17 x 34') && doc.includes('17 x 34') && readme.includes('Asphalt Aquarium FM screen') && doc.includes('Asphalt Aquarium FM screen') && readme.includes('EchoDDT screen') && doc.includes('EchoDDT screen'), 'README and doc cover the Moon Basin Apartments wall TV: 17 x 34, NOW PLAYING, moon-basin-tv, the Asphalt Aquarium FM screen and the EchoDDT screen, setStation and tvRev');
+  }
   assert(readme.includes('Moon Basin Apartments billboard') && doc.includes('Moon Basin Apartments billboard') && /MOON BASIN APARTMENTS/.test(readme) && /MOON BASIN APARTMENTS/.test(doc) && /HG_SPEED = 26/.test(doc) && /120 x 60|120 × 60/.test(readme), 'README and doc cover the 5x Moon Basin Apartments billboard on the Nacre Heights design');
   // Nacre Riviera gateway board: same calm cycle and marquee with its own title, moved
   // to the left behind the Breakwater hill on the same pastel columns made much taller.
@@ -2714,7 +2744,7 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
   const sa = sign.indexOf('// ---------- Slush House billboard: pool water, CRT tote lettering, slushies screen and astral picture ----------'), sb = sign.indexOf("def('slush-house-facade',512,256,(c,W,H)=>{");
   assert(sa > 0 && sb > sa && sign.includes("def('slush-house-billboard',1024,512,(c,W,H,t,still)=>{slushHouseCompose(c,W||1024,H||512,t||0,!!still);});"), 'sign-art has the live Slush House billboard and the static facade');
   const sh = sign.slice(sa, sb);
-  assert(sh.includes("const SL_SRCS=['assets/slushwave/pool-1.webp','assets/slushwave/pool-2.webp','assets/slushwave/astral.webp','assets/slushwave/held-star.webp']") && sh.includes('const SL_LOOP=40') && sh.includes('function slushMix(') && sh.includes('function slushCheers(') && sh.includes('function slushPoolB(') && sh.includes('function slushHouseCompose(') && sh.includes('function slushWarp(') && sh.includes('function slushDrawPool(') && sh.includes('function slushDrawAstral(') && sh.includes('function slushDrawStar(') && sh.includes('function slushImgReady(') && sh.includes('function slushSliLayer(') && sh.includes('function slushDrawSli(') && sh.includes('imgRev:') === false && sign.includes('return {paint,painter,size,ids,registry,imgRev};'), 'Slush House billboard loops pool water, text fade, the slushies screen, cyberspace warp, the astral picture and the held-star picture in 40 s');
+  assert(sh.includes("const SL_SRCS=['assets/slushwave/pool-1.webp','assets/slushwave/pool-2.webp','assets/slushwave/astral.webp','assets/slushwave/held-star.webp']") && sh.includes('const SL_LOOP=40') && sh.includes('function slushMix(') && sh.includes('function slushCheers(') && sh.includes('function slushPoolB(') && sh.includes('function slushHouseCompose(') && sh.includes('function slushWarp(') && sh.includes('function slushDrawPool(') && sh.includes('function slushDrawAstral(') && sh.includes('function slushDrawStar(') && sh.includes('function slushImgReady(') && sh.includes('function slushSliLayer(') && sh.includes('function slushDrawSli(') && sh.includes('imgRev:') === false && sign.includes('return {paint,painter,size,ids,registry,imgRev,tvRev};'), 'Slush House billboard loops pool water, text fade, the slushies screen, cyberspace warp, the astral picture and the held-star picture in 40 s');
   assert(sh.includes('if(still)return {ast:0,st:0,sli:0,txt:1,warp:0};') && sh.includes('const tt=still?0:(((t%SL_LOOP)+SL_LOOP)%SL_LOOP)') && ['pool-1.webp', 'pool-2.webp', 'astral.webp', 'held-star.webp'].every(f => fs.existsSync(path.join(dir, 'assets/slushwave/' + f))) && !fs.existsSync(path.join(dir, 'assets/slushwave/astral-generated.webp')) && !fs.existsSync(path.join(dir, 'assets/slushwave/fade-1.webp')) && !fs.existsSync(path.join(dir, 'assets/slushwave/fade-2.webp')), 'reduced motion holds the Slush House pool frame with the text on and the old portrait and generated astral files are gone');
   assert(sh.includes("if(tt>=9.8&&tt<11.2)sli=seg(9.8,11.2)") && sh.includes("else if(tt>=11.2&&tt<18.4)sli=1") && sh.includes("if(tt>=17&&tt<18.4)ast=seg(17,18.4)") && sh.includes("else if(tt>=18.4&&tt<28.4)ast=1") && sh.includes("if(tt>=26.8&&tt<28.4)st=seg(26.8,28.4)") && sh.includes("else if(tt>=28.4&&tt<36.4)st=1") && sh.includes("else if(tt>=36.4&&tt<38.2)st=1-seg(36.4,38.2)") && sh.includes("else if(tt>=9.8&&tt<38.2)txt=0") && sh.includes("else if(tt>=38.2&&tt<40)txt=seg(38.2,40)") && sh.includes('const warp=cl(Math.max(sli*.30,ast*.42,st*.42,sm(bump(10.5,2.4)),sm(bump(17.7,2.4)),sm(bump(27.6,2.4)),sm(bump(37.3,2.4))));') && sh.includes("c.globalCompositeOperation='lighter'") && sh.includes("c.globalCompositeOperation='screen'") && sh.includes('function slushCaustic('), 'the text fades out before the slushies screen, the slushies screen holds, the astral picture fades in over it and the held-star picture fades in over the astral one and back to pool, the streaks burst through each switch and keep cruising in the slushies and picture holds, and two pool framings cycle with a caustic shimmer');
   const mxSrc = sh.slice(sh.indexOf('function slushMix('), sh.indexOf('function slushPoolB('));
@@ -5267,7 +5297,7 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
     assert(Math.abs(E.hint(-41.4, 99) - .35) < 1e-9 && Math.abs(E.hint(-41.4, 97) - .35) < 1e-9 && Math.abs(E.hint(-41.4, 104) - .35) < 1e-9 && Math.abs(E.hint(-41.4, 107) - .35) < 1e-9 && Math.abs(E.hint(-39.06, 118) - 1) < 1e-9 && Math.abs(E.hint(-39.06, 122.35) - 1) < 1e-9, 'the hint is quiet (0.35) on the lip over the Moon Basin wall and the wall top from z 99 to 108, and holds at 1 from the forecourt (z 118) north and at the TV stack (z 122.35)');
     { let prev = -1, mono = true; for (let z = 98; z <= 119; z += .25) { const v = E.hint(-41.4, z); if (v < prev - 1e-12) mono = false; prev = v; } assert(mono, 'the hint never falls as the rider rides north from the lip to the forecourt'); }
     assert(E.hint(-41.4, 109) > .36 && E.hint(-41.4, 109) < .38 && E.hint(-39.06, 110) > .41 && E.hint(-39.06, 110) < .43 && E.hint(-38.14, 113.5) > .715 && E.hint(-38.14, 113.5) < .735 && E.hint(-39.06, 115) > .85 && E.hint(-39.06, 115) < .87 && E.hint(-39.06, 117) > .97 && E.hint(-39.06, 117) < 1, 'the hint stays quiet across the lip north turn (0.37 at z 109) and grows along the north shoulder (0.42 at z 110, 0.72 at the deck foot z 113.5) into the forecourt (0.86 at z 115, 0.98 at z 117, 1 from z 118)');
-    assert(iface.includes('Mob?.echoHint?.(approach&&h.invite()?(h.hint?.(state.x,state.z)||0):0);') && iface.includes('if(h.invite())h.close();Mob?.echoHint?.(0);return;') && iface.includes('echoDismissed=true;echoHolo?.close();Mob?.echoHint?.(0);') && iface.includes('Mob?.echoHint?.(0);save();') && integ.includes('function echoHint(level){if(drive)drive.setEchoHint?.(level);}') && integ.includes('audio,unlock,silence,echoHint,terrainLooks'), 'interface.js sends the prompt hint to Mob.echoHint each frame and clears it at once when NO or YES closes the prompt or Fiji leaves Freeride; Mob.echoHint forwards it to the ride engine without creating one');
+    assert(iface.includes('Mob?.echoHint?.(approach&&h.invite()?(h.hint?.(state.x,state.z)||0):0);') && iface.includes('if(h.invite())h.close();Mob?.echoHint?.(0);return;') && iface.includes('echoDismissed=true;echoHolo?.close();Mob?.echoHint?.(0);') && iface.includes('Mob?.echoHint?.(0);save();') && integ.includes('function echoHint(level){if(drive)drive.setEchoHint?.(level);}') && integ.includes('audio,unlock,silence,echoHint,setStation,station,terrainLooks'), 'interface.js sends the prompt hint to Mob.echoHint each frame and clears it at once when NO or YES closes the prompt or Fiji leaves Freeride; Mob.echoHint forwards it to the ride engine without creating one');
     assert(hintSrc.includes('const ECHO_LOOP=3.6,ECHO_LEVEL=.09;') && hintSrc.includes('setEchoHint(level){') && hintSrc.includes('this.echoGain=c.createGain();this.echoGain.gain.value=0;this.echoGain.connect(out);') && hintSrc.includes('this.echoStep();') && hintSrc.includes('return {Engine,mixFor,UFO_SRC,loopEndFor,ECHO_RIFF,ECHO_LOOP,ECHO_LEVEL};'), 'cinematic-audio.js mixes the EchoDDT riff through its own gain bus and low-pass on the wind output');
     // TV hint (25 Dec 2026): when Fiji enters the zone the three CRT screens turn and
     // flicker toward her, then the Skate Plex cover snaps to an EchoDDT card for a beat.
@@ -5486,11 +5516,11 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
       const sb = {};
       const body = 'let echoDismissed=false,echoHolo=null;\n' +
         'const state={room:"freeride",x:-39.06,z:110,mobility:{station:"aquarium"}};\n' +
-        'const events=[];\nconst hints=[];\nconst Mob={echoHint(v){hints.push(v);}};\nconst save=()=>events.push("save");\nconst toast=t=>events.push("toast:"+t);\nlet inGame=true;\nconst panel={open:false};\nlet transition=null;\nconst world={focus(){events.push("focus");}};\n' +
+        'const events=[];\nconst hints=[];\nconst stations=[];\nconst Mob={echoHint(v){hints.push(v);},setStation(v){stations.push(v);return true;}};\nconst save=()=>events.push("save");\nconst toast=t=>events.push("toast:"+t);\nlet inGame=true;\nconst panel={open:false};\nlet transition=null;\nconst world={focus(){events.push("focus");}};\n' +
         'const window={EchoHolo:{ZONE:' + JSON.stringify(E.ZONE) + ',NEAR:' + JSON.stringify(E.NEAR) + ',EARLY:' + JSON.stringify(E.EARLY) + ',inviteOn:false,handlers:null,askKind:"",hint(x,z){return HINT_LV(x,z);},setup(h){this.handlers=h;},open(){this.inviteOn=true;events.push("open");},close(){this.inviteOn=false;events.push("close");},invite(){return this.inviteOn;},ask(v){this.askKind=v;events.push("ask:"+v);return true;},zone(v){this.zoneOn=v;events.push("zone:"+v);},frame(cam){events.push("frame:"+(cam?"cam":"null"));}}};\n' +
         'function fn(name){const m=new RegExp("\\\\r?\\\\n  function "+name+"\\\\([^]*?\\\\r?\\\\n  \\\\}\\\\r?\\\\n").exec(ECHO_UI_SRC);if(!m)throw new Error("missing "+name);return m[0].replace(/^\\\\r?\\\\n/,"");}\n' +
         'eval(fn("ensureEchoHolo")+fn("echoIn")+fn("echoAuto")+fn("echoYes")+fn("echoNo"));\n' +
-        'globalThis.__echo={get state(){return state;},get events(){return events;},get hints(){return hints;},get holo(){return window.EchoHolo;},get dismissed(){return echoDismissed;},set dismissed(v){echoDismissed=v;},echoAuto,echoIn,echoYes,echoNo};\n';
+        'globalThis.__echo={get state(){return state;},get events(){return events;},get hints(){return hints;},get stations(){return stations;},get holo(){return window.EchoHolo;},get dismissed(){return echoDismissed;},set dismissed(v){echoDismissed=v;},echoAuto,echoIn,echoYes,echoNo};\n';
       sb.ECHO_UI_SRC = iface;
       sb.HINT_LV = (x, z) => E.hint(x, z);
       const ctx = vm.createContext(sb);
@@ -5537,6 +5567,7 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
       assert(Math.abs(X.hints.at(-1) - h110) < 1e-12, 'the reopened prompt brings the hint back');
       X.events.length = 0; X.echoYes();
       assert.equal(X.state.mobility.station, 'echoddt', 'YES switches the park radio to EchoDDT');
+      assert.equal(JSON.stringify(X.stations), JSON.stringify(['echoddt']), 'YES tells the park radio (and the wall TV) to switch to EchoDDT at once');
       assert.equal(JSON.stringify(X.events.slice(0, 2)), JSON.stringify(['close', 'save']), 'YES closes the prompt and saves the memory card');
       assert(X.events.includes('toast:Park radio switched to EchoDDT · Ultra Zone Skate Plex') && X.events.includes('focus'), 'YES reports the switch and returns focus to the game');
       assert.equal(X.hints.at(-1), 0, 'YES closes the prompt and stops the riff hint at once');
@@ -5549,6 +5580,7 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
       assert.equal(X.holo.inviteOn, false, 'NO closes the switch-back prompt'); assert.equal(JSON.stringify(X.events), JSON.stringify(['close', 'focus']), 'NO on the switch-back prompt closes it without saving');
       assert.equal(X.hints.at(-1), 0, 'NO on the switch-back prompt stops the riff hint at once');
       assert.equal(X.state.mobility.station, 'echoddt', 'NO keeps EchoDDT on the park radio');
+      assert.equal(JSON.stringify(X.stations), JSON.stringify(['echoddt']), 'NO does not touch the park radio or the wall TV');
       X.echoAuto(cam); assert.equal(X.holo.inviteOn, false, 'the switch-back prompt stays closed after NO while the rider stays in the approach zone');
       X.state.z = 90; X.echoAuto(cam); assert.equal(X.dismissed, false, 'leaving the approach zone re-arms the switch-back prompt');
       X.state.z = 122.4; X.events.length = 0; X.echoAuto(cam);
@@ -5556,6 +5588,7 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
       assert.equal(X.hints.at(-1), 1, 'the switch-back prompt brings the full forecourt hint back');
       X.events.length = 0; X.echoYes();
       assert.equal(X.state.mobility.station, 'aquarium', 'YES on the switch-back prompt switches the park radio back to Asphalt Aquarium FM');
+      assert.equal(JSON.stringify(X.stations), JSON.stringify(['echoddt', 'aquarium']), 'YES on the switch-back prompt tells the park radio (and the wall TV) to switch back to Asphalt Aquarium FM at once');
       assert.equal(X.hints.at(-1), 0, 'YES on the switch-back prompt stops the riff hint at once');
       assert.equal(JSON.stringify(X.events.slice(0, 2)), JSON.stringify(['close', 'save']), 'the switch back closes the prompt and saves the memory card');
       assert(X.events.includes('toast:Park radio switched back to Asphalt Aquarium FM') && X.events.includes('focus'), 'the switch back reports it and returns focus to the game');

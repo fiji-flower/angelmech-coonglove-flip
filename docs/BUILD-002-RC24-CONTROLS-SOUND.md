@@ -5000,3 +5000,65 @@ GitHub Pages release. All nine root suites keep their PASS counts (rc24 67) and
 phone.
 
 Changed files: `engine.js`, `explorer.js`, `mobility/integration.js`, `index.html`, `README.md`, `docs/BUILD-002-RC24-CONTROLS-SOUND.md`.
+
+## Moon Basin Apartments wall TV: NOW PLAYING screen that follows the park radio (25 Dec 2026)
+
+A new `mobility/sign-art.js` board, `moon-basin-tv` (768 x 1536, painted by
+`mbTvCompose`), hangs on a very tall 17 x 34 plane on the south side wall of the
+Moon Basin Apartments tower (park x -122, z 172.43, y 19, facing south toward
+the park and the pier). It covers 17 x 34 of the 24 x 38 wall and sits on a tile
+cabinet 1.5 out from the wall
+(`bx(acx,tvY,az0-.72,tvW+4,tvH+2.4,1.5,'#120b26',{texture:'tile',repeat:[4,8],glow:.08})`),
+with cyan side tubes, pink top and amber bottom tubes and four static corner
+beacons.
+
+The top bezel reads `NOW PLAYING` over a pulsing red `ON AIR` badge, and the
+bottom strip names the station (`ASPHALT AQUARIUM FM  ·  88.8` or
+`ECHODDT  ·  ULTRA ZONE SKATE PLEX`). The screen shows the station that is on
+the park radio (`TuesdayMobility.station()`):
+
+- `aquarium`: the Asphalt Aquarium FM screen. The shared Signalwave ad photo
+  (`assets/signalwave/asphalt-aquarium.jpg`, `SIG_AD_IMG`) sits behind a dark
+  vignette, with アスファルト水族館 FM above it, the photo in a rounded frame,
+  `asphalt aquarium FM` and the neon bar below it, live blue equalizer bars and
+  rising bubbles.
+- `echoddt`: the EchoDDT screen. The `ECHO_DDT_COVER` Skate Plex cover in a
+  mint frame, ✧ SIGNALWAVE 88.8 ✧, `ECHODDT`, `ULTRA ZONE SKATE PLEX`,
+  ウルトラ ゾーン スケート プレックス, pastel equalizer bars and a short CRT
+  slice glitch every 10 s.
+
+A slow roll band, the live equalizer, the bubbles or the glitch and the
+breathing glow keep the screen alive; with reduced motion it holds one frame.
+Static layers are cached per station and image load (`mbTvLayer`), and live
+frames blit the cache. `tvRev()` returns `MBTV_COVER_LOADED+SIG_AD_LOADED` so
+the board repaints when a station image finishes loading.
+
+The station lives in `mobility/integration.js`: module-level `radioStation`,
+read by `init()` from the memory card (`m.station==='echoddt'?'echoddt':'aquarium'`),
+with exported `setStation(id)` and `station()`. `interface.js` `echoYes()`
+calls `Mob?.setStation?.(state.mobility?.station)` after it stores the station,
+so the wall TV switches when the TV stack prompt switches the radio.
+`decorateHeights.animate` repaints the board at 14 Hz in live frames and at once
+when the station or a station image changes
+(`radioStation!==dyn.mbTvStation`, `tvRev()`), also on a held reduced-motion
+frame.
+
+The TV fits and draws its letters with `fitTracked` and `tracked`, the shared
+sign-art helpers. Section 2w-gate of `tests/rc24-controls-unit.cjs` checks the
+board, the plane and cabinet, the station API and the animate conditions;
+section 2t counts 35 sign-art boards on 47 planes and its live-screen block
+switches the station between frames and checks that only `moon-basin-tv`
+repaints at once, live and on a held still frame; the echo sandbox checks that
+YES sends `echoddt` then `aquarium` to `Mob.setStation` while NO sends nothing.
+All nine root suites keep their PASS counts (rc24 67) and
+`../angelboard-protolab` `npm test` passes 61. Checked in local in-scene WebGL
+renders of the freeride room from the pier, near, low and ride camera poses and
+in the live game from a local server (Freeride memory card at the Moon Basin
+wall start, headless Chrome at 1280 x 720): the wall TV shows the Asphalt
+Aquarium FM screen on the south wall, switches to the EchoDDT screen at the
+same spot when `setStation('echoddt')` runs and switches back on
+`setStation('aquarium')`, with no console errors. The switch through a click on
+the EchoDDT TV stack prompt in the live game and the full ride-through were not
+played.
+
+Changed files: `mobility/sign-art.js`, `mobility/integration.js`, `interface.js`, `tests/rc24-controls-unit.cjs`, `README.md`, `docs/BUILD-002-RC24-CONTROLS-SOUND.md`.

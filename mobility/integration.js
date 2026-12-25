@@ -40,6 +40,15 @@ window.TuesdayMobility=(()=>{
  const DEFAULT_TERRAIN_LOOK='black-water';
  const validTerrainLook=id=>terrainLooks.some(([v])=>v===id);
  let activeTerrainLook=DEFAULT_TERRAIN_LOOK;
+ // Park radio station for the Moon Basin Apartments wall TV (25 Dec 2026): the
+ // same two values as state.mobility.station ("aquarium" or "echoddt"). init()
+ // reads it from the memory card and interface.js calls setStation() when the
+ // TV stack prompt switches the station; decorateHeights.animate repaints the
+ // wall TV at once on a change, and mbTvCompose in mobility/sign-art.js reads
+ // station().
+ let radioStation='aquarium';
+ function setStation(id){if(id!=='echoddt'&&id!=='aquarium')return false;if(id===radioStation)return false;radioStation=id;return true;}
+ function station(){return radioStation;}
  // World-mapped UVs for the park floor screen: one 1024 tile repeats evenly in
  // world X/Z (6.4 texels per world unit, about 2.7 per course metre).
  const TERRAIN_SCREEN_UV={s:1/160,ou:.5,ov:1.37};
@@ -96,7 +105,7 @@ window.TuesdayMobility=(()=>{
    return out;
  }
  function init(s,raw={}){
-   const m=raw.mobility||{},board=valid(m.board)?m.board:'',look=validTerrainLook(m.terrainLook)?m.terrainLook:DEFAULT_TERRAIN_LOOK;activeTerrainLook=look;
+   const m=raw.mobility||{},board=valid(m.board)?m.board:'',look=validTerrainLook(m.terrainLook)?m.terrainLook:DEFAULT_TERRAIN_LOOK;activeTerrainLook=look;radioStation=m.station==='echoddt'?'echoddt':'aquarium';
    // tutOffer (24 Dec 2026): 0 not offered, 1 pending (the offer stays in the tutorial panel until the player removes it), 2 removed for good.
    s.mobility={board,selected:!!board,route:routes.some(([id])=>id===m.route)?m.route:(profiles[board]?.route||'freestyle'),terrainLook:look,best:Math.max(0,Math.min(1e7,Number.isFinite(m.best)?Math.round(m.best):0)),camera:m.camera==='far'?'far':'near',station:m.station==='echoddt'?'echoddt':'aquarium',rideTime:Number.isFinite(m.rideTime)&&m.rideTime>0?Math.round(m.rideTime*100)/100:0,tutOffer:m.tutOffer===1||m.tutOffer===2?m.tutOffer:0};
    // Existing saves are left alone; in-flight saves return to a dry practice start.
@@ -885,7 +894,7 @@ window.TuesdayMobility=(()=>{
    const sg=(x,y,z,w,h,text,bg,fg,opt)=>G.sign?.(p,x*K,y*K,z*K,w*K,h*K,text,bg,fg,opt);
    const bb=(x,y,z,w,h,id,rot=0,opt)=>{if(!G.art||!window.NacreSignArt)return null;const [width,height]=window.NacreSignArt.size(id);const n=G.art(p,x*K,y*K,z*K,w*K,h*K,id,window.NacreSignArt.painter(id),{width,height,...(opt||{})});if(n)n.r[1]=rot;return n;};
    const sgr=(x,y,z,w,h,text,bg,fg,rot=0,opt={})=>{const n=G.sign?.(p,x*K,y*K,z*K,w*K,h*K,text,bg,fg,opt);if(n)n.r[1]=rot;return n;};
-   const atArr=a=>[a[0]*K,a[1]*K,a[2]*K],dyn={lanterns:[],beacons:[],palms:0,hgLast:-100,hgStill:false};
+   const atArr=a=>[a[0]*K,a[1]*K,a[2]*K],dyn={lanterns:[],beacons:[],palms:0,hgLast:-100,hgStill:false,mbTvLast:-100,mbTvStill:false,mbTvStation:'',mbTvRev:-1};
    const palA=['#f4c8dc','#f7d9b8','#c9b9ff','#a9eef0','#b8f6d9','#ffd3ea'],winCols=['#9ff4ff','#ffb3e2','#ffeaa6','#c9b8ff'];
    // --- Shared pastel vaporwave palm ---
    const palmCols=['#9ff2df','#ffb9df','#c9b6ff','#aee8ff'];
@@ -955,6 +964,20 @@ window.TuesdayMobility=(()=>{
      tb([ax1+1.9,mbY+mbH/2+1.55,acz-mbW/2-1.6],[ax1+1.9,mbY+mbH/2+1.55,acz+mbW/2+1.6],.34,'#ff7ad9',gl(.88));
      tb([ax1+1.9,mbY-mbH/2-1.55,acz-mbW/2-1.6],[ax1+1.9,mbY-mbH/2-1.55,acz+mbW/2+1.6],.3,'#63e9ff',gl(.84));
      for(const dz of [-mbW/2-1.25,mbW/2+1.25])tb([ax1+1.9,mbY-mbH/2-1.3,acz+dz],[ax1+1.9,mbY+mbH/2+1.3,acz+dz],.28,'#ffe9a8',gl(.8));
+     // Giant wall TV on the south side wall of the Moon Basin Apartments (25 Dec 2026):
+     // a very tall narrow NOW PLAYING screen on the south wall (z 174, the wall that
+     // faces the park and the pier), 17 x 34 of the 24 x 38 wall. The tile cabinet
+     // stands 1.5 out from the wall like a mounted TV case; neon tubes and corner
+     // beacons frame it. Its screen follows the park radio station: Asphalt
+     // Aquarium FM while "aquarium" plays and the EchoDDT screen while "echoddt"
+     // plays (mbTvCompose in mobility/sign-art.js, repainted below).
+     const tvW=17,tvH=34,tvY=19,tvZ=az0-1.57;
+     bx(acx,tvY,az0-.72,tvW+4,tvH+2.4,1.5,'#120b26',{texture:'tile',repeat:[4,8],glow:.08});
+     bb(acx,tvY,tvZ,tvW,tvH,'moon-basin-tv',Math.PI);
+     for(const s of [-1,1])tb([acx+s*(tvW/2+1.15),tvY-tvH/2-.7,tvZ+.08],[acx+s*(tvW/2+1.15),tvY+tvH/2+.7,tvZ+.08],.26,'#63e9ff',gl(.84));
+     tb([acx-tvW/2-1.3,tvY+tvH/2+1.0,tvZ+.08],[acx+tvW/2+1.3,tvY+tvH/2+1.0,tvZ+.08],.28,'#ff7ad9',gl(.86));
+     tb([acx-tvW/2-1.3,tvY-tvH/2-.95,tvZ+.08],[acx+tvW/2+1.3,tvY-tvH/2-.95,tvZ+.08],.26,'#ffe9a8',gl(.82));
+     for(const s of [-1,1]){bl(acx+s*(tvW/2+1.15),tvY+tvH/2+1.0,tvZ+.05,.52,.52,.52,s<0?'#a9f4ff':'#ffb3de',8,5,gl(.9));bl(acx+s*(tvW/2+1.15),tvY-tvH/2-.95,tvZ+.05,.4,.4,.4,s<0?'#ffe9a8':'#c9b8ff',8,5,gl(.88));}
      // Pastel tile podium skin flush on the existing faceted facility wall face
      // (about 6 cm proud at world scale, so a wall ride keeps its clearance).
      const mw=C.walls.find(w=>w.building);if(mw){const face=mw.x0+(mw.side||-1)*mw.radius,mid=(mw.z0+mw.z1)/2;
@@ -1176,6 +1199,14 @@ window.TuesdayMobility=(()=>{
        // one calm billboard design, loop and marquee speed, so both repaint together.
        if(still){if(dyn.hgStill!==true){dyn.hgStill=true;G.paintArt('nacre-heights-gate',0,true);G.paintArt('moon-basin-apartments',0,true);}}
        else{dyn.hgStill=false;if(t-dyn.hgLast>=1/14){dyn.hgLast=t;G.paintArt('nacre-heights-gate',t,false);G.paintArt('moon-basin-apartments',t,false);}}
+       // Moon Basin Apartments wall TV (25 Dec 2026): the NOW PLAYING screen on the
+       // south wall repaints at 14 Hz, and at once when the park radio station or
+       // the station art images change (so a held reduced-motion frame switches too).
+       const tvRev=(typeof window!=='undefined'&&window.NacreSignArt&&typeof window.NacreSignArt.tvRev==='function')?window.NacreSignArt.tvRev():0;
+       const changed=radioStation!==dyn.mbTvStation;
+       dyn.mbTvStation=radioStation;
+       if(still){if(dyn.mbTvStill!==true||changed||dyn.mbTvRev!==tvRev){dyn.mbTvStill=true;dyn.mbTvRev=tvRev;G.paintArt('moon-basin-tv',0,true);}}
+       else{dyn.mbTvStill=false;if(changed||dyn.mbTvRev!==tvRev||t-dyn.mbTvLast>=1/14){dyn.mbTvLast=t;dyn.mbTvRev=tvRev;G.paintArt('moon-basin-tv',t,false);}}
      }
      const m=mood||{grow:1,swirl:0,hue:0},hue=m.hue||0;
      dyn.lanterns.forEach((d,i)=>{const g=d.g;if(still){g.p[1]=d.baseY;g.s=[1,1,1];return;}g.p[1]=d.baseY+d.amp*K*Math.sin(t*1.7+d.phase);const sc=1+.08*Math.sin(t*2.2+d.phase);g.s=[sc,sc,sc];});
@@ -3321,5 +3352,5 @@ function create(G,root,state,{quay=false}={}){
  function echoHint(level){if(drive)drive.setEchoHint?.(level);}
  // Start the board audio inside a mount or ride gesture so the browser lets it play.
  function unlock(prefs){const e=audio(prefs,true);if(e&&(!e.ctx||e.ctx.state!=="running"))e.unlock?.();return e;}
- return {SCALE,PARK_SCALE,profiles,routes,mounts,dock,valid,params,init,select,available,pad,board,makeMounts,makeDock,buildCourse,create,makeCarry,KEYMAP,audio,unlock,silence,echoHint,terrainLooks,setTerrainLook,terrainLook};
+ return {SCALE,PARK_SCALE,profiles,routes,mounts,dock,valid,params,init,select,available,pad,board,makeMounts,makeDock,buildCourse,create,makeCarry,KEYMAP,audio,unlock,silence,echoHint,setStation,station,terrainLooks,setTerrainLook,terrainLook};
 })();

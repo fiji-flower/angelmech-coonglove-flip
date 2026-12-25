@@ -624,6 +624,7 @@ def('lido-nacre',1024,512,(c,W,H,t,still)=>{lidoCompose(c,W||1024,H||512,t||0,!!
 // the gate is 1024 x 256, the apartments board is 1024 x 512.
 def('nacre-heights-gate',1024,256,(c,W,H,t,still)=>{hgCompose(c,W||1024,H||256,t||0,!!still,'NACRE HEIGHTS');});
 def('moon-basin-apartments',1024,512,(c,W,H,t,still)=>{hgCompose(c,W||1024,H||512,t||0,!!still,'MOON BASIN APARTMENTS');});
+def('moon-basin-tv',768,1536,(c,W,H,t,still)=>{mbTvCompose(c,W||768,H||1536,t||0,!!still);});
 def('tower-opal-arms',1024,512,(c,W,H)=>{
   bg(c,W,H,[[0,'#0b0628'],[.4,'#241552'],[.75,'#5a2a8e'],[1,'#b24aa8']]);
   stars(c,W,H,90,21);
@@ -2888,6 +2889,179 @@ function hgCompose(c,W,H,t,still,title){
   frameBorder(c,W,H,P.accent,10);
   c.restore();c.restore();
 }
+// ---------- Moon Basin Apartments wall TV: NOW PLAYING (25 Dec 2026) ----------
+// Very tall rectangular TV screen ad on the south side wall of the Moon Basin
+// Apartments tower (park x -134..-110, z 174, facing the park and the pier): a
+// 768 x 1536 portrait screen on a 17 x 34 plane that covers most of the 24 x 38
+// wall. The top bezel reads NOW PLAYING over a pulsing red ON AIR badge, the
+// bottom strip names the station, and the screen shows the station that is on
+// the park radio (window.TuesdayMobility.station(), the same value as
+// state.mobility.station): the Asphalt Aquarium FM screen (dolphin photo,
+// アスファルト水族館 FM, asphalt aquarium FM) while "aquarium" plays, and the
+// EchoDDT screen (Skate Plex cover, ECHODDT, ULTRA ZONE SKATE PLEX,
+// ウルトラ ゾーン スケート プレックス, pastel bars) while "echoddt" plays. A live
+// equalizer, rising bubbles (aquarium) or a short CRT slice glitch (EchoDDT),
+// a slow roll band and the breathing glow keep the screen alive; reduced
+// motion holds one frame. Static layers are cached per station and image load;
+// live frames blit the cache.
+const MBTV_W=768,MBTV_H=1536,MBTV_SX=36,MBTV_SY=150,MBTV_SW=696,MBTV_SH=1258;
+const MBTV_ONAIR=[314,116];
+const MBTV_SYS='system-ui,"Segoe UI",Arial,"Helvetica Neue",sans-serif';
+const MBTV_COVER=[];let MBTV_COVER_LOADED=0;
+const MBTV_CACHE={key:'',cv:null};
+function mbTvStation(){
+  try{const M=window.TuesdayMobility;return M&&typeof M.station==='function'&&M.station()==='echoddt'?'echoddt':'aquarium';}catch(e){return 'aquarium';}
+}
+function mbTvCoverReady(){const im=MBTV_COVER[0];return !!(im&&im.complete&&im.naturalWidth>0);}
+function mbTvLoadCover(){
+  if(MBTV_COVER.length||typeof Image==='undefined'||typeof window==='undefined'||!window.ECHO_DDT_COVER)return;
+  const im=new Image();im.onload=()=>{MBTV_COVER_LOADED++;};im.src=window.ECHO_DDT_COVER;MBTV_COVER.push(im);
+}
+if(typeof window!=='undefined'&&window.ECHO_DDT_COVER)mbTvLoadCover();
+function tvRev(){return MBTV_COVER_LOADED+SIG_AD_LOADED;}
+// Thin adapters to the shared fitTracked() / tracked() helpers, so the wall TV
+// fits and draws its letters with the same code as the other sign-art boards.
+function mbTvFit(c,text,maxW,start,min,weight,font,track=.08){return fitTracked(c,text,font,weight,maxW,start,track,min);}
+function mbTvTracked(c,text,cx,cy,px,font,weight,color,track=.08,glow=null,blur=0){return tracked(c,text,cx,cy,px,font,color,px*track,glow,blur,weight);}
+function mbTvAquariumScreen(c){
+  const x=MBTV_SX,y=MBTV_SY,w=MBTV_SW,h=MBTV_SH,b=y+h,ready=sigAdImgReady(),im=ready?SIG_AD_IMG[0]:null;
+  c.fillStyle='#060a3a';c.fillRect(x,y,w,h);
+  if(ready){
+    const sw=im.naturalWidth||1024,sh=im.naturalHeight||743,k=Math.max(w/sw,h/sh),sw2=w/k,sh2=h/k,sx=(sw-sw2)/2,sy=Math.min(sh-sh2,25*(sh/743));
+    c.drawImage(im,sx,sy,sw2,sh2,x,y,w,h);
+    c.fillStyle='rgba(4,10,48,.50)';c.fillRect(x,y,w,h);
+  }else{
+    const g=c.createLinearGradient(x,y,x,b);g.addColorStop(0,'#0a136e');g.addColorStop(.45,'#2f56ff');g.addColorStop(1,'#070a3c');c.fillStyle=g;c.fillRect(x,y,w,h);
+  }
+  let g2=c.createLinearGradient(0,y,0,y+330);g2.addColorStop(0,'rgba(3,8,44,.94)');g2.addColorStop(1,'rgba(3,8,44,0)');c.fillStyle=g2;c.fillRect(x,y,w,330);
+  g2=c.createLinearGradient(0,b-520,0,b);g2.addColorStop(0,'rgba(4,10,48,0)');g2.addColorStop(.5,'rgba(4,10,48,.78)');g2.addColorStop(1,'rgba(3,7,36,.97)');c.fillStyle=g2;c.fillRect(x,b-520,w,520);
+  const jpx=sigAdFit(c,SIG_AD_JP,w*.90,180,72,SIG_AD_JPFONT);
+  sigAdText(c,SIG_AD_JP,x+w*.5,y+130,jpx,SIG_AD_JPFONT,jpx*.04);
+  const py=y+322,ph=Math.round(w*743/1024);
+  c.save();rr(c,x+6,py,w-12,ph,18);c.clip();
+  if(ready)c.drawImage(im,x,py-2,w,ph+4);
+  else{const fg=c.createLinearGradient(0,py,0,py+ph);fg.addColorStop(0,'#1b2a9c');fg.addColorStop(1,'#0a136e');c.fillStyle=fg;c.fillRect(x,py,w,ph);}
+  c.restore();
+  rr(c,x+4,py+2,w-8,ph-4,18);c.lineWidth=4;c.strokeStyle='rgba(186,228,255,.62)';c.stroke();
+  const px=sigAdFit(c,SIG_AD_TEXT,w*.90,190,72,SIG_AD_FONT);
+  sigAdText(c,SIG_AD_TEXT,x+w*.5,py+ph+142,px);
+  neonBar(c,x+w*.5,py+ph+206,w*.54,4,'#8fd0ff');
+}
+function mbTvEchoScreen(c){
+  const x=MBTV_SX,y=MBTV_SY,w=MBTV_SW,h=MBTV_SH,b=y+h;
+  c.fillStyle='#05060f';c.fillRect(x,y,w,h);
+  const g=c.createLinearGradient(x,y,x+w,b);g.addColorStop(0,'rgba(16,52,66,.80)');g.addColorStop(1,'rgba(32,20,60,.80)');c.fillStyle=g;c.fillRect(x,y,w,h);
+  bloom(c,x+w*.18,y+240,w*.75,'rgba(120,240,255,.16)',.8);bloom(c,x+w*.86,y+h*.58,w*.7,'rgba(200,140,255,.14)',.8);
+  const hpx=mbTvFit(c,'✧  SIGNALWAVE 88.8  ✧',w*.86,44,22,700,MBTV_SYS,.14);
+  mbTvTracked(c,'✧  SIGNALWAVE 88.8  ✧',x+w*.5,y+58,hpx,MBTV_SYS,700,'#a2fff2',.14,'#3fe6d0',10);
+  const cs=566,cx=x+(w-cs)/2,cy=y+112;
+  rr(c,cx-8,cy-8,cs+16,cs+16,26);c.fillStyle='#0b1226';c.fill();c.lineWidth=3;c.strokeStyle='#a2fff2';c.stroke();
+  c.save();rr(c,cx,cy,cs,cs,20);c.clip();
+  mbTvLoadCover();
+  if(mbTvCoverReady()){const im=MBTV_COVER[0],iw=im.naturalWidth||1409,ih=im.naturalHeight||1400,side=Math.min(iw,ih),sx=(iw-side)/2,sy=(ih-side)/2;c.drawImage(im,sx,sy,side,side,cx,cy,cs,cs);}
+  else{const cg=c.createLinearGradient(cx,cy,cx+cs,cy+cs);cg.addColorStop(0,'#123a52');cg.addColorStop(1,'#22143c');c.fillStyle=cg;c.fillRect(cx,cy,cs,cs);mbTvTracked(c,'ECHODDT',cx+cs/2,cy+cs/2-30,96,MBTV_SYS,800,'#eefaff',.05,'#a2fff2',18);mbTvTracked(c,'SKATE PLEX',cx+cs/2,cy+cs/2+62,44,MBTV_SYS,700,'#a2fff2',.18);}
+  c.restore();
+  const px=mbTvFit(c,'ECHODDT',w*.86,150,72,800,MBTV_SYS,.07);
+  mbTvTracked(c,'ECHODDT',x+w*.5,cy+cs+128,px,MBTV_SYS,800,'#eefaff',.07,'#a2fff2',24);
+  c.save();c.fillStyle='#a2fff2';c.shadowColor='#a2fff2';c.shadowBlur=14;const uw=Math.min(w*.52,px*4.0);c.fillRect(x+w/2-uw/2,cy+cs+128+px*.56,uw,8);c.restore();
+  const spx=mbTvFit(c,'ULTRA ZONE SKATE PLEX',w*.86,58,26,600,MBTV_SYS,.16);
+  mbTvTracked(c,'ULTRA ZONE SKATE PLEX',x+w*.5,cy+cs+128+px*.56+58,spx,MBTV_SYS,600,'#f0e9ff',.16,'#c9b8ff',10);
+  const jpx=mbTvFit(c,'ウルトラ ゾーン スケート プレックス',w*.86,38,20,700,SIG_AD_JPFONT,.10);
+  mbTvTracked(c,'ウルトラ ゾーン スケート プレックス',x+w*.5,cy+cs+128+px*.56+58+56,jpx,SIG_AD_JPFONT,700,'#eefaff',.10,'#8fe6ff',8);
+}
+function mbTvBody(c,station){
+  const W=MBTV_W,H=MBTV_H,echo=station==='echoddt',accent=echo?'#ff8ce0':'#63e9ff';
+  c.fillStyle='#090615';c.fillRect(0,0,W,H);
+  rr(c,8,8,W-16,H-16,48);
+  const cg=c.createLinearGradient(0,0,0,H);cg.addColorStop(0,'#2a2056');cg.addColorStop(.35,'#191234');cg.addColorStop(1,'#0c0820');c.fillStyle=cg;c.fill();
+  c.lineWidth=4;c.strokeStyle='#55469e';c.stroke();
+  rr(c,18,18,W-36,H-36,40);c.lineWidth=2;c.strokeStyle='rgba(170,160,255,.26)';c.stroke();
+  const hg=c.createLinearGradient(0,10,0,190);hg.addColorStop(0,'rgba(160,150,255,.24)');hg.addColorStop(1,'rgba(160,150,255,0)');c.fillStyle=hg;rr(c,12,12,W-24,186,42);c.fill();
+  // NOW PLAYING header
+  const px=mbTvFit(c,'NOW PLAYING',W-150,110,52,900,SANS,.10);
+  mbTvTracked(c,'NOW PLAYING',W*.5,58,px,SANS,900,'#f4f8ff',.10,accent,30);
+  mbTvTracked(c,'NOW PLAYING',W*.5,58,px,SANS,900,'#ffffff',.10,accent,8);
+  // ON AIR badge (the red dot is drawn live in mbTvCompose)
+  rr(c,282,94,204,44,22);c.fillStyle='#1f0a14';c.fill();c.lineWidth=2.5;c.strokeStyle='#ff5b7f';c.stroke();
+  mbTvTracked(c,'ON AIR',404,117,26,SANS,800,'#ffd0d9',.20,'#ff4d6d',8);
+  // screen recess and content
+  rr(c,26,140,W-52,H-140-108,38);c.fillStyle='#06050f';c.fill();c.lineWidth=3;c.strokeStyle='rgba(140,130,220,.35)';c.stroke();
+  c.save();rr(c,MBTV_SX,MBTV_SY,MBTV_SW,MBTV_SH,30);c.clip();
+  if(echo)mbTvEchoScreen(c);else mbTvAquariumScreen(c);
+  const vg=c.createRadialGradient(W/2,MBTV_SY+MBTV_SH*.48,MBTV_SH*.28,W/2,MBTV_SY+MBTV_SH*.5,MBTV_SH*.72);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(.78,'rgba(3,4,20,.16)');vg.addColorStop(1,'rgba(2,3,16,.62)');c.fillStyle=vg;c.fillRect(MBTV_SX,MBTV_SY,MBTV_SW,MBTV_SH);
+  const ig=c.createLinearGradient(0,MBTV_SY,0,MBTV_SY+46);ig.addColorStop(0,'rgba(0,0,0,.55)');ig.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=ig;c.fillRect(MBTV_SX,MBTV_SY,MBTV_SW,46);
+  c.save();c.globalAlpha=.07;c.fillStyle='#ffffff';c.beginPath();c.moveTo(MBTV_SX+40,MBTV_SY);c.lineTo(MBTV_SX+250,MBTV_SY);c.lineTo(MBTV_SX+40,MBTV_SY+MBTV_SH);c.lineTo(MBTV_SX,MBTV_SY+MBTV_SH);c.lineTo(MBTV_SX,MBTV_SY+40);c.closePath();c.fill();c.restore();
+  c.restore();
+  rr(c,MBTV_SX-4,MBTV_SY-4,MBTV_SW+8,MBTV_SH+8,33);c.lineWidth=2;c.strokeStyle=echo?'rgba(255,140,224,.5)':'rgba(99,233,255,.5)';c.stroke();
+  // bottom strip: station name
+  rr(c,70,H-96,W-140,58,16);c.fillStyle='#0a0718';c.fill();c.lineWidth=2.5;c.strokeStyle=accent;c.stroke();
+  const label=echo?'ECHODDT  ·  ULTRA ZONE SKATE PLEX':'ASPHALT AQUARIUM FM  ·  88.8';
+  const lpx=mbTvFit(c,label,W-190,48,22,800,SANS,.10);
+  mbTvTracked(c,label,W*.5,H-67,lpx,SANS,800,echo?'#ffe6f6':'#d9f6ff',.10,accent,14);
+}
+function mbTvLayer(W,H,station){
+  mbTvLoadCover();
+  const rev=station==='echoddt'?(mbTvCoverReady()?1:0):(sigAdImgReady()?1:0);
+  const key=W+'x'+H+'|'+station+'|'+rev;
+  if(MBTV_CACHE.key===key&&MBTV_CACHE.cv)return MBTV_CACHE.cv;
+  const cv=canvas(W,H),c=cv.getContext('2d');
+  c.save();c.scale(W/MBTV_W,H/MBTV_H);mbTvBody(c,station);c.restore();
+  MBTV_CACHE.key=key;MBTV_CACHE.cv=cv;return cv;
+}
+function mbTvBubbles(c,t){
+  c.save();c.lineWidth=3;
+  for(let i=0;i<12;i++){
+    const sd=i*7.3+2.1,sx=MBTV_SX+34+((i*97+31)%(MBTV_SW-68)),spd=34+((i*29)%41),span=MBTV_SH+90;
+    const yy=MBTV_SY+MBTV_SH+40-((t*spd+sd*53)%span),r=4+((i*13)%11),sw=Math.sin(t*2.2+sd)*7;
+    c.globalAlpha=.30;c.strokeStyle='#c8f4ff';c.beginPath();c.arc(sx+sw,yy,r,0,TAU);c.stroke();
+    c.globalAlpha=.5;c.fillStyle='#eafcff';c.beginPath();c.arc(sx+sw-r*.35,yy-r*.35,r*.22,0,TAU);c.fill();
+  }
+  c.restore();
+}
+function mbTvGlitch(c,L,t,k){
+  const p=((t%10)+10)%10;if(p<9.58||p>9.8)return;
+  const rand=rng(Math.floor(t*30)*17+5);
+  for(let i=0;i<5;i++){
+    const gy=MBTV_SY+rand()*MBTV_SH,gh=6+rand()*28,dx=(rand()-.5)*48;
+    c.drawImage(L,MBTV_SX*k,gy*k,MBTV_SW*k,gh*k,MBTV_SX+dx,gy,MBTV_SW,gh);
+    c.fillStyle=rand()<.5?'rgba(162,255,242,.4)':'rgba(4,8,18,.55)';c.fillRect(MBTV_SX,gy,MBTV_SW,2);
+  }
+}
+function mbTvBars(c,t,still,station){
+  const n=28,x0=MBTV_SX+48,base=MBTV_SY+MBTV_SH-40,w=MBTV_SW-96,gap=6,bw=(w-(n-1)*gap)/n,maxH=176;
+  const echo=station==='echoddt',cols=['#a2fff2','#ffb3e6','#c9b8ff','#fff3a0','#8fe6ff','#ffd0a8'];
+  const grad=c.createLinearGradient(0,base-maxH,0,base);grad.addColorStop(0,'#d6fbff');grad.addColorStop(.45,'#63c8ff');grad.addColorStop(1,'#2f56ff');
+  for(let i=0;i<n;i++){
+    const e=.5+.5*Math.cos((i/(n-1)-.5)*Math.PI*1.15);let a;
+    if(still)a=.22+.42*Math.abs(Math.sin(i*1.7+1.2));
+    else a=.16+.62*Math.abs(Math.sin(t*4.6+i*1.31))*(.55+.45*Math.abs(Math.sin(t*1.9+i*.47+2)))+.14*Math.sin(t*7.3+i*2.1);
+    a=Math.max(.07,Math.min(1,a));
+    const bh=Math.max(8,maxH*a*(.5+.5*e)),bx=x0+i*(bw+gap);
+    c.fillStyle=echo?cols[i%cols.length]:grad;
+    rr(c,bx,base-bh,bw,bh,3);c.fill();
+    c.globalAlpha=still?.6:.55+.35*Math.sin(t*5+i);c.fillStyle=echo?'rgba(255,255,255,.85)':'rgba(235,252,255,.9)';c.fillRect(bx,base-bh-2,bw,3);c.globalAlpha=1;
+  }
+}
+function mbTvCompose(c,W,H,t,still){
+  const st=mbTvStation(),L=mbTvLayer(W,H,st),k=W/MBTV_W;
+  c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);c.drawImage(L,0,0,W,H);
+  c.scale(W/MBTV_W,H/MBTV_H);
+  c.save();rr(c,MBTV_SX,MBTV_SY,MBTV_SW,MBTV_SH,30);c.clip();
+  if(!still){
+    c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.04+.025*Math.sin(t*2.1);c.drawImage(L,0,0,MBTV_W,MBTV_H);c.restore();
+    if(st==='aquarium')mbTvBubbles(c,t);else mbTvGlitch(c,L,t,k);
+    const span=MBTV_SH+260,band=MBTV_SY-130+(((t*95)%span)+span)%span;
+    const bg=c.createLinearGradient(0,band,0,band+130);bg.addColorStop(0,'rgba(210,238,255,0)');bg.addColorStop(.5,'rgba(210,238,255,.08)');bg.addColorStop(1,'rgba(210,238,255,0)');
+    c.fillStyle=bg;c.fillRect(MBTV_SX,band,MBTV_SW,130);
+  }
+  mbTvBars(c,t,still,st);
+  c.fillStyle='rgba(4,8,18,.13)';for(let y=MBTV_SY+1;y<MBTV_SY+MBTV_SH;y+=5)c.fillRect(MBTV_SX,y,MBTV_SW,2);
+  c.restore();
+  const on=still?1:.3+.7*(.5+.5*Math.sin(t*3.4+1));
+  c.save();c.fillStyle='#1f0a14';c.beginPath();c.arc(MBTV_ONAIR[0],MBTV_ONAIR[1],15,0,TAU);c.fill();
+  c.globalAlpha=on;c.fillStyle='#ff4d6d';c.shadowColor='#ff4d6d';c.shadowBlur=20*on;c.beginPath();c.arc(MBTV_ONAIR[0],MBTV_ONAIR[1],9.5,0,TAU);c.fill();c.restore();
+  c.restore();
+}
 // Venice bowls entry sign: tall weathered white metal board on two posts, green
 // lettering, city seal, 269 and wave mark, stickers, spray paint and marker tags
 // like the Venice Beach Skate Park sign photo. The title text stays VENICE BOWLS.
@@ -2997,5 +3171,5 @@ function paint(id,ctx,w,h,t,still){const p=painter(id);if(!p)return false;p(ctx,
 function size(id){const e=registry.get(id);return e?[e.w,e.h]:[1024,512];}
 function ids(){return [...registry.keys()];}
 function imgRev(){return SL_LOADED+NN_LOADED+SIG_AD_LOADED+LD_LOADED;}
-return {paint,painter,size,ids,registry,imgRev};
+return {paint,painter,size,ids,registry,imgRev,tvRev};
 })();
