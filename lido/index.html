@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Lido Mile · design shelf</title>
+<style>
+  :root {
+    --night: #1a0d2b;
+    --bar: #221234;
+    --card: #2a1840;
+    --line: #4a3470;
+    --cream: #f6e7c8;
+    --lilac: #b9a7c9;
+    --mint: #8df1cf;
+    --mintdk: #5ccb9e;
+    --pink: #ff5fa8;
+    --peach: #ffcf9a;
+    --gold: #f3c86b;
+    --ink: #1c0f2e;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--night); }
+  body {
+    margin: 0;
+    color: var(--cream);
+    font: 16px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
+    background:
+      radial-gradient(900px 420px at 12% -8%, #39205e 0%, transparent 70%),
+      radial-gradient(700px 380px at 92% 4%, #1d3658 0%, transparent 70%),
+      var(--night);
+  }
+  a { color: var(--mint); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a:hover { color: var(--pink); }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 28px 20px 64px; }
+  header.top { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+  .crumb { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--lilac); }
+  .pill { display: inline-block; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; color: var(--lilac); }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: clamp(34px, 6vw, 56px); line-height: 1.05; margin: 10px 0 8px; letter-spacing: -.01em; }
+  h1 em { color: var(--pink); font-style: normal; }
+  .lede { max-width: 62ch; color: #e9dcc2; margin: 0 0 8px; }
+  .lede b { color: var(--cream); font-weight: 600; }
+  .rule { height: 1px; background: linear-gradient(90deg, var(--pink), var(--gold), var(--mint), transparent); margin: 26px 0 22px; opacity: .7; }
+  h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: 26px; margin: 0 0 4px; }
+  .sub { color: var(--lilac); margin: 0 0 14px; font-size: 14px; }
+  .mapcard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; background: var(--bar); border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: 0 18px 40px rgba(0,0,0,.28); }
+  .mapcard figure { margin: 0; }
+  .mapcard img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: #140a22; }
+  .cap { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; justify-content: space-between; padding: 10px 4px 2px; font-size: 14px; color: var(--lilac); }
+  .cap b { color: var(--cream); font-weight: 600; }
+  .cap a { white-space: nowrap; }
+  .next { border: 1px dashed var(--line); border-radius: 14px; padding: 12px 14px; color: var(--lilac); font-size: 14px; background: rgba(26,13,43,.5); }
+  .next b { color: var(--peach); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .card { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; color: var(--cream); text-decoration: none; transition: transform .12s ease, border-color .12s ease; }
+  .card:hover { transform: translateY(-2px); border-color: var(--mint); color: var(--cream); }
+  .card .k { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--mint); }
+  .card .t { font-family: Georgia, "Times New Roman", serif; font-size: 20px; margin: 3px 0 4px; }
+  .card .d { font-size: 14px; color: var(--lilac); }
+  ol.archives { list-style: none; counter-reset: arch; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+  ol.archives li { counter-increment: arch; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 12px 52px; }
+  ol.archives li::before { content: counter(arch, decimal-leading-zero); position: absolute; left: 14px; top: 12px; font: 600 13px/1 Consolas, ui-monospace, monospace; color: var(--ink); background: var(--gold); border-radius: 999px; padding: 4px 6px; }
+  ol.archives a { display: block; font-family: Georgia, "Times New Roman", serif; font-size: 18px; color: var(--cream); text-decoration: none; }
+  ol.archives a:hover { color: var(--pink); }
+  ol.archives .sec { display: block; font-size: 12px; color: var(--mintdk); letter-spacing: .04em; margin-top: 1px; }
+  ol.archives .q { display: block; font-size: 13px; color: var(--lilac); margin-top: 4px; }
+  footer { margin-top: 34px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--lilac); font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; }
+  .home { color: var(--lilac); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="crumb">Coonglove &amp; Glass · design shelf</span>
+    <span class="pill">design note only · nothing built yet</span>
+  </header>
+  <h1>The <em>Lido Mile</em></h1>
+  <p class="lede">A pastel seaside town on piers that closed for lunch and never quite reopened. <b>345 m of quay, street and promenade</b> between Black Sand Cove and the Lido shore, with funny shops, slow lamps, tideglow and a polite, sleepy quiet. This page keeps the map and every document in one place.</p>
+  <p class="home"><a href="../index.html">← back to the game</a></p>
+
+  <div class="rule"></div>
+
+  <h2>The map</h2>
+  <p class="sub">Version 1 stays here unchanged, so it can sit side by side with the new layouts later.</p>
+  <div class="mapcard">
+    <figure>
+      <a href="../docs/lido-mile-map.png"><img src="../docs/lido-mile-map.png" width="2240" height="2760" alt="Lido Mile map, version 1: two-panel plan of the town from Hinge Plaza to Lido Gate, with lots, gates, ride features, anchors and sign boards."></a>
+      <figcaption class="cap">
+        <span><b>Version 1</b> · 25 Dec 2026 · 2240 × 2760 · 42 lots · 7 gates · 19 ride features · 21 anchors · 18 sign boards (5 live)</span>
+        <span><a href="../docs/lido-mile-map.png">open full size ↗</a></span>
+      </figcaption>
+    </figure>
+    <div class="next"><b>Next:</b> the new layout idea (more layers, two storey bridges, the town as its own pier) will appear beside version 1 on this page as its own version. Version 1 is never overwritten.</div>
+  </div>
+
+  <div class="rule"></div>
+
+  <h2>Documents</h2>
+  <p class="sub">The plan, the design bible and the working notes, on GitHub.</p>
+  <div class="grid">
+    <a class="card" href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-CITY-PLAN.md">
+      <div class="k">the plan</div>
+      <div class="t">City floor plan</div>
+      <div class="d">The town: frame, lots and shops, ride plan, walking plan, signs, sound, build notes.</div>
+    </a>
+    <a class="card" href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md">
+      <div class="k">the design bible</div>
+      <div class="t">Philosophy and lore connections</div>
+      <div class="d">24 sections: ground rules, the seventeen archives, the town's story (ferry crash, tideglow), map-pass directions, the shop index and 22 open questions.</div>
+    </a>
+    <a class="card" href="https://raw.githubusercontent.com/fiji-flower/angelmech-coonglove-flip/main/docs/lido-mile-map.png">
+      <div class="k">the map file</div>
+      <div class="t">lido-mile-map.png</div>
+      <div class="d">Version 1, raw PNG. Same file as the picture above.</div>
+    </a>
+    <a class="card" href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/README.md">
+      <div class="k">the log</div>
+      <div class="t">README</div>
+      <div class="d">Dated build entries, newest at the end.</div>
+    </a>
+    <a class="card" href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/BUILD-002-RC24-CONTROLS-SOUND.md">
+      <div class="k">the working notes</div>
+      <div class="t">RC24 controls &amp; sound</div>
+      <div class="d">Detailed notes for controls, sound and the Lido Mile design passes.</div>
+    </a>
+    <a class="card" href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/WORLD.md">
+      <div class="k">the world</div>
+      <div class="t">WORLD.md</div>
+      <div class="d">Existing canon: the cove, the arcade, the board, the habits.</div>
+    </a>
+  </div>
+
+  <div class="rule"></div>
+
+  <h2>The seventeen archives</h2>
+  <p class="sub">Every codex document, linked to its chapter in the design bible. The line is the one to keep in the pocket.</p>
+  <ol class="archives">
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#4-the-afterlife-of-rhythm">The Afterlife of Rhythm</a><span class="sec">4 — the room after the rave</span><span class="q">"The music stopped. Somewhere, something was still dancing."</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#5-recorded-truth-and-retained-truth">Recorded Truth and Retained Truth</a><span class="sec">5 — the town that kept the receipts</span><span class="q">"Preserve first. Interpret second. Revisit freely."</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#6-semantic-patina">Semantic Patina</a><span class="sec">6 — worn words and worn brass</span><span class="q">"A word can acquire history without changing spelling."</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#7-the-inheritance-of-motion">The Inheritance of Motion</a><span class="sec">7 — the town as a board</span><span class="q">"He showed her that the city was rideable. She discovered that it was writable."</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#8-chromatic-resonance">Chromatic Resonance</a><span class="sec">8 — the After Dark town</span><span class="q">"Color is one of the ways the object reaches into the world."</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#9-the-persistence-of-connection-and-the-ghost-keepers">The Persistence of Connection</a><span class="sec">9 — the ghost keepers</span><span class="q">"The absence of an answer does not establish that we are alone."</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#10-the-right-to-remain-unfinished">The Right to Remain Unfinished</a><span class="sec">10 — a town that is a shelter</span><span class="q">"May the place that holds you never decide the shape you must become."</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#11-the-tenderness-of-finite-things">The Tenderness of Finite Things</a><span class="sec">11 — the ordinary and the far light</span><span class="q">"The love was real."</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#12-the-two-cats">The Two Cats</a><span class="sec">12 — the cats of the Lido Mile</span><span class="q">"The house remembers the shape of a hand. The cat remembers when dinner is."</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#13-reciprocal-recognition">Reciprocal Recognition</a><span class="sec">13 — the pleasure of being known</span><span class="q">"How extraordinary, to discover that the thing you have been observing has developed a particular way of observing you."</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#14-the-remembered-grid">The Remembered Grid</a><span class="sec">14 — the buried city, left open</span><span class="q">"A city is more than what it has built. It is also what has been cared for."</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#15-the-meridian">The Meridian</a><span class="sec">15 — the return sill</span><span class="q">"The light takes the long way home."</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#16-the-chemical-wedding">The Chemical Wedding</a><span class="sec">16 — what a planet looks like underground</span><span class="q">"If the inscription wore away, could Fiji still read the sign?"</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#17-fiji-the-girl-who-notices-everything">Fiji — EntityProfile</a><span class="sec">17 — the girl who notices everything</span><span class="q">"She takes the universe personally enough to keep asking it questions."</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#18-lance-the-other-side-of-the-ampersand">Lance — EntityProfile</a><span class="sec">18 — the other side of the ampersand</span><span class="q">"He fixed what would break. He kept what made a thing itself."</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#19-mercurial-architecture-the-constellation-under-the-town">Mercurial Architecture</a><span class="sec">19 — the constellation under the town</span><span class="q">"A civilization learning to listen to the world that sustains it."</span></li>
+    <li><a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PHILOSOPHY.md#20-mirror-of-the-deep-the-room-above-the-music">Mirror of the Deep</a><span class="sec">20 — the room above the music</span><span class="q">"i drew the little moon where i remembered it being and then i checked the picture."</span></li>
+  </ol>
+
+  <footer>
+    <span>The Lido Mile · design shelf · 26 Dec 2026</span>
+    <span>Design note only. Nothing here is built in the game yet.</span>
+  </footer>
+</div>
+</body>
+</html>

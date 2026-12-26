@@ -5063,6 +5063,62 @@ played.
 
 Changed files: `mobility/sign-art.js`, `mobility/integration.js`, `interface.js`, `tests/rc24-controls-unit.cjs`, `README.md`, `docs/BUILD-002-RC24-CONTROLS-SOUND.md`.
 
+## The Lido Mile — city floor plan (25 Dec 2026)
+
+A new plan document, `docs/LIDO-MILE-CITY-PLAN.md`, lays out a 345 m pier
+town east of the Freeride Pier. It joins Black Sand Cove behind Coonglove &
+Glass (Cove Gate at world x 77, z 21.5) to the Lido Nacre beach (park
+x 102..108, z -506..-516), so the hoverboard shore becomes a far shore
+reached on the board, by the Sig or on foot. The document is the single
+source for the frame (`u` south from the Hinge, `v` east from the park edge
+line, `park z = 306 - u / 0.42`), the panels, the 42 lots, the seven gates,
+the 19 ride features, the three race formats, the 21 walk anchors, the 18
+sign boards, the build notes and the open questions.
+
+Plan only: no game code, data, test or asset changed. Changed files:
+`docs/LIDO-MILE-CITY-PLAN.md` (new), `README.md`,
+`docs/BUILD-002-RC24-CONTROLS-SOUND.md`. `coonglove-flip.zip` was rebuilt
+with the new doc. All nine root suites keep their PASS counts (rc24 67);
+the plan was read, not built, so there is nothing to see in a browser.
+
+## The Lido Mile — drawn map, names and sound notes (25 Dec 2026)
+
+`docs/lido-mile-map.png` is the drawn map of `docs/LIDO-MILE-CITY-PLAN.md`:
+two panels at 10 px per metre, joined at u 204, with every street, lot,
+gate, hill, wall and rail labeled, a key, a cross-section and race notes.
+
+The plan gains section 12 (naming layers, theme directions, name
+alternatives, and the lore direction: a recently deserted town kept
+flickering by ghosts, raccoons, renewable power and a secret group of
+underground ravers who are the last survivors) and section 13 (the sound
+plan: bands and point emitters, the flicker layer, the `TuesdayLidoSound`
+wiring and the proposed checks). Section 9's short sound list and section
+11's lore question point to the new sections.
+
+Plan only: no game code, data or test changed. Changed files:
+`docs/lido-mile-map.png` (new), `docs/LIDO-MILE-CITY-PLAN.md`, `README.md`,
+`docs/BUILD-002-RC24-CONTROLS-SOUND.md`. `coonglove-flip.zip` was rebuilt.
+All nine root suites keep their PASS counts (rc24 67).
+
+## The Lido Mile — map generator tool (25 Dec 2026)
+
+`tools/make-lido-map.py` is the map generator for `docs/lido-mile-map.png`.
+It reads the tables in `docs/LIDO-MILE-CITY-PLAN.md` (park ribbon,
+cross-section, cross streets, gates, lots, sightseeing, ride features, races,
+sign boards, walk anchors) with Pillow and draws the two-panel map at 10 px
+per metre (2240 x 2760, RGB), so a change to a plan number redraws the map.
+Run `python tools/make-lido-map.py` from the `coonglove-flip` folder; it needs
+Pillow and the Georgia, Calibri and Consolas fonts in `C:/Windows/Fonts`.
+The plan's drawn-map paragraph names the command. The key of the redrawn map
+keeps the same counts (42 lots, 40 shopfronts, 7 gates, 19 ride features,
+3 race formats, 21 walk anchors, 18 sign boards, 5 live).
+
+Plan only: no game code, data or test changed. Changed files:
+`tools/make-lido-map.py` (new), `docs/lido-mile-map.png` (redrawn),
+`docs/LIDO-MILE-CITY-PLAN.md`, `README.md`,
+`docs/BUILD-002-RC24-CONTROLS-SOUND.md`. `coonglove-flip.zip` was rebuilt.
+All nine root suites keep their PASS counts (rc24 67).
+
 **Board in the world, under-arm carry and the K / K + L holds (25 Dec 2026).**
 Fiji can walk with the selected hoverboard under her right arm at her side in
 every room. The board keeps the same look and the same .47 scale as the ride
@@ -5137,3 +5193,105 @@ beside the parked board, pier hill walking, hill set-down, pier mount and
 step-off, launch pad arrival, B back to the atelier and parked board
 persistence after reload. rc24 67 PASS and mobility-ui 2 PASS;
 `coonglove-flip.zip` is rebuilt.
+
+## The Lido Mile — philosophy and lore connections (26 Dec 2026)
+
+A new design-bible note, `docs/LIDO-MILE-PHILOSOPHY.md`, connects the Lido
+Mile shops, jokes, signs and lore to nine AngelMech philosophical
+archives: The Afterlife of Rhythm, Recorded Truth and Retained Truth,
+Semantic Patina, The Inheritance of Motion, Chromatic Resonance, The
+Persistence of Connection, The Right to Remain Unfinished, The Tenderness
+of Finite Things and The Two Cats. The note has 16 sections: the ground
+rules (the ordinary anchor, no new answers, nothing collected, show by
+use, the town never winks, one frequency per ghost, slow light,
+everything optional), one section per archive, the town's own story, the
+directions for the next map pass, a shop index for all 42 lots and 13 open
+questions with recommended answers. Its additive ideas include the
+turbine sign "TIDE TURBINE — OUTPUT: ENOUGH — INVOICE: NONE.", the
+stencil "NO INVOICE. NO ACHIEVEMENT. NO PROOF OF AUTHORSHIP.", an optional
+Listen prompt at the Hairpin Pier, the Unfinished Archive shelf at C3, the
+"OBSERVED — NOT CONFIRMED" stamp at A4, "NEXT TRAM: WHENEVER." on the
+far shelter, rider glyphs for the shortcuts, a polished rail grip at the
+Finish, a blank top record line at the Grandstand, two wordless
+jetpack-culture hints, one hue per district, 2–3 LED wall panels, a
+営業中 "STILL PLAYING" lamp, the ghost keeper table (each ghost has one
+channel and at most one plain line; the arcade ghost at C2 listens through
+the GHOST MODE cabinet) and the far light at the Hairpin Pier.
+
+`docs/LIDO-MILE-CITY-PLAN.md` gains the creator's changes: the town
+emptied on Tuesday 22 December when the harbour ferry crashed in the bay
+(cause open: an earthquake or an underwater or underground mystery)
+instead of a plague; the town runs on tideglow, a living glow-algae
+liquid; the Second Breakfast sign reads "BACK IN 15 MINUTES — DEC 22,
+TUESDAY"; the counters add 22 December; ghost keepers have individual
+channels; the note is named in the header, section 11.6, section 12 and
+the footnote.
+
+Plan only: no game code, data, map or test changed, and
+`docs/lido-mile-map.png` is unchanged. Changed files:
+`docs/LIDO-MILE-PHILOSOPHY.md` (new), `docs/LIDO-MILE-CITY-PLAN.md`,
+`README.md`, `docs/BUILD-002-RC24-CONTROLS-SOUND.md`. `coonglove-flip.zip`
+was rebuilt. All nine root suites keep their PASS counts (rc24 67).
+
+## The Lido Mile — four more philosophical archives (26 Dec 2026)
+
+`docs/LIDO-MILE-PHILOSOPHY.md` now connects thirteen AngelMech archives
+to the town. Four chapters are new: Reciprocal Recognition (section 13:
+the arcade GHOST MODE cabinet answers Fiji's last moves after a
+three-second interval; the shelter and Slot benches allow sitting with no
+scripted exchange; "Still there?" / "Still yours." stay private), The
+Remembered Grid (section 14: the plan's visible, hidden, buried and
+remembered map layers already follow the codex; one optional small
+luminous seam is the town's only Grid clue; the tideglow is not the
+Grid; nothing is unlocked and care matters even if the Grid never
+responds), The Meridian (section 15: one return sill at Bowl Lane's
+town-side strip, three silver frames at 2.7 m centres with seafoam,
+violet and champagne bands, a flush sealed lid, three quiet ceramic
+clicks, a bypass-cover line drawing of the town's doors, and the run
+time kept apart from the delivery time) and The Chemical Wedding
+(section 16: small metal details readable by wear — gold tide-gauge
+line, silvered cinema ticket hatch, copper cinema awning, iron vane and
+rust stain at the Depot, tin and bronze star tags at the Pit Stop, lead
+weight behind the Hinge buffer's inspection pane, the glove outline on
+B1's warm stone and the A6 wedding spot of moving light; mercury stays
+sealed).
+
+The note now has 20 sections: the new chapters are 13 to 16, the town's
+story (the ferry crash, the dated sign, tideglow) is section 17, the
+map-pass directions are 18, the shop index is 19 and the 18 open
+questions are 20. The shop index gains the new echoes, two ground rules
+are added (the answer is not owed; the material carries the sign), and
+`docs/LIDO-MILE-CITY-PLAN.md` pointers to the note now name sections 17
+and 17.2.
+
+Design note only: no game code, data, map or test changed, and
+`docs/lido-mile-map.png` is unchanged. Changed files:
+`docs/LIDO-MILE-PHILOSOPHY.md`, `docs/LIDO-MILE-CITY-PLAN.md`,
+`README.md`, `docs/BUILD-002-RC24-CONTROLS-SOUND.md`.
+`coonglove-flip.zip` was rebuilt. All nine root suites keep their PASS
+counts (rc24 67).
+
+**Final codex archives and the lido/ page (26 Dec 2026).** Design notes
+only. Fiji — EntityProfile, Lance — EntityProfile, Mercurial
+Architecture and Mirror of the Deep were added to
+`docs/LIDO-MILE-PHILOSOPHY.md` as chapters 17 to 20: Fiji's four habits,
+saltwater mornings, everywhere kit, pattern mind, Artist's Edition
+palette and motion identity; Lance's repair rule (a crack is damage, a
+flaw is a face), the tanks and their ALL CAPS labels, the white cat, the
+music corner, stargazing, the ledger in objects, plainly spoken love,
+the one Drop, the voice archive and the hard boundaries (no Lance ghost,
+no cause or date of absence, no second Drop, no completion of the tide
+sentence); Mercurial Architecture's five structures (Tidal Harps,
+Sulfuric Wells, The Meridian, Mirror of the Deep, Acoustic Chamber),
+Resonance Cartography, the colour key, Minamata and stewardship, and the
+one-silhouette rule; and Mirror of the Deep's liquid-mirror section,
+footstep timing, the Chamber's shared-clock question, the sketchbook
+page and the first playable booth. The town's story, map pass, shop
+index and open questions moved to sections 21 to 24. Section 3 now links
+all seventeen archives to their chapters, and four open questions are
+added (19 to 22). `docs/LIDO-MILE-CITY-PLAN.md` pointers now name
+sections 21 and 21.2. `docs/lido-mile-map.png` (version 1, 25 Dec 2026)
+is committed and pushed to GitHub, and a small GitHub Pages page under
+`lido/` lists the map, the documents and the archives; version 1 stays
+for side-by-side review against later layouts. No game code, data, map
+or test changed; `coonglove-flip.zip` was rebuilt.
