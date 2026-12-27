@@ -124,7 +124,11 @@ window.TuesdayMobility=(()=>{
    // Board in hand (27 Dec 2026): saved mid-ride cards from before the riding flag kept
    // no board at all in the pier or on the quay. The board waits beside her feet there,
    // so she can mount it again right where she stands.
-   if((s.room==='freeride'||s.room==='quay')&&s.mobility.selected&&!s.mobility.parked&&!s.mobility.carrying&&!s.mobility.riding&&Number.isFinite(raw.x)&&Number.isFinite(raw.z))s.mobility.parked={room:s.room,x:s.x,z:s.z,yaw:s.face};
+   if((s.room==='freeride'||s.room==='quay')&&s.mobility.selected&&!s.mobility.parked&&!s.mobility.carrying&&!s.mobility.riding&&Number.isFinite(raw.x)&&Number.isFinite(raw.z)){
+     // A pier spot she cannot walk on (inside a bowl, or a clamped room edge) parks the board at the route pad instead.
+     if(s.room==='freeride'&&!freerideWalk(s,s.x,s.z)){const p=pad(s.mobility.board,s.mobility.route);s.mobility.parked={room:s.room,x:p[0],z:p[1],yaw:p[2]};}
+     else s.mobility.parked={room:s.room,x:s.x,z:s.z,yaw:s.face};
+   }
    return s;
  }
  function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobility.board=id;s.mobility.selected=true;s.mobility.route=profiles[id].route;return true;}
