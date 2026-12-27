@@ -247,7 +247,11 @@ window.TuesdayMobility=(()=>{
     for(const {m,q,field,floating} of items){
       const pulse=still?1:.85+.15*Math.sin(time*1.8+(m.id==='moonmilk'?0:1.2));field.s=[pulse,pulse,pulse];
       floating.p[1]=still?0:.026*Math.sin(time*1.2);floating.r[2]=still?0:.025*Math.sin(time*.8);
-      // Selection does not make a display object vanish when the player returns.
+      // Wall mount empty while the board is off it (27 Dec 2026): a board she carries,
+      // rides or has parked leaves its mount, so the same board shows in one place only.
+      // The mount structure behind the board stays visible, the other board stays on
+      // its mount, and selection alone still keeps a board on its mount.
+      floating.visible=!(s?.mobility&&s.mobility.board===m.id&&(s.mobility.carrying===true||s.mobility.riding===true||!!s.mobility.parked));
       q.visible=true;
     }
    };

@@ -3295,6 +3295,37 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
   console.log('PASS RC24 board saved while riding: a reload puts Fiji back on the board at her saved spot, riding is cleared indoors, on step-off, set-down, room change and pier launch, a parked board wins over the flag, and old pier or quay saves get the board parked at her feet or, at an unwalkable pier spot, at the route pad');
 }
 
+// 2w-mounts. Wall mounts go empty while their board is off the mount (27 Dec
+// 2026): a board that Fiji carries, rides or has parked leaves its wall mount
+// in Coonglove & Glass, so the same board never shows on the wall and in her
+// hand or under her feet at once. The slim spine, rings or arms, glow dots and
+// plate stay visible behind it, the other board stays on its mount, and
+// selection alone still keeps a board on its mount.
+{
+  const integ = fs.readFileSync(path.join(dir, 'mobility/integration.js'), 'utf8');
+  const mroot = G.group();
+  const mupdate = Mob.makeMounts(G, mroot, true);
+  const floats = mroot.children.map(q => q.children.filter(c => c.dynamic)[1]);
+  assert(Mob.mounts.length === 2 && Mob.mounts[0].id === 'moonmilk' && Mob.mounts[1].id === 'thornscript' && mroot.children.length === 2 && floats.every(f => f && f.dynamic === true), 'both wall mounts build a floating board group');
+  const mcard = mob => ({ room: 'coonglove', mobility: Object.assign({ board: '', selected: false, carrying: false, riding: false, parked: null }, mob) });
+  mupdate(1.2, true, mcard({}));
+  assert(floats[0].visible === true && floats[1].visible === true && mroot.children[0].visible === true && mroot.children[1].visible === true, 'both boards show on their wall mounts on a fresh card');
+  mupdate(1.2, true, mcard({ board: 'moonmilk', selected: true, carrying: true }));
+  assert(floats[0].visible === false && floats[1].visible === true && mroot.children[0].visible === true && mroot.children[1].visible === true, 'carrying Moonmilk leaves its wall mount empty, with the mount structure and Thornscript still visible');
+  mupdate(1.2, true, mcard({ board: 'thornscript', selected: true, carrying: true }));
+  assert(floats[1].visible === false && floats[0].visible === true && mroot.children[1].visible === true, 'carrying Thornscript leaves its wall mount empty and puts Moonmilk back on its mount');
+  mupdate(1.2, true, mcard({ board: 'moonmilk', selected: true, parked: { room: 'coonglove', x: 70, z: 17.91, yaw: 0 } }));
+  assert(floats[0].visible === false && floats[1].visible === true, 'a parked Moonmilk leaves its wall mount empty');
+  mupdate(1.2, true, mcard({ board: 'thornscript', selected: true, riding: true }));
+  assert(floats[1].visible === false && floats[0].visible === true, 'a ridden Thornscript leaves its wall mount empty');
+  mupdate(1.2, true, mcard({ board: 'moonmilk', selected: true }));
+  assert(floats[0].visible === true && floats[1].visible === true, 'selection alone keeps the board on its wall mount');
+  mupdate(1.2, true, undefined);
+  assert(floats[0].visible === true && floats[1].visible === true, 'a mount update without a state shows both boards on their mounts');
+  assert(integ.includes('floating.visible=!(s?.mobility&&s.mobility.board===m.id&&(s.mobility.carrying===true||s.mobility.riding===true||!!s.mobility.parked));') && integ.includes('// The mount structure behind the board stays visible, the other board stays on') && integ.includes('q.visible=true;'), 'integration.js hides the wall-mounted board mesh while the board is carried, parked or ridden and keeps the mount structure visible');
+  console.log('PASS RC24 wall mounts go empty while their board is off the mount: carrying, parking or riding Moonmilk or Thornscript hides only that board mesh on the wall, the mount structure and the other board stay visible, selection alone leaves the board on its mount');
+}
+
 // 2z. Magnet wall fall fix (22 Dec 2026): the Dream District sky decks overhang
 // their magnetic ramps. That cantilevered strip no longer acts as a side wall
 // (roofBody), so a rider who falls off the Slush House or Pirate TV facade (and
