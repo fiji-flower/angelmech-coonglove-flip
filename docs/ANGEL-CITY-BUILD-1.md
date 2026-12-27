@@ -83,7 +83,7 @@ Indigo discs 12.7, 8.5 and 4.4; a cyan ring at radius 12.45 and a pink ring at 6
 - Four Sky Circle benches at (48, 352.2), (48, 379.8), (34.2, 366) and (61.8, 366): pastel seat, chrome rail, gold back and two pearl studs.
 - North balustrade at z 431.25: 37 posts from x −108 to 108 every 6 units (2.0 high, pearl caps), gold top tube at y 1.96, lilac mid tube at y 1.08. Side balustrades at x ±111.25: posts from z 306 to 430 every 6.2 units, top and mid tubes from z 304.5 to 431.25, and a corner post at z 431.25.
 - Pastel 12-unit plot grid on the east half: beams at y 0.045 along x −12..108 (step 12) and z 308..428 (step 12).
-- North sea strip: 928 wide × 145 deep in park units (260 m × 40.6 m), centred z 447.5, top y −3.339, same water colour and glow as the park sea; it closes the water from park z 375 to 520.
+- North sea strip: 928 wide × 145 deep in park units (389.8 m × 60.9 m), centred z 447.5, top y −0.6233 park (the Freeride room sea level: its water box top is −0.935 build units, and the 1.5 wrapper makes that −0.6233 park units), same water colour and glow as the park sea; it closes the water from park z 375 to 520 at the same level as the rest of the sea, under the moved horizon blocks (the blocks keep their original clearance over the water).
 - Four new palms at the Sky Circle corners (32, 350), (64, 350), (32, 382) and (64, 382) join `H.palms` (seeds 65–68; 46 palms).
 - The twelve dark horizon blocks (old row at park z ≈ 352) moved north across the water to park z ≈ 470..499, because the old row stood inside Angel City.
 

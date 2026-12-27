@@ -1139,7 +1139,7 @@ window.TuesdayMobility=(()=>{
      for(const x of [W.cx-2.6,W.cx+2.6])tb([x,.07,W.z0],[x,.07,W.z1],.065,'#a9f1f4',gl(.62));
      for(const x of [W.x0-.25,W.x1+.25])tb([x,.08,W.z0],[x,.08,W.z1],.13,'#c9b6ff',gl(.55));
      for(let z=W.z0+8;z<W.z1;z+=14){for(const dx of [-6.5,6.5])bl(W.cx+dx,.17,z,.3,.2,.3,'#fff0c0',6,3,gl(.9));}
-     // NACRE HEIGHTS gateway at z 309, just past the north playable edge, framing the avenue.
+     // NACRE HEIGHTS gateway at z 309, just inside the open Nacre Heights slab, framing the avenue.
      const gate=H.gate,gx=(gate.x0+gate.x1)/2,gz=gate.z,gcols=['#f7c9e3','#ffd9b0','#c9b6ff','#a9f1f4','#b8ffd9'];
      let ci=0;
      for(const px of [gate.x0,gate.x1]){
@@ -1335,8 +1335,11 @@ window.TuesdayMobility=(()=>{
      // Pastel plot grid on the east half: 12-unit cells from x -12 to 108 and z 308 to 428.
      for(let x=-12;x<=108;x+=12)tb([x,.045,308],[x,.045,428],.04,'#b9a5ff',gl(.34));
      for(let z=308;z<=428;z+=12)tb([-12,.045,z],[108,.045,z],.04,'#b9a5ff',gl(.34));
-     // North sea strip: the water meets the slab and closes the sea from park z 375 to 520.
-     bx(0,-3.571,447.5,928,.464,145,'#555680',{texture:'water',repeat:[40,16],glow:.12});
+     // North sea strip: the water meets the slab and closes the sea from park
+     // z 375 to 520. Top y -0.6233 park = the Freeride room sea top (-0.935
+     // build units / the 1.5 wrapper), so both seas share one level and the
+     // moved horizon blocks sit over the water as they did over the old sea.
+     bx(0,-0.8553,447.5,928,.464,145,'#555680',{texture:'water',repeat:[40,16],glow:.12});
    }
    // --- More pastel palms: park corners, apartment front and the city avenue ---
    for(const [x,z,h,lean,seed] of H.palms)palm(x,z,h,lean,seed);
