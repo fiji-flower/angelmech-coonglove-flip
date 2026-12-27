@@ -300,7 +300,7 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   const C = RooftopCourse, k = 1.5, PS = Mob.PARK_SCALE;
   assert.equal(PS, Mob.SCALE * k, 'park scale is 1.5x the coast projection');
   const b = TuesdayDisc.rooms.freeride.bounds;
-  assert.deepEqual(b, [-C.bounds.x * PS, C.bounds.x * PS, C.bounds.z0 * PS, C.bounds.z1 * PS], 'park room bounds use 1.5x scale');
+  assert.deepEqual(b, [-C.nacreHeights.play.x1 * PS, C.nacreHeights.play.x1 * PS, C.bounds.z0 * PS, C.nacreHeights.play.z1 * PS], 'park room bounds use 1.5x scale and include the Nacre Heights bay (x ±111, z 304..431)');
   const pad = Mob.pad('moonmilk', 'freestyle'), st = C.starts.freestyle;
   assert(Math.abs(pad[0] - st.x * PS) < 1e-9 && Math.abs(pad[1] - st.z * PS) < 1e-9, 'park route start uses 1.5x scale');
   const group = G.group(), root = G.group(); Mob.buildCourse(G, root);
@@ -1582,7 +1582,7 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   assert(wallV && !wallV.building, 'Vesper Arc wall stays the original facade');
   assert(H.apartments.x0 === -134 && H.apartments.x1 === -110 && H.apartments.z1 >= wallM.z1 + 28 && H.apartments.top >= 35, 'Moon Basin Apartments is a tall rectangular tower extending 32 units north of the old wall');
   assert(H.apartments.x1 <= -C.bounds.x - 2 && H.apartments.x1 + 1.6 < -C.bounds.x && H.apartments.x0 < H.apartments.x1, 'the apartment tower and its deepest balconies/overhangs stay outside the playable west edge, so both wall faces keep their existing physics');
-  assert(H.avenue.z0 > wallM.z1 && H.avenue.z1 > C.bounds.z1 && H.gate.z > C.bounds.z1 && H.gate.z < C.bounds.z1 + 8, 'the checkered avenue and NACRE HEIGHTS gate (z ' + H.gate.z + ') stand beyond the north playable edge, so the gate columns cannot be clipped');
+  assert(H.avenue.z0 > wallM.z1 && H.avenue.z1 > C.bounds.z1 && H.gate.z > C.bounds.z1 && H.gate.z < C.bounds.z1 + 8 && H.play.z0 === C.bounds.z1 - 2 && H.play.z1 === H.city.z1 - 1, 'the checkered avenue and NACRE HEIGHTS gate (z ' + H.gate.z + ') stay on the fixed park bounds record (C.bounds.z1 = 306); the separate play bay (z 304..431) opens the slab for riding and walking');
   assert(H.city.z0 <= C.bounds.z1 && H.city.z1 > C.bounds.z1 && H.city.x0 <= -112 && H.city.x1 >= 112, 'the city slab overlaps the park north edge at z ' + H.city.z0 + ' and closes the entrance seam');
   assert(H.towers.length === 6 && H.towers.every(t => t.z0 > C.bounds.z1 && t.h >= 38) && new Set(H.towers.map(t => t.id)).size === 6, 'six pastel skyline towers stand beyond the north boundary');
   assert(H.palms.length >= 25, 'more pastel palms are placed around the apartments, avenue and park (' + H.palms.length + ')');
@@ -1601,11 +1601,15 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
     const lantern = course.heights.dyn.lanterns[0], beacon = course.heights.dyn.beacons[0];
     course.animate(2.4, false, false, 0, { grow: 1.8, swirl: 1.2, hue: .7 });
     assert((Math.abs(lantern.g.s[0] - 1) > 1e-6 || Math.abs(lantern.g.p[1] - lantern.baseY) > 1e-6) && (Math.abs(beacon.g.s[0] - 1) > 1e-6 || Math.abs(beacon.g.p[1] - beacon.baseY) > 1e-6), 'Nacre Heights lanterns and beacons pulse with time');
+    { const HS = course.heights.dyn.halos, hy = HS.filter(d => d.axis === 'y'), hz = HS.filter(d => d.axis === 'z');
+      assert(course.heights.halos === 8 && HS.length === 8 && hy.length === 7 && hz.length === 1, 'Angel City build 1 spins 8 halos: six tower crowns, the arch halo and the upright Seraph halo (' + hy.length + ' flat, ' + hz.length + ' upright)');
+      assert(hy.every(d => d.g.r[0] === d.tilt && Math.abs(d.g.r[1] - (d.base + 2.4 * d.spin)) < 1e-9 && Math.abs(d.s.r[1] + 2.4 * (d.spin * 1.7 + .35)) < 1e-9) && hz.every(d => d.g.r[0] === d.tilt && d.g.r[1] === d.base && Math.abs(d.s.r[2] - 2.4 * d.spin) < 1e-9), 'live halos turn in their own plane and orbit their pearls'); }
     course.animate(9, true, false, 0, { grow: 1.8, swirl: 1.2, hue: 2.1 });
     assert(lantern.g.s.every(v => v === 1) && Math.abs(lantern.g.p[1] - lantern.baseY) < 1e-9 && beacon.g.s.every(v => v === 1) && Math.abs(beacon.g.p[1] - beacon.baseY) < 1e-9, 'reduced motion holds Nacre Heights lanterns and beacons still');
+    assert(course.heights.dyn.halos.every(d => d.g.r[0] === d.tilt && d.g.r[1] === d.base && d.s.r[1] === 0 && d.s.r[2] === 0), 'reduced motion holds every halo at its fixed tilt and base angle');
     assert(course.riviera && course.riviera.dyn.rings.length === 3 && course.skyMoons.length === 2, 'Riviera decor and sky moons still build beside Nacre Heights');
   }
-  assert(/decorateHeights/.test(integ) && /heightFX\.animate/.test(integ) && /'moon-basin-apartments'/.test(integ) && /'nacre-heights-gate'/.test(integ) && /'tower-angelwing'/.test(integ), 'integration builds the Moon Basin Apartments billboard, the Nacre Heights gate marquee and skyline tower billboards');
+  assert(/decorateHeights/.test(integ) && /heightFX\.animate/.test(integ) && /'moon-basin-apartments'/.test(integ) && /'nacre-heights-gate'/.test(integ) && /'angel-city-arch'/.test(integ) && /'tower-angelwing'/.test(integ), 'integration builds the Moon Basin Apartments billboard, the Nacre Heights gate marquee, the ANGEL CITY arch board and skyline tower billboards');
   for (const id of ['tower-opal-arms', 'tower-angelwing', 'tower-nacre-tower', 'tower-moon-row', 'tower-tide-court', 'tower-pearl-spire']) assert(integ.includes("'" + id + "'"), 'skyline tower billboard ' + id);
   assert(H.towers.some(t => t.id === 'angelwing' && t.name === 'Angelwing') && !H.towers.some(t => /lumen/i.test(t.id + t.name)), 'Hotel Lumen is renamed Angelwing in the course data');
   for (const f of ['mobility/rooftop-course.js', 'mobility/integration.js', 'mobility/sign-art.js', 'README.md', 'docs/BUILD-002-RC24-CONTROLS-SOUND.md']) assert(!/lumen/i.test(rd(f)), f + ' no longer mentions Hotel Lumen');
@@ -1615,6 +1619,70 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   for (const t of H.towers) assert(flatReadme.includes(t.name + ' (' + t.h + ')') && flatDoc.includes(t.name + ' (' + t.h + ')'), 'README and RC24 doc match ' + t.name + ' height ' + t.h);
   assert(/gateway at z 309/.test(readme) && /gateway at z 309/.test(doc) && /z 304\.\.432/.test(readme) && /z 304\.\.432/.test(doc), 'README and RC24 doc match the gate position and city slab overlap');
   console.log('PASS RC24 Moonwheel and Nacre Heights: rim pin and 360 cartwheel at ' + fExit.duration.toFixed(2) + ' s (24 m/s) vs ' + sEnter.duration.toFixed(2) + ' s (6 m/s), outward launch caught, dive back in ' + fExit.diveSpeed.toFixed(1) + ' m/s, landing ' + String(diveLand && diveLand.grade).toLowerCase() + ' at ' + (diveFrames / 120).toFixed(2) + ' s, far/air catch ' + farExit.diveSpeed.toFixed(1) + ' m/s, both walls preserved, Moon Basin Apartments + NACRE HEIGHTS avenue + ' + H.towers.length + ' skyline towers + ' + H.palms.length + ' new palms');
+}
+
+// 2r-angel. Angel City build 1 (27 Dec 2026): Nacre Heights opens as real ground.
+// The ride and the on-foot way run from the park north edge (old wall z 306)
+// through the NACRE HEIGHTS gateway at z 309 into the city bay (x ±111,
+// z 304..431): the ANGEL CITY arch, the Halo Court medallion, the Sky Circle
+// plaza with the Seraph spire and its halo, and the city colliders are real.
+// The rest of the v8 two-floor Nacre Promenade is not built yet.
+{
+  const C = RooftopCourse, H = C.nacreHeights, AC = H.angelCity, PS = Mob.PARK_SCALE;
+  const rd = p => fs.readFileSync(path.join(dir, p), 'utf8');
+  const readme = rd('README.md'), doc = rd('docs/BUILD-002-RC24-CONTROLS-SOUND.md'), build = rd('docs/ANGEL-CITY-BUILD-1.md'), v8 = rd('docs/LIDO-MILE-PROMENADE-PLAN-V8.md');
+  // Play bay, room bounds and route.
+  assert.deepEqual(H.play, { x0: -111, x1: 111, z0: 304, z1: 431 }, 'Nacre Heights play bay is x ±111, z 304..431');
+  assert(C.bounds.x === 108 && C.bounds.z1 === 306 && C.bounds.z0 === -520, 'the static park bounds record stays x 108, z -520..306');
+  assert.deepEqual(TuesdayDisc.rooms.freeride.bounds, [-111 * PS, 111 * PS, -520 * PS, 431 * PS], 'freeride room bounds open to the Nacre Heights bay (x ±111, z 304..431)');
+  assert(TuesdayDisc.rooms.freeride.sub === 'Coastal mobility court · Angel City', 'freeride room sub label names Angel City');
+  assert(Mob.routes.some(([id, name]) => id === 'heights' && name === 'Angel City avenue'), 'the Angel City avenue route is in the route list');
+  assert(C.starts.heights.x === -64 && C.starts.heights.z === 320 && C.starts.heights.yaw === 0, 'starts.heights is the avenue start (x -64, z 320, yaw 0)');
+  const hp = Mob.pad('moonmilk', 'heights');
+  assert(Math.abs(hp[0] + 64 * PS) < 1e-9 && Math.abs(hp[1] - 320 * PS) < 1e-9 && Math.abs(hp[2] - Math.PI) < 1e-9, 'the Angel City avenue pad sits at the avenue start and faces north');
+  // Terrain names, flat ground and colliders in the bay.
+  const av = C.terrain(-64, 350), pl = C.terrain(20, 350), gf = C.terrain(20, 305.5);
+  assert(av.name === 'Nacre Heights avenue' && pl.name === 'Angel City plaza' && gf.name === 'Angel City plaza' && av.height === 0 && av.solids === C.nacreColliders.solids && av.rounds === C.nacreColliders.rounds && H.angelColliders === C.nacreColliders, 'Nacre Heights ground is flat and carries the Nacre colliders; the avenue and the plaza have their own names');
+  const NC = C.nacreColliders, solid = n => NC.solids.find(s => s.name === n), roundsOf = n => NC.rounds.filter(r => r.name === n);
+  assert(NC.solids.filter(s => H.towers.some(t => t.name === s.name)).length === 6 && NC.solids.filter(s => s.name === 'Nacre Heights gate column').length === 2 && NC.solids.filter(s => s.name === 'Avenue planter').length === 4 && solid('Seraph plinth').x0 === 42 && solid('Seraph plinth').x1 === 54 && solid('Seraph plinth').z0 === 360 && solid('Seraph plinth').z1 === 372 && solid('Seraph plinth').y1 === .9 && NC.solids.filter(s => s.name === 'Sky Circle bench').length === 4, 'Nacre colliders cover the six towers, two gate columns, four planters, the Seraph plinth and four benches');
+  assert(roundsOf('Avenue lamp').length === 8 && roundsOf('Nacre palm').length === 14 && roundsOf('ANGEL CITY arch column').length === 2 && roundsOf('Seraph spire').length === 1 && roundsOf('Sky Circle lamp').length === 8, 'Nacre round colliders cover 8 avenue lamps, 14 palms, 2 arch columns, the Seraph spire and 8 halo ring lamps (' + NC.rounds.length + ' round posts, ' + NC.solids.length + ' solids)');
+  assert(AC.ringLamps.length === 8 && AC.ringLamps.every((l, k) => Math.abs(Math.hypot(l.x - 48, l.z - 366) - 10.4) < 1e-9 && Math.abs(l.a - (k * Math.PI / 4 + .39)) < 1e-9), 'eight halo ring lamps sit at radius 10.4 around the Sky Circle at k*PI/4 + .39');
+  assert(C.terrain(-64, 290).name === 'Standard deck' && !C.terrain(-64, 290).solids, 'Nacre colliders and names stay out of the park south of z 304');
+  assert(AC.arch.x === -64 && AC.arch.z === 428.4 && AC.arch.col === 18.4 && AC.arch.boardY === 16.6 && AC.arch.boardW === 28.8 && AC.arch.boardH === 7.2 && AC.seraph.x === 48 && AC.seraph.z === 366 && AC.seraph.plinth === 6 && AC.seraph.spire === 40.6 && AC.seraph.haloY === 33.6 && AC.seraph.haloR === 7.4 && AC.rails.north === 431.25 && AC.rails.side === 111.25 && AC.benches.length === 4, 'Angel City data holds the arch, Sky Circle Seraph, rail and bench measurements');
+  assert([[32, 350], [64, 350], [32, 382], [64, 382]].every(([x, z]) => H.palms.some(p => p[0] === x && p[1] === z)), 'four Sky Circle corner palms join H.palms (' + H.palms.length + ' palms)');
+  // On foot: the bay is open, the city objects and the edges block her.
+  const walk = (x, z) => Mob.freerideWalk({}, x * PS, z * PS);
+  assert(walk(-64, 320) && walk(-64, 400) && walk(48, 375) && walk(20, 340) && walk(48, 357) && walk(0, 300), 'on foot she can walk the avenue, the plaza, the Sky Circle and from the park into the bay');
+  assert(!walk(48, 366) && !walk(44, 370) && !walk(48, 352.2) && !walk(32, 350) && !walk(-30, 328) && !walk(-97, 309) && !walk(AC.ringLamps[0].x, AC.ringLamps[0].z) && !walk(109, 200) && !walk(110.8, 400) && !walk(0, 430.6) && !walk(100, 432), 'on foot the Seraph plinth, benches, palms, towers, gate column, halo ring lamps and the play edge block her; the bay does not open the park sides');
+  // Ride: through the old north wall, under the arch, stopped by the bay clamp; real colliders stop her at the gate column, Opal Arms and the Seraph plinth.
+  const { r } = ride('heights');
+  { const s0 = r.status().sim; assert(s0.x === -64 && s0.z === 320 && s0.yaw === 0, 'the Angel City avenue route starts at park x -64, z 320 heading north'); }
+  r.reset('heights', { x: -64, z: 250, yaw: 0 });
+  { let gate = false; for (let i = 0; i < 120 * 7; i++) { r.step(1 / 120, new Set(['w']), () => true, true, null); if (r.status().sim.z > 312) gate = true; } const s = r.status().sim;
+    assert(gate && s.z > 428 && s.z <= 430.0001 && Math.abs(s.x + 64) < 3, 'the invisible wall at the park north edge (z 306) is gone: she rides from z 250 through the gateway at z 309, up the avenue under the ANGEL CITY arch, and the bay clamp stops her at the north balustrade (z ' + s.z.toFixed(2) + ')'); }
+  r.reset('heights', { x: -64, z: 340, yaw: Math.PI });
+  for (let i = 0; i < 120 * 3; i++) r.step(1 / 120, new Set(['w']), () => true, true, null);
+  assert(r.status().sim.z < 290 && Math.abs(r.status().sim.x + 64) < 2, 'she rides back south from Angel City into the park through the gateway (z ' + r.status().sim.z.toFixed(1) + ')');
+  r.reset('heights', { x: -96.2, z: 298, yaw: 0 });
+  for (let i = 0; i < 120 * 3; i++) r.step(1 / 120, new Set(['w']), () => true, true, null);
+  { const s = r.status().sim; assert(s.z > 305.5 && s.z < 307.3 && Math.abs(s.x + 96.2) < 2, 'riding north into a Nacre Heights gate column stops her at the column face inside the bay (z ' + s.z.toFixed(2) + ')'); }
+  r.reset('heights', { x: -70, z: 330, yaw: -Math.PI / 2 });
+  for (let i = 0; i < 120 * 3; i++) r.step(1 / 120, new Set(['w']), () => true, true, null);
+  { const s = r.status().sim; assert(s.x < -85.3 && s.x > -86.01 && Math.abs(s.z - 330) < 2.5, 'Opal Arms is solid: riding west from the avenue stops her at the tower wall (x ' + s.x.toFixed(2) + ')'); }
+  r.reset('heights', { x: 48, z: 355, yaw: 0 });
+  for (let i = 0; i < 120 * 3; i++) r.step(1 / 120, new Set(['w']), () => true, true, null);
+  { const s = r.status().sim; assert(s.z > 359.3 && s.z < 360.01, 'the Seraph plinth is solid: riding north from the Sky Circle stops at the plinth edge (z ' + s.z.toFixed(2) + ')'); }
+  r.reset('heights', { x: 100, z: 400, yaw: Math.PI / 2 });
+  for (let i = 0; i < 120 * 2; i++) r.step(1 / 120, new Set(['w']), () => true, true, null);
+  { const s = r.status().sim; assert(s.x > 109.5 && s.x <= 110.0001 && s.z > 395, 'the bay ride clamp holds her inside x ±110 (stops at x ' + s.x.toFixed(2) + ')'); }
+  // The ANGEL CITY board, field map and docs.
+  assert(signArtIds.some(v => v.id === 'angel-city-arch' && v.w === 1024 && v.h === 256), 'angel-city-arch is a 1024 x 256 painted board');
+  assert(rd('mobility/sign-art.js').includes("def('angel-city-arch',1024,256,(c,W,H,t,still)=>{hgCompose(c,W||1024,H||256,t||0,!!still,'ANGEL CITY');});"), 'the ANGEL CITY arch board uses hgCompose with the title ANGEL CITY');
+  const map = rd('fieldmap.js'); assert(/C\.nacreHeights/.test(map) && /H\.angelCity/.test(map) && /AC\.seraph/.test(map) && /AC\.arch/.test(map), 'the field map draws the Nacre Heights avenue, skyline towers, Sky Circle and arch marker');
+  for (const s of ['ANGEL CITY', 'angel-city-arch', 'Angel City avenue', 'Angel City plaza', 'Sky Circle', 'Seraph', 'Nacre Heights avenue', 'nacreColliders', 'z 304..431']) assert(readme.includes(s) && doc.includes(s), 'README and RC24 doc cover ' + s);
+  assert(build.includes('Angel City build 1') && /N34/.test(build) && /N35/.test(build) && /not built/i.test(build) && /skybridge/i.test(build) && /horizon blocks/.test(build), 'docs/ANGEL-CITY-BUILD-1.md records the scope, the moved horizon blocks and the N34/N35 answers');
+  assert(/Build status/.test(v8) && /N34[^\n]*open above/i.test(v8) && /N35[^\n]*deferred/i.test(v8), 'the v8 plan records the build status and the N34/N35 creator answers');
+  console.log('PASS RC24 Angel City build 1: Nacre Heights opens as real ground (x ±111, z 304..431) with ' + NC.solids.length + ' solids and ' + NC.rounds.length + ' round posts, the ride and walk cross the old north wall at z 306, the Angel City avenue route starts at -64, 320, the bay clamp stops her at x ±110 and z 430, and the ANGEL CITY arch, Halo Court, Sky Circle Seraph, ring lamps, balustrades and halos are built');
 }
 
 // 2s. Dream District: four tall climbable edge towers with sky-deck roofs,
@@ -1846,12 +1914,12 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   const rd = p => fs.readFileSync(path.join(dir, p), 'utf8');
   const engine = rd('engine.js'), html = rd('index.html'), sign = rd('mobility/sign-art.js'), integ = rd('mobility/integration.js');
   const ids = signArtIds.map(v => v.id);
-  assert.equal(ids.length, 35, 'sign-art registers 35 painted billboards (' + ids.length + ')');
+  assert.equal(ids.length, 36, 'sign-art registers 36 painted billboards (' + ids.length + ')');
   assert.equal(new Set(ids).size, ids.length, 'sign-art board ids are unique');
   assert(/window\.NacreSignArt/.test(sign) && /function painter\(id\)/.test(sign) && /return \{paint,painter,size,ids,registry,imgRev,tvRev\}/.test(sign), 'sign-art exports paint, painter, size, ids, registry, imgRev and tvRev');
   ART.length = 0; BOX.length = 0; collectBoxes = true;
   try { Mob.buildCourse(G, G.group()); } finally { collectBoxes = false; }
-  assert.equal(ART.length, 47, 'buildCourse places 47 painted billboard planes (' + ART.length + ')');
+  assert.equal(ART.length, 48, 'buildCourse places 48 painted billboard planes (' + ART.length + ')');
   const cardinal = [0, Math.PI, -Math.PI / 2, Math.PI / 2];
   for (const a of ART) {
     assert(a.hasDraw === true, a.id + ' gets a painter function');
@@ -1903,7 +1971,7 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
     }, { get(t, k) { if (k in t) return t[k]; return typeof k === 'symbol' ? undefined : () => {}; }, set(t, k, v) { t[k] = v; return true; } });
     global.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctxStub }) };
     let sb; try { sb = { window: {}, document: global.document }; vm.runInNewContext(sign, sb); } finally { global.document = prevDoc; }
-    assert(sb.window.NacreSignArt && sb.window.NacreSignArt.ids().length === 35, 'sign-art.js loads in a canvas stub with 35 boards');
+    assert(sb.window.NacreSignArt && sb.window.NacreSignArt.ids().length === 36, 'sign-art.js loads in a canvas stub with 36 boards');
     for (const [mid, mw, mh, mtxt] of [['motel-nacre-mini-kitchenette', 640, 128, 'KITCHENETTE'], ['motel-nacre-mini-tv', 512, 128, 'FREE TV'], ['motel-nacre-mini-ac', 768, 128, 'AIR CONDITIONING']]) {
       arcs = 0; masks = 0; texts = [];
       const p = sb.window.NacreSignArt.painter(mid);
@@ -1915,7 +1983,7 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   }
   assert(count('slush-house-billboard') === 2 && ART.some(a => a.id === 'slush-house-billboard' && a.r[1] === Math.PI / 2) && ART.some(a => a.id === 'slush-house-billboard' && a.r[1] === -Math.PI / 2), 'slush-house-billboard shows the same screen on both faces (east lane face and west sky-terrace face)');
   assert(count('lido-nacre') === 2 && ART.some(a => a.id === 'lido-nacre' && a.r[1] === Math.PI / 2) && ART.some(a => a.id === 'lido-nacre' && a.r[1] === -Math.PI / 2), 'lido-nacre shows the same live screen on both faces of its board (east face and west back face)');
-  for (const id of ['motel-nacre-side', 'nacre-riviera-gate', 'opal-pavilion', 'moon-basin-apartments', 'nacre-heights-gate', 'signalwave-monolith-billboard', 'melt-garden-billboard', 'melt-garden-neon', 'nightcall-billboard', 'spire-channel-screen', 'pirate-tv-side-sign']) assert(count(id) === 1, id + ' is placed once');
+  for (const id of ['motel-nacre-side', 'nacre-riviera-gate', 'opal-pavilion', 'moon-basin-apartments', 'nacre-heights-gate', 'angel-city-arch', 'signalwave-monolith-billboard', 'melt-garden-billboard', 'melt-garden-neon', 'nightcall-billboard', 'spire-channel-screen', 'pirate-tv-side-sign']) assert(count(id) === 1, id + ' is placed once');
   const face = (id, rot) => { const a = ART.find(v => v.id === id); return !!a && a.r[1] === rot; };
   assert(face('nacre-riviera-gate', 0) && face('motel-nacre-retrowave', 0) && face('motel-nacre-pylon', 0) && face('motel-nacre-pylon-ahead', 0), 'Riviera gateway, retro-wave roof board and both pylons face north toward arriving riders');
   assert(face('opal-pavilion', -Math.PI / 2 + .25), 'the OPAL PAVILION sign now stands at the seaward corner of the pier east of the pavilion, turned 0.25 rad north of west to face the pavilion from the corner of the pier');
@@ -1966,7 +2034,7 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
     assert(zN <= wz1 - 2.8 && zS >= wz0 + 2, 'the plaque fits on the tile wall with space at both ends (' + (wz1 - zN).toFixed(2) + ' from the north end, ' + (zS - wz0).toFixed(2) + ' from the south end)');
     assert(Math.abs(sz - ((m.z0 + m.z1) / 2 + 12.3)) < 1e-6 && sz > (m.z0 + m.z1) / 2 + 12 && sz < wz1 - 5, 'the plaque moved left (north, +z) on the wall when seen from the park');
   }
-  assert(face('nacre-heights-gate', Math.PI) && face('tower-angelwing', Math.PI) && face('tower-pearl-spire', Math.PI) && face('signalwave-monolith-billboard', Math.PI) && face('slush-house-facade', Math.PI) && face('dream-relay-facade', Math.PI), 'south-facing boards (Heights gate, tower billboards, monolith, facades) face riders below');
+  assert(face('nacre-heights-gate', Math.PI) && face('angel-city-arch', Math.PI) && face('tower-angelwing', Math.PI) && face('tower-pearl-spire', Math.PI) && face('signalwave-monolith-billboard', Math.PI) && face('slush-house-facade', Math.PI) && face('dream-relay-facade', Math.PI), 'south-facing boards (Heights gate, tower billboards, monolith, facades) face riders below');
   assert(face('signalwave-spire-billboard', -Math.PI / 2) && face('nightcall-billboard', -Math.PI / 2) && face('slush-house-billboard', Math.PI / 2) && face('dream-relay-billboard', -Math.PI / 2), 'Dream District tower, kiosk and monolith boards face their lanes');
   const anyFace = (id, rot) => ART.some(v => v.id === id && v.r[1] === rot);
   assert(anyFace('slush-house-facade', Math.PI) && anyFace('slush-house-facade', 0) && anyFace('spire-channel-screen', Math.PI) && face('pirate-tv-side-sign', 0) && !anyFace('pirate-tv-side-sign', Math.PI), 'the Slushwave wall screen sits on both ends of Slush House, the NO SIGNAL side sign is only on the north wall, and the Signal Spire side screen faces south');
@@ -1976,10 +2044,10 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   assert(/function art\(/.test(engine) && /key\.startsWith\("sign\|art-"\)/.test(engine) && /return \{group,box,cylinder,ball,tri,sign,art,/.test(engine), 'engine exports G.art and linear-filters sign|art- textures');
   assert(html.indexOf('mobility/sign-art.js') > 0 && html.indexOf('mobility/sign-art.js') < html.indexOf('mobility/integration.js'), 'index.html loads sign-art.js before integration.js');
   const readme = rd('README.md'), doc = rd('docs/BUILD-002-RC24-CONTROLS-SOUND.md');
-  for (const s of ['Broadcast billboards', 'Angelwing', 'NIGHTCALL', 'nightcall-billboard', 'melt-garden-billboard', 'signalwave-monolith-billboard', 'chrome-goth', 'nacre-heights-gate']) assert(readme.includes(s) && doc.includes(s), 'README and doc cover ' + s);
+  for (const s of ['Broadcast billboards', 'Angelwing', 'NIGHTCALL', 'nightcall-billboard', 'melt-garden-billboard', 'signalwave-monolith-billboard', 'chrome-goth', 'nacre-heights-gate', 'angel-city-arch', 'ANGEL CITY']) assert(readme.includes(s) && doc.includes(s), 'README and doc cover ' + s);
   assert(!integ.includes('nightcall-marquee') && !sign.includes('nightcall-marquee') && !ids.includes('nightcall-marquee') && !ART.some(a => a.id === 'nightcall-marquee'), 'the small NIGHTCALL marquee on the kiosk front under the giant billboard is removed');
   assert(!/pink brush-script `NIGHTCALL` marquee/.test(readme) && !/NIGHTCALL` brush-script/.test(doc) && /small\s+NIGHTCALL\s+marquee[\s\S]{0,160}?was removed/i.test(doc) && /NIGHTCALL marquee[^.]*removed/i.test(readme), 'README and doc note the removed small NIGHTCALL marquee');
-  console.log('PASS RC24 broadcast billboards: 35 painted boards on 47 planes (motel-nacre-pylon on the forecourt pylon and motel-nacre-pylon-ahead, 1 MILE AHEAD, on the Rooftop deck pylon at (4, 112) with the LED amenity boards KITCHENETTE, FREE TV and AIR CONDITIONING under it on both faces, each double-sided), two slightly larger Venice bowls signs hung in front of their posts at the post tops, facing opposite ways, the smaller lower-left Motel Nacre east plaque, cardinal orientations, registered canvas sizes, Angelwing rename, G.art linear textures, the removed small NIGHTCALL kiosk marquee and doc coverage');
+  console.log('PASS RC24 broadcast billboards: 36 painted boards on 48 planes (the ANGEL CITY arch board over the Nacre Heights avenue, motel-nacre-pylon on the forecourt pylon and motel-nacre-pylon-ahead, 1 MILE AHEAD, on the Rooftop deck pylon at (4, 112) with the LED amenity boards KITCHENETTE, FREE TV and AIR CONDITIONING under it on both faces, each double-sided), two slightly larger Venice bowls signs hung in front of their posts at the post tops, facing opposite ways, the smaller lower-left Motel Nacre east plaque, cardinal orientations, registered canvas sizes, Angelwing rename, G.art linear textures, the removed small NIGHTCALL kiosk marquee and doc coverage');
 }
 
 // 2w. Pirate TV live signalwave screen: liquid-chrome "princess" blackletter,
@@ -2012,7 +2080,7 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
     // Behaviour: build the course, then drive animate() with a recording paintArt stub.
     const calls = [], prevPaint = G.paintArt;
     G.paintArt = (id, t, still) => { calls.push([id, t, still]); return true; };
-    const LIVE = ['nacre-riviera-gate', 'lido-nacre', 'motel-nacre-retrowave', 'nacre-heights-gate', 'moon-basin-apartments', 'moon-basin-tv', 'pirate-tv-billboard', 'pirate-tv-side-sign', 'spire-channel-screen', 'signalwave-spire-billboard', 'signalwave-monolith-billboard', 'melt-garden-billboard', 'melt-garden-blade', 'melt-garden-neon', 'slush-house-billboard', 'nightcall-billboard'];
+    const LIVE = ['nacre-riviera-gate', 'lido-nacre', 'motel-nacre-retrowave', 'nacre-heights-gate', 'moon-basin-apartments', 'angel-city-arch', 'moon-basin-tv', 'pirate-tv-billboard', 'pirate-tv-side-sign', 'spire-channel-screen', 'signalwave-spire-billboard', 'signalwave-monolith-billboard', 'melt-garden-billboard', 'melt-garden-blade', 'melt-garden-neon', 'slush-house-billboard', 'nightcall-billboard'];
     let scene = null;
     try {
       scene = Mob.buildCourse(G, G.group());

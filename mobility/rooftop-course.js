@@ -28,6 +28,17 @@
  const nacreHeights={name:'Nacre Heights',apartments:wall2.building,
    avenue:{x0:-80,x1:-48,z0:262,z1:430,cx:-64},gate:{x0:-97,x1:-31,z:309,top:15,sign:'NACRE HEIGHTS'},
    city:{x0:-112,x1:112,z0:304,z1:432},
+   // Angel City build 1 (27 Dec 2026): the first retrofuturist angel quarter on
+   // the Nacre Heights slab. The slab is real playable ground now (x ±111,
+   // z 304..431): the ANGEL CITY arch over the avenue, the Halo Court medallion,
+   // the Sky Circle sunburst plaza with the Seraph spire and its halo, ring
+   // lamps, balustrades and benches. The full v8 two-floor town is not built yet.
+   play:{x0:-111,x1:111,z0:304,z1:431},
+   angelCity:{arch:{x:-64,z:428.4,col:18.4,boardY:16.6,boardW:28.8,boardH:7.2,sunY:21.4,sunL:2.6,haloY:28.0,haloR:4.9},
+     plaza:{x:-64,z:418.5,r:8.2},
+     seraph:{x:48,z:366,r:10.6,plinth:6.0,spire:40.6,haloY:33.6,haloR:7.4},
+     rails:{north:431.25,side:111.25},
+     benches:[[48,352.2,3.2,.8],[48,379.8,3.2,.8],[34.2,366,.8,3.2],[61.8,366,.8,3.2]]},
    towers:[
      {id:'opal-arms',name:'Opal Arms',x0:-112,x1:-86,z0:314,z1:348,h:46,palette:0},
      {id:'angelwing',name:'Angelwing',x0:-42,x1:-16,z0:312,z1:344,h:38,palette:1},
@@ -42,7 +53,8 @@
      [-102,-136,12,.6,40],[102,-136,12,-.6,41],[-102,-220,13,-.7,42],[102,-220,12,.7,43],[-98,-436,12,.5,44],[98,-436,12,-.5,45],
      [-103,97,13,.6,46],[-103,128,12,-.6,47],[-104,158,13,.5,48],[103,66,12,-.6,49],[103,104,13,.6,50],[103,204,12,-.5,51],
      [-42,298,12,-.7,52],[104,168,12,.6,53],[-103,-96,12,.5,54],[-104,-26,13,-.5,55],[-104,-144,12,.6,56],[102,-142,13,-.6,57],
-     [-42,-242,12,.6,58],[56,-248,13,-.6,59],[-101,-238,12,.5,60],[101,-244,13,-.5,61],[-52,-480,12,.6,62],[36,-486,12,-.6,63],[44,-466,13,.5,64]
+     [-42,-242,12,.6,58],[56,-248,13,-.6,59],[-101,-238,12,.5,60],[101,-244,13,-.5,61],[-52,-480,12,.6,62],[36,-486,12,-.6,63],[44,-466,13,.5,64],
+     [32,350,13,.6,65],[64,350,13,-.6,66],[32,382,13,-.5,67],[64,382,12,.5,68]
    ]};
  // Moon Basin Apartments ground-floor lobby: a hollow, walkable room inside the
  // tower with a forecourt door (east face, z 263..273), three open fly-in
@@ -89,6 +101,37 @@
    return {solids,rounds};
  })();
  nacreHeights.lobby=lobby;nacreHeights.colliders=hotelColliders;
+// Angel City build 1 data (27 Dec 2026): eight halo ring lamps around the Sky
+// Circle at radius 10.4, angles k*PI/4 + .39 (seraph centre 48, 366).
+nacreHeights.angelCity.ringLamps=Array.from({length:8},(_,k)=>{const a=k*Math.PI/4+.39,r=10.4,S=nacreHeights.angelCity.seraph;return {x:S.x+r*Math.cos(a),z:S.z+r*Math.sin(a),a};});
+// Angel City build 1 colliders: the real ground objects on the Nacre Heights
+// slab. The play rect is nacreHeights.play (x ±111, z 304..431); terrainBase()
+// attaches these lists for x -113..113, z 304..433 in riding units. The old
+// Hotel / Moon Basin lists above stay untouched for the lobby and the park.
+const nacreColliders=(()=>{
+  const H=nacreHeights,AC=H.angelCity,P=H.play,solids=[],rounds=[],S=(name,x0,x1,z0,z1,y0,y1)=>solids.push({name,x0,x1,z0,z1,y0,y1});
+  // Six skyline towers: full footprints from the slab to each roof.
+  for(const t of H.towers)S(t.name,t.x0,t.x1,t.z0,t.z1,0,t.h);
+  // Nacre Heights gateway at z 309: the two pastel gate columns up to the beam.
+  for(const px of [H.gate.x0,H.gate.x1])S('Nacre Heights gate column',px-1.7,px+1.7,H.gate.z-1.7,H.gate.z+1.7,0,12);
+  // Avenue planters at z 320.5 and 376.5 (2 x 2 boxes, 1.16 high).
+  for(const [px,pz] of [[-84.2,320.5],[-84.2,376.5],[-45,320.5],[-45,376.5]])S('Avenue planter',px-1,px+1,pz-1,pz+1,0,1.16);
+  // Seraph plinth: square footprint around the 6.0-radius base drum, 0.9 high.
+  const sx=AC.seraph.x,sz=AC.seraph.z,sp=AC.seraph.plinth;
+  S('Seraph plinth',sx-sp,sx+sp,sz-sp,sz+sp,0,.9);
+  // Four Sky Circle benches.
+  for(const [cx,cz,w,d] of AC.benches)S('Sky Circle bench',cx-w/2,cx+w/2,cz-d/2,cz+d/2,0,.85);
+  // Round posts: lamp poles along the avenue north of z 304, every Nacre palm,
+  // the two ANGEL CITY arch columns, the Seraph spire and the eight halo ring lamps.
+  for(const lx of [H.avenue.x0-2.6,H.avenue.x1+2.6])for(const lz of [326,354,382,410])rounds.push({name:'Avenue lamp',x:lx,z:lz,r:.22,y0:0,y1:4.2});
+  for(const [x,z,h] of H.palms)if(z>P.z0&&x>P.x0-1&&x<P.x1+1)rounds.push({name:'Nacre palm',x,z,r:.52,y0:0,y1:h});
+  const ar=AC.arch;
+  for(const dx of [-ar.col,ar.col])rounds.push({name:'ANGEL CITY arch column',x:ar.x+dx,z:ar.z,r:1.25,y0:0,y1:21});
+  rounds.push({name:'Seraph spire',x:sx,z:sz,r:1.9,y0:.9,y1:AC.seraph.spire});
+  for(const l of AC.ringLamps)rounds.push({name:'Sky Circle lamp',x:l.x,z:l.z,r:.24,y0:0,y1:4.8});
+  return {solids,rounds};
+})();
+nacreHeights.angelColliders=nacreColliders;
  const wallStart={x:34.8,z:56,y:null,yaw:.18},landingStart={x:0,z:-32,yaw:0};
  const landingPad={x0:-5,x1:5,z0:-6,z1:8,id:'Tidal precision pad'},roofPad={x0:-5,x1:5,z0:66,z1:85,id:'Roof precision pad'};
  const northRoof={id:'north',name:'Moonspire terrace',x0:-18,x1:18,z0:192,z1:250,height:9,open:true};
@@ -288,7 +331,7 @@ const eastRoof={id:'east',name:'Lantern balcony',x0:60,x1:91,z0:150,z1:207,heigh
  // z -485/-497, radius .52) and of the deck slab at 8.6.
  {id:'opal-crown',name:'Opal crown rail',kind:'Dune rise and pavilion roof ring',color:'#ffc6ea',points:rounded([[83.5,1.4,-444.5],[84.2,2.3,-449.5],[84.6,3.6,-454.0],[84.0,4.7,-459.0],[83.0,5.55,-464.0],[82.0,6.45,-468.5],[80.6,7.45,-473.0],[79.9,8.45,-476.4],[78.4,9.05,-478.6],[76.4,9.15,-478.55],[46.0,9.15,-478.55],[42.55,9.15,-478.55],[42.55,9.15,-482.0],[42.55,9.15,-500.0],[42.55,9.15,-503.45],[46.0,9.15,-503.45],[75.0,9.15,-503.45],[79.45,9.15,-503.45],[79.45,9.15,-500.0],[79.45,9.15,-495.2],[79.2,9.15,-493.2],[78.3,9.15,-492.3],[76.6,9.15,-492.2],[74.4,9.15,-492.7],[72.4,9.15,-493.2]],9)}
  ];
- const starts={bowl:{x:-52,z:-230,yaw:0},reversal:{x:0,z:-100,yaw:0},flow:{...wallStart},carve:{x:-57,z:112,yaw:0},speed:{x:-57,z:-112,yaw:0},cable:{x:-78,z:16,yaw:0},promenade:{x:76,z:-94,yaw:0},moonspire:{x:0,z:116,yaw:0},lantern:{x:75,z:79,yaw:0},balcony:{x:85,z:153,y:8.2,yaw:0},seam:{x:3.2,z:213,y:9,yaw:0},ridge:{x:-78,z:-36,yaw:0},freestyle:{x:28,z:-119,yaw:0},moonwall:{x:-88.8,z:192,yaw:-.18},riviera:{x:8,z:-246,yaw:Math.PI},lido:{x:0,z:-450,yaw:Math.PI}};
+ const starts={bowl:{x:-52,z:-230,yaw:0},reversal:{x:0,z:-100,yaw:0},flow:{...wallStart},carve:{x:-57,z:112,yaw:0},speed:{x:-57,z:-112,yaw:0},cable:{x:-78,z:16,yaw:0},promenade:{x:76,z:-94,yaw:0},moonspire:{x:0,z:116,yaw:0},lantern:{x:75,z:79,yaw:0},balcony:{x:85,z:153,y:8.2,yaw:0},seam:{x:3.2,z:213,y:9,yaw:0},ridge:{x:-78,z:-36,yaw:0},freestyle:{x:28,z:-119,yaw:0},moonwall:{x:-88.8,z:192,yaw:-.18},riviera:{x:8,z:-246,yaw:Math.PI},lido:{x:0,z:-450,yaw:Math.PI},heights:{x:-64,z:320,yaw:0}};
  const contains=(a,x,z)=>x>=a.x0&&x<=a.x1&&z>=a.z0&&z<=a.z1;
  function mound(x,z,x0,x1,z0,z1,h){
    const a=(x-x0)/(x1-x0),b=(z-z0)/(z1-z0);
@@ -472,6 +515,7 @@ const eastRoof={id:'east',name:'Lantern balcony',x0:60,x1:91,z0:150,z1:207,heigh
    // slides down the curve to the deck instead of being pinned under the deck.
    t.roofBody=!r.open&&!r.hollow&&!(w&&w.building&&w.building.id===r.id&&(x-w.x0)*(w.side||1)<w.radius);}
    if(x>-138&&x<-78&&z>170&&z<302){t.solids=hotelColliders.solids;t.rounds=hotelColliders.rounds;}
+   if(x>=-113&&x<=113&&z>=304&&z<=433){t.solids=t.solids?t.solids.concat(nacreColliders.solids):nacreColliders.solids;t.rounds=t.rounds?t.rounds.concat(nacreColliders.rounds):nacreColliders.rounds;t.name=x>=nacreHeights.avenue.x0&&x<=nacreHeights.avenue.x1?'Nacre Heights avenue':'Angel City plaza';}
    for(const o of openDecks)if(x>=o.x0-1.2&&x<=o.x1+1.2&&z>=o.z0-1.2&&z<=o.z1+1.2)t.rounds=t.rounds?t.rounds.concat(o.posts):o.posts;
    if(x>=pierStairs.x0-1.2&&x<=pierStairs.x1+1.2&&z>=pierStairs.z0-1.2&&z<=pierStairs.z1+1.2)t.solids=t.solids?t.solids.concat(pierStairs.solids):pierStairs.solids;
    if(x>=pavilionFloor.x0-1.2&&x<=pavilionFloor.x1+1.2&&z>=pavilionFloor.z0-1.2&&z<=pavilionFloor.z1+1.2)t.rounds=t.rounds?t.rounds.concat(pavilionColumns):pavilionColumns;
@@ -481,5 +525,5 @@ const eastRoof={id:'east',name:'Lantern balcony',x0:60,x1:91,z0:150,z1:207,heigh
  // under the hollow roof deck. terrain() adds it; terrainBase() is the same ground
  // without it (the beach sand overlay and the dune stay at their own heights).
  function terrain(x,z){const t=terrainBase(x,z),F=pavilionFloor;if(x>=F.x0&&x<=F.x1&&z>=F.z0&&z<=F.z1&&t.height<F.h){t.height=F.h;t.slopeX=0;t.slopeZ=0;t.name='Opal pavilion floor';}return t;}
- return {terrain,terrainBase,bounds,coreZ0,bowls,bowlAt,bowlHeight,rims,roof,hill,wall,wallStart,landingPad,roofPad,landingStart,roofs,walls,ramps,pads,rails,starts,bridge,riviera,pavilionFloor,pavilionColumns,nacreHeights,lobby,hotelColliders,skyClimbs,stairs,area:2*bounds.x*(bounds.z1-bounds.z0)};
+ return {terrain,terrainBase,bounds,coreZ0,bowls,bowlAt,bowlHeight,rims,roof,hill,wall,wallStart,landingPad,roofPad,landingStart,roofs,walls,ramps,pads,rails,starts,bridge,riviera,pavilionFloor,pavilionColumns,nacreHeights,nacreColliders,lobby,hotelColliders,skyClimbs,stairs,area:2*bounds.x*(bounds.z1-bounds.z0)};
 });

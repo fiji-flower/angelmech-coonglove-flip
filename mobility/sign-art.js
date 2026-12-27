@@ -624,6 +624,9 @@ def('lido-nacre',1024,512,(c,W,H,t,still)=>{lidoCompose(c,W||1024,H||512,t||0,!!
 // the gate is 1024 x 256, the apartments board is 1024 x 512.
 def('nacre-heights-gate',1024,256,(c,W,H,t,still)=>{hgCompose(c,W||1024,H||256,t||0,!!still,'NACRE HEIGHTS');});
 def('moon-basin-apartments',1024,512,(c,W,H,t,still)=>{hgCompose(c,W||1024,H||512,t||0,!!still,'MOON BASIN APARTMENTS');});
+// ANGEL CITY (27 Dec 2026): the arch marquee over the Nacre Heights avenue uses
+// the same calm 54 s sun cycle and reflective chrome marquee with the title ANGEL CITY.
+def('angel-city-arch',1024,256,(c,W,H,t,still)=>{hgCompose(c,W||1024,H||256,t||0,!!still,'ANGEL CITY');});
 def('moon-basin-tv',768,1536,(c,W,H,t,still)=>{mbTvCompose(c,W||768,H||1536,t||0,!!still);});
 def('tower-opal-arms',1024,512,(c,W,H)=>{
   bg(c,W,H,[[0,'#0b0628'],[.4,'#241552'],[.75,'#5a2a8e'],[1,'#b24aa8']]);

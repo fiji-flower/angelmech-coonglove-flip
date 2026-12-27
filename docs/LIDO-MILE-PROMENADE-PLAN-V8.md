@@ -4,6 +4,8 @@
 
 **Map for this document:** `docs/lido-mile-map-v8.png` (3950 × 8340 px, plan scale 4 px = 1 m, north up). Four panels in one frame (X −340…380 m, Y 0…664 m): **bottom floor** (y 0) on top, **first floor** (y +16.0 m) below, the **vertical view** (sections A–A′ and B–B′) of v7, and the new **clearance view** at the bottom. Redraw with `python tools/make-promenade-v8.py` from the `coonglove-flip` folder (needs Pillow and the Georgia, Calibri and Consolas fonts in `C:/Windows/Fonts`).
 
+> **Build status — 27 Dec 2026.** The creator approved this plan and build 1 is now in the game: Angel City on the Nacre Heights slab, with Nacre Heights open to ride and to walk (see `docs/ANGEL-CITY-BUILD-1.md`). The full two-floor Nacre Promenade in this plan is not built yet. Creator answers: **N34** — keep the park open above +16.0 m; no balcony and no skybridge over the park now. **N35** — the skybridge is deferred to a later pass.
+
 ---
 
 ## 1. What the creator asked for on 27 Dec (seventh brief)
@@ -101,6 +103,8 @@ Panel 4 of `docs/lido-mile-map-v8.png` (y 7028–8208 px) holds three parts:
 
 - **N34.** The +16.0 m first floor gives 6.34 m of clear air or more over the whole park. Keep the park fully open above, or add a balcony or skybridge from the first floor out over the park?
 - **N35.** A skybridge from the south terrace (Y 510, +16.0 m) to the Moon Basin Apartments roof (Y 611.6, 15.96 m) would be level and 101.6 m long, over the park east side (at Dreampunk Relay 8.19 m below). Build it?
+- **Answer (27 Dec 2026):** N34 — keep the park open above +16.0 m. No balcony and no skybridge over the park now.
+- **Answer (27 Dec 2026):** N35 — the skybridge is deferred to a later pass, after Angel City build 1 is in place.
 - Still open from v6 and v7: N13, N15, N20, N22, N25, N28, N29, N30–N33.
 
 ---

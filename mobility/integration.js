@@ -32,7 +32,7 @@ window.TuesdayMobility=(()=>{
     description:'Measured, surgical momentum. Stronger magnetic engagement, grip recovery and glide along rails. Geometry, carve, reverse and vault with intention.',
     overrides:{drag:.07,carveGrip:1.0,grip:5.0,counterGrip:1.55,railReach:1.42,railDrag:.043,wallCaptureRange:4.55}}
  };
- const routes=[['freestyle','Freestyle kicker'],['bowl','Venice bowls'],['reversal','Reversal court'],['flow','Wall → rail → roof'],['speed','Longline speedway'],['ridge','Breakwater descent'],['carve','Carving court'],['cable','Pearl cable'],['promenade','Coral railing'],['moonspire','Moonspire roof'],['lantern','Lantern balcony'],['balcony','Balcony grind'],['moonwall','Moon Basin wall'],['seam','Pearl seam'],['riviera','Nacre Riviera'],['lido','Lido Nacre beach']];
+ const routes=[['freestyle','Freestyle kicker'],['bowl','Venice bowls'],['reversal','Reversal court'],['flow','Wall → rail → roof'],['speed','Longline speedway'],['ridge','Breakwater descent'],['carve','Carving court'],['cable','Pearl cable'],['promenade','Coral railing'],['moonspire','Moonspire roof'],['lantern','Lantern balcony'],['balcony','Balcony grind'],['moonwall','Moon Basin wall'],['seam','Pearl seam'],['riviera','Nacre Riviera'],['lido','Lido Nacre beach'],['heights','Angel City avenue']];
  // Freeride Pier terrain screen looks (23 Dec 2026): visual-only floor paints.
  // 'original' keeps the pastel pavers deck; every other id is painted by
  // mobility/terrain-screen.js on one live canvas mapped across the park floor.
@@ -127,7 +127,9 @@ window.TuesdayMobility=(()=>{
  function register(){
    for(const m of mounts)D.rooms.coonglove.objects.push({id:m.anchor,name:'Inspect '+profiles[m.id].name+' · '+profiles[m.id].owner+'’s workstation',x:70.15,z:m.z,y:m.y,reach:2.05});
    D.rooms.quay.objects.push({...dock});
-   D.rooms.freeride={name:'Nacre Freeride Pier',sub:'Coastal mobility court',bounds:[-C.bounds.x*PARK_SCALE,C.bounds.x*PARK_SCALE,C.bounds.z0*PARK_SCALE,C.bounds.z1*PARK_SCALE],start:pad('moonmilk','freestyle'),walls:[],objects:[]};
+   // Angel City build 1 (27 Dec 2026): the Freeride Pier room now reaches the
+   // Nacre Heights bay (x ±111, z 304..431); the south and west park edges stay.
+   D.rooms.freeride={name:'Nacre Freeride Pier',sub:'Coastal mobility court · Angel City',bounds:[-C.nacreHeights.play.x1*PARK_SCALE,C.nacreHeights.play.x1*PARK_SCALE,C.bounds.z0*PARK_SCALE,C.nacreHeights.play.z1*PARK_SCALE],start:pad('moonmilk','freestyle'),walls:[],objects:[]};
  }
  register();
  const glow=v=>({glow:v}), hex=c=>'#'+c.map(v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0')).join(''),rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
@@ -899,7 +901,7 @@ window.TuesdayMobility=(()=>{
    const sg=(x,y,z,w,h,text,bg,fg,opt)=>G.sign?.(p,x*K,y*K,z*K,w*K,h*K,text,bg,fg,opt);
    const bb=(x,y,z,w,h,id,rot=0,opt)=>{if(!G.art||!window.NacreSignArt)return null;const [width,height]=window.NacreSignArt.size(id);const n=G.art(p,x*K,y*K,z*K,w*K,h*K,id,window.NacreSignArt.painter(id),{width,height,...(opt||{})});if(n)n.r[1]=rot;return n;};
    const sgr=(x,y,z,w,h,text,bg,fg,rot=0,opt={})=>{const n=G.sign?.(p,x*K,y*K,z*K,w*K,h*K,text,bg,fg,opt);if(n)n.r[1]=rot;return n;};
-   const atArr=a=>[a[0]*K,a[1]*K,a[2]*K],dyn={lanterns:[],beacons:[],palms:0,hgLast:-100,hgStill:false,mbTvLast:-100,mbTvStill:false,mbTvStation:'',mbTvRev:-1};
+   const atArr=a=>[a[0]*K,a[1]*K,a[2]*K],dyn={lanterns:[],beacons:[],halos:[],palms:0,hgLast:-100,hgStill:false,mbTvLast:-100,mbTvStill:false,mbTvStation:'',mbTvRev:-1};
    const palA=['#f4c8dc','#f7d9b8','#c9b9ff','#a9eef0','#b8f6d9','#ffd3ea'],winCols=['#9ff4ff','#ffb3e2','#ffeaa6','#c9b8ff'];
    // --- Shared pastel vaporwave palm ---
    const palmCols=['#9ff2df','#ffb9df','#c9b6ff','#aee8ff'];
@@ -913,6 +915,15 @@ window.TuesdayMobility=(()=>{
        G.tri(p,[crown,m1,tip,crown,tip,m2].map(atArr),palmCols[(seed+j)%4],{glow:.4,texture:'plain'});}
      bl(crown[0],crown[1]-.35,crown[2],.5,.5,.5,'#8b6f9a',7,4,{});bl(crown[0]+.5,crown[1]-.55,crown[2]+.2,.3,.3,.3,'#ffe6b8',6,4,gl(.55));
    };
+    // Angel City helpers (27 Dec 2026): a neon halo ring (plane 'y' flat in XZ,
+    // plane 'z' upright in XY, local metres) and a layered feather wing.
+    const acRing=(par,rad,tube,col,gv,axis='y',seg=26)=>{for(let i=0;i<seg;i++){const a0=i*TAU2/seg,a1=(i+1)*TAU2/seg,c0=Math.cos(a0)*rad*K,s0=Math.sin(a0)*rad*K,c1=Math.cos(a1)*rad*K,s1=Math.sin(a1)*rad*K;if(axis==='z')beam(G,par,[c0,s0,0],[c1,s1,0],tube*K,col,gl(gv));else beam(G,par,[c0,0,s0],[c1,0,s1],tube*K,col,gl(gv));}};
+    const acWing=(rx,ry,rz,side,angs,lens,cols,spread=.26,drop=.3)=>{
+      for(let j=0;j<angs.length;j++){
+        const th=angs[j]*Math.PI/180,L=lens[j],dx=side*Math.cos(th),dy=Math.sin(th),ox=rx+side*j*spread,oy=ry-j*drop,R=[ox,oy,rz],T=[ox+dx*L,oy+dy*L,rz],M=[ox+dx*L*.44,oy+dy*L*.44,rz],w=(.5+.16*Math.sin(j*1.1+1.2))*(.55+L/9.5),px=-dy*w,py=dx*w,A=[M[0]+px,M[1]+py,rz],B=[M[0]-px,M[1]-py,rz];
+        G.tri(p,[R,A,T,R,T,B].map(atArr),cols[j%cols.length],{glow:.72,texture:'plain'});
+        tb(R,T,.055,'#ffe4a8',gl(.6));
+      }};
    // --- Moon Basin Apartments: tall pastel tile tower above the magnet ramp.
    // The ground floor is a real hollow hotel lobby (furniture, pillars, door and
    // three open fly-in windows); its physics colliders live in
@@ -1196,14 +1207,146 @@ window.TuesdayMobility=(()=>{
        for(const dx of [-12.2,12.2]){const b=G.group(p,(cx+dx)*K,(yC+6.5)*K,(t.z0-.76)*K);b.dynamic=true;G.ball(b,0,0,0,.42*K,.42*K,.42*K,dx<0?'#fff0c2':'#ffd0e4',8,5,gl(.9));dyn.beacons.push({g:b,baseY:(yC+6.5)*K,phase:ti*1.3+(dx<0?.4:1.7),amp:.2});}
      });
    }
+   // --- Angel City build 1 (27 Dec 2026): the retrofuturist angel quarter on the Nacre Heights slab ---
+   // Gold spin halos over the six skyline crowns, the ANGEL CITY arch over the
+   // avenue, the Halo Court floor medallion, the Sky Circle sunburst plaza and
+   // its Seraph spire, eight halo ring lamps, four benches, the north and side
+   // balustrades, a pastel plot grid on the east half and a north sea strip.
+   {
+     const AC=H.angelCity,ar=AC.arch,sr=AC.seraph,gold='#ffe2a6',goldL='#fff4d6',pinkN='#ff9fe0',cyanN='#8fe9ff',lilacN='#c9b6ff';
+     // Six golden halos over the skyline tower crowns (flat rings that spin around the crown beacon).
+     H.towers.forEach((t,ti)=>{
+       const cx=(t.x0+t.x1)/2,cz=(t.z0+t.z1)/2,hy=t.h+4.55,hr=2.9,tilt=.16,spin=.5+ti*.09;
+       const g=G.group(p,cx*K,hy*K,cz*K);g.dynamic=true;const s=G.group(g,0,0,0);s.dynamic=true;
+       acRing(g,hr,.2,gold,.92,'y');acRing(g,hr-.62,.075,goldL,.96,'y');
+       for(const k of [0,1]){const a=k*Math.PI+ti*.5,pg=G.group(s,Math.cos(a)*hr*K,0,Math.sin(a)*hr*K);pg.dynamic=true;G.ball(pg,0,0,0,.34*K,.3*K,.34*K,k?'#ffd6ec':goldL,8,5,gl(.95));dyn.lanterns.push({g:pg,baseY:0,phase:ti*1.3+k*2.1,amp:.22});}
+       dyn.halos.push({g,s,base:ti*.35,tilt,spin,axis:'y'});
+     });
+     // ANGEL CITY arch over the avenue at z 428.4.
+     {
+       const gx=ar.x,gz=ar.z,hw=ar.boardW/2;
+       for(const side of [-1,1]){
+         const px=gx+side*ar.col;
+         // Eight stacked pastel and chrome-tile pylon blocks, pink and cyan seam tubes.
+         for(let k=0;k<8;k++)bx(px,1.3+k*2.6,gz,3.4,2.52,2.6,k%3===1?'#e6ecfa':palA[(k+(side>0?2:0))%6],k%3===1?{texture:'tile',repeat:[2,1],glow:.3}:gl(.32));
+         for(const dz of [-1.36,1.36])tb([px,1.1,gz+dz],[px,20.4,gz+dz],.085,'#ffd0ea',gl(.8));
+         tb([px-side*1.78,1.2,gz+.9],[px-side*1.78,20.4,gz+.9],.11,pinkN,gl(.86));
+         tb([px-side*1.78,1.2,gz-.9],[px-side*1.78,20.4,gz-.9],.11,cyanN,gl(.84));
+         // Chrome capital, diamond beacon and two pearl lights.
+         cy(px,20.95,gz,.9,1.25,.3,8,'#e6ecfa',{texture:'metal',glow:.42});
+         const bg=G.group(p,px*K,21.75*K,gz*K);bg.dynamic=true;G.ball(bg,0,0,0,.78*K,.86*K,.78*K,side<0?'#fff0c2':'#ffd0e4',9,6,gl(.93));dyn.beacons.push({g:bg,baseY:21.75*K,phase:side<0?.6:2.3,amp:.22});
+         for(const dx of [-.92,.92]){const pg=G.group(p,(px+dx)*K,20.95*K,gz*K);pg.dynamic=true;G.ball(pg,0,0,0,.3*K,.3*K,.3*K,goldL,7,4,gl(.9));dyn.lanterns.push({g:pg,baseY:20.95*K,phase:(px+dx)*.2,amp:.1});}
+       }
+       // Glowing ANGEL CITY marquee cabinet and live painted art on the south face.
+       bx(gx,ar.boardY,gz+.35,ar.boardW+.9,ar.boardH+.7,.7,'#1c0e3a',{texture:'tile',repeat:[6,2],glow:.1});
+       bb(gx,ar.boardY,gz-.03,ar.boardW,ar.boardH,'angel-city-arch',Math.PI);
+       for(const side of [-1,1])tb([gx+side*(ar.col-1.72),12.75,gz],[gx+side*(ar.col-1.72),20.55,gz],.13,pinkN,gl(.9));
+       tb([gx-hw-.5,20.5,gz],[gx+hw+.5,20.5,gz],.14,cyanN,gl(.88));
+       tb([gx-hw-.5,12.75,gz],[gx+hw+.5,12.75,gz],.13,gold,gl(.88));
+       for(const [dx,col] of [[-hw-.3,'#fff0c2'],[hw+.3,'#ffd0e4'],[0,'#c9fbff']]){const pg=G.group(p,(gx+dx)*K,20.72*K,(gz-.15)*K);pg.dynamic=true;G.ball(pg,0,0,0,.4*K,.46*K,.4*K,col,8,5,gl(.92));dyn.lanterns.push({g:pg,baseY:20.72*K,phase:dx*.3,amp:.16});}
+       // Seven-ray gold sunburst crown above the marquee.
+       bl(gx,ar.sunY,gz-.05,1.5,1.5,.42,'#ffe6b0',12,6,gl(.92));bl(gx,ar.sunY,gz-.35,.82,.82,.24,'#fff8e0',10,5,gl(.96));
+       for(let k=-3;k<=3;k++){const a=Math.PI/2+k*.38,L=ar.sunL*(k===0?1:k%2===0?.94:.82),c=Math.cos(a),s=Math.sin(a);tb([gx+c*1.25,ar.sunY+s*1.25,gz+.1],[gx+c*L,ar.sunY+s*L,gz+.1],.13,gold,gl(.9));bl(gx+c*L,ar.sunY+s*L,gz+.1,.2,.2,.2,goldL,6,4,gl(.95));}
+       // Big tilted gold halo with a hot inner ring, a thin pink outer ring and four orbiting pearls.
+       { const g=G.group(p,gx*K,ar.haloY*K,gz*K);g.dynamic=true;const s=G.group(g,0,0,0);s.dynamic=true;
+         acRing(g,ar.haloR,.3,gold,.92,'y',34);acRing(g,ar.haloR-.55,.085,goldL,.97,'y',34);acRing(g,ar.haloR+.7,.075,pinkN,.86,'y',34);
+         for(let k=0;k<4;k++){const a=k*Math.PI/2+.55,pg=G.group(s,Math.cos(a)*ar.haloR*K,0,Math.sin(a)*ar.haloR*K);pg.dynamic=true;G.ball(pg,0,0,0,.42*K,.36*K,.42*K,k%2?goldL:'#ffd3ec',8,5,gl(.95));dyn.lanterns.push({g:pg,baseY:0,phase:k*1.57,amp:.2});}
+         dyn.halos.push({g,s,base:0,tilt:.16,spin:.34,axis:'y'});
+       }
+       // Twin eight-feather wings on the arch pillars, in front of the pylon faces.
+       const wAng=[82,72,62,52,42,32,22,12],wLen=[5.6,7.2,8.4,9.4,10.0,9.6,8.4,6.2],wCols=['#fff8ea','#ffeccf','#ffe0c8','#f7d9f0'];
+       for(const side of [-1,1]){const rx=gx+side*(ar.col-1.5);acWing(rx,20.3,gz-1.45,side,wAng,wLen,wCols,.3,.34);bl(rx,20.85,gz-1.45,.52,.52,.4,goldL,8,5,gl(.92));}
+     }
+     // Halo Court floor medallion under the arch (centre -64, 418.5, radius 8.2).
+     { const mx=AC.plaza.x,mz=AC.plaza.z,mr=AC.plaza.r;
+       cy(mx,.03,mz,mr,mr+.25,.08,26,'#2c2154',gl(.12));
+       cy(mx,.075,mz,mr*.63,mr*.65,.07,22,'#3d2d78',gl(.2));
+       cy(mx,.11,mz,mr*.2,mr*.22,.05,16,'#ffd3ec',gl(.5));
+       const mg=G.group(p,mx*K,.14*K,mz*K);acRing(mg,mr-.25,.14,gold,.86,'y',30);
+       for(let k=0;k<16;k++){const a=k*TAU2/16+.2,r0=mr*.66,r1=mr*(k%2?.9:.985);tb([mx+Math.cos(a)*r0,.14,mz+Math.sin(a)*r0],[mx+Math.cos(a)*r1,.14,mz+Math.sin(a)*r1],.095,k%2?cyanN:gold,gl(.82));}
+     }
+     // Sky Circle plaza (centre 48, 366): concentric discs, neon rings, 32 sunburst rays, gold sun dome and 12 floating sparkles.
+     { const cx=sr.x,cz=sr.z;
+       cy(cx,.03,cz,12.7,12.95,.12,30,'#2b1f56',gl(.12));
+       cy(cx,.1,cz,8.5,8.7,.08,26,'#3a2a74',gl(.18));
+       cy(cx,.14,cz,4.4,4.55,.07,20,'#4a3488',gl(.24));
+       const cg=G.group(p,cx*K,.17*K,cz*K);acRing(cg,12.45,.15,cyanN,.82,'y',36);acRing(cg,6.7,.13,pinkN,.84,'y',30);
+       for(let k=0;k<32;k++){const a=k*TAU2/32,r0=6.9,r1=[12.2,10.2,8.9,10.2][k%4];tb([cx+Math.cos(a)*r0,.16,cz+Math.sin(a)*r0],[cx+Math.cos(a)*r1,.16,cz+Math.sin(a)*r1],.1,k%2?lilacN:gold,gl(.8));}
+       bl(cx,.15,cz,1.75,.42,1.75,gold,14,6,gl(.85));bl(cx,.33,cz,.9,.36,.9,goldL,10,5,gl(.95));
+       for(let k=0;k<12;k++){const a=k*TAU2/12+.26,r=k%2?8.0:9.4,by=2.6+.5*Math.sin(k*1.9),pg=G.group(p,(cx+Math.cos(a)*r)*K,by*K,(cz+Math.sin(a)*r)*K);pg.dynamic=true;G.ball(pg,0,0,0,.27*K,.3*K,.27*K,k%3===0?'#ffd3ec':k%3===1?goldL:cyanN,7,4,gl(.94));dyn.lanterns.push({g:pg,baseY:by*K,phase:k*.8,amp:.5});}
+     }
+     // Eight halo ring lamps around the Sky Circle: a slender pole, a cross arm along z and three pearl globes each.
+     AC.ringLamps.forEach((l,k)=>{
+       cy(l.x,2.05,l.z,.15,.24,4.1,6,'#6f608c');cy(l.x,4.12,l.z,.34,.2,.2,8,'#e6ecfa',{texture:'metal',glow:.4});
+       tb([l.x,4.18,l.z-2.3],[l.x,4.18,l.z+2.3],.07,'#6f608c');
+       const tg=G.group(p,l.x*K,4.55*K,l.z*K);tg.dynamic=true;G.ball(tg,0,0,0,.46*K,.5*K,.46*K,['#fff0c2','#ffd0e4','#a9f1f4'][k%3],9,6,gl(.93));dyn.lanterns.push({g:tg,baseY:4.55*K,phase:k*1.1,amp:.14});
+       for(const sgn of [-1,1]){const eg=G.group(p,l.x*K,3.62*K,(l.z+sgn*2.3)*K);eg.dynamic=true;G.ball(eg,0,0,0,.26*K,.26*K,.26*K,k%2?'#ffd0e4':'#c9fbff',7,4,gl(.92));dyn.lanterns.push({g:eg,baseY:3.62*K,phase:k*1.1+sgn*.5,amp:.14});}
+     });
+     // Seraph at the heart of the Sky Circle: stepped plinth, four-segment octagonal spire, twin wings and upright halo.
+     {
+       const cx=sr.x,cz=sr.z,sp=sr.plinth;
+       cy(cx,.18,cz,sp,sp+.12,.36,28,'#d9c6f2',{texture:'tile',repeat:[12,1],glow:.2});
+       cy(cx,.5,cz,sp-.8,sp-.7,.28,24,'#c9b6ff',gl(.3));
+       cy(cx,.78,cz,sp-1.6,sp-1.5,.26,24,'#bfe9ee',gl(.34));
+       cy(cx,.9,cz,2.9,3.1,.12,20,'#e8eefc',{texture:'metal',glow:.5});
+       const segs=[[.9,1.9,12.4,1.7,'#f2d6e8'],[12.4,1.7,22.9,1.45,'#d7c7ff'],[22.9,1.45,32.4,1.15,'#bfe9ee'],[32.4,1.15,39.8,.5,'#f7e2ba']];
+       for(const [y0,r0,y1,r1,col] of segs)cy(cx,(y0+y1)/2,cz,r1,r0,y1-y0,8,col,{texture:'tile',repeat:[3,Math.max(2,Math.round((y1-y0)/2.4))],glow:.16});
+       for(const [y,r] of [[.98,1.93],[12.4,1.82],[22.9,1.57],[32.4,1.27]])cy(cx,y,cz,r+.08,r+.1,.55,8,'#e8eefc',{texture:'metal',glow:.46});
+       // Lit windows on the four cardinal faces of the spire.
+       const radAt=y=>{for(const [y0,r0,y1,r1] of segs)if(y<=y1)return r0+(r1-r0)*(y-y0)/(y1-y0);return .5;};
+       for(const [y0,y1] of [[3,9.5],[14,20.5],[24.2,30.4],[34,37.6]]){
+         const n=Math.max(2,Math.round((y1-y0)/2.6));
+         for(let k=0;k<n;k++){const y=y0+(k+.5)*(y1-y0)/n,r=radAt(y),col=winCols[(k+Math.round(y))%4];
+           bx(cx,y,cz+r-.03,.56,1.5,.22,col,gl(.86));bx(cx,y,cz-r+.03,.56,1.5,.22,col,gl(.86));bx(cx+r-.03,y,cz,.22,1.5,.56,col,gl(.86));bx(cx-r+.03,y,cz,.22,1.5,.56,col,gl(.86));}
+       }
+       // Pink and cyan neon seams that follow the taper on the south corners.
+       for(const sgn of [-1,1]){tb([cx+sgn*(radAt(1.2)+.05),1.2,cz+.32],[cx+sgn*(radAt(39.4)+.05),39.4,cz+.18],.085,sgn<0?pinkN:cyanN,gl(.86));tb([cx+sgn*.3,1.2,cz+radAt(1.2)+.05],[cx+sgn*.14,39.4,cz+radAt(39.4)+.05],.07,sgn<0?cyanN:pinkN,gl(.8));}
+       bl(cx,.92,cz,2.2,.28,2.2,'#fff0c2',12,5,gl(.88));
+       // Gold ball crown at the top of the spire.
+       bl(cx,40.05,cz,.72,.72,.72,'#ffe2a2',10,6,gl(.94));bl(cx,40.62,cz,.26,.26,.26,goldL,7,4,gl(.97));
+       // Twin eight-feather wings at the shoulders of the spire (y 15.6).
+       const wAng=[80,70,60,50,40,30,20,10],wLen=[5.4,7.0,8.2,9.2,9.8,9.4,8.2,6.0],wCols=['#fff8ea','#ffeccf','#ffe0c8','#f7d9f0'];
+       for(const side of [-1,1]){const rx=cx+side*1.1;acWing(rx,15.6,cz+.35,side,wAng,wLen,wCols,.26,.3);bl(rx,15.9,cz+.35,.5,.5,.42,goldL,8,5,gl(.92));}
+       // Upright halo behind the spire at y 33.6, radius 7.4: gold ring, hot inner ring, thin pink outer ring and four orbiting pearls; it leans back .16 rad.
+       const g=G.group(p,cx*K,sr.haloY*K,cz*K);g.dynamic=true;const s=G.group(g,0,0,0);s.dynamic=true;
+       acRing(g,sr.haloR,.3,gold,.92,'z',40);acRing(g,sr.haloR-.7,.11,goldL,.97,'z',40);acRing(g,sr.haloR+.72,.08,pinkN,.86,'z',40);
+       for(let k=0;k<4;k++){const a=k*Math.PI/2+.35,pg=G.group(s,Math.cos(a)*sr.haloR*K,Math.sin(a)*sr.haloR*K,.12*K);pg.dynamic=true;G.ball(pg,0,0,0,.46*K,.42*K,.4*K,k%2?goldL:'#ffd3ec',8,5,gl(.95));dyn.lanterns.push({g:pg,baseY:.12*K,phase:k*1.4,amp:.16});}
+       dyn.halos.push({g,s,base:0,tilt:.16,spin:.42,axis:'z'});
+     }
+     // Four Sky Circle benches (static, matching nacreColliders).
+     AC.benches.forEach(([cx,cz,w,d],bi)=>{
+       const alongX=w>=d,back=alongX?(cz<sr.z?-1:1):(cx<sr.x?-1:1),pc=bi%2?goldL:'#ffd3ec';
+       bx(cx,.5,cz,w,.14,d,'#f7cdea',gl(.34));
+       bx(cx,.27,cz,w-.5,.14,d-.3,'#e6ecfa',{texture:'metal',glow:.3});
+       for(const s1 of [-1,1]){if(alongX)bx(cx+s1*(w/2-.35),.2,cz,.16,.4,d-.24,'#e6ecfa',{texture:'metal',glow:.3});else bx(cx,.2,cz+s1*(d/2-.35),w-.24,.4,.16,'#e6ecfa',{texture:'metal',glow:.3});}
+       if(alongX)bx(cx,.84,cz+back*(d/2-.06),w,.56,.13,'#ffe2a8',gl(.44));else bx(cx+back*(w/2-.06),.84,cz,.13,.56,d,'#ffe2a8',gl(.44));
+       for(const s1 of [-1,1])bl(alongX?cx+s1*(w/2-.3):cx+back*(w/2-.06),1.18,alongX?cz+back*(d/2-.06):cz+s1*(d/2-.3),.17,.17,.17,pc,6,4,gl(.92));
+     });
+     // Balustrades: posts every 6 units with pearl caps, a gold top tube and a lilac mid tube along the north edge (z 431.25) and both side edges (x ±111.25).
+     { const nr=AC.rails.north;
+       for(let x=-108;x<=108.01;x+=6){bx(x,1.0,nr,.32,2.0,.32,'#f7d7ea',{texture:'tile',repeat:[1,1],glow:.2});bl(x,2.12,nr,.27,.27,.27,goldL,7,4,gl(.9));}
+       tb([-108,1.96,nr],[108,1.96,nr],.15,gold,gl(.8));tb([-108,1.08,nr],[108,1.08,nr],.085,lilacN,gl(.66));
+       for(const side of [-1,1]){const rx=side*AC.rails.side;
+         for(let z=306;z<=430.5;z+=6.2){bx(rx,1.0,z,.32,2.0,.32,'#dff2f6',{texture:'tile',repeat:[1,1],glow:.2});bl(rx,2.12,z,.27,.27,.27,goldL,7,4,gl(.9));}
+         tb([rx,1.96,304.5],[rx,1.96,nr],.15,gold,gl(.8));tb([rx,1.08,304.5],[rx,1.08,nr],.085,lilacN,gl(.66));
+         bx(rx,1.0,nr,.42,2.15,.42,'#f7d7ea',{texture:'tile',repeat:[1,1],glow:.22});bl(rx,2.2,nr,.34,.34,.34,goldL,8,5,gl(.92));
+       }
+     }
+     // Pastel plot grid on the east half: 12-unit cells from x -12 to 108 and z 308 to 428.
+     for(let x=-12;x<=108;x+=12)tb([x,.045,308],[x,.045,428],.04,'#b9a5ff',gl(.34));
+     for(let z=308;z<=428;z+=12)tb([-12,.045,z],[108,.045,z],.04,'#b9a5ff',gl(.34));
+     // North sea strip: the water meets the slab and closes the sea from park z 375 to 520.
+     bx(0,-3.571,447.5,928,.464,145,'#555680',{texture:'water',repeat:[40,16],glow:.12});
+   }
    // --- More pastel palms: park corners, apartment front and the city avenue ---
    for(const [x,z,h,lean,seed] of H.palms)palm(x,z,h,lean,seed);
    function animate(t,still,mood){
      if(typeof G.paintArt==='function'){
-       // The Nacre Heights gate and the 5x Moon Basin Apartments rooftop board share
-       // one calm billboard design, loop and marquee speed, so both repaint together.
-       if(still){if(dyn.hgStill!==true){dyn.hgStill=true;G.paintArt('nacre-heights-gate',0,true);G.paintArt('moon-basin-apartments',0,true);}}
-       else{dyn.hgStill=false;if(t-dyn.hgLast>=1/14){dyn.hgLast=t;G.paintArt('nacre-heights-gate',t,false);G.paintArt('moon-basin-apartments',t,false);}}
+       // The Nacre Heights gate, the 5x Moon Basin Apartments rooftop board and the
+       // ANGEL CITY arch share one calm billboard design, loop and marquee speed, so
+       // all repaint together.
+       if(still){if(dyn.hgStill!==true){dyn.hgStill=true;G.paintArt('nacre-heights-gate',0,true);G.paintArt('moon-basin-apartments',0,true);G.paintArt('angel-city-arch',0,true);}}
+       else{dyn.hgStill=false;if(t-dyn.hgLast>=1/14){dyn.hgLast=t;G.paintArt('nacre-heights-gate',t,false);G.paintArt('moon-basin-apartments',t,false);G.paintArt('angel-city-arch',t,false);}}
        // Moon Basin Apartments wall TV (25 Dec 2026): the NOW PLAYING screen on the
        // south wall repaints at 14 Hz, and at once when the park radio station or
        // the station art images change (so a held reduced-motion frame switches too).
@@ -1216,8 +1359,14 @@ window.TuesdayMobility=(()=>{
      const m=mood||{grow:1,swirl:0,hue:0},hue=m.hue||0;
      dyn.lanterns.forEach((d,i)=>{const g=d.g;if(still){g.p[1]=d.baseY;g.s=[1,1,1];return;}g.p[1]=d.baseY+d.amp*K*Math.sin(t*1.7+d.phase);const sc=1+.08*Math.sin(t*2.2+d.phase);g.s=[sc,sc,sc];});
      dyn.beacons.forEach((d,i)=>{const g=d.g;if(still){g.p[1]=d.baseY;g.s=[1,1,1];return;}g.p[1]=d.baseY+d.amp*K*Math.sin(t*1.15+i*1.7);const sc=1+.12*Math.sin(t*1.9+i*1.3);g.s=[sc,sc,sc];});
+     // Angel City halos (27 Dec 2026): flat halos ('y') turn like spinning crowns and
+     // their pearls orbit the other way; the upright Seraph halo ('z') turns in its
+     // own plane. Reduced motion holds each halo at its tilt and base angle.
+     dyn.halos.forEach(d=>{const g=d.g,s=d.s;if(still){g.r[0]=d.tilt;g.r[1]=d.base;s.r[1]=0;s.r[2]=0;return;}
+       if(d.axis==='z'){g.r[0]=d.tilt;g.r[1]=d.base;s.r[2]=t*d.spin;}
+       else{g.r[0]=d.tilt;g.r[1]=d.base+t*d.spin;s.r[1]=-t*(d.spin*1.7+.35);}});
    }
-   return {dyn,animate,palms:dyn.palms,apartment:H.apartments,towers:H.towers.length};
+   return {dyn,animate,palms:dyn.palms,apartment:H.apartments,towers:H.towers.length,halos:dyn.halos.length};
  }
  // Dream District: four climbable signalwave / slushwave / dreampunk edge towers
  // with sky-deck roofs, three ground-level installations, painted Venice bowl
@@ -1987,7 +2136,9 @@ window.TuesdayMobility=(()=>{
      {node:bigMoon,x:-24*wrapper,y:19*wrapper,z:horizon*wrapper,r:4.6*wrapper,baseS:1,weight:1,spin:1,hueRate:1,hue0:0,scale:1},
      {node:smallMoon,x:-12*wrapper,y:25*wrapper,z:(horizon-4)*wrapper,r:1.85*wrapper,baseS:1,weight:.72,spin:-1.45,hueRate:-1.35,hue0:.33,scale:1}
    ];
-   for(let i=0;i<12;i++){const x=-46+i*8.4,z=z1*SCALE+13+Math.sin(i*2.3)*4,h=3.8+2.5*(.5+.5*Math.sin(i*1.7));G.box(p,x,h/2-.6,z,2.1,h,2.3,'#60536f');G.box(p,x,h-.5,z,2.3,.16,2.5,i%3===0?'#d7bffa':'#a5e1dc',glow(.55));}
+   // 27 Dec 2026: the twelve dark horizon blocks move north across the water (park
+   // z 470..499), because their old row at park z 355 now stands inside Angel City.
+   for(let i=0;i<12;i++){const x=-46+i*8.4,z=(z1+150)*SCALE+8+Math.sin(i*2.3)*4,h=3.8+2.5*(.5+.5*Math.sin(i*1.7));G.box(p,x,h/2-.6,z,2.1,h,2.3,'#60536f');G.box(p,x,h-.5,z,2.3,.16,2.5,i%3===0?'#d7bffa':'#a5e1dc',glow(.55));}
 
    // Old course slab sits just under the deck. The south plaza is a deep pier block:
    // its floor slab is 0.15 units below the deepest pool floor, with outer skirts.
@@ -3183,10 +3334,14 @@ function create(G,root,state,{quay=false}={}){
          // hotel walls, pillars and furniture are solid colliders in the course terrain.
          // West of the park bound she must stay inside the bay, so its north and south
          // edges stop her softly instead of snapping her back to the park edge.
-         const bx=C.bounds.x-1,bz0=C.bounds.z0+1,bz1=C.bounds.z1-1,ez0=170,ez1=302,inBay=sim.z>ez0&&sim.z<ez1,xMin=inBay?-131.5:-bx;
-         if(sim.x<xMin||sim.x>bx||sim.z<bz0||sim.z>bz1){
-           if(!inBay&&sim.x<-bx&&z>ez0&&z<ez1){sim.z=clamp(sim.z,ez0+.05,ez1-.05);sim.x=clamp(sim.x,-131.5,bx);}
-           else{sim.x=clamp(sim.x,xMin,bx);sim.z=clamp(sim.z,bz0,bz1);}
+         // Angel City build 1 (27 Dec 2026): north of z 304 the Nacre Heights bay
+         // (x ±111, z 304..431) is open ground, so the old invisible wall at the
+         // park north edge (z 306) is gone there. The bay clamp keeps her 1 unit
+         // inside its edges; south of z 304 the park limits stay as they were.
+         const bx=C.bounds.x-1,bz0=C.bounds.z0+1,bz1=C.bounds.z1-1,ez0=170,ez1=302,NP=C.nacreHeights&&C.nacreHeights.play,inNacre=!!NP&&sim.z>NP.z0,xMin=inNacre?NP.x0+1:(sim.z>ez0&&sim.z<ez1?-131.5:-bx),xMax=inNacre?NP.x1-1:bx,zMax=inNacre?NP.z1-1:bz1;
+         if(sim.x<xMin||sim.x>xMax||sim.z<bz0||sim.z>zMax){
+           if(!inNacre&&sim.x<-bx&&z>ez0&&z<ez1){sim.z=clamp(sim.z,ez0+.05,ez1-.05);sim.x=clamp(sim.x,-131.5,bx);}
+           else{sim.x=clamp(sim.x,xMin,xMax);sim.z=clamp(sim.z,bz0,zMax);}
            sim.vx*=.35;sim.vz*=.35;sim.speed=Math.hypot(sim.vx,sim.vz);
          }
        }
@@ -3350,7 +3505,19 @@ function create(G,root,state,{quay=false}={}){
  // floor (the park terrain surface in the Freeride Pier).
  function parkY(room,x,z){if(room!=='freeride'||!C.terrain)return 0;return C.terrain(x/PARK_SCALE,z/PARK_SCALE).height*PARK_SCALE;}
  // On-foot park movement: hills and slopes yes, bowls no, inside the park bounds.
- function freerideWalk(s,x,z){if(!C.bounds)return false;const lx=x/PARK_SCALE,lz=z/PARK_SCALE,B=C.bounds;if(lx<-B.x+.5||lx>B.x-.5||lz<B.z0+.5||lz>B.z1-.5)return false;return !C.bowlAt(lx,lz);}
+ // On-foot park movement: hills and slopes yes, bowls no, inside the park bounds
+ // plus the Nacre Heights bay (x ±111, z 304..431) since Angel City build 1
+ // (27 Dec 2026). Inside the bay the Nacre solids and round posts are walls.
+ function freerideWalk(s,x,z){
+  if(!C.bounds)return false;
+  const lx=x/PARK_SCALE,lz=z/PARK_SCALE,B=C.bounds,NP=C.nacreHeights&&C.nacreHeights.play;
+  const bay=!!NP&&lx>=NP.x0+.5&&lx<=NP.x1-.5&&lz>=NP.z0&&lz<=NP.z1-.5,park=lx>=-B.x+.5&&lx<=B.x-.5&&lz>=B.z0+.5&&lz<=B.z1-.5;
+  if(!bay&&!park)return false;
+  if(C.bowlAt(lx,lz))return false;
+  const NC=C.nacreColliders;
+  if(NC&&bay){for(const q of NC.solids)if(lx>q.x0-.6&&lx<q.x1+.6&&lz>q.z0-.6&&lz<q.z1+.6)return false;for(const q of NC.rounds)if(Math.hypot(lx-q.x,lz-q.z)<q.r+.6)return false;}
+  return true;
+ }
  function makeParked(G,root,id,spot){
    const q=G.group(root);q.dynamic=true;q.p=[spot.x,parkY(spot.room,spot.x,spot.z)+.12,spot.z];q.r[1]=(spot.yaw||0)-Math.PI;
    board(G,q,valid(id)?id:'moonmilk','low').s=[.47,.47,.47];

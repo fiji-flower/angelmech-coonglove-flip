@@ -68,6 +68,14 @@ window.TuesdayChart = (() => {
       for(const r of C.rails){ctx.strokeStyle=r.color;ctx.lineWidth=small?1:1.5;ctx.beginPath();r.points.forEach((pt,i)=>i?ctx.lineTo(x(pt[0]*S),z(pt[2]*S)):ctx.moveTo(x(pt[0]*S),z(pt[2]*S)));ctx.stroke();}
       ctx.fillStyle="rgba(96,158,255,.26)";ctx.strokeStyle="#9fd8ff";ctx.lineWidth=1;
       for(const bw of (C.bowls||[]))for(const c of bw.points){ctx.beginPath();ctx.arc(x(c[0]*S),z(c[1]*S),c[2]*S*a,0,Math.PI*2);ctx.fill();ctx.stroke();}
+      // Angel City build 1 (27 Dec 2026): Nacre Heights avenue, skyline towers and Sky Circle.
+      if(C.nacreHeights){const H=C.nacreHeights,AC=H.angelCity;
+        ctx.fillStyle="rgba(185,150,255,.18)";ctx.fillRect(x(H.avenue.x0*S),z(H.city.z0*S),x(H.avenue.x1*S)-x(H.avenue.x0*S),z(H.play.z1*S)-z(H.city.z0*S));
+        ctx.fillStyle="#3c2a66";ctx.strokeStyle="#ffd6a8";ctx.lineWidth=1;
+        for(const t of H.towers){ctx.fillRect(x(t.x0*S),z(t.z0*S),Math.max(2,x(t.x1*S)-x(t.x0*S)),Math.max(2,z(t.z1*S)-z(t.z0*S)));}
+        ctx.strokeStyle="#ffe2a8";ctx.beginPath();ctx.arc(x(AC.seraph.x*S),z(AC.seraph.z*S),AC.seraph.r*S*a,0,Math.PI*2);ctx.stroke();
+        ctx.fillStyle="#fff0c2";ctx.fillRect(x(AC.arch.x*S)-3,z(AC.arch.z*S)-1,6,2);
+      }
     }
     if(window.TuesdayMobility&&state.room==="coonglove"){for(const m of TuesdayMobility.mounts){ctx.fillStyle=TuesdayMobility.profiles[m.id].color;ctx.beginPath();ctx.arc(x(m.x),z(m.z),small?3:5,0,Math.PI*2);ctx.fill();}}
     if(window.TuesdayMobility&&state.room==="quay"&&TuesdayMobility.available(state,TuesdayMobility.dock.id)){const d=TuesdayMobility.dock;ctx.fillStyle="#8ff5d2";ctx.beginPath();ctx.arc(x(d.x),z(d.z),small?3:5,0,Math.PI*2);ctx.fill();}
