@@ -107,7 +107,8 @@ window.TuesdayMobility=(()=>{
  function parkedFields(m){
    const p=m.parked&&typeof m.parked==='object'?m.parked:null,room=p&&typeof p.room==='string'?D.rooms[p.room]:null,b=room?.bounds;
    const parked=p&&room&&[p.x,p.z,p.yaw].every(Number.isFinite)&&p.x>=b[0]&&p.x<=b[1]&&p.z>=b[2]&&p.z<=b[3]?{room:p.room,x:p.x,z:p.z,yaw:p.yaw}:null;
-   return {parked,carrying:!parked&&m.carrying===true};
+   const riding=!parked&&m.riding===true;
+   return {parked,carrying:!parked&&!riding&&m.carrying===true,riding};
  }
  function init(s,raw={}){
    const m=raw.mobility||{},board=valid(m.board)?m.board:'',look=validTerrainLook(m.terrainLook)?m.terrainLook:DEFAULT_TERRAIN_LOOK;activeTerrainLook=look;radioStation=m.station==='echoddt'?'echoddt':'aquarium';
@@ -118,6 +119,12 @@ window.TuesdayMobility=(()=>{
      if(!board){s.mobility.board='moonmilk';s.mobility.selected=true;}
      if(!Number.isFinite(s.x)||!Number.isFinite(s.z)){[s.x,s.z,s.yaw]=pad(s.mobility.board,s.mobility.route);s.face=s.yaw;}
    }
+   // Riding is only valid outside; indoors the board rests on its wall mount.
+   if(s.room!=='quay'&&s.room!=='freeride')s.mobility.riding=false;
+   // Board in hand (27 Dec 2026): saved mid-ride cards from before the riding flag kept
+   // no board at all in the pier or on the quay. The board waits beside her feet there,
+   // so she can mount it again right where she stands.
+   if((s.room==='freeride'||s.room==='quay')&&s.mobility.selected&&!s.mobility.parked&&!s.mobility.carrying&&!s.mobility.riding&&Number.isFinite(raw.x)&&Number.isFinite(raw.z))s.mobility.parked={room:s.room,x:s.x,z:s.z,yaw:s.face};
    return s;
  }
  function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobility.board=id;s.mobility.selected=true;s.mobility.route=profiles[id].route;return true;}

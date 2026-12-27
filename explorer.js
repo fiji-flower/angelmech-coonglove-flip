@@ -58,12 +58,19 @@ window.TuesdayExplorer = (() => {
     function parkCarried(){if(ride||!state.mobility?.carrying)return false;
       const f=state.face,b=room.bounds,free=(x,z)=>x>=b[0]&&x<=b[1]&&z>=b[2]&&z<=b[3]&&!blockedAt(x,z);
       const spot=[[state.x-Math.sin(f)*.8,state.z-Math.cos(f)*.8],[state.x+Math.cos(f)*.75,state.z-Math.sin(f)*.75],[state.x-Math.cos(f)*.75,state.z+Math.sin(f)*.75],[state.x+Math.sin(f)*.8,state.z+Math.cos(f)*.8]].find(([x,z])=>free(x,z))||[state.x,state.z];
-      state.mobility.carrying=false;state.mobility.parked={room:state.room,x:spot[0],z:spot[1],yaw:state.face};syncBoard();return true;}
-    function mountBoard(){if(ride||!Mob||!state.mobility?.selected)return false;if(state.room!=="quay"&&state.room!=="freeride")return false;if(!state.mobility.carrying&&!nearParked())return false;if(blockedAt(state.x,state.z))return false;
-      const px=state.x,pz=state.z,pyaw=state.face;dropCarry();dropParked();clearKeys();skyPrev=null;state.mobility.carrying=false;state.mobility.parked=null;
+      state.mobility.riding=false;state.mobility.carrying=false;state.mobility.parked={room:state.room,x:spot[0],z:spot[1],yaw:state.face};syncBoard();return true;}
+    // Ride start shared by mounting and by a loaded card. The riding flag is part of the
+    // saved board state, so a reload while riding puts her back on the board at her spot.
+    function beginRide(px,pz,pyaw){
+      dropCarry();dropParked();clearKeys();skyPrev=null;
       ride=state.room==="quay"?Mob.create(G,sceneRoot,state,{quay:true}):Mob.create(G,sceneRoot,state);
       if(state.room==="freeride")ride.reset(state.mobility.route,{x:px/Mob.PARK_SCALE,z:pz/Mob.PARK_SCALE,yaw:pyaw+Math.PI});
-      ride.attach(actor);if(actorShadow)actorShadow.visible=false;if(prefs?.audioEnabled)Mob.unlock?.(prefs);focus=null;cinematic=null;eye=null;look=null;render.setRoot(sceneRoot);findNear(true);rideReportAt=0;hooks.ride?.(ride.status());return true;}
+      ride.attach(actor);if(actorShadow)actorShadow.visible=false;if(prefs?.audioEnabled)Mob.unlock?.(prefs);focus=null;cinematic=null;eye=null;look=null;render.setRoot(sceneRoot);findNear(true);rideReportAt=0;hooks.ride?.(ride.status());return true;
+    }
+    function restoreRide(){if(ride||!Mob||!actor||!sceneRoot)return false;const m=state?.mobility;if(!m?.selected||!m.riding||(state.room!=="quay"&&state.room!=="freeride"))return false;return beginRide(state.x,state.z,state.face);}
+    function mountBoard(){if(ride||!Mob||!state.mobility?.selected)return false;if(state.room!=="quay"&&state.room!=="freeride")return false;if(!state.mobility.carrying&&!nearParked())return false;if(blockedAt(state.x,state.z))return false;
+      const px=state.x,pz=state.z,pyaw=state.face;state.mobility.carrying=false;state.mobility.parked=null;state.mobility.riding=true;
+      return beginRide(px,pz,pyaw);}
     // Stop rule (25 Dec 2026): she must be at a full stop with polarity lock on to step off.
     function rideStopReady(){const s=ride?.status?.()?.sim;return !!s&&!s.airborne&&s.grounded!==false&&Math.abs(s.speed||0)<=.08&&s.telemetry?.mode==="Polarity lock";}
     function parkRide(){if(!ride)return false;
@@ -71,11 +78,11 @@ window.TuesdayExplorer = (() => {
       const bx=state.x,bz=state.z,byaw=state.yaw,f=state.face,b=room.bounds,free=(x,z)=>x>=b[0]&&x<=b[1]&&z>=b[2]&&z<=b[3]&&!blockedAt(x,z);
       const off=[[Math.cos(f)*.68,-Math.sin(f)*.68],[-Math.cos(f)*.68,Math.sin(f)*.68],[Math.sin(f)*.68,Math.cos(f)*.68]].find(([dx,dz])=>free(bx+dx,bz+dz));
       if(off){state.x=bx+off[0];state.z=bz+off[1];}actor.root.p=[state.x,floorAt(state.x,state.z),state.z];
-      if(state.mobility){state.mobility.carrying=false;state.mobility.parked={room:state.room,x:bx,z:bz,yaw:byaw};}
+      if(state.mobility){state.mobility.riding=false;state.mobility.carrying=false;state.mobility.parked={room:state.room,x:bx,z:bz,yaw:byaw};}
       liftParked();eye=null;look=null;render.setRoot(sceneRoot);findNear(true);hooks.ride?.(null);return true;}
     function stepOffBoard(){if(!ride)return false;if(ride.status&&!rideStopReady())return false;return parkRide();}
     function setRoom(s){
-      keeper?.clear();keeper=null;ride?.dispose();ride=null;dropCarry();dropParked();Mob?.silence();mountUpdate=null;dockModel=null;skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};skyPrev=null;state=s;room=D.rooms[s.room];relocateIfNecessary();const root=sceneRoot=G.group();
+      keeper?.clear();keeper=null;ride?.dispose();ride=null;dropCarry();dropParked();Mob?.silence();mountUpdate=null;dockModel=null;skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};skyPrev=null;state=s;room=D.rooms[s.room];if(s.mobility&&s.room!=="quay"&&s.room!=="freeride")s.mobility.riding=false;relocateIfNecessary();const root=sceneRoot=G.group();
       env=window.TuesdayPlaces.build(G,root,s.room);actor=M.fiji(G,root);
       if(Mob&&["quay","coonglove"].includes(s.room))mountUpdate=Mob.makeMounts(G,root,s.room==="coonglove");
       if(Mob&&s.room==="quay"&&Mob.available(s,Mob.dock.id))dockModel=Mob.makeDock(G,root);
@@ -94,7 +101,7 @@ window.TuesdayExplorer = (() => {
       // on top of the board as a dark disc on the deck.
       actorShadow=G.cylinder(actor.root,0,.015,0,.28,.28,.008,12,"#57445e");actorShadow.s[2]=.71;actorShadow.visible=!ride;
       actor.root.p=[s.x,floorAt(s.x,s.z),s.z];actor.root.r[1]=s.face;syncBoard();env.door&&(env.door.r[1]=0);
-      render.setRoot(root);last=0;walkSpeed=0;eye=null;look=null;doorTime=null;focus=null;vertical=0;clearKeys();
+      render.setRoot(root);last=0;walkSpeed=0;eye=null;look=null;doorTime=null;focus=null;vertical=0;clearKeys();restoreRide();
       hooks.ride?.(ride?.status()||null);canvas.dataset.friendshipCue="false";canvas.dataset.captureCue="false";canvas.dataset.renderer=render.mode;canvas.dataset.room=s.room;findNear(true);resize();frameOnce(0,true);
     }
     function resize(){

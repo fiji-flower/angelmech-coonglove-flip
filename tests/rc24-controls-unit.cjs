@@ -3254,6 +3254,43 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
   console.log('PASS RC24 board in the world: K alone carries or sets down after 2 s, K + L parks or mounts after 2 s, the board keeps its .47 look and stays parked where she steps off, wall mount defaults to the under-arm carry, indoor rooms hold the board under her arm, full stop with polarity lock to step off, freeride walks hills but not bowls');
 }
 
+// 2w-riding. Board saved while riding (27 Dec 2026, synced from the second
+// dashboard): a card saved mid-ride keeps mobility.riding, so a reload puts
+// Fiji back on the board at her saved spot and heading in the Freeride Pier or
+// on the quay. Mob.init clears riding indoors, lets a parked board win over a
+// stale riding flag, and heals old pier or quay saves that lost their board by
+// parking it at her feet. explorer.js beginRide / restoreRide start the ride on
+// room load; parkRide, parkCarried, setRoom and launchPier clear the flag.
+{
+  const rd = f => fs.readFileSync(path.join(dir, f), 'utf8');
+  const exSrc = rd('explorer.js'), iface = rd('interface.js'), integ = rd('mobility/integration.js');
+  const rideCard = Mob.init({ room: 'freeride', x: -26, z: 135, face: .3, yaw: 0 }, { x: -26, z: 135, mobility: { board: 'moonmilk', selected: true, route: 'heights', riding: true } });
+  assert(rideCard.mobility.riding === true && rideCard.mobility.parked === null && rideCard.mobility.carrying === false && rideCard.mobility.board === 'moonmilk' && rideCard.mobility.route === 'heights', 'a pier card saved while riding keeps riding with no parked or carried board');
+  const indoorRide = Mob.init({ room: 'shop', x: 0, z: 0, face: 0 }, { x: 0, z: 0, mobility: { board: 'moonmilk', selected: true, riding: true } });
+  assert(indoorRide.mobility.riding === false, 'riding is cleared when a card loads indoors');
+  const parkWins = Mob.init({ room: 'freeride', x: 10, z: 100, face: 0 }, { x: 10, z: 100, mobility: { board: 'moonmilk', selected: true, riding: true, parked: { room: 'freeride', x: 11, z: 100, yaw: 0 } } });
+  assert(parkWins.mobility.parked.x === 11 && parkWins.mobility.riding === false, 'a parked board wins over a stale riding flag');
+  const rideWins = Mob.init({ room: 'quay', x: 1, z: 2, face: 0 }, { x: 1, z: 2, mobility: { board: 'moonmilk', selected: true, carrying: true, riding: true } });
+  assert(rideWins.mobility.riding === true && rideWins.mobility.carrying === false && rideWins.mobility.parked === null, 'carrying and riding cannot both hold; riding wins');
+  const oldPier = Mob.init({ room: 'freeride', x: 12, z: 120, face: .5 }, { x: 12, z: 120, mobility: { board: 'moonmilk', selected: true } });
+  assert(oldPier.mobility.parked.room === 'freeride' && oldPier.mobility.parked.x === 12 && oldPier.mobility.parked.z === 120 && oldPier.mobility.parked.yaw === .5 && oldPier.mobility.riding === false, 'an old pier save that lost its board gets the board parked at her feet');
+  const oldQuay = Mob.init({ room: 'quay', x: 1.2, z: 3.4, face: 0 }, { x: 1.2, z: 3.4, face: 0, mobility: { board: 'moonmilk', selected: true } });
+  assert(oldQuay.mobility.parked.room === 'quay' && oldQuay.mobility.parked.x === 1.2 && oldQuay.mobility.parked.z === 3.4 && oldQuay.mobility.riding === false, 'an old quay save that lost its board gets the board parked at her feet');
+  const carriedCard = Mob.init({ room: 'freeride', x: 5, z: 50, face: 0 }, { x: 5, z: 50, mobility: { board: 'moonmilk', selected: true, carrying: true } });
+  assert(carriedCard.mobility.parked === null && carriedCard.mobility.carrying === true && carriedCard.mobility.riding === false, 'a card with the board under her arm is not healed into a parked board');
+  const unselected = Mob.init({ room: 'quay', x: 1, z: 2, face: 0 }, { x: 1, z: 2, mobility: { board: 'no-such-board' } });
+  assert(unselected.mobility.parked === null && unselected.mobility.riding === false, 'a card with no selected board is not healed into a parked board');
+  const freshCard = Mob.init({ room: 'quay', x: .18, z: 7.55, face: 0 }, {});
+  assert(freshCard.mobility.parked === null && freshCard.mobility.carrying === false && freshCard.mobility.riding === false, 'a fresh card still starts with the board on its wall mount');
+  assert(/function beginRide\(px,pz,pyaw\)\{/.test(exSrc) && /function restoreRide\(\)\{if\(ride\|\|!Mob\|\|!actor\|\|!sceneRoot\)return false;const m=state\?\.mobility;if\(!m\?\.selected\|\|!m\.riding\|\|\(state\.room!=="quay"&&state\.room!=="freeride"\)\)return false;return beginRide\(state\.x,state\.z,state\.face\);\}/.test(exSrc) && /clearKeys\(\);restoreRide\(\);/.test(exSrc), 'explorer.js restoreRide starts the shared beginRide on room load, only outside and only for a selected board');
+  assert(/state\.mobility\.carrying=false;state\.mobility\.parked=null;state\.mobility\.riding=true;\s*return beginRide\(px,pz,pyaw\);/.test(exSrc), 'mountBoard sets riding and calls beginRide');
+  assert(/state\.mobility\.riding=false;state\.mobility\.carrying=false;state\.mobility\.parked=\{room:state\.room,x:bx,z:bz,yaw:byaw\};/.test(exSrc) && /state\.mobility\.riding=false;state\.mobility\.carrying=false;state\.mobility\.parked=\{room:state\.room,x:spot\[0\],z:spot\[1\],yaw:state\.face\};/.test(exSrc), 'parkRide and parkCarried clear riding when the board leaves the ride');
+  assert(/if\(s\.mobility&&s\.room!=="quay"&&s\.room!=="freeride"\)s\.mobility\.riding=false;/.test(exSrc), 'setRoom clears riding indoors so it never carries over on a room change');
+  assert(/state\.mobility\.carrying=false;state\.mobility\.riding=false;\s*save\(\);/.test(iface), 'launchPier clears riding before it opens the pier on foot');
+  assert(/const riding=!parked&&m\.riding===true;\s*return \{parked,carrying:!parked&&!riding&&m\.carrying===true,riding\};/.test(integ) && /if\(s\.room!=='quay'&&s\.room!=='freeride'\)s\.mobility\.riding=false;/.test(integ) && /Number\.isFinite\(raw\.x\)&&Number\.isFinite\(raw\.z\)\)s\.mobility\.parked=\{room:s\.room,x:s\.x,z:s\.z,yaw:s\.face\};/.test(integ), 'integration.js saves and validates riding and heals old pier and quay saves');
+  console.log('PASS RC24 board saved while riding: a reload puts Fiji back on the board at her saved spot, riding is cleared indoors, on step-off, set-down, room change and pier launch, a parked board wins over the flag, and old pier or quay saves get the board parked at her feet');
+}
+
 // 2z. Magnet wall fall fix (22 Dec 2026): the Dream District sky decks overhang
 // their magnetic ramps. That cantilevered strip no longer acts as a side wall
 // (roofBody), so a rider who falls off the Slush House or Pirate TV facade (and

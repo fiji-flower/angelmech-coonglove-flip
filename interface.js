@@ -569,7 +569,7 @@
       const yaw=spawn[2]||0,spots=[[spawn[0]+Math.cos(yaw)*.85,spawn[1]-Math.sin(yaw)*.85],[spawn[0]-Math.cos(yaw)*.85,spawn[1]+Math.sin(yaw)*.85],[spawn[0]-Math.sin(yaw)*.9,spawn[1]-Math.cos(yaw)*.9]],spot=spots.find(([x,z])=>Mob.freerideWalk?.(state,x,z))||[spawn[0],spawn[1]];
       state.mobility.parked={room:"freeride",x:spot[0],z:spot[1],yaw};
     }
-    state.mobility.carrying=false;
+    state.mobility.carrying=false;state.mobility.riding=false;
     save();if(panel.open)closePanel(false);
     Mob.unlock?.(prefs);
     visit("freeride",false,spawn);
