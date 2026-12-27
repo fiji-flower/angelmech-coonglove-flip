@@ -1528,6 +1528,86 @@ grates, the pit rim and the lamp posts.
   The creator wants version 1 and the new layouts side by side before the
   final choice. Each new layout gets its own file name and its own
   `lido/` page entry; version 1 is never overwritten.
+- **Version 2 proposals (26 Dec 2026).** `docs/LIDO-MILE-PROMENADE-PLAN.md`
+  adds the bottom floor under a grand stair: the Nacre Promenade (eight
+  shops in four quarters), the sand line from black at Coonglove & Glass to
+  pink and pale gold at the Lido, Sunset Courts, two-storey bridges over
+  the beach and two skybridges to the Moon Basin Apartments roof and the
+  Nacre Riviera billboard top. Three plans: A The Long Stair
+  (`docs/lido-mile-map-v2a.png`), B Twin Stairs & Crescent
+  (`docs/lido-mile-map-v2b.png`) and C The Undercroft
+  (`docs/lido-mile-map-v2c.png`). The top-floor city keeps the version 1
+  layout and version 1 is unchanged. The creator's choice among A, B and C
+  is open; the promenade plan holds questions N1 to N12.
+- **Version 3 proposals (26 Dec 2026, later).** The creator's second brief
+  moved the base to the real map and doubled every shop.
+  `docs/LIDO-MILE-PROMENADE-PLAN-V3.md` places the existing coast map
+  (Coonglove & Glass 16 × 20 m, Eastern Pier, arcade pier) and Freeride Pier
+  (turned 90°, on the south beach) in true coordinates; the Nacre Promenade
+  runs south from Black Sand Cove, Lido Beach west, Nacre Heights east, the
+  tall stair (6.72 m wide, half the 13.44 m tile walkway) up to the first
+  floor at +12.0 m, and The Tidal Lido replaces the v2 sports-park plot.
+  Two plans: A (`docs/lido-mile-map-v3a.png`) and B
+  (`docs/lido-mile-map-v3b.png`). Version 1 and the v2 plans are unchanged;
+  questions N13 to N17 are open.
+- **Version 4 plan (26 Dec 2026, third brief).** The creator leaned to v3b
+  and asked to turn it 180°: the Freeride Pier park now has the old Lido
+  shore at the west end and the gates on its south edge; the eight doubled
+  shops move to the top floor (+12.0 m) behind the promenade and the stair
+  leads there; Lido Beach and Nacre Riviera sit at the west shore;
+  Dreampunk Relay is a new ground-floor zone at the south-east; Lido Mile
+  city sits on the top floor, east of everything, running north–south;
+  Moon Basin Apartments stay in the same spot. The Tidal Lido is dropped.
+  `docs/LIDO-MILE-PROMENADE-PLAN-V4.md` and `docs/lido-mile-map-v4.png`
+  hold the two-floor plan; questions N18 to N21 are new.
+- **Version 5 plan (27 Dec 2026, fourth brief).** The creator kept the v4
+  turn of the park and asked for a much wider beach with more on it, a sand
+  peninsula around Freeride Pier, Nacre Heights attached to the park again
+  (not separate), the new Dreampunk Relay zone removed (the real one is on
+  the park), Nacre Riviera as part of the park, and a first floor at
+  +16.0 m. Lido Beach now widens west–east (shore out to X −80); The Tidal
+  Lido (X −62…−14, Y 362–448) and Sunset Courts (X −4…44, Y 366–446) sit on
+  the sand; the park and Nacre Heights sit on a sand peninsula (X 0–458,
+  Y 497–650); the stair stands in the Nacre Plaza lane and climbs to the
+  shops at +16.0 m. `docs/LIDO-MILE-PROMENADE-PLAN-V5.md` and
+  `docs/lido-mile-map-v5.png` hold the plan; questions N22 to N25 are new,
+  and N17 to N21 are answered.
+- **Version 6 plan (27 Dec 2026, fifth brief).** The creator noted that
+  Nacre Riviera was always part of Freeride Pier (the park data confirms
+  z −520…−234), asked for the park reflected on the X axis and moved all
+  the way west, a curved shoreline, Moon Basin Apartments at the south
+  with Nacre Heights meeting the promenade south end north of it, the
+  communal waterfront pool upstairs near the park, the observation deck
+  looking over the skatepark, the park Lido Beach dropping off to the
+  ocean, a still wider beach and a bridge from Black Sand Cove to the
+  north promenade. Freeride Pier is now X −292.1…54.8, Y 520–610.7
+  (gates on the north edge Y 520); Nacre Heights X 54–107.8, Y 518.3–612.4;
+  Moon Basin Apartments X −0.6…49.0, Y 611.6–621.6; sand peninsula
+  X −302…112, Y 510–651; shore out to X −106; The Tidal Lido X −78…−30,
+  Y 366–452; Sunset Courts X −18…30, Y 368–448; pool X 120–148,
+  Y 452–490 at +16.0 m on the south terrace; Cove Bridge 18 m from G1 to
+  X 94–98, Y 36.74. `docs/LIDO-MILE-PROMENADE-PLAN-V6.md` and
+  `docs/lido-mile-map-v6.png` hold the plan; questions N28 and N29 are new.
+- **Version 7 plan (27 Dec 2026, sixth brief).** The creator asked for a
+  much larger Tidal Lido with a dynamic shape: a curling wave on the
+  sand (X −99…47, Y 300–480; 1.58 ha, ≈ 3.8× the v6 stage) around the
+  Sunset Courts, with the Flow Track pump loop, a V-ramp duo, an ocean
+  ledge, the Barrel Bowl, the Boost Run hoverboard line with 9 boost
+  pads, the Tide Lagoon with the floating stage, Xenoflora beds and
+  beach patches, and three shell pavilions (Kelp House, Barrel Shell,
+  Tidegate fan). A new third panel adds a vertical view: sections A–A′
+  and B–B′. `docs/LIDO-MILE-PROMENADE-PLAN-V7.md` and
+  `docs/lido-mile-map-v7.png` hold the plan; questions N30–N33 are new.
+- **Version 8 plan (27 Dec 2026, seventh brief).** Park heights in real
+  metres (park unit × 0.42 m) and a new fourth panel, the clearance view:
+  a north-looking elevation of Freeride Pier and Nacre Heights against the
+  +16.0 m first floor, with a ladder of 18 real pieces. Nothing in the
+  park reaches +16.0 m: the tallest piece, the Nacre Riviera west hill at
+  9.66 m, gives 6.34 m of clear air, and the first-floor plate ends at
+  Y 510, 10 m north of the park gates. v6 and v7 park roof heights are
+  corrected (7.81–8.82 m, not 18.6–21.0 m); the Kelp House glasshouse and
+  everything from v7 stay. `docs/LIDO-MILE-PROMENADE-PLAN-V8.md` and
+  `docs/lido-mile-map-v8.png` hold the plan; questions N34–N35 are new.
 
 ## 23. The shop index
 
@@ -1673,6 +1753,10 @@ The Chemical Wedding). Third pass, 26 Dec 2026: the final four archives
 Mirror of the Deep); chapters 17 to 20 added; the town's story, map pass,
 shop index and open questions moved to sections 21 to 24; every archive
 name in section 3 now links to its chapter; four open questions added
-(19 to 22); map versions noted in section 22. The note now has 24
-sections and 22 open questions. No game code, data, map or test changed;
-`docs/lido-mile-map.png` is unchanged and is now on GitHub as version 1.*
+(19 to 22); map versions noted in section 22. Fourth pass, 26 Dec 2026:
+the Nacre Promenade two-level proposals (`docs/LIDO-MILE-PROMENADE-PLAN.md`)
+and map plans A, B and C (`docs/lido-mile-map-v2a.png`, `-v2b.png`,
+`-v2c.png`); the top-floor city keeps the version 1 layout and version 1
+is unchanged. The note now has 24 sections and 22 open questions. No game
+code, data, map or test changed; `docs/lido-mile-map.png` is unchanged and
+is now on GitHub as version 1.*

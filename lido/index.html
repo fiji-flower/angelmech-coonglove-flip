@@ -64,8 +64,27 @@
   ol.archives a:hover { color: var(--pink); }
   ol.archives .sec { display: block; font-size: 12px; color: var(--mintdk); letter-spacing: .04em; margin-top: 1px; }
   ol.archives .q { display: block; font-size: 13px; color: var(--lilac); margin-top: 4px; }
+  h3.mapsub { font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: 21px; margin: 24px 0 10px; color: var(--cream); }
+  .maps3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+  .mapcard.mini { padding: 10px; border-radius: 14px; box-shadow: 0 10px 24px rgba(0,0,0,.22); }
+  .mapcard.mini img { border-radius: 9px; }
+  .mapcard.mini .cap { padding: 8px 2px 0; font-size: 12.5px; }
+  .minicap { margin: 8px 3px 0; font-size: 13px; color: var(--lilac); }
+  .rawlinks { margin: 12px 2px 0; font-size: 13px; color: var(--lilac); }
   footer { margin-top: 34px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--lilac); font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; }
   .home { color: var(--lilac); font-size: 13px; }
+  .vs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  @media (max-width: 520px) { .vs { grid-template-columns: minmax(0, 1fr); } }
+  .vsbox { display: flex; flex-direction: column; gap: 8px; background: var(--bar); border: 1px solid var(--line); border-radius: 14px; padding: 10px; box-shadow: 0 10px 24px rgba(0,0,0,.22); }
+  .vshead { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--lilac); }
+  .vshead .vst { line-height: 1.35; }
+  .vshead b { color: var(--cream); font-weight: 600; }
+  .vsctl { display: inline-flex; gap: 4px; align-items: center; }
+  .vsctl button { font: inherit; font-size: 12px; color: var(--cream); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 2px 8px; cursor: pointer; }
+  .vsctl button:hover { border-color: var(--mint); color: var(--mint); }
+  .vsz { min-width: 40px; text-align: center; font: 12px/1 Consolas, ui-monospace, monospace; color: var(--lilac); }
+  .vsview { height: min(74vh, 820px); min-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; background: #140a22; }
+  .vsview img { display: block; width: 100%; max-width: none; height: auto; border-radius: 6px; }
 </style>
 </head>
 <body>
@@ -75,13 +94,13 @@
     <span class="pill">design note only · nothing built yet</span>
   </header>
   <h1>The <em>Lido Mile</em></h1>
-  <p class="lede">A pastel seaside town on piers that closed for lunch and never quite reopened. <b>345 m of quay, street and promenade</b> between Black Sand Cove and the Lido shore, with funny shops, slow lamps, tideglow and a polite, sleepy quiet. This page keeps the map and every document in one place.</p>
+  <p class="lede">A pastel seaside town on piers that closed for lunch and never quite reopened. <b>345 m of quay, street and promenade</b> between Black Sand Cove and the Lido shore, with funny shops, slow lamps, tideglow and a polite, sleepy quiet. This page keeps the map and every document in one place. <b>New:</b> three two-level plans put the Lido Mile at the top of a grand stair and the Nacre Promenade, sand and Sunset Courts below — side by side with version 1.</p>
   <p class="home"><a href="../index.html">← back to the game</a></p>
 
   <div class="rule"></div>
 
   <h2>The map</h2>
-  <p class="sub">Version 1 stays here unchanged, so it can sit side by side with the new layouts later.</p>
+  <p class="sub">Version 1 stays here unchanged, so it can sit side by side with the new layouts. Below it: three two-level proposals (26 Dec 2026) — the Lido Mile at the top of a grand stair, the Nacre Promenade and the sand line underneath.</p>
   <div class="mapcard">
     <figure>
       <a href="../docs/lido-mile-map.png"><img src="../docs/lido-mile-map.png" width="2240" height="2760" alt="Lido Mile map, version 1: two-panel plan of the town from Hinge Plaza to Lido Gate, with lots, gates, ride features, anchors and sign boards."></a>
@@ -90,14 +109,217 @@
         <span><a href="../docs/lido-mile-map.png">open full size ↗</a></span>
       </figcaption>
     </figure>
-    <div class="next"><b>Next:</b> the new layout idea (more layers, two storey bridges, the town as its own pier) will appear beside version 1 on this page as its own version. Version 1 is never overwritten.</div>
+    <div class="next"><b>Chosen version: not yet.</b> Version 1 is the base. The three version 2 proposals keep its top-floor city and add the bottom floor: the sand line, the Nacre Promenade's eight shops, Sunset Courts, the lower links to Black Sand Cove and Freeride Pier, two-storey bridges over the beach, and two skybridges to the Moon Basin Apartments roof and the Nacre Riviera billboard top. Compare, then pick or mix. <a href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PROMENADE-PLAN.md">Read the promenade plan and the open questions →</a></div>
   </div>
+
+  <div class="rule"></div>
+
+  <h2>Side by side · version 8 next to version 1</h2>
+  <p class="sub">Version 8 (real park metres and the clearance view, 27 Dec 2026) and the original version 1 (25 Dec 2026). Each map sits in its own scrollbox. Scroll inside a box to pan. Use −, + and Fit to zoom in and out. The two map files do not change.</p>
+  <div class="vs">
+    <div class="vsbox">
+      <div class="vshead">
+        <span class="vst"><b>Version 8</b> · Real park metres &amp; clearance view · 27 Dec 2026 · 3950 × 8340 · <a href="../docs/lido-mile-map-v8.png">open full size ↗</a></span>
+        <span class="vsctl"><button type="button" data-z="-">−</button><button type="button" data-z="+">+</button><button type="button" data-z="fit">Fit</button><span class="vsz">Fit</span></span>
+      </div>
+      <div class="vsview"><img src="../docs/lido-mile-map-v8.png" width="3950" height="8340" alt="Version 8 map, real park metres and the clearance view, in a zoomable scrollbox."></div>
+    </div>
+    <div class="vsbox">
+      <div class="vshead">
+        <span class="vst"><b>Version 1</b> · the original · 25 Dec 2026 · 2240 × 2760 · <a href="../docs/lido-mile-map.png">open full size ↗</a></span>
+        <span class="vsctl"><button type="button" data-z="-">−</button><button type="button" data-z="+">+</button><button type="button" data-z="fit">Fit</button><span class="vsz">Fit</span></span>
+      </div>
+      <div class="vsview"><img src="../docs/lido-mile-map.png" width="2240" height="2760" alt="Version 1 map, the original Lido Mile, in a zoomable scrollbox."></div>
+    </div>
+  </div>
+
+  <h3 class="mapsub">Version 2 proposals · bottom floor &amp; grand stair</h3>
+  <div class="maps3">
+    <div class="mapcard mini">
+      <figure>
+        <a href="../docs/lido-mile-map-v2a.png"><img src="../docs/lido-mile-map-v2a.png" width="2920" height="3040" alt="Plan A, The Long Stair: two-level plan with one 330 m stair, a straight promenade pier, a bending shoreline, Sunset Courts and two skybridges."></a>
+        <figcaption class="cap">
+          <span><b>Plan A · The Long Stair</b> · 26 Dec 2026 · 2920 × 3040</span>
+          <span><a href="../docs/lido-mile-map-v2a.png">open full size ↗</a></span>
+        </figcaption>
+      </figure>
+      <p class="minicap">One stair for the whole mile; eight shops on one line; widest sand at the sports park.</p>
+    </div>
+    <div class="mapcard mini">
+      <figure>
+        <a href="../docs/lido-mile-map-v2b.png"><img src="../docs/lido-mile-map-v2b.png" width="2920" height="3040" alt="Plan B, Twin Stairs &amp; Crescent: two stairs at the ends, a cantilevered upper boardwalk, a crescent promenade pier, Sunset Courts and two skybridges."></a>
+        <figcaption class="cap">
+          <span><b>Plan B · Twin Stairs &amp; Crescent</b> · 26 Dec 2026 · 2920 × 3040</span>
+          <span><a href="../docs/lido-mile-map-v2b.png">open full size ↗</a></span>
+        </figcaption>
+      </figure>
+      <p class="minicap">Two stairs and a rideable Upper Nacre; the promenade and the shore bend together.</p>
+    </div>
+    <div class="mapcard mini">
+      <figure>
+        <a href="../docs/lido-mile-map-v2c.png"><img src="../docs/lido-mile-map-v2c.png" width="2920" height="3040" alt="Plan C, The Undercroft: the top stair flight is the roof of the eight shops, with a mezzanine, stair blades at the lanes, Sunset Courts and two skybridges."></a>
+        <figcaption class="cap">
+          <span><b>Plan C · The Undercroft</b> · 26 Dec 2026 · 2920 × 3040</span>
+          <span><a href="../docs/lido-mile-map-v2c.png">open full size ↗</a></span>
+        </figcaption>
+      </figure>
+      <p class="minicap">Shops tucked under the stair flight, a covered arcade, stair blades at the lanes.</p>
+    </div>
+  </div>
+  <p class="rawlinks">Raw files: <a href="../docs/lido-mile-map-v2a.png">v2a</a> · <a href="../docs/lido-mile-map-v2b.png">v2b</a> · <a href="../docs/lido-mile-map-v2c.png">v2c</a> · <a href="../docs/lido-mile-map.png">v1</a></p>
+
+  <div class="rule"></div>
+
+  <h3 class="mapsub">Version 8 plan · real park metres · clearance view for the +16.0 m first floor</h3>
+  <div class="maps3">
+    <div class="mapcard mini">
+      <figure>
+        <a href="../docs/lido-mile-map-v8.png"><img src="../docs/lido-mile-map-v8.png" width="3950" height="8340" alt="Version 8: the north-up bottom-floor plan, the first-floor plan at plus 16 metres and the vertical view of version 7, plus a new fourth panel, the clearance view. It shows a north-looking elevation of Freeride Pier and Nacre Heights in real metres under the +16.0 m first-floor line, clearance arrows over the tallest park pieces, and a height ladder; the tallest park piece is 9.66 m, with 6.34 m clear below the first floor."></a>
+        <figcaption class="cap">
+          <span><b>Version 8 · Real park metres &amp; clearance view</b> · 27 Dec 2026 · 3950 × 8340</span>
+          <span><a href="../docs/lido-mile-map-v8.png">open full size ↗</a></span>
+        </figcaption>
+      </figure>
+      <p class="minicap">Park heights in real metres (park units × 0.42 m); new clearance view: the +16.0 m first floor clears the whole park by 6.34 m or more; height ladder of every real piece.</p>
+    </div>
+  </div>
+  <p class="rawlinks">Raw files: <a href="../docs/lido-mile-map-v8.png">v8</a> · <a href="../docs/LIDO-MILE-PROMENADE-PLAN-V8.md">version 8 plan (change list and clearance table)</a></p>
+
+  <div class="rule"></div>
+
+  <h3 class="mapsub">Version 7 plan · the Tidal Lido rebuilt · Flow Track · Boost Run · shell pavilions · vertical view</h3>
+  <div class="maps3">
+    <div class="mapcard mini">
+      <figure>
+        <a href="../docs/lido-mile-map-v7.png"><img src="../docs/lido-mile-map-v7.png" width="3950" height="7080" alt="Version 7, The Tidal Lido rebuilt: north-up bottom-floor plan, first-floor plan at plus 16 metres, and a vertical view with sections A to A-prime and B to B-prime. The Tidal Lido is a curling wave on the sand around the Sunset Courts, with the Flow Track pump loop, V-ramp duo, Barrel Bowl, Boost Run hoverboard track with 9 boost pads, Tide Lagoon with the floating stage, Xenoflora beds and patches, and three shell pavilions: Kelp House, Barrel Shell and the Tidegate fan."></a>
+        <figcaption class="cap">
+          <span><b>Version 7 · The Tidal Lido rebuilt</b> · 27 Dec 2026 · 3950 × 7080</span>
+          <span><a href="../docs/lido-mile-map-v7.png">open full size ↗</a></span>
+        </figcaption>
+      </figure>
+      <p class="minicap">Curling-wave Lido around the Sunset Courts; Flow Track, V-ramps, Boost Run and boost pads; Tide Lagoon, Xenoflora beds, shell pavilions; new vertical view.</p>
+    </div>
+  </div>
+  <p class="rawlinks">Raw files: <a href="../docs/lido-mile-map-v7.png">v7</a> · <a href="../docs/LIDO-MILE-PROMENADE-PLAN-V7.md">version 7 plan (change list and coordinates)</a></p>
+
+  <div class="rule"></div>
+
+  <h3 class="mapsub">Version 6 plan · the west peninsula · reflected park · Cove Bridge</h3>
+  <div class="maps3">
+    <div class="mapcard mini">
+      <figure>
+        <a href="../docs/lido-mile-map-v6.png"><img src="../docs/lido-mile-map-v6.png" width="3950" height="5872" alt="Version 6, The West Peninsula: north-up bottom-floor plan and first-floor plan at plus 16 metres. Freeride Pier reflected on the X axis and moved west onto a sand peninsula, Nacre Heights meeting the promenade south end, Moon Basin Apartments at the south, a curved shoreline with the park Lido Beach dropping off to the ocean, the wider beach with the Tidal Lido and Sunset Courts, the Cove Bridge from Black Sand Cove to the promenade north end, the communal waterfront pool upstairs beside the park, and the eight doubled shops and Lido Mile city on the first floor."></a>
+        <figcaption class="cap">
+          <span><b>Version 6 · The West Peninsula</b> · 27 Dec 2026 · 3950 × 5872</span>
+          <span><a href="../docs/lido-mile-map-v6.png">open full size ↗</a></span>
+        </figcaption>
+      </figure>
+      <p class="minicap">Park reflected on the X axis and moved west; Nacre Heights meets the promenade south end, Moon Basin Apartments at the south; curved shoreline; pool upstairs; Cove Bridge.</p>
+    </div>
+  </div>
+  <p class="rawlinks">Raw files: <a href="../docs/lido-mile-map-v6.png">v6</a> · <a href="../docs/LIDO-MILE-PROMENADE-PLAN-V6.md">version 6 plan (change list and coordinates)</a></p>
+
+  <div class="rule"></div>
+
+  <h3 class="mapsub">Version 5 plan · the wide beach · the peninsula · first floor +16.0 m</h3>
+  <div class="maps3">
+    <div class="mapcard mini">
+      <figure>
+        <a href="../docs/lido-mile-map-v5.png"><img src="../docs/lido-mile-map-v5.png" width="3280" height="5840" alt="Version 5, The Wide Beach: north-up bottom-floor plan and first-floor plan at plus 16 metres. Lido Beach widened west to east with the Tidal Lido and Sunset Courts on the sand, Freeride Pier on a sand peninsula with Nacre Heights attached at its east end, the new Dreampunk Relay zone removed, Nacre Riviera marked as part of the park, and the eight doubled shops and Lido Mile city on the first floor."></a>
+        <figcaption class="cap">
+          <span><b>Version 5 · The Wide Beach</b> · 27 Dec 2026 · 3280 × 5840</span>
+          <span><a href="../docs/lido-mile-map-v5.png">open full size ↗</a></span>
+        </figcaption>
+      </figure>
+      <p class="minicap">Wider beach with the Tidal Lido and Sunset Courts on the sand; Freeride Pier on a sand peninsula with Nacre Heights attached; first floor +16.0 m.</p>
+    </div>
+  </div>
+  <p class="rawlinks">Raw files: <a href="../docs/lido-mile-map-v5.png">v5</a> · <a href="../docs/LIDO-MILE-PROMENADE-PLAN-V5.md">version 5 plan (change list and coordinates)</a></p>
+
+  <div class="rule"></div>
+
+  <h3 class="mapsub">Version 4 plan · the two floors · shops on the top floor</h3>
+  <div class="maps3">
+    <div class="mapcard mini">
+      <figure>
+        <a href="../docs/lido-mile-map-v4.png"><img src="../docs/lido-mile-map-v4.png" width="2920" height="6340" alt="Version 4, The Two Floors: north-up bottom-floor plan and top-floor plan at plus 12 metres. Freeride Pier turned 180 degrees on the south beach, the eight doubled shops upstairs behind the Nacre Promenade, Lido Beach and Nacre Riviera at the west shore, Dreampunk Relay at the south-east and Lido Mile city east of everything, running north to south."></a>
+        <figcaption class="cap">
+          <span><b>Version 4 · The Two Floors</b> · 26 Dec 2026 · 2920 × 6340</span>
+          <span><a href="../docs/lido-mile-map-v4.png">open full size ↗</a></span>
+        </figcaption>
+      </figure>
+      <p class="minicap">Built from v3b: park turned 180° (gates on the south edge), shops on the top floor, Nacre Riviera, Dreampunk Relay.</p>
+    </div>
+  </div>
+  <p class="rawlinks">Raw files: <a href="../docs/lido-mile-map-v4.png">v4</a> · <a href="../docs/LIDO-MILE-PROMENADE-PLAN-V4.md">version 4 plan (change list and coordinates)</a></p>
+
+  <div class="rule"></div>
+
+  <h3 class="mapsub">Version 3 proposals · real map base · doubled shops · skatepark turned 90°</h3>
+  <div class="maps3">
+    <div class="mapcard mini">
+      <figure>
+        <a href="../docs/lido-mile-map-v3a.png"><img src="../docs/lido-mile-map-v3a.png" width="2920" height="3980" alt="Version 3, plan A, The Stair at Nacre Heights: bottom-floor plan north up with the real coast map, doubled Nacre Promenade shops, Lido Beach west, Nacre Heights and stair east, Freeride Pier turned 90 degrees at the south and the Tidal Lido."></a>
+        <figcaption class="cap">
+          <span><b>Plan A · The Stair at Nacre Heights</b> · 26 Dec 2026 · 2920 × 3980</span>
+          <span><a href="../docs/lido-mile-map-v3a.png">open full size ↗</a></span>
+        </figcaption>
+      </figure>
+      <p class="minicap">Real coast map + Nacre Heights in true coordinates; stair 6.72 m wide at the tile walkway; Freeride Pier turned 90° on the south beach.</p>
+    </div>
+    <div class="mapcard mini">
+      <figure>
+        <a href="../docs/lido-mile-map-v3b.png"><img src="../docs/lido-mile-map-v3b.png" width="2920" height="3980" alt="Version 3, plan B, Nacre Heights beside the park: the same plan with the Nacre Heights block and the stair moved to the south end of the promenade, beside the turned Freeride Pier."></a>
+        <figcaption class="cap">
+          <span><b>Plan B · Nacre Heights beside the park</b> · 26 Dec 2026 · 2920 × 3980</span>
+          <span><a href="../docs/lido-mile-map-v3b.png">open full size ↗</a></span>
+        </figcaption>
+      </figure>
+      <p class="minicap">Same plan, with Moon Basin Apartments and the stair at the south end, beside Freeride Pier.</p>
+    </div>
+  </div>
+  <p class="rawlinks">Raw files: <a href="../docs/lido-mile-map-v3a.png">v3a</a> · <a href="../docs/lido-mile-map-v3b.png">v3b</a> · <a href="../docs/LIDO-MILE-PROMENADE-PLAN-V3.md">version 3 plan (with measured coordinates)</a></p>
 
   <div class="rule"></div>
 
   <h2>Documents</h2>
   <p class="sub">The plan, the design bible and the working notes, on GitHub.</p>
   <div class="grid">
+    <a class="card" href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PROMENADE-PLAN-V8.md">
+      <div class="k">the promenade plan · version 8</div>
+      <div class="t">Real park metres &amp; the clearance view</div>
+      <div class="d">Freeride Pier heights in real metres (park unit × 0.42 m), the +16.0 m first floor clears the whole park by 6.34 m or more, the clearance elevation and height ladder; questions N34–N35.</div>
+    </a>
+    <a class="card" href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PROMENADE-PLAN-V7.md">
+      <div class="k">the promenade plan · version 7</div>
+      <div class="t">The Tidal Lido rebuilt</div>
+      <div class="d">Curling-wave Lido around the Sunset Courts: Flow Track, V-ramps, Boost Run and boost pads, Tide Lagoon, Xenoflora beds, shell pavilions, vertical view; questions N30–N33.</div>
+    </a>
+    <a class="card" href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PROMENADE-PLAN-V6.md">
+      <div class="k">the promenade plan · version 6</div>
+      <div class="t">The west peninsula &amp; the reflected park</div>
+      <div class="d">Park reflected on the X axis and moved west, Nacre Heights meets the promenade south end, Moon Basin Apartments at the south, curved shoreline, pool upstairs beside the park, Cove Bridge; questions N28–N29.</div>
+    </a>
+    <a class="card" href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PROMENADE-PLAN-V5.md">
+      <div class="k">the promenade plan · version 5</div>
+      <div class="t">The wide beach &amp; the peninsula</div>
+      <div class="d">Tidal Lido and Sunset Courts on the sand, Freeride Pier on a sand peninsula with Nacre Heights attached at its east end, the new Dreampunk Relay zone deleted, Nacre Riviera part of the park, first floor +16.0 m; answers and questions N22–N25.</div>
+    </a>
+    <a class="card" href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PROMENADE-PLAN-V4.md">
+      <div class="k">the promenade plan · version 4</div>
+      <div class="t">The two floors</div>
+      <div class="d">Park turned 180°, shops on the top floor behind the promenade, Nacre Riviera and Dreampunk Relay, Lido Mile east and north–south; measured coordinates and questions N18–N21.</div>
+    </a>
+    <a class="card" href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PROMENADE-PLAN-V3.md">
+      <div class="k">the promenade plan · version 3</div>
+      <div class="t">Measured base &amp; doubled shops</div>
+      <div class="d">True coordinates from the real coast map and Freeride Pier; doubled shops, the Nacre Heights stair, the turned skatepark, the Tidal Lido and questions N13–N17.</div>
+    </a>
+    <a class="card" href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-PROMENADE-PLAN.md">
+      <div class="k">the promenade plan</div>
+      <div class="t">Nacre Promenade &amp; three layouts</div>
+      <div class="d">The two-level idea: eight shops, the ten street principles, quarter palettes, the Coastal Symphony, plans A, B and C, name ideas and questions N1 to N12.</div>
+    </a>
     <a class="card" href="https://github.com/fiji-flower/angelmech-coonglove-flip/blob/main/docs/LIDO-MILE-CITY-PLAN.md">
       <div class="k">the plan</div>
       <div class="t">City floor plan</div>
@@ -155,9 +377,41 @@
   </ol>
 
   <footer>
-    <span>The Lido Mile · design shelf · 26 Dec 2026</span>
+    <span>The Lido Mile · design shelf · 27 Dec 2026</span>
     <span>Design note only. Nothing here is built in the game yet.</span>
   </footer>
 </div>
+<script>
+(function () {
+  var steps = [1, 1.5, 2, 3, 4, 6, 8, 12];
+  document.querySelectorAll('.vsbox').forEach(function (box) {
+    var view = box.querySelector('.vsview'), img = box.querySelector('img'), label = box.querySelector('.vsz');
+    var step = 0;
+    function apply(center) {
+      if (step === 0) { img.style.width = '100%'; }
+      else { img.style.width = Math.round(view.clientWidth * steps[step]) + 'px'; }
+      var w = img.getBoundingClientRect().width;
+      label.textContent = step === 0 ? 'Fit' : Math.round(100 * w / img.naturalWidth) + '%';
+      if (center) {
+        view.scrollLeft = center[0] * view.scrollWidth - view.clientWidth / 2;
+        view.scrollTop = center[1] * view.scrollHeight - view.clientHeight / 2;
+      }
+    }
+    box.querySelectorAll('.vsctl button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var z = btn.getAttribute('data-z');
+        var cx = view.scrollWidth ? (view.scrollLeft + view.clientWidth / 2) / view.scrollWidth : 0.5;
+        var cy = view.scrollHeight ? (view.scrollTop + view.clientHeight / 2) / view.scrollHeight : 0.5;
+        if (z === 'fit') { step = 0; }
+        else if (z === '+') { step = Math.min(steps.length - 1, step + 1); }
+        else { step = Math.max(0, step - 1); }
+        apply(step > 0 ? [cx, cy] : null);
+      });
+    });
+    img.addEventListener('load', function () { apply(step > 0 ? [0.5, 0.5] : null); });
+    window.addEventListener('resize', function () { apply(step > 0 ? [0.5, 0.5] : null); });
+  });
+})();
+</script>
 </body>
 </html>

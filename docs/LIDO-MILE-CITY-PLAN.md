@@ -155,6 +155,84 @@ the `coonglove-flip` folder after a number changes. The tool needs Pillow
 and the Georgia, Calibri and Consolas fonts in `C:/Windows/Fonts`; it reads
 the plan and writes `docs/lido-mile-map.png` in place.
 
+**Bottom-floor proposals (26 Dec 2026).** `docs/LIDO-MILE-PROMENADE-PLAN.md`
+and the three map plans `docs/lido-mile-map-v2a.png` (A The Long Stair),
+`docs/lido-mile-map-v2b.png` (B Twin Stairs & Crescent) and
+`docs/lido-mile-map-v2c.png` (C The Undercroft) add the Nacre Promenade,
+the sand line and a grand stair under the bay side of this town. They keep
+the top-floor layout and every number in this plan. None is picked yet;
+`docs/lido-mile-map.png` is still version 1.
+
+**Version 3 bottom-floor plans (26 Dec 2026, later).** `docs/LIDO-MILE-PROMENADE-PLAN-V3.md`
+and `docs/lido-mile-map-v3a.png` / `-v3b.png` rebuild the bottom floor on
+the real game map: the coast room (Coonglove & Glass, Eastern Pier, arcade
+pier) and Freeride Pier in true coordinates, Freeride Pier turned 90° on
+the south beach, doubled promenade shops, Nacre Heights and Moon Basin
+Apartments in their measured layout, the stair (6.72 m wide) up to the
+first floor at +12.0 m, and The Tidal Lido. The top-floor city keeps the
+layout and numbers of this plan. None is picked yet; `docs/lido-mile-map.png`
+is still version 1.
+
+**Version 4 two-floor plan (26 Dec 2026, third brief).** `docs/LIDO-MILE-PROMENADE-PLAN-V4.md`
+and `docs/lido-mile-map-v4.png` build on plan B: the Freeride Pier park is
+turned 180° on the south beach (gates on the south edge), the eight doubled
+shops sit on the top floor (+12.0 m) behind the promenade with the stair
+leading up to them, Lido Beach and Nacre Riviera sit at the west shore,
+Dreampunk Relay is a new ground-floor zone at the south-east, The Tidal
+Lido is dropped, and the Lido Mile city (version 1, 345.2 × 55 m) is on
+the top floor, east of everything, running north–south (X 114–169,
+Y 36.74–381.94). The top-floor city keeps the layout and numbers of this
+plan. None is picked yet; `docs/lido-mile-map.png` is still version 1.
+
+**Version 5 wide-beach plan (27 Dec 2026, fourth brief).** `docs/LIDO-MILE-PROMENADE-PLAN-V5.md`
+and `docs/lido-mile-map-v5.png` build on v4: Lido Beach is widened west–east,
+The Tidal Lido and Sunset Courts (the v2 sports park) sit on the sand,
+Freeride Pier keeps its 180° turn and sits on a sand peninsula, Nacre Heights
+is attached again at the park east end (rotated with the park), the new
+Dreampunk Relay zone is deleted (the real building is on the park), Nacre
+Riviera is part of Freeride Pier, and the first floor is +16.0 m with the
+stair in the Nacre Plaza lane. The Lido Mile city (version 1, 345.2 × 55 m)
+is on the first floor, east of everything, running north–south (X 114–169,
+Y 36.74–381.94). The city keeps the layout and numbers of this plan. None is
+picked yet; `docs/lido-mile-map.png` is still version 1.
+
+**Version 6 west-peninsula plan (27 Dec 2026, fifth brief).** `docs/LIDO-MILE-PROMENADE-PLAN-V6.md`
+and `docs/lido-mile-map-v6.png` build on v5: Freeride Pier is reflected on the
+X axis and moved west (X −292.1…54.8, Y 520–610.7) with Nacre Riviera at the
+west tip (the park's own district, z −520…−234); Nacre Heights meets the
+promenade south end (X 54–107.8, Y 518.3–612.4) north of Moon Basin
+Apartments at the south (X −0.6…49.0, Y 611.6–621.6); the sand peninsula has a
+curved shoreline (X −302…112, Y 510–651) and the park Lido Beach drops to the
+ocean; the Lido Beach shore grows out to X −106 with The Tidal Lido (X −78…−30,
+Y 366–452), Sunset Courts (X −18…30, Y 368–448), palapas and bonfire rings;
+the communal waterfront pool is upstairs on the south terrace (X 120–148,
+Y 452–490) beside the park; the Cove Bridge links Black Sand Cove to the
+promenade north end. The Lido Mile city keeps its v1 layout on the first floor
+at +16.0 m. None is picked yet; `docs/lido-mile-map.png` is still version 1.
+
+**Version 7 Tidal Lido plan (27 Dec 2026, sixth brief).** `docs/LIDO-MILE-PROMENADE-PLAN-V7.md`
+and `docs/lido-mile-map-v7.png` build on v6: the Tidal Lido grows into a
+curling wave on the sand (X −99…47, Y 300–480; 1.58 ha) that wraps the
+Sunset Courts, with the Flow Track pump loop (3.6 m ribbon, ≈ 163 m), a
+V-ramp duo (4.6 m), the ocean ledge, the Barrel Bowl (2.8 m deep), the
+Boost Run hoverboard line (5 m wide, ≈ 267 m, 9 boost pads), the Tide
+Lagoon (three tide pools, floating stage r 5 m), Xenoflora beds and beach
+patches, and three shell pavilions (Kelp House, Barrel Shell, Tidegate
+fan). A third panel adds a vertical view: sections A–A′ (Y 330) and
+B–B′ (X −58). All other pieces stay as v6. None is picked yet;
+`docs/lido-mile-map.png` is still version 1.
+
+**Version 8 clearance view (27 Dec 2026, seventh brief).** `docs/LIDO-MILE-PROMENADE-PLAN-V8.md`
+and `docs/lido-mile-map-v8.png` build on v7 with the park heights in real
+metres (park unit × 0.42 m): Signal Spire 8.65 m, Pirate TV, Slush
+House and Dreampunk Relay 7.81 m, Lido lifeguard tower 8.82 m, opal
+pavilion 3.61 m with a colonnade of 7.06 m. A fourth panel, the clearance
+view, gives a north-looking elevation and a height ladder against the
++16.0 m first floor: nothing in Freeride Pier reaches +16.0 m, and the
+tallest piece, the Nacre Riviera west hill at 9.66 m, leaves 6.34 m
+clear. All other pieces stay as v7. None is picked yet;
+`docs/lido-mile-map.png` is still version 1.
+
 Panel key: `G1`..`G7` gates, `#` building, `.` paving or open ground,
 `^` hill, `_` magnet wall span, `=` tram tracks, `:` stop island, `x` flush
 level crossing, `K` Bowl Kicker, `L` Bowl Kicker landing, `S` start line,
