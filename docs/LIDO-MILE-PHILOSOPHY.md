@@ -1608,6 +1608,20 @@ grates, the pit rim and the lamp posts.
   corrected (7.81–8.82 m, not 18.6–21.0 m); the Kelp House glasshouse and
   everything from v7 stay. `docs/LIDO-MILE-PROMENADE-PLAN-V8.md` and
   `docs/lido-mile-map-v8.png` hold the plan; questions N34–N35 are new.
+- **Version 9 plan (27 Dec 2026, eighth brief).** The Nacre Promenade and
+  its eight doubled shops stay at grade (y 0), level with Freeride Pier
+  and the beach: boardwalk 16 m, shops 32 m, back lane 8 m, open to the
+  sky. The +16.0 m first floor begins east of the promenade at X 110
+  (plate X 110–170, Y 36.74–612.085; east gallery, Lido Mile city,
+  south terrace and pool, Nacre East Terrace). The Grand Stair begins on
+  the Nacre Heights walkway between the two tower rows: foot X 107.34,
+  head X 147.34, 16.8 m wide, 80 risers × 0.2 m, three flights, landings
+  at +6.0 and +11.0 m, 40.0 m run. East of Angel City (bay end z 431 →
+  X 107.34, side balustrades x ±111.25 continued to X 170) the East
+  Extension adds a 5,855.6 m² ground slab on piles over the bay: the
+  East Court with 6 future plots under the plate, and the East Terrace
+  above. `docs/LIDO-MILE-PROMENADE-PLAN-V9.md` and
+  `docs/lido-mile-map-v9.png` hold the plan; questions N36–N40 are new.
 
 ## 23. The shop index
 

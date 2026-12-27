@@ -6,6 +6,8 @@
 
 > **Build status — 27 Dec 2026.** The creator approved this plan and build 1 is now in the game: Angel City on the Nacre Heights slab, with Nacre Heights open to ride and to walk (see `docs/ANGEL-CITY-BUILD-1.md`). The full two-floor Nacre Promenade in this plan is not built yet. Creator answers: **N34** — keep the park open above +16.0 m; no balcony and no skybridge over the park now. **N35** — the skybridge is deferred to a later pass.
 
+> **Version 9 pointer (27 Dec 2026, eighth brief).** The builder's notes of 27 Dec change the plan in three places: the Nacre Promenade and its eight shops stay at grade (y 0), the +16.0 m first floor begins east of it at X 110, the Grand Stair begins on the Nacre Heights walkway between the two tower rows (foot X 107.34 → head X 147.34), and the East Extension grows east of Angel City. See `docs/LIDO-MILE-PROMENADE-PLAN-V9.md` and `docs/lido-mile-map-v9.png`. This v8 document and its map stay unchanged for comparison.
+
 ---
 
 ## 1. What the creator asked for on 27 Dec (seventh brief)

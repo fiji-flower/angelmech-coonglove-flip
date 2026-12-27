@@ -233,6 +233,18 @@ tallest piece, the Nacre Riviera west hill at 9.66 m, leaves 6.34 m
 clear. All other pieces stay as v7. None is picked yet;
 `docs/lido-mile-map.png` is still version 1.
 
+**Version 9 (27 Dec 2026, eighth brief).** `docs/LIDO-MILE-PROMENADE-PLAN-V9.md`
+and `docs/lido-mile-map-v9.png` build on v8 after Angel City build 1. The
+Nacre Promenade and its eight shops stay at grade (y 0), level with
+Freeride Pier and the beach; the +16.0 m first floor begins east of it at
+X 110 (plate X 110–170, Y 36.74–612.085); the Grand Stair starts on the
+Nacre Heights walkway between the two tower rows (foot X 107.34, 16.8 m
+wide, 80 risers × 0.2 m, 40.0 m run, head X 147.34); and the East
+Extension carries the bay east from z 431 to X 170 (ground slab X
+107.34–170, Y 518.635–612.085, East Court under the plate, Nacre East
+Terrace above). Lido Mile city, the pool and everything from v7–v8 stay.
+None is picked yet; `docs/lido-mile-map.png` is still version 1.
+
 Panel key: `G1`..`G7` gates, `#` building, `.` paving or open ground,
 `^` hill, `_` magnet wall span, `=` tram tracks, `:` stop island, `x` flush
 level crossing, `K` Bowl Kicker, `L` Bowl Kicker landing, `S` start line,
