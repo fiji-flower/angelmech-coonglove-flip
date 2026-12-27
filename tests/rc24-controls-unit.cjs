@@ -3316,13 +3316,17 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
   assert(floats[1].visible === false && floats[0].visible === true && mroot.children[1].visible === true, 'carrying Thornscript leaves its wall mount empty and puts Moonmilk back on its mount');
   mupdate(1.2, true, mcard({ board: 'moonmilk', selected: true, parked: { room: 'coonglove', x: 70, z: 17.91, yaw: 0 } }));
   assert(floats[0].visible === false && floats[1].visible === true, 'a parked Moonmilk leaves its wall mount empty');
+  mupdate(1.2, true, mcard({ board: 'thornscript', selected: true, parked: { room: 'freeride', x: 10, z: 100, yaw: 0 } }));
+  assert(floats[1].visible === false && floats[0].visible === true, 'a parked Thornscript leaves its wall mount empty');
+  mupdate(1.2, true, mcard({ board: 'moonmilk', selected: true, riding: true }));
+  assert(floats[0].visible === false && floats[1].visible === true, 'a ridden Moonmilk leaves its wall mount empty');
   mupdate(1.2, true, mcard({ board: 'thornscript', selected: true, riding: true }));
   assert(floats[1].visible === false && floats[0].visible === true, 'a ridden Thornscript leaves its wall mount empty');
   mupdate(1.2, true, mcard({ board: 'moonmilk', selected: true }));
   assert(floats[0].visible === true && floats[1].visible === true, 'selection alone keeps the board on its wall mount');
   mupdate(1.2, true, undefined);
   assert(floats[0].visible === true && floats[1].visible === true, 'a mount update without a state shows both boards on their mounts');
-  assert(integ.includes('floating.visible=!(s?.mobility&&s.mobility.board===m.id&&(s.mobility.carrying===true||s.mobility.riding===true||!!s.mobility.parked));') && integ.includes('// The mount structure behind the board stays visible, the other board stays on') && integ.includes('q.visible=true;'), 'integration.js hides the wall-mounted board mesh while the board is carried, parked or ridden and keeps the mount structure visible');
+  assert(integ.includes('floating.visible=!(s?.mobility&&s.mobility.board===m.id&&(s.mobility.carrying===true||s.mobility.riding===true||!!s.mobility.parked));') && integ.includes('q.visible=true;'), 'integration.js hides the wall-mounted board mesh while the board is carried, parked or ridden and keeps the mount structure visible');
   console.log('PASS RC24 wall mounts go empty while their board is off the mount: carrying, parking or riding Moonmilk or Thornscript hides only that board mesh on the wall, the mount structure and the other board stay visible, selection alone leaves the board on its mount');
 }
 
