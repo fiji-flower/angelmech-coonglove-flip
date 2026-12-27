@@ -4,7 +4,9 @@
    astral face image from assets/slushwave, and the Nightcall billboard slides in
    the photo at assets/nightcall/dreamline.jpg), in the vaporwave, slushwave,
    signalwave, chrome goth and
-   Nightcall styles. Opaque canvases only; engine.js uploads them as art textures. */
+   Nightcall styles. Opaque canvases only; engine.js uploads them as art textures.
+   On file:// pages the sign photos come from assets/local-images.js as data URLs
+   (local-image-loader.js), so the canvases stay clean for WebGL. */
 window.NacreSignArt=(()=>{
 'use strict';
 const TAU=Math.PI*2;
@@ -16,6 +18,9 @@ const GOTH='"Angel Gothic","UnifrakturCook","Old English Text MT","Blackletter",
 const BRUSH='"Brush Script MT","Segoe Script","Lucida Handwriting","Brush Script Std",cursive';
 if(typeof document!=='undefined'&&document.fonts?.load){for(const f of ['700 96px "Angel Gothic"','700 96px "UnifrakturCook"']){try{document.fonts.load(f).catch(()=>{});}catch(e){}}}
 const registry=new Map();
+// file:// pages: local-image-loader.js loads assets/local-images.js (the sign
+// photos as data URLs), so no canvas that WebGL uploads is tainted.
+const imgSrc=src=>{const m=typeof window!=='undefined'&&window.__COONGLOVE_LOCAL_IMAGES__;return m&&m[src]||src;};
 function def(id,w,h,fn){registry.set(id,{w,h,fn});}
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 function rng(seed){let s=(seed>>>0)||1;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
@@ -429,7 +434,7 @@ def('opal-pavilion',1024,512,(c,W,H)=>{
 // image load count.
 const LD_SRCS=['assets/lido/angel-dark.jpg','assets/lido/angel-light.jpg','assets/lido/still-here.jpg'];
 const LD_IMGS=[];let LD_LOADED=0;
-if(typeof Image!=='undefined')for(const src of LD_SRCS){const im=new Image();im.onload=()=>{LD_LOADED++;};im.src=src;LD_IMGS.push(im);}
+if(typeof Image!=='undefined')for(const src of LD_SRCS){const im=new Image();im.onload=()=>{LD_LOADED++;};im.src=imgSrc(src);LD_IMGS.push(im);}
 const LD_EDGE=['#0b0b0e','#fdfcf9','#fffefc'];
 const LD_PERIOD=34,LD_G=.35,LD_MELT=1.2,LD_TICK_SPEED=72;
 const LD_T={g1:5.6,i1:5.95,g2:8.65,i2:9.0,g3:11.7,i3:12.05,melt:14.05,sign:15.25};
@@ -1392,7 +1397,7 @@ def('pirate-tv-side-sign',1152,368,(c,W,H,t,still)=>{sideCompose(c,W||1152,H||36
 const SL_LOOP=40; // seconds for the full pool -> slushies -> astral -> held star -> pool loop
 const SL_SRCS=['assets/slushwave/pool-1.webp','assets/slushwave/pool-2.webp','assets/slushwave/astral.webp','assets/slushwave/held-star.webp'];
 const SL_IMGS=[];let SL_LOADED=0;
-if(typeof Image!=='undefined')for(const src of SL_SRCS){const im=new Image();im.onload=()=>{SL_LOADED++;};im.src=src;SL_IMGS.push(im);}
+if(typeof Image!=='undefined')for(const src of SL_SRCS){const im=new Image();im.onload=()=>{SL_LOADED++;};im.src=imgSrc(src);SL_IMGS.push(im);}
 function slushImgReady(i){const im=SL_IMGS[i];return !!(im&&im.complete&&im.naturalWidth>0);}
 function slushMix(t,still){
   // ast: astral picture weight, st: held-star picture weight, sli: slushies screen weight, txt: text alpha, warp: cyberspace streak strength
@@ -2211,7 +2216,7 @@ function redSmear(c,x,y,w,h,seed){
 const NN_LOOP=16;
 const NN_SRCS=['assets/nightcall/dreamline.jpg'];
 const NN_IMGS=[];let NN_LOADED=0;
-if(typeof Image!=='undefined')for(const src of NN_SRCS){const im=new Image();im.onload=()=>{NN_LOADED++;};im.src=src;NN_IMGS.push(im);}
+if(typeof Image!=='undefined')for(const src of NN_SRCS){const im=new Image();im.onload=()=>{NN_LOADED++;};im.src=imgSrc(src);NN_IMGS.push(im);}
 function nightImgReady(i){const im=NN_IMGS[i];return !!(im&&im.complete&&im.naturalWidth>0);}
 function nightMix(t,still){
   // ph: slideshow photo fade weight, fl: Dream Line flash weight
@@ -2702,7 +2707,7 @@ const SIG_AD_FONT='Arial,"Helvetica Neue",Helvetica,"Liberation Sans",sans-serif
 const SIG_AD_JPFONT='"Yu Gothic","Meiryo","Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP","Noto Sans CJK JP",sans-serif';
 const SIG_AD_SX=.80;
 const SIG_AD_IMG=[];let SIG_AD_LOADED=0;
-if(typeof Image!=='undefined'){const im=new Image();im.onload=()=>{SIG_AD_LOADED++;};im.src=SIG_AD_SRC;SIG_AD_IMG.push(im);}
+if(typeof Image!=='undefined'){const im=new Image();im.onload=()=>{SIG_AD_LOADED++;};im.src=imgSrc(SIG_AD_SRC);SIG_AD_IMG.push(im);}
 function sigAdImgReady(){const im=SIG_AD_IMG[0];return !!(im&&im.complete&&im.naturalWidth>0);}
 function sigAdFit(c,text,maxW,start=110,min=40,font=SIG_AD_FONT){
   let px=start;c.save();

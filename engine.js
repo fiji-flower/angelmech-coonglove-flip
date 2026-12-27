@@ -486,7 +486,10 @@ window.Tuesday3D = (() => {
     const matA=new Float32Array(16),matB=new Float32Array(16),matC=new Float32Array(16);
     gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);gl.bufferData(gl.ARRAY_BUFFER,skyCube(),gl.STATIC_DRAW);
     function texture(key){if(tex.has(key))return tex.get(key);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pattern(key));
+      // A canvas tainted by a file:// image (sign photos, see local-image-loader.js)
+      // cannot be uploaded as a texture: fall back to one fog-coloured pixel so the
+      // rest of the room still draws.
+      try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pattern(key));}catch(e){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([103,81,134,255]));}
       const linear=key.startsWith("sign|art-")||key.startsWith("floor|");gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,linear?gl.LINEAR:gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,linear?gl.LINEAR:gl.NEAREST);
       const wrap=key.startsWith("sign|")||key==="nacreous-rainbow"?gl.CLAMP_TO_EDGE:gl.REPEAT;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);tex.set(key,t);return t;}
     return {
@@ -524,7 +527,7 @@ window.Tuesday3D = (() => {
           const opacity=part.node.opacity??1;if(opacity<1&&!pass){transparent.push([part,parent]);return;}gl.uniform1f(loc.uOpacity,opacity);const tint=part.node.tint||whiteTint;gl.uniform3f(loc.uTint,tint[0],tint[1],tint[2]);
           const model=part.world||(part.world=new Float32Array(16));multiplyInto(matA,parent,part.pre);multiplyInto(model,matA,localInto(matC,part.node));gl.uniformMatrix4fv(loc.uModel,false,model);
           for(const g of part.groups){if(g.kind===6)continue;if(g.bound&&groupCulled(view,g.bound,model))continue;gl.uniform1f(loc.uKind,g.kind);gl.bindTexture(gl.TEXTURE_2D,g.t);
-            if(g.neon||g.live){const cv=pattern(g.key),rev=cv._nacreRevision||0;if(g.revision!==rev){gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,cv);g.revision=rev;}}
+            if(g.neon||g.live){const cv=pattern(g.key),rev=cv._nacreRevision||0;if(g.revision!==rev){try{gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,cv);}catch(e){}g.revision=rev;}}
             gl.bindBuffer(gl.ARRAY_BUFFER,g.b);
             for(const [i,size,offset] of attrs)gl.vertexAttribPointer(i,size,gl.FLOAT,false,48,offset*4);
             gl.drawArrays(gl.TRIANGLES,0,g.count);}

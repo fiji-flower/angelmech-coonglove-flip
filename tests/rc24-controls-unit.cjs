@@ -2331,7 +2331,7 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   const a = sign.indexOf('// ---------- Lido Nacre live marquee'), b = sign.indexOf('// ---------- Nacre Heights billboard design ----------');
   assert(a > 0 && b > a, 'sign-art has the Lido Nacre live marquee section');
   const ld = sign.slice(a, b);
-  assert(ld.includes("const LD_SRCS=['assets/lido/angel-dark.jpg','assets/lido/angel-light.jpg','assets/lido/still-here.jpg']") && ld.indexOf('still-here.jpg') > ld.indexOf('angel-light.jpg') && /function lidoImgLayer\(/.test(ld) && ld.includes('const im=new Image();im.onload=()=>{LD_LOADED++;};im.src=src;LD_IMGS.push(im);') && sign.includes('function imgRev(){return SL_LOADED+NN_LOADED+SIG_AD_LOADED+LD_LOADED;}'), 'the Lido screen loads the dark angel image, then the light angel image, then "still here?" last from assets/lido and bumps imgRev');
+  assert(ld.includes("const LD_SRCS=['assets/lido/angel-dark.jpg','assets/lido/angel-light.jpg','assets/lido/still-here.jpg']") && ld.indexOf('still-here.jpg') > ld.indexOf('angel-light.jpg') && /function lidoImgLayer\(/.test(ld) && ld.includes('const im=new Image();im.onload=()=>{LD_LOADED++;};im.src=imgSrc(src);LD_IMGS.push(im);') && sign.includes('function imgRev(){return SL_LOADED+NN_LOADED+SIG_AD_LOADED+LD_LOADED;}'), 'the Lido screen loads the dark angel image, then the light angel image, then "still here?" last from assets/lido and bumps imgRev');
   assert(ld.includes('const LD_PERIOD=34,LD_G=.35,LD_MELT=1.2,LD_TICK_SPEED=72') && ld.includes('const LD_T={g1:5.6,i1:5.95,g2:8.65,i2:9.0,g3:11.7,i3:12.05,melt:14.05,sign:15.25}'), 'the Lido loop timing constants are set (34 s loop)');
   { const P = +/const LD_PERIOD=(\d+(?:\.\d+)?)/.exec(ld)[1], T = {};
     for (const m of /LD_T=\{([^}]+)\}/.exec(ld)[1].matchAll(/(\w+):(\d+(?:\.\d+)?)/g)) T[m[1]] = +m[2];
@@ -5764,6 +5764,37 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
       assert.equal(added.length, 1, 'the EchoDDT pack is not injected again');
       let err = null; try { await LA.read('assets/echo-ddt/99-missing.mp3'); } catch (e) { err = e; }
       assert(err && /missing from the local audio pack/.test(err.message), 'a missing EchoDDT key still reports the pack error');
+    }
+    // File:// image pack: a file:// canvas that draws a file:// <img> is tainted,
+    // and WebGL refuses it as a texture (Tainted canvases may not be loaded), which
+    // blanked the Freeride Pier scene. sign-art.js now reads the billboard photos as
+    // data URLs from assets/local-images.js, loaded by local-image-loader.js on
+    // file:// pages only.
+    {
+      const packPath = path.join(dir, 'assets', 'local-images.js'), loader = fs.readFileSync(path.join(dir, 'local-image-loader.js'), 'utf8');
+      const pack = fs.existsSync(packPath) ? fs.readFileSync(packPath, 'utf8') : '';
+      const photos = [...signArtSrc.matchAll(/const (?:LD_SRCS|SL_SRCS|NN_SRCS)=\[([^\]]*)\]/g)].flatMap(m => [...m[1].matchAll(/'([^']+)'/g)].map(v => v[1])).concat([...signArtSrc.matchAll(/const SIG_AD_SRC='([^']+)'/g)].map(m => m[1]));
+      assert.equal(photos.length, 9, 'sign-art.js lists the nine photo billboard images (3 Lido stills, 4 Slush House, 1 Nightcall, 1 Asphalt Aquarium FM)');
+      assert(pack.startsWith('// Generated local-file image pack for NacreSignArt (file:// only).') && pack.includes('window.__COONGLOVE_LOCAL_IMAGES__={'), 'the file:// image pack has the generated form');
+      const map = JSON.parse(pack.slice(pack.indexOf('=') + 1).replace(/;\s*$/, ''));
+      for (const src of photos) assert(/^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(map[src] || '') && Buffer.from(map[src].split(',')[1], 'base64').length === fs.statSync(path.join(dir, src)).size, 'the file:// image pack holds ' + src + ' as a data URL with the same bytes');
+      assert.equal(Object.keys(map).length, photos.length, 'the image pack holds exactly the nine sign photos');
+      assert(signArtSrc.includes('const imgSrc=src=>') && (signArtSrc.match(/im\.src=imgSrc\(src\);/g) || []).length === 3 && signArtSrc.includes('im.src=imgSrc(SIG_AD_SRC);'), 'sign-art.js reads the Lido, Slush House, Nightcall and Asphalt Aquarium FM photos through imgSrc()');
+      assert(!/im\.src=src;/.test(signArtSrc), 'no sign photo keeps the bare file path source');
+      assert(signArtSrc.includes('im.src=window.ECHO_DDT_COVER'), 'the EchoDDT cover keeps its own data URL');
+      const index = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+      assert(index.includes('<script src="local-image-loader.js"></script>') && index.indexOf('local-image-loader.js') < index.indexOf('mobility/sign-art.js') && !index.includes('local-image-loader.js" defer'), 'index.html loads local-image-loader.js as a blocking script before the deferred sign-art.js');
+      assert(loader.includes('location.protocol !== "file:"') && loader.includes('assets/local-images.js') && loader.includes('__COONGLOVE_LOCAL_IMAGES__'), 'the image loader checks for file:// and names the pack');
+      const runs = proto => { const out = [], ctx = { document: { write: s => out.push(s) }, location: { protocol: proto } }; ctx.window = ctx; vm.runInNewContext(loader, ctx); return out; };
+      assert.deepEqual(runs('https:'), [], 'web builds write no image pack script');
+      assert.deepEqual(runs('file:'), ['<script src="assets/local-images.js"></script>'], 'file:// pages write the image pack script tag once');
+      const tool = fs.readFileSync(path.join(dir, 'tools', 'build-local-images.cjs'), 'utf8');
+      assert(tool.includes("'mobility', 'sign-art.js'") && !tool.includes('assets/lido/angel-dark.jpg'), 'tools/build-local-images.cjs reads the photo list from mobility/sign-art.js instead of repeating it');
+      const eng = fs.readFileSync(path.join(dir, 'engine.js'), 'utf8');
+      assert(eng.includes('catch(e){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([103,81,134,255]));}') && eng.includes('try{gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,cv);}catch(e){}g.revision=rev;'), 'engine.js falls back to one flat fog-coloured pixel when a canvas texture cannot be uploaded, and skips a failing live refresh');
+      const readme = fs.readFileSync(path.join(dir, 'README.md'), 'utf8'), doc = fs.readFileSync(path.join(dir, 'docs/BUILD-002-RC24-CONTROLS-SOUND.md'), 'utf8');
+      for (const q of ['local-images.js', 'local-image-loader.js', 'Tainted canvases']) assert(readme.includes(q) && doc.includes(q), 'README and RC24 doc cover the file:// image pack: ' + q);
+      console.log('PASS file:// image pack: the nine sign photos load as data URLs from assets/local-images.js on file:// pages only, so the Freeride Pier and Angel City scene renders without tainted-canvas WebGL errors');
     }
     console.log('PASS EchoDDT TV stack hologram: the Skate Plex cover fills the three light-blue screens only inside the zone under the Signalwave billboards, the doubled claw-style hologram asks "Play EchoDDT?" with clickable YES / NO right at the stack (both buttons on screen right at the stack and where the early prompt opens on the lip rail over the Moon Basin wall, at the Moon Basin exit and in the forecourt on the ride camera, clicks hit YES / NO), folds out early from the EARLY approach zone, NO closes until the rider leaves the approach zone, YES saves state.mobility.station = "echoddt" for the Coastal Symphony radio and the same prompt then asks "Back to Asphalt Aquarium FM?" and switches back on YES so the shuffled EchoDDT station hands the park back to the Asphalt Aquarium FM list, and the file:// EchoDDT pack loads lazily');
   }
