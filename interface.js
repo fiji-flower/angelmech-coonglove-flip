@@ -618,7 +618,7 @@
     if(state.room==="freeride"){
       const m=Mob.mounts.find(m=>m.id===state.mobility.board)||Mob.mounts[0],wasRiding=!!explorer.isRiding?.();
       if(wasRiding)explorer.parkRide?.();
-      Mob.silence();toast("Back at Coonglove & Glass · "+boardName()+" back on its wall mount");visit("coonglove",false,m.approach);return;
+      Mob.silence();visit("coonglove",false,m.approach);return;
     }
     mountToggle();
   }
@@ -682,8 +682,8 @@
     // Board off its mount (28 Dec 2026): while Fiji carries, rides or has parked this
     // board, the panel offers Put board back instead of taking it off the wall again
     // and dropping the do-nothing Leave on mount button.
-    const mob=state.mobility||{},offMob=mob.board===id&&(mob.carrying===true||mob.riding===true||!!mob.parked),row=actionRow();
-    if(offMob)row.append(btn("Put board back",()=>{Mob.select(state,id);state.mobility.parked=null;state.mobility.carrying=false;state.mobility.riding=false;save();explorer?.syncBoard?.();closePanel();rideHUD(null);toast(spec.name+" · back on her wall mount");},"primary"),btn("Ride at Freeride Pier",()=>launchPier(id)));
+    const offMob=Mob.offMount?.(state,id)===true,row=actionRow();
+    if(offMob)row.append(btn("Put board back",()=>{Mob.homeBoard?.(state);save();explorer?.syncBoard?.();closePanel();rideHUD(null);toast(spec.name+" · back on her wall mount");},"primary"),btn("Ride at Freeride Pier",()=>launchPier(id)));
     else row.append(btn("Take "+spec.name+" off the mount",()=>{Mob.select(state,id);state.mobility.parked=null;state.mobility.carrying=true;save();explorer?.syncBoard?.();closePanel();rideHUD(null);toast(spec.name+" · under her arm at her side");},"primary"),btn("Ride at Freeride Pier",()=>launchPier(id)),btn("Leave on mount",()=>closePanel()));
     requestAnimationFrame(draw);
   }
