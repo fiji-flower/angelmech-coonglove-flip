@@ -11,8 +11,11 @@ global.NacreBoardFoundry = require('../mobility/nacre-board-foundry.js');
 // integration.js can be built and its G.art calls can be checked here.
 const signArtSrc = fs.readFileSync(path.join(dir, 'mobility/sign-art.js'), 'utf8');
 const signArtIds = [...signArtSrc.matchAll(/def\('([a-z0-9-]+)',\s*(\d+),\s*(\d+),/g)].map(m => ({ id: m[1], w: +m[2], h: +m[3] }));
-// def() lets promenade.js register its own boards (Nacre SignArt registry is the one painter registry).
-global.NacreSignArt = window.NacreSignArt = { ids: () => signArtIds.map(v => v.id), size: id => { const v = signArtIds.find(x => x.id === id); return v ? [v.w, v.h] : [1024, 512]; }, painter: id => signArtIds.some(v => v.id === id) ? () => {} : null, def: (id, w, h, fn) => { if (!signArtIds.some(v => v.id === id)) signArtIds.push({ id, w, h, fn }); } };
+// promenade.js registers its own boards in the registry Map, as the real mobility/sign-art.js exposes it (no def()).
+const signReg = new Map();
+for (const v of signArtIds) signReg.set(v.id, { w: v.w, h: v.h, fn: () => {} });
+{ const rawSet = signReg.set.bind(signReg); signReg.set = (id, v) => { if (!signArtIds.some(x => x.id === id)) signArtIds.push({ id, w: v.w, h: v.h, fn: v.fn }); return rawSet(id, v); }; }
+global.NacreSignArt = window.NacreSignArt = { registry: signReg, ids: () => signArtIds.map(v => v.id), size: id => { const v = signArtIds.find(x => x.id === id); return v ? [v.w, v.h] : [1024, 512]; }, painter: id => signArtIds.some(v => v.id === id) ? () => {} : null };
 // Nacre Promenade build 1 (28 Dec 2026): the version 9 promenade, beach, Tidal Lido,
 // Grand Stair, East Court and first-floor plate module loads before integration.js.
 vm.runInThisContext(fs.readFileSync(path.join(dir, 'promenade.js'), 'utf8'), { filename: 'promenade.js' });
@@ -1938,10 +1941,10 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
 {
   const rd = p => fs.readFileSync(path.join(dir, p), 'utf8');
   const engine = rd('engine.js'), html = rd('index.html'), sign = rd('mobility/sign-art.js'), integ = rd('mobility/integration.js');
-  // Nacre Promenade build 1 (28 Dec 2026): sign-art.js holds 36 boards; promenade.js registers 19 more with NacreSignArt.def.
+  // Nacre Promenade build 1 (28 Dec 2026): sign-art.js holds 36 boards; promenade.js registers 19 more in the NacreSignArt registry map.
   const ids = signArtIds.map(v => v.id).filter(id => !id.startsWith('promenade-')), prIds = signArtIds.map(v => v.id).filter(id => id.startsWith('promenade-'));
   assert.equal(ids.length, 36, 'sign-art registers 36 painted billboards (' + ids.length + ')');
-  assert.equal(prIds.length, 19 && window.TuesdayPromenade.ART_IDS.length, 'promenade.js registers 19 painted boards with NacreSignArt: gate, cove, East Court, Lido, Lido Mile, 8 shop name boards and 6 graffiti murals (' + prIds.length + ')');
+  assert.equal(prIds.length, 19 && window.TuesdayPromenade.ART_IDS.length, 'promenade.js registers 19 painted boards in the NacreSignArt registry map: gate, cove, East Court, Lido, Lido Mile, 8 shop name boards and 6 graffiti murals (' + prIds.length + ')');
   assert(window.TuesdayPromenade.ART_IDS.every(id => prIds.includes(id)), 'every promenade ART_ID is registered');
   assert.equal(new Set(ids).size, ids.length, 'sign-art board ids are unique');
   assert(/window\.NacreSignArt/.test(sign) && /function painter\(id\)/.test(sign) && /return \{paint,painter,size,ids,registry,imgRev,tvRev\}/.test(sign), 'sign-art exports paint, painter, size, ids, registry, imgRev and tvRev');
@@ -1954,7 +1957,7 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   for (const a of ART) {
     assert(a.hasDraw === true, a.id + ' gets a painter function');
     if (a.id.startsWith('promenade-')) {
-      // Nacre Promenade build 1 (28 Dec 2026): promenade.js registers these 15 boards with NacreSignArt.
+      // Nacre Promenade build 1 (28 Dec 2026): promenade.js registers these 15 boards in the NacreSignArt registry map.
       assert(PRboards.ART_IDS.includes(a.id), a.id + ' is registered by promenade.js');
       const [pw, ph] = window.NacreSignArt.size(a.id);
       assert(a.opt && a.opt.width === pw && a.opt.height === ph, a.id + ' canvas matches its registered size ' + pw + 'x' + ph);

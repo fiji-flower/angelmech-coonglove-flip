@@ -143,7 +143,7 @@ for(const [X,Y] of COLUMNS)R('East Court column',X,Y,.62,0,16);
 // Promenade gate and cove gate pylons
 for(const X of [54.75,69.25]){R('Promenade gate pylon',X,505.5,.72,0,8);R('Cove gate pylon',X,41.6,.6,0,6.5);}
 // Shop sign posts, boardwalk lamps, benches, plaza pieces
-for(const s of SHOPS){const cy=s.signY;R('Shop sign post',70.95,cy-5.4,.3,0,7.5);R('Shop sign post',70.95,cy+5.4,.3,0,7.5);}
+for(const s of SHOPS){const cy=s.signY;R('Shop sign post',70.95,cy-3.9,.3,0,4.1);R('Shop sign post',70.95,cy+3.9,.3,0,4.1);}
 for(let k=0;k<18;k++)R('Boardwalk lamp',54.85,52+k*26.3,.2,0,4.6);
 for(const Y of [82,130,236,348,470])S('Boardwalk bench',55.45,56.35,Y-1.8,Y+1.8,0,.95);
 S('Angelmecha plinth',61.0,65.0,262.0,266.0,0,.96);R('Angelmecha statue',63,264,1.15,.96,10.6);
@@ -184,13 +184,14 @@ function nearColliders(px,pz){
 function zone(px,pz){
   const X=pz*PARK_SCALE-ORIGIN_Z,Y=ORIGIN_X-px*PARK_SCALE;
   if(Y<36.9||Y>612||X<-111.5||X>170)return null;
-  if(Y>=583.84&&Y<=600.64&&X>=107.0&&X<=170.2){
-    if(X<107.15||X>169.15||Y<584.5||Y>600.0)return null;
-    return {name:'stair',X,Y,h:stairH(X)};
-  }
+  // Grand Stair and overlook: opens at X 106.6 so the bay apron west of the stair foot joins the East Court on foot;
+  // the flank balustrades (colliders, Y 582.5..584.1 and 600.4..602.0) block the edges.
+  if(Y>=583.84&&Y<=600.64&&X>=106.6&&X<=169.15)return {name:'stair',X,Y,h:stairH(X)};
   if(X>=54.4&&X<=108.9&&Y>=37.1&&Y<=510.1)return {name:'promenade',X,Y,h:0};
   if(X>=54.4&&X<=107.7&&Y>510.1&&Y<=519.9)return {name:'forecourt',X,Y,h:0};
-  if(X>=106.8&&X<=169.15&&Y>=519.2&&Y<=611.5&&!(Y>=582.8&&Y<=601.6))return {name:'court',X,Y,h:0};
+  // East Court: starts at X 105.6 so the bay apron (X 105.6..106.65) beside the stair balustrades stays open on foot;
+  // the stair well band (X>=106.65, Y 582.8..601.6) is left to the stair and overlook zone.
+  if(X>=105.6&&X<=169.15&&Y>=519.2&&Y<=611.5&&!(X>=106.65&&Y>=582.8&&Y<=601.6))return {name:'court',X,Y,h:0};
   if(Y>=298&&Y<=482&&X>=-102&&X<=50&&inPolyInset(X,Y,LIDO_POLY,1.1))return {name:'lido',X,Y,h:0};
   if(X<=54.6&&Y>=37.2&&Y<=510.4&&X>=shoreX(Y)+1.2)return {name:'beach',X,Y,h:0};
   return null;
@@ -236,9 +237,9 @@ function register(D){
 const ART_IDS=['promenade-gate','promenade-cove','promenade-east-court','promenade-lido','promenade-lido-mile',
   ...SHOPS.map(s=>'promenade-shop-'+s.key),'promenade-graffiti-1','promenade-graffiti-2','promenade-graffiti-3','promenade-graffiti-4','promenade-graffiti-5','promenade-graffiti-6'];
 (()=>{
-  const S=window.NacreSignArt;if(!S)return;
-  // sign-art.js exports its registry map (no def method): register through the same Map it reads.
-  const def=(id,w,h,fn)=>{if(typeof S.def==='function')S.def(id,w,h,fn);else if(S.registry&&typeof S.registry.set==='function')S.registry.set(id,{w,h,fn});};
+  const S=window.NacreSignArt;if(!S||!S.registry||typeof S.registry.set!=='function')return;
+  // sign-art.js exports its registry map: register through the same Map it reads.
+  const def=(id,w,h,fn)=>S.registry.set(id,{w,h,fn});
   const TAU2=PI*2,INK='#221636',CREAM='#FFF3DF',GOLD='#F3C86B';
   const fit=(c,text,maxW,size,weight,font)=>{c.font=weight+' '+size+'px '+font;const w=c.measureText(text).width||text.length*size*.6;if(w>maxW)c.font=weight+' '+Math.max(8,Math.floor(size*maxW/w))+'px '+font;};
   const sky=(c,W,H,cols)=>{for(let y=0;y<H;y+=4){c.fillStyle=cols[Math.min(cols.length-1,Math.floor(y/H*cols.length))];c.fillRect(0,y,W,4);}};
@@ -487,14 +488,15 @@ function build(G,p){
     for(let i=0;i<4;i++)bt.top(X0+1.6+i*1.05,X0+2.45+i*1.05,Y0+1.4,Y0+2.6,.08,sh.palette[i]);
     for(let Y=Math.ceil(sh.y0);Y<=sh.y1;Y++){const big=Y%5===0;bt.top(X0+.12,X0+(big?.62:.38),Y-.05,Y+.05,.081,big?COL.gold:'#fff3df');}
     for(const [cx2,cy2] of [[X0+.55,Y0+.55],[X1-.55,Y0+.55],[X0+.55,Y1-.55],[X1-.55,Y1-.55]])ball(cx2,cy2,.34,.3,.3,.3,COL.pearl,8,5,{glow:.6});
-    // name sign on two posts at the boardwalk edge (reads both ways)
-    const sw=13.2,sh2=sw*320/1024,sgy=8.95;
-    for(const s of [-1,1]){const py=cyY+s*5.4;bx(70.75,71.15,py-.18,py+.18,0,7.55,'#F3ECFA');bx(70.72,71.18,py-.25,py+.25,7.55,7.72,COL.gold);ball(70.95,py,7.95,.26,.26,.26,COL.pearl,8,5,{glow:.7});}
-    bx(70.66,70.98,cyY-6.25,cyY+6.25,sgy-sh2/2-.12,sgy+sh2/2+.12,'#241736');
-    bx(70.6,70.68,cyY-6.35,cyY+6.35,sgy+sh2/2+.1,sgy+sh2/2+.34,COL.gold);bx(70.6,70.68,cyY-6.35,cyY+6.35,sgy-sh2/2-.34,sgy-sh2/2-.1,COL.gold);
+    // name sign on two low posts at the boardwalk edge (reads both ways), 8.4 x 2.625 m at 2.65 m centre:
+    // its top (3.96 m) sits at the single-storey roof line, so the shop name reads whole from the boardwalk.
+    const sw=8.4,sh2=sw*320/1024,sgy=2.65;
+    for(const s of [-1,1]){const py=cyY+s*3.9;bx(70.75,71.15,py-.18,py+.18,0,1.36,'#F3ECFA');bx(70.72,71.18,py-.25,py+.25,0,.32,COL.gold);}
+    bx(70.66,70.98,cyY-3.9,cyY+3.9,sgy-sh2/2-.12,sgy+sh2/2+.12,'#241736');
+    bx(70.6,70.68,cyY-4.0,cyY+4.0,sgy+sh2/2+.1,sgy+sh2/2+.34,COL.gold);bx(70.6,70.68,cyY-4.0,cyY+4.0,sgy-sh2/2-.34,sgy-sh2/2-.1,COL.gold);
     art('promenade-shop-'+sh.key,70.58,cyY,sgy,sw,sh2,'W',{glow:.55});
     art('promenade-shop-'+sh.key,70.99,cyY,sgy,sw,sh2,'E',{glow:.55});
-    bg.top(70.95,70.99,cyY-6.0,cyY+6.0,sgy+sh2/2+.36,sh.accent);
+    bg.top(70.95,70.99,cyY-3.7,cyY+3.7,sgy+sh2/2+.36,sh.accent);
   });
 
   // ---- 4. gateway arches: south mouth (Y 505.5) and Black Sand Cove (Y 41.6) --
@@ -614,7 +616,7 @@ function build(G,p){
   });
   // Kelp House (glasshouse shell) and Barrel Shell + Barrel Bowl
   const shellDome=(poly,cx2,cy2,pitch,rise,cols,postR,topGlow)=>{
-    let n=0;const N=poly.length;const ringPts=[];
+    const N=poly.length;const ringPts=[];
     for(let i=0;i<N;i++){const q=poly[i];const a=Math.atan2(q[1]-cy2,q[0]-cx2);for(let k=0;k<pitch;k++){const t=k/pitch;ringPts.push([cx2+(q[0]-cx2)*(1-.1*Math.sin(t*PI)),cy2+(q[1]-cy2)*(1-.1*Math.sin(t*PI)),rise*Math.sin(t*PI*.62),t,i]);}}
     ringPts.sort((a,b)=>a[4]-b[4]);
     for(let i=0;i<ringPts.length;i++){
@@ -638,12 +640,12 @@ function build(G,p){
   for(let k=0;k<4;k++){const a=k*TAU/4+.4;const X=BOWL.x+Math.cos(a)*BOWL.rx*.62,Y=BOWL.y+Math.sin(a)*BOWL.rz*.62;xenoPlant(X,Y,.05,.7,300+k);}
   // Tidegate fan
   for(const ang of TIDEGATE.angs){
-    const q=ang*PI/180,ux=Math.cos(q),uy=Math.sin(q),px2=-uy,py2=ux;
+    const q=ang*PI/180,ux=Math.cos(q),uy=Math.sin(q);
     const P=(r,h)=>[TIDEGATE.x+ux*r,TIDEGATE.y+uy*r,h];
     bar(P(4,.1),P(TIDEGATE.r,TIDEGATE.h),.26,'#BFEFF5',{glow:.3});
     for(let k=0;k<=6;k++){const r=4+(TIDEGATE.r-4)*k/6,h=TIDEGATE.h*(1-k/6)+.1;bar(P(r,0),P(r,h),.15,'#DDF7FA',{glow:.2});}
     for(const t of [.3,.55,.8]){bar(P(4+(TIDEGATE.r-4)*t-.3,TIDEGATE.h*(1-t)+.1),P(4+(TIDEGATE.r-4)*t+.3,TIDEGATE.h*(1-t)+.1),.12,COL.gold,{glow:.25});}
-    const r0=4+((ang/17)%1)*4;for(let k=0;k<3;k++){const r=r0+k*4.6;if(r<TIDEGATE.r-1){const pin=lantern(px2*0+ux*r+TIDEGATE.x,uy*r+TIDEGATE.y,TIDEGATE.h*(1-(r-4)/(TIDEGATE.r-4))+1.0,.22,k%2?'#8ff0ff':'#ff9ed6',{bob:true,amp:.06});}}}
+    const r0=4+((ang/17)%1)*4;for(let k=0;k<3;k++){const r=r0+k*4.6;if(r<TIDEGATE.r-1){const pin=lantern(ux*r+TIDEGATE.x,uy*r+TIDEGATE.y,TIDEGATE.h*(1-(r-4)/(TIDEGATE.r-4))+1.0,.22,k%2?'#8ff0ff':'#ff9ed6',{bob:true,amp:.06});}}}
   cyl(TIDEGATE.x,TIDEGATE.y,0,6.6,2.3,'#2E8F9E',14);cyl(TIDEGATE.x,TIDEGATE.y,6.6,7.3,2.6,COL.gold,14);ball(TIDEGATE.x,TIDEGATE.y,7.9,.7,.6,.7,COL.pearl,10,6,{glow:.75});
   // Observation deck, sight lines, two small piers, beach palms and the Lido board
   bx(44,54,462,498,-.35,0,COL.board,{texture:'wood',repeat:[5,17]});

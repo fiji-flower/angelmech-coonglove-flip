@@ -130,7 +130,7 @@ assert(PR && typeof PR.build === 'function' && typeof PR.terrain === 'function' 
   assert(!w(62, 505.5) === false && !w(54.75, 505.5) && !w(69.25, 505.5), 'south gateway centre is open; both pylons block');
   assert(!w(54.75, 41.6) && !w(69.25, 41.6) && w(62, 41.6), 'cove gateway centre is open; both pylons block');
   assert(!w(63, 264) && !w(61.2, 262.2) && w(58, 264) && w(67.5, 264), 'Angelmecha plinth blocks; both sides of the plaza stay open');
-  assert(!w(55.6, 257.6) && !w(54.85, 52) && !w(70.95, 64.6) && !w(70.95, 75.4) && w(71.6, 70), 'plaza palm, boardwalk lamp and shop 1 sign posts block; the boardwalk beside the sign stays open');
+  assert(!w(55.6, 257.6) && !w(54.85, 52) && !w(70.95, 66.1) && !w(70.95, 73.9) && w(71.6, 70), 'plaza palm, boardwalk lamp and shop 1 sign posts block; the boardwalk beside the sign stays open');
   assert(w(80, 514) && w(107, 514), 'forecourt is walkable');
   assert(w(120, 534) && w(140, 549.6) && w(120.5, 534) && !w(133, 549) && !w(140, 537), 'East Court plots and aisles are walkable; planter (133, 549) and column (140, 537) block');
   assert(!w(120.5, 548.9) && !w(111.45, 545), 'East Court plot label post and court board post block');
@@ -142,10 +142,26 @@ assert(PR && typeof PR.build === 'function' && typeof PR.terrain === 'function' 
   assert(!w(-20, 306), 'Kelp House posts block');
   assert(w(49, 480) && w(53, 464) && !w(44.4, 480) && !w(49, 462.6) && !w(49, 497.4), 'observation deck is walkable; its west, north and south rails block');
   assert(PR.walk(PR.parkX(510.5), PR.parkZ(62)) && PR.walk(PR.parkX(510.5), PR.parkZ(54.5)), 'beach and promenade zones overlap at the boardwalk edge (X 54.4..54.6)');
-  assert(PR.walk(PR.parkX(592.24), PR.parkZ(107.3)) || PR.walk(PR.parkX(592.24 - .2), PR.parkZ(107.3)), 'the stair apron meets the East Court at grade');
+  assert(PR.walk(PR.parkX(592.24), PR.parkZ(107.3)) && PR.walk(PR.parkX(592.24), PR.parkZ(106.7)) && PR.walk(PR.parkX(592.24), PR.parkZ(106.0)), 'the stair foot joins the East Court at grade through the open bay apron (X 106.0..107.34, Y 592.24)');
   assert(PR.blocked(PR.parkX(150), PR.parkZ(62)) === false && PR.blocked(PR.parkX(264), PR.parkZ(63)) === true && PR.blocked(PR.parkX(264), PR.parkZ(58)) === false, 'blocked() agrees with walk(): boardwalk open, Angelmecha plinth blocked, boardwalk beside it open');
   const st = PR.zone(PR.parkX(592.24), PR.parkZ(130));
   assert(st && st.name === 'stair' && Math.abs(st.h - PR.stairH(130)) < 1e-9, 'zone() reports the stair height at plan X 130');
+  // Walk path on foot (0.15 m grid, 4-neighbour steps) with PR.walk alone: the East Court, the bay apron, the stair foot, the
+  // Grand Stair, the overlook and the South Gallery must all be reachable from the forecourt, with no gap at the stair foot.
+  {
+    const step = .15, x0 = 104, y0 = 512, nx = Math.round((170 - x0) / step) + 1, ny = Math.round((612 - y0) / step) + 1;
+    const ok = new Uint8Array(nx * ny), seen = new Uint8Array(nx * ny), q = [];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if (w(x0 + i * step, y0 + j * step)) ok[i * ny + j] = 1;
+    const push = (i, j) => { const k = i * ny + j; if (ok[k] && !seen[k]) { seen[k] = 1; q.push(k); } };
+    push(Math.round((106 - x0) / step), Math.round((515 - y0) / step));
+    for (let h = 0; h < q.length; h++) { const k = q[h], i = Math.floor(k / ny), j = k % ny; if (i > 0) push(i - 1, j); if (i < nx - 1) push(i + 1, j); if (j > 0) push(i, j - 1); if (j < ny - 1) push(i, j + 1); }
+    const reach = (X, Y) => seen[Math.round((X - x0) / step) * ny + Math.round((Y - y0) / step)] === 1;
+    assert(reach(106, 515) && reach(107, 514), 'the walk path starts on the forecourt');
+    assert(reach(120, 534) && reach(155, 549) && !reach(133, 549), 'East Court plots are reachable on foot from the forecourt; the planter stays blocked');
+    assert(reach(107.34, 592.24) && reach(120, 592.24) && reach(135, 592.24) && reach(147.34, 592.24), 'the Grand Stair foot and the whole flight are reachable on foot from the forecourt and the East Court');
+    assert(reach(155, 592.24) && reach(168, 592.5) && reach(150, 606), 'the stair-head overlook and the South Gallery are reachable on foot');
+    assert(!reach(155, 583) && !reach(130, 583) && !reach(155, 601) && !reach(104.9, 560) && reach(106.0, 560), 'the stair balustrades block the flank strips; the bay apron (X 105.6..106.65) stays open and the walk stops west of it');
+  }
 }
 
 // ---- 6. colliders for the ride, nearColliders and rideClamp ---------------------
@@ -185,7 +201,7 @@ assert(PR && typeof PR.build === 'function' && typeof PR.terrain === 'function' 
   assert.equal(D.rooms.quay.objects.filter(o => o.id === 'promenadeGate').length, 1, 'register is idempotent for the gate objects');
   const P = win.TuesdayCoast.portals;
   assert(P.coastWest && P.promenadeGate && P.coveGate, 'portals keep the coast gates and add promenadeGate and coveGate');
-  assert(P.promenadeGate.room === 'freeride' && Math.abs(P.promenadeGate.spawn[0] - (OX - 43)) < 1e-9 && Math.abs(P.promenadeGate.spawn[1] - (62.5 + OZ)) < 1e-9 && Math.abs(P.promenadeGate.spawn[2] - Math.PI / 2) < 1e-9, 'promenadeGate spawns on the promenade at plan (62.5, 43.0) facing the cove');
+  assert(P.promenadeGate.room === 'freeride' && Math.abs(P.promenadeGate.spawn[0] - (OX - 43)) < 1e-9 && Math.abs(P.promenadeGate.spawn[1] - (62.5 + OZ)) < 1e-9 && Math.abs(P.promenadeGate.spawn[2] - Math.PI / 2) < 1e-9, 'promenadeGate spawns on the promenade at plan (62.5, 43.0) facing south along the boardwalk');
   assert(P.coveGate.room === 'quay' && P.coveGate.spawn[0] === 65.5 && P.coveGate.spawn[1] === 35.1 && P.coveGate.spawn[2] === 0, 'coveGate spawns on the quay at (65.5, 35.1)');
   assert(PR.register(null) === undefined && PR.register({}) === undefined, 'register tolerates a missing director');
 }
@@ -266,13 +282,13 @@ assert(PR && typeof PR.build === 'function' && typeof PR.terrain === 'function' 
     const front = f.find(a => Math.abs(a.r[1] - Math.PI) < 1e-9), back = f.find(a => Math.abs(a.r[1]) < 1e-9);
     assert(front && back, id + ' faces west to the boardwalk and east to the plots');
     const pf = toPlan(front);
-    assert(Math.abs(pf.X - 70.58) < 1e-6 && Math.abs(pf.Y - s.signY) < 1e-6 && Math.abs(pf.h - 8.95) < 1e-6, id + ' front plane stands at the boardwalk edge (X 70.58, Y ' + s.signY + ', 8.95 m)');
+    assert(Math.abs(pf.X - 70.58) < 1e-6 && Math.abs(pf.Y - s.signY) < 1e-6 && Math.abs(pf.h - 2.65) < 1e-6, id + ' front plane stands at the boardwalk edge (X 70.58, Y ' + s.signY + ', 2.65 m centre, top 3.96 m)');
     assert(Math.abs(toPlan(back).X - 70.99) < 1e-6, id + ' back plane faces the plots from X 70.99');
     assert(front.opt.width === 1024 && front.opt.height === 320 && Math.abs(front.w / front.h - 3.2) < 1e-9, id + ' plane keeps the 1024 x 320 canvas aspect ratio');
     assert(typeof front.draw === 'function', id + ' plane carries the painter');
     const pad = boxes.find(b => b.c === s.fill && Math.abs(toPlan(b).X - 86) < 1e-6 && Math.abs(toPlan(b).Y - s.signY) < 1e-6);
     assert(pad && Math.abs(pad.h / BU - .07) < 1e-9 && Math.abs(toPlan(pad).h - .035) < 1e-9 && Math.abs(pad.w - (s.w - 1.4) * BU) < 1e-6 && Math.abs(pad.d - 31 * BU) < 1e-6, id + ' plot pad is a ' + (s.w - 1.4) + ' x 31 m slab 0.07 m high on the 32 m plot in the shop fill colour ' + s.fill);
-    const post = boxes.filter(b => b.c === '#F3ECFA' && Math.abs(toPlan(b).X - 70.95) < 1e-6 && Math.abs(toPlan(b).Y - s.signY) > 4 && Math.abs(toPlan(b).Y - s.signY) < 6.6);
+    const post = boxes.filter(b => b.c === '#F3ECFA' && Math.abs(toPlan(b).X - 70.95) < 1e-6 && Math.abs(toPlan(b).Y - s.signY) > 3 && Math.abs(toPlan(b).Y - s.signY) < 5);
     assert(post.length >= 2, id + ' name sign stands on two posts');
   }
   for (const id of ['promenade-gate', 'promenade-cove', 'promenade-east-court']) assert.equal(count(id), 2, id + ' hangs on two faces');
@@ -332,7 +348,7 @@ assert(PR && typeof PR.build === 'function' && typeof PR.terrain === 'function' 
   assert(/if\(PR&&PR\.zone\(lx,lz\)\)return !PR\.blocked\(lx,lz\);/.test(integ), 'freerideWalk uses the promenade walk rules first');
   assert(/window\.TuesdayPromenade\.build\(G,p\)/.test(integ) && /promenade:promFX/.test(integ) && /promFX\.animate\(t,still\)/.test(integ), 'buildCourse builds and animates the promenade');
   assert(!/for\(let x=-108;x<=108\.01;x\+=6\)\{bx\(x,1\.0,nr/.test(integ), 'the Angel City north balustrade at z 431.25 is removed (open to the East Extension and forecourt)');
-  assert(/id==="coveGate"\|\|id==="promenadeGate"/.test(iface) && /state\.mobility\.parked=\{room:portal\.room,x:portal\.spawn\[0\]\+\.85/.test(iface), 'interface.js parks a ridden board beside her on the far side of the cove gates');
+  assert(/id==="coveGate"\|\|id==="promenadeGate"/.test(iface) && /Mob\.parkBeside\(state,portal\.room,portal\.spawn\)/.test(iface) && /function parkBeside\(s,room,spawn\)\{const m=s\?\.mobility;if\(!m\|\|!spawn\)return false;m\.parked=\{room:room,x:spawn\[0\]\+\.85,z:spawn\[1\],yaw:spawn\[2\]\};return true;\}/.test(integ) && /terrainLook,parkBeside\}/.test(integ) && /offMount,homeBoard,available,/.test(integ), 'interface.js parks a ridden board beside her on the far side of the cove gates through Mob.parkBeside');
   assert(/window\.TuesdayPromenade\)\{const P=window\.TuesdayPromenade/.test(map) && /P\.SHOPS/.test(map) && /P\.WELL/.test(map), 'fieldmap.js draws the promenade, shop plots, stair and forecourt');
   assert(!/lumen/i.test(rd('promenade.js') + rd('mobility/rooftop-course.js') + rd('mobility/integration.js')), 'changed files do not use the old hotel name');
 }

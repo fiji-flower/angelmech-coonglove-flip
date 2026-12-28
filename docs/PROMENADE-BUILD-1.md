@@ -10,7 +10,7 @@ The build is in a new module, `promenade.js` (`window.TuesdayPromenade`). It is 
 
 ## Shop plots only (not built yet)
 
-The eight shops on Nacre Promenade are **plots only**. Each plot has a measured pad 32 m deep (plan X 70..102) and 44 to 56 m wide, in the shop fill colour, with an accent border, a dashed build line, 1 m and 5 m measuring ticks, quarter palette swatches, four corner pearls, and a **name sign** on two posts at the boardwalk edge. Each sign has two faces (west to the boardwalk, east to the plot) and reads: shop name, shop kind, `PLOT N m × 32 m · AT GRADE · NOT BUILT YET`, quarter name and the four quarter colours. No shop walls, roofs, interiors or shop design are built. Every plot is empty ground above the 0.07 m pad.
+The eight shops on Nacre Promenade are **plots only**. Each plot has a measured pad 32 m deep (plan X 70..102) and 44 to 56 m wide, in the shop fill colour, with an accent border, a dashed build line, 1 m and 5 m measuring ticks, quarter palette swatches, four corner pearls, and a **name sign** (8.4 × 2.625 m, centred at 2.65 m so its top sits at 3.96 m, the single-storey roof line) on two 1.36 m posts at the boardwalk edge. Each sign has two faces (west to the boardwalk, east to the plot) and reads: shop name, shop kind, `PLOT N m × 32 m · AT GRADE · NOT BUILT YET`, quarter name and the four quarter colours. No shop walls, roofs, interiors or shop design are built. Every plot is empty ground above the 0.07 m pad.
 
 | # | Shop | Kind | Quarter | Plan Y | Width |
 | --- | --- | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ The eight shops on Nacre Promenade are **plots only**. Each plot has a measured 
 
 ## East Extension and East Court
 
-- East Extension slab X 107.34–170, Y 518.635–612.085 with a 12 m pastel paving grid and 18 columns (X 110 / 140 / 170 at Y 523, 537, 551, 565, 579, 606.36) and edge piles every 12 m.
+- East Extension slab X 107.34–170, Y 518.635–612.085 with a 12 m pastel paving grid and 18 columns; the bay apron X 105.6–107.34 along its west edge is walkable and at grade (X 110 / 140 / 170 at Y 523, 537, 551, 565, 579, 606.36) and edge piles every 12 m.
 - **East Court** (at grade under the plate): six **17 × 26 m** plots in two rows of three at Y 521–547 and 551–577, each with a pad, gold dashed border, corner pearls and a `PLOT n · 17 × 26 m` label post. The `EAST COURT` board stands at the entry ring (X 111.3, Y 549). Two planters sit in the centre aisle, side balustrades close Y 518.635 and Y 612.085, and an end balustrade closes X 170.
 
 ## First-floor plate (+16 m)
@@ -58,26 +58,34 @@ The eight shops on Nacre Promenade are **plots only**. Each plot has a measured 
 - South Terrace (Y 381.94–518.635): sun stripes, loungers, palms, the communal pool (X 120–148, Y 452–490, 28 × 38 m) with floating pearls, steps, ladder and label, and lanterns.
 - **Nacre East Terrace** (Y 518.635–612.085): the halo medallion at (136, 546), r 11, with 16 rays; 8 ring lamps at radius 13 from 22.3°; 3 benches at (126 / 136 / 146, 564.6); 4 palms at (116, 556), (116, 579), (148, 556), (148, 580.5); and two pavilion plots (X 152–168, Y 523–546 and 550–573) with label posts.
 - South Gallery (Y 600.64–612.085): label, benches, planters.
+- **Walkable now:** the stair-head overlook (X 147.34–169.15, Y 584.5–600.0) is the walkable part of the +16 m level. The other terraces (East Gallery, Lido Mile city, South Terrace and pool, Nacre East Terrace) are visual only in build 1 and are seen from the overlook.
+
+## Left for build 2
+
+- From the version 9 list of pieces that stay from v8: the V-ramp duo and the ocean ledge on the Tidal Lido, the Cove Bridge, and the third shell pavilion (build 1 has the Kelp House and the Barrel Shell).
+- Walking the +16 m terraces (East Gallery, Lido Mile city, South Terrace, pool and Nacre East Terrace).
+- Shop buildings and East Court / East Terrace pavilion buildings; the shop plots wait for the shop designs.
 
 ## Ride, walk and gates
 
 - **Riding**: `PR.rideClamp` allows the Angel City bay, East Extension, Grand Stair and overlook (x −110.4..110.4, z 304..579.4), the promenade (x 131..1257.8, z 304.4..431.2) and the forecourt (x 108..132, z 304.4..431.4), in park units. The board climbs the whole Grand Stair and stops at the stair-head overlook. The beach and Tidal Lido are on foot only. `mobility/rooftop-course.js` `terrainBase` takes promenade heights, names and colliders; `mobility/integration.js` uses the clamp in the ride step, the promenade walk rules in `freerideWalk`, and builds/animates the promenade in `buildCourse`.
-- **On foot**: `PR.walk` / `PR.blocked` cover the boardwalk, plots, lanes, back lane, plaza, forecourt, East Court, Grand Stair, overlook, beach sand and the Tidal Lido deck ring. Colliders: plinths, gate pylons, sign posts, lamps, benches, palms, columns, planters, rails, shell posts, stage, pools, Tidegate posts.
-- **Gates**: the quay gets the `promenadeGate` object at (63.5, 35.9) reach 2.6 and portal `promenadeGate` (spawn plan 62.5, 43.0 facing the cove); the Freeride Pier gets the `coveGate` object at room (525.56, 137.18) reach 3 and portal `coveGate` (quay spawn 65.5, 35.1). A ridden board comes through either cove gate and parks beside her on the far side.
+- **On foot**: `PR.walk` / `PR.blocked` cover the boardwalk, plots, lanes, back lane, plaza, forecourt, East Court, bay apron, Grand Stair, overlook, beach sand and the Tidal Lido deck ring. The court zone starts at X 105.6 and the stair/overlook zone at X 106.6, so the bay apron beside the stair balustrades joins the forecourt to the stair foot with no gap; a 0.15 m walk-path test from the forecourt reaches the East Court, the whole Grand Stair, the overlook and the South Gallery. Colliders: plinths, gate pylons, sign posts, lamps, benches, palms, columns, planters, rails, shell posts, stage, pools, Tidegate posts.
+- **Gates**: the quay gets the `promenadeGate` object at (63.5, 35.9) reach 2.6 and portal `promenadeGate` (spawn plan 62.5, 43.0 facing south along the boardwalk into the promenade); the Freeride Pier gets the `coveGate` object at room (525.56, 137.18) reach 3 and portal `coveGate` (quay spawn 65.5, 35.1). A ridden board comes through either cove gate and parks beside her on the far side.
 - The Angel City north balustrade at z 431.25 is removed; the slab now meets the East Extension and the forecourt at grade.
 
 ## Painted boards and signs
 
 - 19 boards are registered in the `NacreSignArt` registry map from `promenade.js` (a local `def` helper calls `registry.set(id, {w, h, fn})`; `mobility/sign-art.js` exposes the map as `registry`, and `NacreSignArt.painter(id)` reads it): 8 shop name boards (1024 × 320), `promenade-gate`, `promenade-cove`, `promenade-east-court`, `promenade-lido`, `promenade-lido-mile` (1024 × 256), and 6 graffiti murals (1024 × 256: ANGELMECHA, SECOND BLOOM, NO SIGNAL · ALL SIGNAL, STAY WEIRD · STAY PEARL, BE KIND · REWIND, TIDAL LIDO). 33 painted planes stand in the world.
-- Gateway arch boards sit on two faces at Y ± 0.22, 2 cm in front of the gold frame (Y ± 0.2) and the dark backing (Y ± 0.16), so the frame never hides the paint. Shop name boards stand at 8.95 m on two posts with the painted face at plan X 70.58 (west) and 70.99 (east).
+- Gateway arch boards sit on two faces at Y ± 0.22, 2 cm in front of the gold frame (Y ± 0.2) and the dark backing (Y ± 0.16), so the frame never hides the paint. Shop name boards are 8.4 × 2.625 m, centred at 2.65 m (top 3.96 m), on two 1.36 m posts at Y ± 3.9 with the painted face at plan X 70.58 (west) and 70.99 (east), so the shop name reads whole from the boardwalk.
 - 86 plain `G.sign` plates: East Court plot labels, pavilion plot labels, gallery and pool labels, and 8 Lido Mile blade signs.
 
 ## Checks
 
 - `node --check promenade.js` and the edited runtime files: OK.
-- `tests/promenade-unit.cjs`: shop data against `tools/promenade_kit.py`, measurements, terrain, walk/blocked, colliders, `rideClamp`, gateways, 19 board painters in a canvas stub, the build with a counting 3D stub, runtime wiring and docs.
+- `tests/promenade-unit.cjs`: shop data against `tools/promenade_kit.py`, measurements, terrain, walk/blocked, a 0.15 m walk-path check from the forecourt to the East Court, the Grand Stair, the overlook and the South Gallery, colliders, `rideClamp`, gateways, 19 board painters in a canvas stub, the build with a counting 3D stub, runtime wiring and docs.
 - `tests/rc24-controls-unit.cjs`: 72 PASS (including 2g bounds, 2r-angel ride up the Grand Stair to the overlook, east onto the promenade, and the new clamp positions; 81 painted planes, 55 registered boards).
 - `tests/mobility-ui-unit.cjs` 2 PASS, `tests/coastal-symphony-unit.cjs` 6 PASS, `tests/expansion-unit.cjs` 23 PASS.
 - `node --check` on `promenade.js`, `mobility/integration.js`, `mobility/rooftop-course.js`, `interface.js` and `fieldmap.js`: OK.
 - The rebuilt `coonglove-flip.zip` was extracted and opened from `file://` in headless Chrome: 20 spots (south gate arch and board, boardwalk with plot pads and name signs, graffiti wall, Nacre Plaza and Angelmecha statue, Grand Stair, overlook and city, Lido Beach, Tidal Lido, East Court, East and South Terraces, cove gate arch and board, quay gate prompt) rendered with zero page errors. The 19 painters were also drawn to PNG and read (shop names, plot sizes, palettes, `BLACK SAND COVE`, `TIDAL LIDO`, `EAST COURT`, `LIDO MILE`, `NACRE PROMENADE`, six murals).
 - Fixed during the browser check: the vertex colour feed now passes one `[r, g, b]` array per vertex; the build uses build-local units (metres × 0.28) inside the 1.5× park wrapper; boards register through the `NacreSignArt` registry map; the room bounds are in room metres; the arch gold frame no longer covers the boards; the gate board has a dark band behind its gold line so the sun rays do not cross the words.
+- Fixes after the audit: the stair foot is no longer sealed (zones and a walk-path test, see above); the shop name boards are lowered from 8.95 m to 2.65 m so the name reads from the boardwalk; the gate spawn wording is corrected (she faces south along the boardwalk); `Mob.parkBeside` now owns the parked-board write after a gate; dead branches in `promenade.js` are removed; build 2 items are listed above.

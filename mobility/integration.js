@@ -148,6 +148,8 @@ window.TuesdayMobility=(()=>{
   if(!(m.carrying===true||m.riding===true||!!m.parked))return false;
   m.parked=null;m.carrying=false;m.riding=false;return true;
 }
+// Nacre Promenade build 1 (28 Dec 2026): park a just-ridden board beside her, 0.85 m east of the gate spawn.
+function parkBeside(s,room,spawn){const m=s?.mobility;if(!m||!spawn)return false;m.parked={room:room,x:spawn[0]+.85,z:spawn[1],yaw:spawn[2]};return true;}
 function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobility.board=id;s.mobility.selected=true;s.mobility.route=profiles[id].route;return true;}
  function setTerrainLook(id){if(!validTerrainLook(id))return false;activeTerrainLook=id;return true;}
  function terrainLook(){return activeTerrainLook;}
@@ -3590,5 +3592,5 @@ function create(G,root,state,{quay=false}={}){
  function echoHint(level){if(drive)drive.setEchoHint?.(level);}
  // Start the board audio inside a mount or ride gesture so the browser lets it play.
  function unlock(prefs){const e=audio(prefs,true);if(e&&(!e.ctx||e.ctx.state!=="running"))e.unlock?.();return e;}
- return {SCALE,PARK_SCALE,profiles,routes,mounts,dock,valid,params,init,select,offMount,homeBoard,available,pad,board,makeMounts,makeDock,buildCourse,create,makeCarry,makeParked,parkY,freerideWalk,KEYMAP,audio,unlock,silence,echoHint,setStation,station,terrainLooks,setTerrainLook,terrainLook};
+ return {SCALE,PARK_SCALE,profiles,routes,mounts,dock,valid,params,init,select,offMount,homeBoard,available,pad,board,makeMounts,makeDock,buildCourse,create,makeCarry,makeParked,parkY,freerideWalk,KEYMAP,audio,unlock,silence,echoHint,setStation,station,terrainLooks,setTerrainLook,terrainLook,parkBeside};
 })();
