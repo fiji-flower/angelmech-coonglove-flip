@@ -322,15 +322,16 @@ textarea{width:100%;min-height:78px;resize:vertical}label.block{display:block;ma
 .menu-tools button:focus-visible{outline:2px solid var(--crt-edge);outline-offset:2px}
 .menu-tools button:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
 
-/* Coonglove return button (28 Dec 2026): the same pink / orange CRT glass as the side
-   buttons. It shows at the top of the screen in the Freeride Pier and returns to the
-   atelier like the B key. */
-#back-coonglove{position:absolute;left:50%;top:clamp(12px,3.4vh,48px);transform:translateX(-50%);z-index:4;isolation:isolate;overflow:hidden;min-height:34px;padding:6px 14px;color:var(--crt-ink);background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);box-shadow:var(--crt-glow);font:700 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;text-shadow:0 1px 0 #ffe9dc99;cursor:pointer;transition:filter .18s,box-shadow .18s,transform .12s}
+/* Coonglove return button (28 Dec 2026): under the field map, the same pink / orange
+   CRT glass and key chip as the Inventory and Journal buttons. It shows in the Freeride
+   Pier and returns to the atelier like the B key. */
+#back-coonglove{position:absolute;right:clamp(12px,2.5vw,48px);top:calc(clamp(12px,3.4vh,48px) + clamp(92px,10vw,152px)*0.65 + 28px);z-index:4;isolation:isolate;overflow:hidden;min-height:28px;padding:4px 8px;color:var(--crt-ink);background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);box-shadow:var(--crt-glow);font:700 9.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;text-shadow:0 1px 0 #ffe9dc99;cursor:pointer;transition:filter .18s,box-shadow .18s,transform .12s}
+#back-coonglove kbd{background:var(--crt-bar);color:var(--crt-edge);border:1px solid #ffe8da59;border-radius:2px;margin-right:4px;text-shadow:none}
 #back-coonglove[hidden]{display:none}
 #back-coonglove:hover,#back-coonglove:focus-visible{color:var(--crt-ink);background:var(--crt-glass);filter:brightness(1.06) saturate(1.06);box-shadow:inset 0 0 0 2px #ffffff99,inset 0 0 18px #a52d6366,0 0 22px #ff86b0aa,0 4px 14px #35102e66}
 #back-coonglove:focus-visible{outline:2px solid var(--crt-edge);outline-offset:2px}
-#back-coonglove:active{transform:translateX(-50%) translateY(1px);filter:brightness(.96)}
-@media (pointer:coarse),(max-width:620px){#back-coonglove{top:62px;min-height:30px;padding:5px 10px;font-size:10px}}
+#back-coonglove:active{transform:translateY(1px);filter:brightness(.96)}
+@media (pointer:coarse),(max-width:620px){#back-coonglove{min-height:26px;padding:3px 7px;font-size:8.5px}}
 
 /* Touch walking pad buttons share the CRT glass on coarse pointers. */
 .touchpad button{min-height:38px;color:var(--crt-ink);background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);box-shadow:var(--crt-glow);font:700 12px var(--mono);text-shadow:0 1px 0 #ffe9dc99}

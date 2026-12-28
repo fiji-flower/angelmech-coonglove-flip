@@ -58,7 +58,7 @@
       <div id="hud">
         <div class="idplate"><img src="assets/ui/fiji.webp" alt="Fiji"><div><small>PLAYER 01</small><strong>Fiji</strong></div></div>
         <button id="minimap" title="Open field map (M)" aria-label="Open field map"><canvas id="radar" width="156" height="102" aria-hidden="true"></canvas><span><b>N ↑</b> MAP <kbd>M</kbd></span></button>
-        <button id="back-coonglove" type="button" hidden title="Return to Coonglove &amp; Glass" aria-label="Return to Coonglove &amp; Glass">Coonglove</button>
+        <button id="back-coonglove" type="button" hidden title="Return to Coonglove &amp; Glass" aria-label="Return to Coonglove &amp; Glass"><kbd>B</kbd> Back to Coonglove</button>
         <div class="placeplate"><span id="zone"></span><h2 id="place"></h2></div>
         <div class="menu-tools"><button id="inventory-btn"><kbd>I</kbd> Inventory</button><button id="journal-btn"><kbd>J</kbd> Journal</button><button id="pause-btn" aria-label="Pause menu">Ⅱ</button></div>
         <div class="move-tip" id="move-tip">W A S D / scroll to walk <span>·</span> drag to look</div>
@@ -70,7 +70,7 @@
           <div class="mob-speed"><strong id="mob-speed">0</strong><small>km/h</small><span id="mob-mode"></span></div>
           <div id="mob-cues"></div><div id="mob-reward"></div><div id="mob-flow"></div>
           <details class="mob-scores" id="mob-scores"><summary>High scores</summary><p><span>Vanity Split · longest hold</span><b id="mob-flex-best">0.000 s</b></p></details>
-          <p class="mob-help" id="mob-help">Hold <b>K + L</b> for 2 seconds at a full stop with polarity lock (<b>W + S</b>) to step off: Fiji walks normally and the board stays in the world at that spot. Hold <b>K + L</b> for 2 seconds beside the parked board (or while carrying it) outside to mount again. Hold <b>K</b> for 2 seconds to take the board off its wall mount or pick it up, and hold <b>K</b> for 2 seconds again to set it down. Indoors she walks with it under her arm. In the Freeride Pier, <b>B</b> returns to Coonglove &amp; Glass, and the board goes back on its wall mount; the Coonglove button at the top of the screen does the same.</p>
+          <p class="mob-help" id="mob-help">Hold <b>K + L</b> for 2 seconds at a full stop with polarity lock (<b>W + S</b>) to step off: Fiji walks normally and the board stays in the world at that spot. Hold <b>K + L</b> for 2 seconds beside the parked board (or while carrying it) outside to mount again. Hold <b>K</b> for 2 seconds to take the board off its wall mount or pick it up, and hold <b>K</b> for 2 seconds again to set it down. Indoors she walks with it under her arm. In the Freeride Pier, <b>B</b> returns to Coonglove &amp; Glass, and the board goes back on its wall mount; the <b>B</b> Back to Coonglove button under the field map does the same.</p>
           <div class="mob-actions"><label id="mob-route-label">Practice route <select id="mob-route" aria-label="Practice route"></select></label><label id="mob-floor-label">Floor screen <select id="mob-floor" aria-label="Floor screen look" title="T cycles the floor screen look"></select></label><button id="mob-reset">Reset route · J</button><button id="mob-exit">Return to atelier · B</button></div>
         </section>
         <div class="mob-bottom-tools">
@@ -80,7 +80,7 @@
         <div id="step-off" hidden role="status" aria-live="polite"></div>
         <section id="ride-cues" hidden aria-label="Ride cues">
           <div id="cue-tutorial" class="cue-panel cue-learn" hidden>
-            <div class="cue-head"><span id="cue-tut-tag" class="cue-level">LEVEL 1 · LEARN</span><span class="cue-pips" aria-hidden="true">●○○</span></div>
+            <div class="cue-head"><span id="cue-tut-tag" class="cue-level">TUTORIAL</span><span id="cue-tut-pips" class="cue-pips" aria-hidden="true">●○○</span><button type="button" id="cue-tut-close" aria-label="Hide tutorial panel" title="Hide tutorial panel">×</button></div>
             <div id="cue-tut-main" class="cue-main" hidden></div>
             <small id="cue-tut-sub" class="cue-sub" hidden></small>
             <div id="cue-tut-end" class="cue-end" hidden><span><b>End tutorial?</b><small>Beginner cues can be turned back on in the menu at any time. This offer shows only once.</small></span><button type="button" id="cue-end-yes" class="cue-btn">End tutorial</button><button type="button" id="cue-end-no" class="cue-btn">Keep tutorial</button></div>
