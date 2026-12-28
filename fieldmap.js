@@ -76,6 +76,13 @@ window.TuesdayChart = (() => {
         ctx.strokeStyle="#ffe2a8";ctx.beginPath();ctx.arc(x(AC.seraph.x*S),z(AC.seraph.z*S),AC.seraph.r*S*a,0,Math.PI*2);ctx.stroke();
         ctx.fillStyle="#fff0c2";ctx.fillRect(x(AC.arch.x*S)-3,z(AC.arch.z*S)-1,6,2);
       }
+      // Nacre Promenade build 1 (28 Dec 2026): boardwalk, shop plots, forecourt, Grand Stair, East Court.
+      if(window.TuesdayPromenade){const P=window.TuesdayPromenade,r=(X0,X1,Y0,Y1)=>ctx.fillRect(x(P.parkX(Y1)*S),z(P.parkZ(X0)*S),Math.max(1,x(P.parkX(Y0)*S)-x(P.parkX(Y1)*S)),Math.max(1,z(P.parkZ(X1)*S)-z(P.parkZ(X0)*S))),s2=(X0,X1,Y0,Y1)=>ctx.strokeRect(x(P.parkX(Y1)*S),z(P.parkZ(X0)*S),Math.max(1,x(P.parkX(Y0)*S)-x(P.parkX(Y1)*S)),Math.max(1,z(P.parkZ(X1)*S)-z(P.parkZ(X0)*S)));
+        ctx.fillStyle="rgba(141,241,207,.22)";r(P.BOARD.x0,P.BOARD.x1,P.BOARD.y0,P.BOARD.y1);r(P.FORECOURT.x0,P.FORECOURT.x1,P.FORECOURT.y0,P.FORECOURT.y1);r(P.EXT.x0,P.EXT.x1,P.EXT.y0,P.EXT.y1);
+        ctx.strokeStyle="#8df1cf";ctx.lineWidth=1;s2(P.BOARD.x0,P.BOARD.x1,P.BOARD.y0,P.BOARD.y1);s2(P.FORECOURT.x0,P.FORECOURT.x1,P.FORECOURT.y0,P.FORECOURT.y1);s2(P.EXT.x0,P.EXT.x1,P.EXT.y0,P.EXT.y1);
+        for(const q of P.SHOPS){ctx.fillStyle=q.fill;ctx.globalAlpha=.5;r(70,102,q.y0,q.y1);ctx.globalAlpha=.9;r(70,72,q.y0,q.y1);ctx.globalAlpha=1;}
+        ctx.fillStyle="rgba(243,200,107,.85)";r(P.WELL.x0,P.WELL.x1,P.WELL.y0,P.WELL.y1);ctx.fillStyle="rgba(255,158,214,.6)";r(P.PLAZA.x0,P.PLAZA.x1,P.PLAZA.y0,P.PLAZA.y1);
+      }
     }
     if(window.TuesdayMobility&&state.room==="coonglove"){for(const m of TuesdayMobility.mounts){ctx.fillStyle=TuesdayMobility.profiles[m.id].color;ctx.beginPath();ctx.arc(x(m.x),z(m.z),small?3:5,0,Math.PI*2);ctx.fill();}}
     if(window.TuesdayMobility&&state.room==="quay"&&TuesdayMobility.available(state,TuesdayMobility.dock.id)){const d=TuesdayMobility.dock;ctx.fillStyle="#8ff5d2";ctx.beginPath();ctx.arc(x(d.x),z(d.z),small?3:5,0,Math.PI*2);ctx.fill();}

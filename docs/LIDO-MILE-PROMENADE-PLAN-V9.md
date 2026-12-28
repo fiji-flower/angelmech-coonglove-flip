@@ -5,6 +5,8 @@
 **Map for this document:** `docs/lido-mile-map-v9.png` (3950 × 9100 px, plan scale 4 px = 1 m, north up). Four panels in one frame (X −340…380 m, Y 0…664 m): **bottom floor** (y 0) on top, **first floor** (y +16.0 m) below it, the **vertical view** (section A–A′ at Y 330 and section C–C′ along the walkway at Y 592.24) and the new **East Extension zoom** (ground and first floor at 12 px = 1 m) at the bottom. Redraw with `python tools/make-promenade-v9.py` from the `coonglove-flip` folder (needs Pillow, the Georgia, Calibri and Consolas fonts in `C:/Windows/Fonts`, and the unchanged `tools/make-promenade-v8.py` as its base).
 
 > **Build status — 27 Dec 2026.** Angel City build 1 is in the game on the Nacre Heights slab, with Nacre Heights open to ride and to walk (see `docs/ANGEL-CITY-BUILD-1.md`). The full two-floor Nacre Promenade is not built yet, and nothing in this version 9 plan is built: there is no game code, data or test change. Creator answers that still stand: **N34** — keep the park open above +16.0 m; no balcony and no skybridge over the park now. **N35** — the skybridge is deferred to a later pass.
+>
+> **Build status — 28 Dec 2026: Build 1 is built.** `docs/PROMENADE-BUILD-1.md` and `promenade.js` now build the version 9 plan in the Freeride Pier room at grade, from the Angel City bay north to Black Sand Cove and the Coonglove & Glass gate: the 8 shop plots with name signs (plots only, shop design not built yet), boardwalk, lanes, back lane, Nacre Plaza, forecourt, Lido Beach, Tidal Lido, Grand Stair (80 risers, 40 m, +16 m) and overlook, East Court with six plots, and the first-floor plate at +16 m with the Lido Mile city, South Terrace, pool, Nacre East Terrace and South Gallery.
 
 ---
 

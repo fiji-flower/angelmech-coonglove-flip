@@ -516,6 +516,11 @@ const eastRoof={id:'east',name:'Lantern balcony',x0:60,x1:91,z0:150,z1:207,heigh
    t.roofBody=!r.open&&!r.hollow&&!(w&&w.building&&w.building.id===r.id&&(x-w.x0)*(w.side||1)<w.radius);}
    if(x>-138&&x<-78&&z>170&&z<302){t.solids=hotelColliders.solids;t.rounds=hotelColliders.rounds;}
    if(x>=-113&&x<=113&&z>=304&&z<=433){t.solids=t.solids?t.solids.concat(nacreColliders.solids):nacreColliders.solids;t.rounds=t.rounds?t.rounds.concat(nacreColliders.rounds):nacreColliders.rounds;t.name=x>=nacreHeights.avenue.x0&&x<=nacreHeights.avenue.x1?'Nacre Heights avenue':'Angel City plaza';}
+   // Nacre Promenade build 1 (28 Dec 2026): the version 9 promenade, forecourt, East
+   // Extension, Grand Stair, overlook, beach and Tidal Lido stand north of Angel City.
+   // The promenade module returns heights in park units for its own zones only.
+   const PR=window.TuesdayPromenade;
+   if(PR&&typeof PR.terrain==='function'&&(x>100||z>420)){const q=PR.terrain(x,z);if(q){t.height=q.height;t.slopeX=0;t.slopeZ=0;t.name=q.name;const c=PR.nearColliders(x,z);if(c){if(c.solids)t.solids=t.solids?t.solids.concat(c.solids):c.solids;if(c.rounds)t.rounds=t.rounds?t.rounds.concat(c.rounds):c.rounds;}}}
    for(const o of openDecks)if(x>=o.x0-1.2&&x<=o.x1+1.2&&z>=o.z0-1.2&&z<=o.z1+1.2)t.rounds=t.rounds?t.rounds.concat(o.posts):o.posts;
    if(x>=pierStairs.x0-1.2&&x<=pierStairs.x1+1.2&&z>=pierStairs.z0-1.2&&z<=pierStairs.z1+1.2)t.solids=t.solids?t.solids.concat(pierStairs.solids):pierStairs.solids;
    if(x>=pavilionFloor.x0-1.2&&x<=pavilionFloor.x1+1.2&&z>=pavilionFloor.z0-1.2&&z<=pavilionFloor.z1+1.2)t.rounds=t.rounds?t.rounds.concat(pavilionColumns):pavilionColumns;

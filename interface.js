@@ -345,7 +345,13 @@
     if(o.id==="jg"||o.id==="jgHome")return contact();
     if(o.id==="meridian")return observe();
     if((o.id==="coastWest"||o.id==="coastNorth")&&latch(o.id))return;
-    const id=o.id,portal=window.TuesdayCoast?.portals[id];if(portal){visit(portal.room,false,portal.spawn);return;}const passages={stairs:"upstairs",merchDoor:"merch",exit:"quay",downstairs:"shop",roofDoor:"roof",roofExit:"upstairs",merchExit:"shop"};
+    const id=o.id,portal=window.TuesdayCoast?.portals[id];if(portal){
+      // Nacre Promenade build 1 (28 Dec 2026): a ridden board comes through the cove mouth
+      // and promenade gates and parks beside her on the far side.
+      if((id==="coveGate"||id==="promenadeGate")&&portal.spawn){
+        if(explorer.isRiding&&explorer.isRiding()){if(explorer.parkRide)explorer.parkRide();if(state.mobility)state.mobility.parked={room:portal.room,x:portal.spawn[0]+.85,z:portal.spawn[1],yaw:portal.spawn[2]};if(explorer.syncBoard)explorer.syncBoard();}
+      }
+      visit(portal.room,false,portal.spawn);return;}const passages={stairs:"upstairs",merchDoor:"merch",exit:"quay",downstairs:"shop",roofDoor:"roof",roofExit:"upstairs",merchExit:"shop"};
     if(passages[id]){visit(passages[id]);return;}
     if(id==="door"){
       say([["Fiji",E.stormActive(state)?"Okay, back inside. It’s getting wild out here.":"There it is."]],{object:o,

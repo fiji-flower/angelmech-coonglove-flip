@@ -157,7 +157,12 @@ function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobili
    D.rooms.quay.objects.push({...dock});
    // Angel City build 1 (27 Dec 2026): the Freeride Pier room now reaches the
    // Nacre Heights bay (x ±111, z 304..431); the south and west park edges stay.
-   D.rooms.freeride={name:'Nacre Freeride Pier',sub:'Coastal mobility court · Angel City',bounds:[-C.nacreHeights.play.x1*PARK_SCALE,C.nacreHeights.play.x1*PARK_SCALE,C.bounds.z0*PARK_SCALE,C.nacreHeights.play.z1*PARK_SCALE],start:pad('moonmilk','freestyle'),walls:[],objects:[]};
+   // Nacre Promenade build 1 (28 Dec 2026): the room continues north up the v9
+   // promenade (plan Y 36.74..510), forecourt, Grand Stair and East Extension
+   // (plan X 107.34..170, plan Y 518.635..612.085) to the Black Sand Cove gate.
+   const PR=window.TuesdayPromenade;
+   D.rooms.freeride={name:'Nacre Freeride Pier',sub:'Coastal mobility court · Nacre Promenade',bounds:[PR?PR.parkX(612.085)*PARK_SCALE:-C.nacreHeights.play.x1*PARK_SCALE,PR?PR.parkX(36.74)*PARK_SCALE:C.nacreHeights.play.x1*PARK_SCALE,C.bounds.z0*PARK_SCALE,PR?PR.parkZ(170)*PARK_SCALE:C.nacreHeights.play.z1*PARK_SCALE],start:pad('moonmilk','freestyle'),walls:[],objects:[]};
+   if(PR&&PR.register)PR.register(D);
  }
  register();
  const glow=v=>({glow:v}), hex=c=>'#'+c.map(v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0')).join(''),rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
@@ -1354,10 +1359,10 @@ function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobili
        if(alongX)bx(cx,.84,cz+back*(d/2-.06),w,.56,.13,'#ffe2a8',gl(.44));else bx(cx+back*(w/2-.06),.84,cz,.13,.56,d,'#ffe2a8',gl(.44));
        for(const s1 of [-1,1])bl(alongX?cx+s1*(w/2-.3):cx+back*(w/2-.06),1.18,alongX?cz+back*(d/2-.06):cz+s1*(d/2-.3),.17,.17,.17,pc,6,4,gl(.92));
      });
-     // Balustrades: posts every 6 units with pearl caps, a gold top tube and a lilac mid tube along the north edge (z 431.25) and both side edges (x ±111.25).
+     // Balustrades: posts every 6 units with pearl caps, a gold top tube and a lilac mid tube along both side edges (x ±111.25).
+     // Nacre Promenade build 1 (28 Dec 2026): the north edge (z 431.25) is open now; the
+     // slab meets the East Extension and the forecourt at grade, and the Grand Stair climbs north.
      { const nr=AC.rails.north;
-       for(let x=-108;x<=108.01;x+=6){bx(x,1.0,nr,.32,2.0,.32,'#f7d7ea',{texture:'tile',repeat:[1,1],glow:.2});bl(x,2.12,nr,.27,.27,.27,goldL,7,4,gl(.9));}
-       tb([-108,1.96,nr],[108,1.96,nr],.15,gold,gl(.8));tb([-108,1.08,nr],[108,1.08,nr],.085,lilacN,gl(.66));
        for(const side of [-1,1]){const rx=side*AC.rails.side;
          for(let z=306;z<=430.5;z+=6.2){bx(rx,1.0,z,.32,2.0,.32,'#dff2f6',{texture:'tile',repeat:[1,1],glow:.2});bl(rx,2.12,z,.27,.27,.27,goldL,7,4,gl(.9));}
          tb([rx,1.96,304.5],[rx,1.96,nr],.15,gold,gl(.8));tb([rx,1.08,304.5],[rx,1.08,nr],.085,lilacN,gl(.66));
@@ -2410,6 +2415,9 @@ function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobili
         }
       }}
     const rivFX=decorateRiviera(G,p),heightFX=decorateHeights(G,p),dreamFX=decorateDreams(G,p);
+    // Nacre Promenade build 1 (28 Dec 2026): version 9 promenade, shop plots, beach, Tidal
+    // Lido, Grand Stair, East Court and the first-floor plate with its terraces.
+    const promFX=window.TuesdayPromenade&&typeof window.TuesdayPromenade.build==='function'?window.TuesdayPromenade.build(G,p):null;
       // Terrain screen takes its look from activeTerrainLook (state.mobility.terrainLook).
    // It repaints at about 9 Hz while riding; reduced motion and the original deck
    // hold one frame. A look change repaints on the next frame.
@@ -2422,7 +2430,7 @@ function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobili
      floorLook=look;floorLast=t;
      G.paintFloor('terrain',plain||still?0:t,plain||still);
    }
-   return {skyMoons,riviera:rivFX,heights:heightFX,dreams:dreamFX,animate(t,still,storm,wet,mood){poseSkyMoons(skyMoons,t,still,mood);rivFX.animate(t,still,mood);heightFX.animate(t,still,mood);dreamFX.animate(t,still,mood);paintScreen(t,still);}};
+   return {skyMoons,riviera:rivFX,heights:heightFX,dreams:dreamFX,promenade:promFX,animate(t,still,storm,wet,mood){poseSkyMoons(skyMoons,t,still,mood);rivFX.animate(t,still,mood);heightFX.animate(t,still,mood);dreamFX.animate(t,still,mood);if(promFX&&promFX.animate)promFX.animate(t,still);paintScreen(t,still);}};
 }
  // Lido Sunwheel (22 Dec 2026): the spinning wheel on the checkered dance floor at
 // Lido Nacre beach (park x 0, z -460; outer ring radius 4.8). parkTerrain marks the
@@ -3373,11 +3381,18 @@ function create(G,root,state,{quay=false}={}){
          // (x ±111, z 304..431) is open ground, so the old invisible wall at the
          // park north edge (z 306) is gone there. The bay clamp keeps her 1 unit
          // inside its edges; south of z 304 the park limits stay as they were.
-         const bx=C.bounds.x-1,bz0=C.bounds.z0+1,bz1=C.bounds.z1-1,ez0=170,ez1=302,NP=C.nacreHeights&&C.nacreHeights.play,inNacre=!!NP&&sim.z>NP.z0,xMin=inNacre?NP.x0+1:(sim.z>ez0&&sim.z<ez1?-131.5:-bx),xMax=inNacre?NP.x1-1:bx,zMax=inNacre?NP.z1-1:bz1;
+         const PR=window.TuesdayPromenade,bx=C.bounds.x-1,bz0=C.bounds.z0+1,bz1=C.bounds.z1-1,ez0=170,ez1=302,NP=C.nacreHeights&&C.nacreHeights.play,inNacre=!!NP&&sim.z>NP.z0;
+         if(PR&&PR.rideClamp&&(sim.z>304.2||sim.x>108)){
+           // Nacre Promenade build 1 (28 Dec 2026): the Angel City bay, forecourt, East
+           // Extension, Grand Stair and Nacre Promenade share one riding clamp.
+           PR.rideClamp(sim);
+         }else{
+         const xMin=inNacre?NP.x0+1:(sim.z>ez0&&sim.z<ez1?-131.5:-bx),xMax=inNacre?NP.x1-1:bx,zMax=inNacre?NP.z1-1:bz1;
          if(sim.x<xMin||sim.x>xMax||sim.z<bz0||sim.z>zMax){
            if(!inNacre&&sim.x<-bx&&z>ez0&&z<ez1){sim.z=clamp(sim.z,ez0+.05,ez1-.05);sim.x=clamp(sim.x,-131.5,bx);}
            else{sim.x=clamp(sim.x,xMin,xMax);sim.z=clamp(sim.z,bz0,zMax);}
            sim.vx*=.35;sim.vz*=.35;sim.speed=Math.hypot(sim.vx,sim.vz);
+         }
          }
        }
        rem-=h;
@@ -3545,7 +3560,10 @@ function create(G,root,state,{quay=false}={}){
  // (27 Dec 2026). Inside the bay the Nacre solids and round posts are walls.
  function freerideWalk(s,x,z){
   if(!C.bounds)return false;
-  const lx=x/PARK_SCALE,lz=z/PARK_SCALE,B=C.bounds,NP=C.nacreHeights&&C.nacreHeights.play;
+  const lx=x/PARK_SCALE,lz=z/PARK_SCALE,B=C.bounds,NP=C.nacreHeights&&C.nacreHeights.play,PR=window.TuesdayPromenade;
+  // Nacre Promenade build 1 (28 Dec 2026): promenade, forecourt, East Court, Grand Stair,
+  // overlook, Lido Beach and Tidal Lido use the promenade walk rules and blockers.
+  if(PR&&PR.zone(lx,lz))return !PR.blocked(lx,lz);
   const bay=!!NP&&lx>=NP.x0+.5&&lx<=NP.x1-.5&&lz>=NP.z0&&lz<=NP.z1-.5,park=lx>=-B.x+.5&&lx<=B.x-.5&&lz>=B.z0+.5&&lz<=B.z1-.5;
   if(!bay&&!park)return false;
   if(C.bowlAt(lx,lz))return false;

@@ -11,7 +11,11 @@ global.NacreBoardFoundry = require('../mobility/nacre-board-foundry.js');
 // integration.js can be built and its G.art calls can be checked here.
 const signArtSrc = fs.readFileSync(path.join(dir, 'mobility/sign-art.js'), 'utf8');
 const signArtIds = [...signArtSrc.matchAll(/def\('([a-z0-9-]+)',\s*(\d+),\s*(\d+),/g)].map(m => ({ id: m[1], w: +m[2], h: +m[3] }));
-global.NacreSignArt = window.NacreSignArt = { ids: () => signArtIds.map(v => v.id), size: id => { const v = signArtIds.find(x => x.id === id); return v ? [v.w, v.h] : [1024, 512]; }, painter: id => signArtIds.some(v => v.id === id) ? () => {} : null };
+// def() lets promenade.js register its own boards (Nacre SignArt registry is the one painter registry).
+global.NacreSignArt = window.NacreSignArt = { ids: () => signArtIds.map(v => v.id), size: id => { const v = signArtIds.find(x => x.id === id); return v ? [v.w, v.h] : [1024, 512]; }, painter: id => signArtIds.some(v => v.id === id) ? () => {} : null, def: (id, w, h, fn) => { if (!signArtIds.some(v => v.id === id)) signArtIds.push({ id, w, h, fn }); } };
+// Nacre Promenade build 1 (28 Dec 2026): the version 9 promenade, beach, Tidal Lido,
+// Grand Stair, East Court and first-floor plate module loads before integration.js.
+vm.runInThisContext(fs.readFileSync(path.join(dir, 'promenade.js'), 'utf8'), { filename: 'promenade.js' });
 vm.runInThisContext(fs.readFileSync(path.join(dir, 'mobility/integration.js'), 'utf8'), { filename: 'mobility/integration.js' });
 vm.runInThisContext(fs.readFileSync(path.join(dir, 'coastal-symphony.js'), 'utf8'), { filename: 'coastal-symphony.js' });
 vm.runInThisContext(fs.readFileSync(path.join(dir, 'models.js'), 'utf8'), { filename: 'models.js' });
@@ -299,8 +303,10 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
 {
   const C = RooftopCourse, k = 1.5, PS = Mob.PARK_SCALE;
   assert.equal(PS, Mob.SCALE * k, 'park scale is 1.5x the coast projection');
-  const b = TuesdayDisc.rooms.freeride.bounds;
-  assert.deepEqual(b, [-C.nacreHeights.play.x1 * PS, C.nacreHeights.play.x1 * PS, C.bounds.z0 * PS, C.nacreHeights.play.z1 * PS], 'park room bounds use 1.5x scale and include the Nacre Heights bay (x ±111, z 304..431)');
+  const b = TuesdayDisc.rooms.freeride.bounds, PR = window.TuesdayPromenade;
+  // Nacre Promenade build 1 (28 Dec 2026): the room now runs from the cove mouth (plan Y 36.74) to the East Extension end (plan X 170).
+  assert.deepEqual(b, [PR.parkX(612.085) * PS, PR.parkX(36.74) * PS, C.bounds.z0 * PS, PR.parkZ(170) * PS], 'park room bounds follow the promenade module in room metres: cove mouth plan Y 612.085 -> room x -46.725 and plan Y 36.74 -> room x 528.62, East Extension end plan X 170 -> room z 243.68');
+  assert(Math.abs(b[0] + 46.725) < 1e-6 && Math.abs(b[1] - 528.62) < 1e-3 && Math.abs(b[2] + 218.4) < 1e-6 && Math.abs(b[3] - 243.68) < 1e-3, 'park room bounds are room metres (park units x PARK_SCALE) and reach x -46.725..528.62, z -218.4..243.68');
   const pad = Mob.pad('moonmilk', 'freestyle'), st = C.starts.freestyle;
   assert(Math.abs(pad[0] - st.x * PS) < 1e-9 && Math.abs(pad[1] - st.z * PS) < 1e-9, 'park route start uses 1.5x scale');
   const group = G.group(), root = G.group(); Mob.buildCourse(G, root);
@@ -1626,7 +1632,10 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
 // through the NACRE HEIGHTS gateway at z 309 into the city bay (x ±111,
 // z 304..431): the ANGEL CITY arch, the Halo Court medallion, the Sky Circle
 // plaza with the Seraph spire and its halo, and the city colliders are real.
-// The rest of the v8 two-floor Nacre Promenade is not built yet.
+// Nacre Promenade build 1 (28 Dec 2026): the bay is no longer the north end.
+// The north balustrade is gone; the slab meets the East Extension, the forecourt
+// and Nacre Promenade at grade, the ride climbs the Grand Stair to the 16 m
+// overlook and runs east onto the promenade (see tests/promenade-unit.cjs).
 {
   const C = RooftopCourse, H = C.nacreHeights, AC = H.angelCity, PS = Mob.PARK_SCALE;
   const rd = p => fs.readFileSync(path.join(dir, p), 'utf8');
@@ -1634,8 +1643,8 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   // Play bay, room bounds and route.
   assert.deepEqual(H.play, { x0: -111, x1: 111, z0: 304, z1: 431 }, 'Nacre Heights play bay is x ±111, z 304..431');
   assert(C.bounds.x === 108 && C.bounds.z1 === 306 && C.bounds.z0 === -520, 'the static park bounds record stays x 108, z -520..306');
-  assert.deepEqual(TuesdayDisc.rooms.freeride.bounds, [-111 * PS, 111 * PS, -520 * PS, 431 * PS], 'freeride room bounds open to the Nacre Heights bay (x ±111, z 304..431)');
-  assert(TuesdayDisc.rooms.freeride.sub === 'Coastal mobility court · Angel City', 'freeride room sub label names Angel City');
+  assert.deepEqual(TuesdayDisc.rooms.freeride.bounds, [window.TuesdayPromenade.parkX(612.085) * PS, window.TuesdayPromenade.parkX(36.74) * PS, -520 * PS, window.TuesdayPromenade.parkZ(170) * PS], 'freeride room bounds open from the Nacre Heights bay north up the promenade to the cove mouth and East Extension end');
+  assert(TuesdayDisc.rooms.freeride.sub === 'Coastal mobility court · Nacre Promenade', 'freeride room sub label names Nacre Promenade');
   assert(Mob.routes.some(([id, name]) => id === 'heights' && name === 'Angel City avenue'), 'the Angel City avenue route is in the route list');
   assert(C.starts.heights.x === -64 && C.starts.heights.z === 320 && C.starts.heights.yaw === 0, 'starts.heights is the avenue start (x -64, z 320, yaw 0)');
   const hp = Mob.pad('moonmilk', 'heights');
@@ -1653,13 +1662,19 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   // On foot: the bay is open, the city objects and the edges block her.
   const walk = (x, z) => Mob.freerideWalk({}, x * PS, z * PS);
   assert(walk(-64, 320) && walk(-64, 400) && walk(48, 375) && walk(20, 340) && walk(48, 357) && walk(0, 300), 'on foot she can walk the avenue, the plaza, the Sky Circle and from the park into the bay');
-  assert(!walk(48, 366) && !walk(44, 370) && !walk(48, 352.2) && !walk(32, 350) && !walk(-30, 328) && !walk(-97, 309) && !walk(AC.ringLamps[0].x, AC.ringLamps[0].z) && !walk(109, 200) && !walk(110.8, 400) && !walk(0, 430.6) && !walk(100, 432), 'on foot the Seraph plinth, benches, palms, towers, gate column, halo ring lamps and the play edge block her; the bay does not open the park sides');
+  assert(!walk(48, 366) && !walk(44, 370) && !walk(48, 352.2) && !walk(32, 350) && !walk(-30, 328) && !walk(-97, 309) && !walk(AC.ringLamps[0].x, AC.ringLamps[0].z) && !walk(109, 200), 'on foot the Seraph plinth, benches, palms, towers, gate column and halo ring lamps block her; the bay does not open the park west side');
+  // Nacre Promenade build 1: the old north edge is open on foot (forecourt, East Court, promenade, Grand Stair).
+  { const PR = window.TuesdayPromenade, pw = (X, Y) => Mob.freerideWalk({}, PR.parkX(Y) * PS, PR.parkZ(X) * PS);
+    assert(walk(110.8, 400) && walk(0, 430.6) && walk(100, 432) && pw(62, 150) && pw(80, 514) && pw(120, 534) && pw(108.5, 592.2), 'on foot the forecourt (park z 400 at x 110.8), East Court (x 100, z 432), the promenade boardwalk (plan 62, 150), the forecourt paving (80, 514), an East Court plot (120, 534) and the Grand Stair foot (108.5, 592.2) are open past the old bay edge'); }
   // Ride: through the old north wall, under the arch, stopped by the bay clamp; real colliders stop her at the gate column, Opal Arms and the Seraph plinth.
   const { r } = ride('heights');
   { const s0 = r.status().sim; assert(s0.x === -64 && s0.z === 320 && s0.yaw === 0, 'the Angel City avenue route starts at park x -64, z 320 heading north'); }
   r.reset('heights', { x: -64, z: 250, yaw: 0 });
   { let gate = false; for (let i = 0; i < 120 * 7; i++) { r.step(1 / 120, new Set(['w']), () => true, true, null); if (r.status().sim.z > 312) gate = true; } const s = r.status().sim;
-    assert(gate && s.z > 428 && s.z <= 430.0001 && Math.abs(s.x + 64) < 3, 'the invisible wall at the park north edge (z 306) is gone: she rides from z 250 through the gateway at z 309, up the avenue under the ANGEL CITY arch, and the bay clamp stops her at the north balustrade (z ' + s.z.toFixed(2) + ')'); }
+    // Nacre Promenade build 1 (28 Dec 2026): north of the bay the north balustrade is gone and the avenue line climbs the Grand Stair.
+    assert(gate && s.z > 440 && s.z < 526.3 && Math.abs(s.x + 64) < 3 && C.terrain(s.x, s.z).name === 'Grand Stair' && C.terrain(s.x, s.z).height > 5, 'the invisible wall at the park north edge (z 306) is gone: she rides from z 250 through the gateway at z 309, up the avenue under the ANGEL CITY arch, across the open north edge and onto the Grand Stair (z ' + s.z.toFixed(2) + ', height ' + C.terrain(s.x, s.z).height.toFixed(1) + ' park units)'); }
+  step(r, ['w'], 6);
+  { const s = r.status().sim; assert(s.z > 577 && s.z <= 579.41 && Math.abs(s.x + 64) < 3 && C.terrain(s.x, s.z).name === 'Grand Stair head' && Math.abs(C.terrain(s.x, s.z).height - 16 / PS) < .05, 'she rides the whole Grand Stair (80 risers, 40 m run, +16 m) and the overlook clamp stops her at the stair head (z ' + s.z.toFixed(2) + ')'); }
   r.reset('heights', { x: -64, z: 340, yaw: Math.PI });
   for (let i = 0; i < 120 * 3; i++) r.step(1 / 120, new Set(['w']), () => true, true, null);
   assert(r.status().sim.z < 290 && Math.abs(r.status().sim.x + 64) < 2, 'she rides back south from Angel City into the park through the gateway (z ' + r.status().sim.z.toFixed(1) + ')');
@@ -1674,7 +1689,16 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   { const s = r.status().sim; assert(s.z > 359.3 && s.z < 360.01, 'the Seraph plinth is solid: riding north from the Sky Circle stops at the plinth edge (z ' + s.z.toFixed(2) + ')'); }
   r.reset('heights', { x: 100, z: 400, yaw: Math.PI / 2 });
   for (let i = 0; i < 120 * 2; i++) r.step(1 / 120, new Set(['w']), () => true, true, null);
-  { const s = r.status().sim; assert(s.x > 109.5 && s.x <= 110.0001 && s.z > 395, 'the bay ride clamp holds her inside x ±110 (stops at x ' + s.x.toFixed(2) + ')'); }
+  { const s = r.status().sim; assert(s.x > 131 && s.x < 150 && Math.abs(s.z - 400) < 2, 'the east side of the bay is open: riding east from x 100 leaves Angel City through the forecourt and reaches the Nacre Promenade (x ' + s.x.toFixed(2) + ')'); }
+  r.reset('heights', { x: 600, z: 322, yaw: Math.PI });
+  for (let i = 0; i < 120 * 2; i++) r.step(1 / 120, new Set(['w']), () => true, true, null);
+  { const s = r.status().sim; assert(Math.abs(s.z - 304.4) < .05 && Math.abs(s.x - 600) < 25, 'riding west off the boardwalk is clamped at the sand edge (z ' + s.z.toFixed(2) + '): the beach is on foot only'); }
+  r.reset('heights', { x: 900, z: 400, yaw: 0 });
+  for (let i = 0; i < 120 * 3; i++) r.step(1 / 120, new Set(['w']), () => true, true, null);
+  { const s = r.status().sim; assert(Math.abs(s.z - 431.2) < .05 && Math.abs(s.x - 900) < 30, 'riding east across the shop plots stops at the back lane edge clamp (z ' + s.z.toFixed(2) + ')'); }
+  r.reset('heights', { x: 1200, z: 322, yaw: -Math.PI / 2 });
+  for (let i = 0; i < 120 * 14; i++) r.step(1 / 120, new Set(['w']), () => true, true, null);
+  { const s = r.status().sim; assert(s.x < 740 && s.x > 700 && Math.abs(s.z - 322) < 3 && C.terrain(s.x, s.z).name === 'Nacre Plaza', 'she rides along the boardwalk from the cove side to Nacre Plaza and the Angelmecha plinth roundabout stops her (x ' + s.x.toFixed(2) + ')'); }
   // The ANGEL CITY board, field map and docs.
   assert(signArtIds.some(v => v.id === 'angel-city-arch' && v.w === 1024 && v.h === 256), 'angel-city-arch is a 1024 x 256 painted board');
   assert(rd('mobility/sign-art.js').includes("def('angel-city-arch',1024,256,(c,W,H,t,still)=>{hgCompose(c,W||1024,H||256,t||0,!!still,'ANGEL CITY');});"), 'the ANGEL CITY arch board uses hgCompose with the title ANGEL CITY');
@@ -1683,7 +1707,7 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   for (const s of ['ANGEL CITY', 'angel-city-arch', 'Angel City avenue', 'Angel City plaza', 'Sky Circle', 'Seraph', 'Nacre Heights avenue', 'nacreColliders', 'z 304..431']) assert(readme.includes(s) && doc.includes(s), 'README and RC24 doc cover ' + s);
   assert(build.includes('Angel City build 1') && /N34/.test(build) && /N35/.test(build) && /not built/i.test(build) && /skybridge/i.test(build) && /horizon blocks/.test(build), 'docs/ANGEL-CITY-BUILD-1.md records the scope, the moved horizon blocks and the N34/N35 answers');
   assert(/Build status/.test(v8) && /N34[^\n]*open above/i.test(v8) && /N35[^\n]*deferred/i.test(v8), 'the v8 plan records the build status and the N34/N35 creator answers');
-  console.log('PASS RC24 Angel City build 1: Nacre Heights opens as real ground (x ±111, z 304..431) with ' + NC.solids.length + ' solids and ' + NC.rounds.length + ' round posts, the ride and walk cross the old north wall at z 306, the Angel City avenue route starts at -64, 320, the bay clamp stops her at x ±110 and z 430, and the ANGEL CITY arch, Halo Court, Sky Circle Seraph, ring lamps, balustrades and halos are built');
+  console.log('PASS RC24 Angel City build 1: Nacre Heights opens as real ground (x ±111, z 304..431) with ' + NC.solids.length + ' solids and ' + NC.rounds.length + ' round posts, the ride and walk cross the old north wall at z 306, the Angel City avenue route starts at -64, 320, the open north edge leads up the Grand Stair to the 16 m overlook and east onto Nacre Promenade, and the ANGEL CITY arch, Halo Court, Sky Circle Seraph, ring lamps, side balustrades and halos are built');
 }
 
 // 2s. Dream District: four tall climbable edge towers with sky-deck roofs,
@@ -1914,16 +1938,37 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
 {
   const rd = p => fs.readFileSync(path.join(dir, p), 'utf8');
   const engine = rd('engine.js'), html = rd('index.html'), sign = rd('mobility/sign-art.js'), integ = rd('mobility/integration.js');
-  const ids = signArtIds.map(v => v.id);
+  // Nacre Promenade build 1 (28 Dec 2026): sign-art.js holds 36 boards; promenade.js registers 19 more with NacreSignArt.def.
+  const ids = signArtIds.map(v => v.id).filter(id => !id.startsWith('promenade-')), prIds = signArtIds.map(v => v.id).filter(id => id.startsWith('promenade-'));
   assert.equal(ids.length, 36, 'sign-art registers 36 painted billboards (' + ids.length + ')');
+  assert.equal(prIds.length, 19 && window.TuesdayPromenade.ART_IDS.length, 'promenade.js registers 19 painted boards with NacreSignArt: gate, cove, East Court, Lido, Lido Mile, 8 shop name boards and 6 graffiti murals (' + prIds.length + ')');
+  assert(window.TuesdayPromenade.ART_IDS.every(id => prIds.includes(id)), 'every promenade ART_ID is registered');
   assert.equal(new Set(ids).size, ids.length, 'sign-art board ids are unique');
   assert(/window\.NacreSignArt/.test(sign) && /function painter\(id\)/.test(sign) && /return \{paint,painter,size,ids,registry,imgRev,tvRev\}/.test(sign), 'sign-art exports paint, painter, size, ids, registry, imgRev and tvRev');
   ART.length = 0; BOX.length = 0; collectBoxes = true;
   try { Mob.buildCourse(G, G.group()); } finally { collectBoxes = false; }
-  assert.equal(ART.length, 48, 'buildCourse places 48 painted billboard planes (' + ART.length + ')');
+  // Nacre Promenade build 1 (28 Dec 2026): 33 promenade planes join the 48 (8 shop boards on two faces, gate x 2, cove x 2, East Court x 2, 6 graffiti murals, 1 Lido board, 4 Lido Mile boards).
+  assert.equal(ART.length, 81, 'buildCourse places 81 painted billboard planes: 48 + 33 Nacre Promenade boards (' + ART.length + ')');
   const cardinal = [0, Math.PI, -Math.PI / 2, Math.PI / 2];
+  const PRboards = window.TuesdayPromenade;
   for (const a of ART) {
     assert(a.hasDraw === true, a.id + ' gets a painter function');
+    if (a.id.startsWith('promenade-')) {
+      // Nacre Promenade build 1 (28 Dec 2026): promenade.js registers these 15 boards with NacreSignArt.
+      assert(PRboards.ART_IDS.includes(a.id), a.id + ' is registered by promenade.js');
+      const [pw, ph] = window.NacreSignArt.size(a.id);
+      assert(a.opt && a.opt.width === pw && a.opt.height === ph, a.id + ' canvas matches its registered size ' + pw + 'x' + ph);
+      assert(a.w > 0 && a.h > 0 && Math.abs(a.w / a.h - pw / ph) < 1e-9, a.id + ' plane keeps its canvas aspect ratio');
+      assert(cardinal.includes(a.r[1]), a.id + ' faces a cardinal direction (' + a.r[1] + ')');
+      const nx = Math.sin(a.r[1]), nz = Math.cos(a.r[1]), alongZ = Math.abs(nz) > .5;
+      const back = BOX.find(b => {
+        if (!(b.w > 0 && b.h > 0 && b.d > 0) || Math.abs(a.y - b.y) > b.h / 2) return false;
+        if (alongZ) { if (Math.abs(a.x - b.x) > b.w / 2) return false; const gap = (a.z - b.z) * nz - b.d / 2; return gap >= -.02 && gap <= .6; }
+        if (Math.abs(a.z - b.z) > b.d / 2) return false; const gap = (a.x - b.x) * nx - b.w / 2; return gap >= -.02 && gap <= .6;
+      });
+      assert(back, a.id + ' sits just in front of a backing wall or cabinet box');
+      continue;
+    }
     assert(ids.includes(a.id), a.id + ' is registered in sign-art');
     const [w, h] = window.NacreSignArt.size(a.id);
     assert(a.opt && a.opt.width === w && a.opt.height === h, a.id + ' canvas matches its registered size ' + w + 'x' + h);
@@ -1952,6 +1997,7 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   }
   const used = new Set(ART.map(a => a.id)), count = id => ART.filter(a => a.id === id).length;
   assert(ids.every(id => used.has(id)), 'every painted board id is used in the park: ' + ids.filter(id => !used.has(id)).join(', '));
+  assert(PRboards.ART_IDS.every(id => used.has(id)), 'every Nacre Promenade board id is used: ' + PRboards.ART_IDS.filter(id => !used.has(id)).join(', '));
   for (const id of ['motel-nacre-retrowave', 'melt-garden-blade', 'nightcall-blade', 'slush-house-facade']) assert(count(id) === 2 && ART.some(a => a.id === id && a.r[1] === 0) && ART.some(a => a.id === id && a.r[1] === Math.PI), id + ' is double-sided (north and south faces)');
   assert(count('motel-nacre-pylon') === 2 && ART.filter(a => a.id === 'motel-nacre-pylon' && a.r[1] === 0).length === 1 && ART.filter(a => a.id === 'motel-nacre-pylon' && a.r[1] === Math.PI).length === 1, 'motel-nacre-pylon is on 2 planes: the north and south faces of the forecourt pylon (x 54.6) under the retro arrow');
   assert(count('motel-nacre-pylon-ahead') === 2 && ART.filter(a => a.id === 'motel-nacre-pylon-ahead' && a.r[1] === 0).length === 1 && ART.filter(a => a.id === 'motel-nacre-pylon-ahead' && a.r[1] === Math.PI).length === 1, 'motel-nacre-pylon-ahead (1 MILE AHEAD at the top) is on 2 planes: the north and south faces of the Rooftop deck pylon (x 4, z 112)');
