@@ -4327,7 +4327,7 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
     const ui = rd('interface.js'), html = rd('index.html'), css = rd('mobility/mobility.css');
     const hud = html.slice(html.indexOf('id="mobility-hud"'), html.indexOf('id="mob-tip-toggle"'));
     assert(hud.includes('<details class="mob-scores" id="mob-scores"><summary>High scores</summary>') && hud.includes('<b id="mob-flex-best">0.000 s</b>') && hud.includes('Vanity Split · longest hold'), 'the ride HUD has a collapsible High scores section for the longest Vanity Split hold');
-    assert(hud.indexOf('id="mob-flow"') < hud.indexOf('id="mob-scores"') && hud.indexOf('id="mob-scores"') < hud.indexOf('mob-help'), 'the High scores section sits inside the existing #mobility-hud panel between the flow line and the help text');
+    assert(hud.indexOf('class="mob-speed"') < hud.indexOf('id="mob-scores"') && hud.indexOf('id="mob-scores"') < hud.indexOf('id="mob-cues"') && hud.indexOf('id="mob-cues"') < hud.indexOf('id="mob-flow"'), 'the High scores section sits at the top of the #mobility-hud panel, above the Q command cue row');
     assert(ui.includes('angelmech.mobility.flexBest') && /function noteFlexBest\(t\)/.test(ui) && /!fl\.clean\|\|fl\.wheel/.test(ui) && /bestEl\.textContent=\(flexBestMs\/1000\)\.toFixed\(3\)\+" s"/.test(ui), 'interface.js keeps only clean non-wheel Vanity Split holds as the best time and writes it into the section');
     assert(/\.mob-scores\{/.test(css) && /\.mob-scores summary\{/.test(css) && /\.mob-scores b\{/.test(css), 'mobility.css styles the collapsible High scores section');
     assert(/if\(sim\.wheel\)return;/.test(rd('mobility/integration.js')) && /WHEEL SPLIT · NO TIMER · NO RECORD/.test(rd('mobility/integration.js')), 'the host hides the split countdown on the wheel and shows the wheel split notice');
@@ -5038,6 +5038,18 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
   assert(fids.includes('deck') && /S \+ A\/D carves · C for 180°/.test(fcue('deck').text), 'L1 deck cue asks for S carve and C 180 after a roof landing');
   const mr = ride('moonspire'); adv(mr.r, ['w'], 120); adv(mr.r, ['w'], 144); adv(mr.r, ['w', 'q'], 168); adv(mr.r, [], 540);
   assert(mr.r.status().cue && mr.r.status().cue.id === 'ramp' && /Hold W to launch speed/.test(mr.r.status().cue.text), 'L1 ramp cue asks for W when a ramp approach is below cornerMinSpeed');
+  // Tutorial carve, air momentum and bowl cues (28 Dec 2026): S + A/D carve, R / Q in the air, bowl carve, bowl air and E + R Moonwheel at the bowl corner.
+  const cr = ride('speed'); adv(cr.r, ['w'], 150);
+  assert(cr.r.status().cue && cr.r.status().cue.id === 'carve' && /Hold S \+ A\/D to carve/.test(cr.r.status().cue.text) && /ease off to get grip back/.test(cr.r.status().cue.sub), 'L1 carve cue teaches S + A/D once the board gains speed: ' + (cr.r.status().cue && cr.r.status().cue.text));
+  const am = ride('speed'); adv(am.r, ['w'], 240); adv(am.r, [' '], 6);
+  assert(am.r.status().cue && am.r.status().cue.id === 'air' && /R in the air · Q to jump high/.test(am.r.status().cue.text) && /R changes momentum when flying forward/.test(am.r.status().cue.sub), 'L1 air cue teaches R and Q momentum in the air: ' + (am.r.status().cue && am.r.status().cue.text));
+  const br = ride('bowl'); const bowlCues = []; const tickB = () => { const c = br.r.status().cue; if (c && (!bowlCues.length || bowlCues.at(-1).id !== c.id || bowlCues.at(-1).text !== c.text)) bowlCues.push(c); };
+  for (let i = 0; i < 720; i++) { br.r.step(1 / 120, new Set(['w']), () => true, false, null); tickB(); }
+  const bids = bowlCues.map(c => c.id), bcue = id => bowlCues.find(c => c.id === id) || { text: '', sub: '' };
+  assert(bids.includes('bowl-carve') && /Hold S \+ A\/D to carve the bowl wall/.test(bcue('bowl-carve').text), 'L1 bowl cue teaches the bowl wall carve: ' + bcue('bowl-carve').text);
+  assert(bids.includes('bowl-air') && /R in the air · Q to jump high/.test(bcue('bowl-air').text) && /R changes momentum when flying forward/.test(bcue('bowl-air').sub), 'L1 bowl air cue teaches R and Q momentum: ' + bcue('bowl-air').text);
+  assert((bids.includes('moonwheel-near') && /E \+ R at the bowl corner cartwheels/.test(bcue('moonwheel-near').text)) || (bids.includes('moonwheel') && /Press E \+ R to cartwheel the rim/.test(bcue('moonwheel').text)), 'L1 bowl corner cue teaches the E + R Moonwheel cartwheel: ' + bowlCues.map(c => c.id).join(' / '));
+  assert(ui.includes('"Q · COMMAND"') && ui.includes('[tele.mode==="Polarity lock"?"W + S · POLARITY LOCK AT ANY SPEED":"W + S · POLARITY LOCK · EMERGENCY STOP",tele.mode==="Polarity lock"],') && !ui.includes('Q · THRUST'), 'the ride panel Q row reads Q · COMMAND and the W + S polarity lock row sits right under it');
   // Level 2 judge feed: grades, names, percentages, combos, buffs, Moonloop, carve and grip.
   const feedFlow = flw.r.status().feed;
   const landingGood = feedFlow.find(e => e.tag === 'LANDING' && /GOOD|PERFECT|PRECISION/.test(e.text) && /% momentum/.test(e.detail) && /COMBO ×/.test(e.detail));

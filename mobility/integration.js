@@ -2479,7 +2479,7 @@ function create(G,root,state,{quay=false}={}){
    const TAIL_FX=id==='thornscript'?{qHues:[84,104,124,142,156],helixHues:[92,112,132]}:{qHues:[186,326,52,138],helixHues:[262,282,298]};
    let qPlasma=[],helix=[],helixAcc=0,helixDist=0,helixSeq=0;
    // Level 1 learn cues and Level 2 judge feed (24 Dec 2026).
-   let tut={id:'',until:-100,extra:''},judgeFeed=[],judgeSeq=0;
+   let tut={id:'',until:-100,extra:''},learn={carve:false,carveUntil:-100},judgeFeed=[],judgeSeq=0;
    let trickTitle=null,titleSerial=0,flexReadout=null;
    const TITLE_FONT='"Angel Gothic","UnifrakturCook","Old English Text MT","Blackletter",serif';
    if(typeof document!=='undefined'&&document.fonts?.load){try{document.fonts.load('700 96px "Angel Gothic"').catch(()=>{});}catch{}}
@@ -2588,6 +2588,18 @@ function create(G,root,state,{quay=false}={}){
      if(/ramp|kicker/i.test(zone)&&!t.airborne&&t.speed<(p.cornerMinSpeed||14.5))return {id:'ramp',tag:'RAMP',text:'Hold W to launch speed',sub:'Then press Q at the lit lip'};
      if(tele.overheadReady)return {id:'halo',tag:'HALO SPIN',text:'Shift + F · Halo spin',sub:'Clearance reached · keep the air'};
      if(tele.moonloopReady)return {id:'moonloop',tag:'MOONLOOP',text:'Press F · Moonloop',sub:'W burst open · F within 0.65 s'};
+     // Tutorial carve, air momentum and bowl cues (28 Dec 2026): in the bowls (and on
+     // the dive line in), teach the bowl wall carve, R in the air / Q to jump high and
+     // E + R at the corner for the Moonwheel cartwheel; elsewhere teach the S + A/D
+     // carve once per ride and R / Q in the air.
+     const bowl=!quay&&C.bowlAt&&sim.z<C.coreZ0?C.bowlAt(sim.x,sim.z):null,bowlZone=!!bowl||!!(tele.bowlGuide&&tele.bowlGuide.active);
+     if(tele.rimCartwheelReady&&!t.rimCartwheel)return {id:'moonwheel',tag:'BOWL CORNER',text:'Press E + R to cartwheel the rim',sub:'Moonwheel · E + R at the corner of the bowl'};
+     if(tele.rimCartwheelNear&&!t.rimCartwheel&&!t.wheel&&!t.flex)return {id:'moonwheel-near',tag:'BOWL CORNER',text:'E + R at the bowl corner cartwheels',sub:'Moonwheel · '+String(tele.rimCartwheelReason||'CLIMB TO RIM').toUpperCase()};
+     if(t.airborne&&!t.wall&&!t.rail&&(bowlZone||(t.forwardSpeed||0)>4))return bowlZone?{id:'bowl-air',tag:'BOWL AIR',text:'R in the air · Q to jump high',sub:'R changes momentum when flying forward'}:{id:'air',tag:'AIR',text:'R in the air · Q to jump high',sub:'R changes momentum when flying forward'};
+     if(t.reverse||t.sBrake||tele.carveActive||t.slidePhase||t.wall||t.rail)return null;
+     if(bowlZone)return {id:'bowl-carve',tag:'BOWL CARVE',text:'Hold S + A/D to carve the bowl wall',sub:'Carve the curves · keep your speed'};
+     if(!learn.carve&&t.speed>=8){learn.carve=true;learn.carveUntil=clock+5;}
+     if(learn.carve&&clock<learn.carveUntil)return {id:'carve',tag:'CARVE',text:'Hold S + A/D to carve',sub:'Carve hard turns · ease off to get grip back'};
      return null;
    }
    // Level 2 live line: the trick or gauge that is running right now.
@@ -3147,7 +3159,7 @@ function create(G,root,state,{quay=false}={}){
      route=routes.some(([r])=>r===next)?next:profile.route;state.mobility.route=route;
      const start=position||C.starts[route]||C.starts[profile.route],surface=quay?P.flat(start.x,start.z):C.terrain(start.x,start.z);
      sim=P.createState(p,{x:start.x,z:start.z,y:(start.y??surface.height)+p.hoverHeight,yaw:start.yaw??0});
-     heading=sim.yaw;lastDir=1;clearFX();tut.id='';tut.until=-100;judgeFeed=[];notice='';noticeUntil=0;
+     heading=sim.yaw;lastDir=1;clearFX();tut.id='';tut.until=-100;learn.carve=false;learn.carveUntil=-100;judgeFeed=[];notice='';noticeUntil=0;
      sync();
    }
    function sync(){
