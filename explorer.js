@@ -12,7 +12,7 @@ window.TuesdayExplorer = (() => {
     let keeper=null, cups=[],receiver=null,pressAt=-Infinity,strikeAt=-Infinity,pressure=false,captureReady=false,captureAt=0,currentFov=null,alleyManual=false,alleyWas=false;
     let nullo=null,expression="focus",expressionAt=0,cinematic=null,tideAt=-Infinity,tideCamera=false,petAt=-Infinity;
     const PET_TIME=3.4;
-    let last=0,clock=0,eye=null,look=null,rideRoll=null,walkSpeed=0,travel=0,vertical=0,drag=null,frame=0,doorTime=null,doorStart=null;
+    let last=0,clock=0,eye=null,look=null,rideRoll=null,walkSpeed=0,travel=0,walkPitch=0,drag=null,frame=0,doorTime=null,doorStart=null;
     let skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false},skyPrev=null;
     const reducedQuery=typeof matchMedia==="function"?matchMedia("(prefers-reduced-motion: reduce)"):null;
     const reduced=()=>prefs.motion==="still"||(prefs.motion==="system"&&!!reducedQuery&&reducedQuery.matches);
@@ -101,7 +101,7 @@ window.TuesdayExplorer = (() => {
       // on top of the board as a dark disc on the deck.
       actorShadow=G.cylinder(actor.root,0,.015,0,.28,.28,.008,12,"#57445e");actorShadow.s[2]=.71;actorShadow.visible=!ride;
       actor.root.p=[s.x,floorAt(s.x,s.z),s.z];actor.root.r[1]=s.face;syncBoard();env.door&&(env.door.r[1]=0);
-      render.setRoot(root);last=0;walkSpeed=0;eye=null;look=null;doorTime=null;focus=null;vertical=0;clearKeys();restoreRide();
+      render.setRoot(root);last=0;walkSpeed=0;eye=null;look=null;doorTime=null;focus=null;walkPitch=0;clearKeys();restoreRide();
       hooks.ride?.(ride?.status()||null);canvas.dataset.friendshipCue="false";canvas.dataset.captureCue="false";canvas.dataset.renderer=render.mode;canvas.dataset.room=s.room;findNear(true);resize();frameOnce(0,true);
     }
     function resize(){
@@ -144,8 +144,8 @@ window.TuesdayExplorer = (() => {
       const desired=4.15;let dist=desired;
       for(let d=.08;d<=desired;d+=.08){if(blocked(x+sx*d,z+sz*d)){dist=Math.max(.10,d-.14);break;}}
       const lift=Math.max(0,1-dist/desired);
-      const aim=[x-sx*.12,1.03+vertical*.25,z-sz*.12];
-      return [[x+sx*dist,2.68+lift*1.65+vertical*.32,z+sz*dist],aim];
+      const aim=[x-sx*.12,1.03,z-sz*.12];
+      return [[x+sx*dist,2.68+lift*1.65,z+sz*dist],aim];
     }
     const inAlley=()=>state.room==="quay"&&state.serviceGateUnlocked&&state.x>3.0&&state.z<0;
     const gateApproach=()=>state.room==="quay"&&state.serviceGateUnlocked&&state.x>=2.25&&state.x<=5.75&&Math.abs(state.z+10.09)<.58;
@@ -157,6 +157,17 @@ window.TuesdayExplorer = (() => {
       const corner=clamp((x-11.3)/3.7,0,1),turn=clamp((z+10.09)/3,0,1),k=Math.max(corner*.55,turn);
       const ox=2.8+2.15*k,oz=-4.25+1.85*k;
       return [[x+ox,3.05+.55*k,z+oz],[x+.16+turn*.05,1.0,z+turn*.38]];
+    }
+    // Walking camera pitch: orbit the lens around the aim by the mouse angle.
+    // The aim stays on Fiji, so she stays in frame at every height; the lens
+    // stops at a top angle and never sinks below the floor.
+    const PITCH_MIN=-.55,PITCH_MAX=1.15;
+    function orbitPitch(eye,aim){
+      if(!walkPitch)return [eye,aim];
+      const dx=eye[0]-aim[0],dz=eye[2]-aim[2],h=Math.hypot(dx,dz);
+      if(h<.001)return [eye,aim];
+      const r=Math.hypot(h,eye[1]-aim[1]),theta=clamp(Math.atan2(eye[1]-aim[1],h)+walkPitch,-.10,1.05),nh=Math.min(h,r*Math.cos(theta)),ex=aim[0]+dx/h*nh,ez=aim[2]+dz/h*nh;
+      return [[ex,Math.max(aim[1]+r*Math.sin(theta),floorAt(ex,ez)+.30),ez],aim];
     }
     function cameraPose(){
       const r=state.room,sin=Math.sin(state.yaw),cos=Math.cos(state.yaw);
@@ -189,7 +200,7 @@ window.TuesdayExplorer = (() => {
         return [[x+Math.sin(dir)*2.62,y+.50,z+Math.cos(dir)*2.62],[x,y-.04,z]];
       }
       if(!alleyManual&&(gateApproach()||inAlley()))return guidedAlleyCamera();
-      if(inAlley())return alleyCamera();
+      if(inAlley())return orbitPitch(...alleyCamera());
       if(r==="coonglove"||(r==="quay"&&state.x>=24)){
         const indoors=r==="coonglove",desired=indoors?(state.z>25.71?4.6:3.8):4.7;
         let dist=desired;
@@ -198,10 +209,10 @@ window.TuesdayExplorer = (() => {
           if(room.walls.slice(0,2).some(([a,b,c,e])=>x>a-.10&&x<b+.10&&z>c-.10&&z<e+.10)){dist=Math.max(.68,d-.20);break;}
         }}
         const lift=(1-dist/desired)*1.05;
-        return [[state.x+sin*dist,(indoors?(state.z>25.71?3.15:2.6):2.95)+lift+vertical*.75,state.z+cos*dist],[state.x-sin*.26,1.15+vertical*.3,state.z-cos*.26]];
+        return orbitPitch([state.x+sin*dist,(indoors?(state.z>25.71?3.15:2.6):2.95)+lift,state.z+cos*dist],[state.x-sin*.26,1.15,state.z-cos*.26]);
       }
-      if(r==="freeride"){const fy=floorAt(state.x,state.z),dist=4.6;return [[state.x+sin*dist,fy+2.72+vertical*.65,state.z+cos*dist],[state.x-sin*.42,fy+1.12+vertical*.25,state.z-cos*.42]];}
-      const aim=[state.x-sin*.58,1.26+vertical,state.z-cos*.58];
+      if(r==="freeride"){const fy=floorAt(state.x,state.z),dist=4.6;return orbitPitch([state.x+sin*dist,fy+2.72,state.z+cos*dist],[state.x-sin*.42,fy+1.12,state.z-cos*.42]);}
+      const aim=[state.x-sin*.58,1.26,state.z-cos*.58];
       let dist=window.innerWidth<560?3.82:3.47;
       // Ceiling-less rooms have a cutaway on the entry side. Keep the lens
       // inside their side and rear walls; open sea and the entry side are clear.
@@ -211,7 +222,7 @@ window.TuesdayExplorer = (() => {
       if(r!=="quay"&&sin<-.001)dist=Math.min(dist,(room.bounds[0]-.15-state.x)/sin);
       if(r!=="quay"&&r!=="roof"&&cos<-.001)dist=Math.min(dist,(room.bounds[2]-.16-state.z)/cos);
       dist=Math.max(.39,dist);
-      return [[state.x+sin*dist,1.79+.33*(dist/3.15)+vertical*.8,state.z+cos*dist],aim];
+      return orbitPitch([state.x+sin*dist,1.79+.33*(dist/3.15),state.z+cos*dist],aim);
     }
     // Freeride Pier sky and moon personality driven by the ride: speed, air, air
     // lift, wall and rail contact, slides, fresh tricks, clean/perfect landings
@@ -420,7 +431,7 @@ window.TuesdayExplorer = (() => {
       if(!drag||e.pointerId!==drag.id||blocked)return;
       if(!alleyManual&&(gateApproach()||inAlley())){const [e0]=guidedAlleyCamera();state.yaw=Math.atan2(e0[0]-state.x,e0[2]-state.z);alleyManual=true;}
       state.yaw-=(e.clientX-drag.x)*.008*prefs.sensitivity;
-      vertical=clamp(vertical+(e.clientY-drag.y)*.002*prefs.sensitivity,-.45,.42);
+      walkPitch=clamp(walkPitch-(e.clientY-drag.y)*.008*prefs.sensitivity,PITCH_MIN,PITCH_MAX);
       drag.x=e.clientX;drag.y=e.clientY;hooks.moved();
     });
     canvas.addEventListener("lostpointercapture",()=>{drag=null;});
@@ -440,7 +451,7 @@ window.TuesdayExplorer = (() => {
       resetRide(route){if(!ride||ride.quay)return false;clearKeys();skyPrev=null;skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};ride.reset(route);eye=null;look=null;hooks.ride?.(ride.status());return true;},
       refresh(){findNear(true);},optical(v){if(receiver?.optical)receiver.optical.visible=!!v;if(receiver?.monitor)receiver.monitor.visible=!v;if(actor?.root)actor.root.visible=!v;},pressReceiver(){pressAt=clock;},receiverPressure(v){pressure=v;},receiverReady(v){if(v&&!captureReady)captureAt=clock;captureReady=!!v;},discharge(){strikeAt=clock;},tideVictory(){if(state.room!=="shop"||!env.tideRings)return;tideAt=clock;cinematic={eye:[-1.15,2.38,3.5],look:[-3.76,2.13,1.62],fov:.91};tideCamera=true;},expression(v){expression=v;expressionAt=clock;},cinematic(v){tideCamera=false;cinematic=v;if(actor?.root)actor.root.visible=!v?.hideActor&&!receiver?.optical?.visible;},
       focus(o){if(tideCamera){cinematic=null;tideCamera=false;}focus=o||null;if(!o){cinematic=null;expression="focus";if(actor?.root)actor.root.visible=true;}if(o){state.face=Math.atan2(state.x-o.x,state.z-o.z);if(o.id==="raccoon"||o.id==="roofRaccoon")petAt=clock;}},
-      recenter(){clearKeys();if(tideCamera){cinematic=null;tideCamera=false;}alleyManual=true;state.yaw=state.face;vertical=0;hooks.moved();},
+      recenter(){clearKeys();if(tideCamera){cinematic=null;tideCamera=false;}alleyManual=true;state.yaw=state.face;walkPitch=0;hooks.moved();},
       orbit(n){if(tideCamera){cinematic=null;tideCamera=false;}if(!alleyManual&&(gateApproach()||inAlley())){const [e0]=guidedAlleyCamera();state.yaw=Math.atan2(e0[0]-state.x,e0[2]-state.z);}alleyManual=true;state.yaw+=n;hooks.moved();},openDoor(){doorTime=0;doorStart=[state.x,state.z];},renderer:render.mode};
   }
   return {create};
