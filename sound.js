@@ -121,6 +121,7 @@ window.TuesdaySound = (() => {
     const base=outside()?levels.environment*(storm?1.32:1.1):scene==="coonglove"?levels.environment*.10:0;
     surfGain.gain.setTargetAtTime(base*(1-.78*presence),context.currentTime,.4);
   }
+  let tapeOn=false;
   function tune() {
     if (!context) return;
     const t = context.currentTime;
@@ -134,10 +135,10 @@ window.TuesdaySound = (() => {
       roofRainFilter.frequency.setTargetAtTime(scene==="coonglove"?3400:1500,t,.35);
       if(roofTapGain){roofTapGain.gain.setTargetAtTime(roofStorm?levels.environment*(scene==="shop"?.90:.82):0,t,.40);roofTapFilter.frequency.setTargetAtTime(scene==="coonglove"?5200:2500,t,.35);}
     }
-    music.gain.setTargetAtTime((scene==="shop"||scene==="upstairs"||scene==="merch")?levels.music:levels.music*.62,t,.55);
+    music.gain.setTargetAtTime(tapeOn?0:(scene==="shop"||scene==="upstairs"||scene==="merch")?levels.music:levels.music*.62,t,.55);
     master.gain.setTargetAtTime(muted?0:levels.volume*.40,t,.025);
     dialogueBus.gain.setTargetAtTime(5.5*(levels.dialogueVolume??.85),t,.025);
-    if(coastal){coastal.setLevels(levels.music,levels.environment);coastal.setEnabled(!muted&&audioRequested);}
+    if(coastal){coastal.setLevels(tapeOn?0:levels.music,levels.environment);coastal.setEnabled(!muted&&audioRequested);}
   }
   function stopVoice(){voiceGeneration++;try{window.speechSynthesis?.cancel();}catch{} if(context&&voiceLine){voiceLine.gain.setTargetAtTime(0,context.currentTime,.015);voiceLine=null;}if(context&&quietDucked){const now=context.currentTime;ambienceBus.gain.cancelScheduledValues(now);ambienceBus.gain.setTargetAtTime(1,now,.18);quietDucked=false;}if(context&&coastalDuck){const now=context.currentTime;coastalDuck.gain.cancelScheduledValues(now);coastalDuck.gain.setTargetAtTime(1,now,.18);}}
   function pip(hz,duration=.09,offset=0,type="sine",amount=.045,bus=dialogueBus){
@@ -268,7 +269,16 @@ window.TuesdaySound = (() => {
     if(latchCue){for(const base of [times[0]??2,times[3]??6,times[6]??10]){const cue=latchCue(at+base+1.55,bus,.95);if(cue?.src)voices.push(cue.src);}}
     return {time(){const stamp=context.getOutputTimestamp?.();return stamp?.performanceTime?stamp.contextTime+(performance.now()-stamp.performanceTime)/1000-at:context.currentTime-at-(context.outputLatency||0)},lost:()=>context.state!=="running",stop(){for(const v of voices){try{v.stop()}catch{}}try{bus.disconnect()}catch{} if(coastalDuck){const now=context.currentTime;coastalDuck.gain.cancelScheduledValues(now);coastalDuck.gain.setTargetAtTime(1,now,.25);} tune()}};
   }
-  return {echoTrack,quietVoice,porcelainChime,stopVoice,dialogue,voiceStyle,carrier,enable,deckBeep,stopDeckBeep,preview(style){return chatter("???","A little higher. The intervals repeat.",style);},select(){pip(840,.065,0,"sine",.045);},
+  function glassSlide(open){
+    if(!context||muted||!levels.environment)return;
+    const t=context.currentTime,n=context.createBufferSource(),f=context.createBiquadFilter(),g=context.createGain();
+    const buffer=context.createBuffer(1,Math.floor(context.sampleRate*1.18),context.sampleRate),a=buffer.getChannelData(0);
+    for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+    n.buffer=buffer;f.type="bandpass";f.frequency.value=open?970:640;f.Q.value=2;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.14*levels.environment,t+.2);g.gain.exponentialRampToValueAtTime(.0001,t+1.1);
+    n.connect(f);f.connect(g);g.connect(master);n.start();n.onended=()=>{n.disconnect();f.disconnect();g.disconnect()};
+  }
+  return {glassSlide,tape(v){tapeOn=v;tune()},echoTrack,quietVoice,porcelainChime,stopVoice,dialogue,voiceStyle,carrier,enable,deckBeep,stopDeckBeep,preview(style){return chatter("???","A little higher. The intervals repeat.",style);},select(){pip(840,.065,0,"sine",.045);},
     async toggle() {
       return enable(muted);
     },

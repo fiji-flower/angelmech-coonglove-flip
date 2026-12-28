@@ -26,10 +26,10 @@
   <script src="mobility/terrain-screen.js" defer></script>
   <script src="mobility/integration.js" defer></script><script src="engine.js" defer></script><script src="models.js" defer></script><script src="nhi-p01.js" defer></script><script src="claw-holo.js" defer></script><script src="assets/echo-ddt/cover.js" defer></script><script src="echo-holo.js" defer></script>
   <script src="nacre-side-b.js" defer></script><script src="environments.js" defer></script><script src="jelly.js" defer></script><script src="memory.js" defer></script><script src="coastal-symphony.js" defer></script><script src="sound.js" defer></script>
-  <script src="keeper.js" defer></script><script src="explorer.js" defer></script><script src="fieldmap.js" defer></script><script src="interface.js" defer></script>  <script src="cursor.js" defer></script>
+  <script src="keeper.js" defer></script><script src="explorer.js" defer></script><script src="fieldmap.js" defer></script><script src="stereo.js" defer></script><script src="interface.js" defer></script>  <script src="cursor.js" defer></script>
   
 
-</head>
+<link rel="stylesheet" href="stereo.css"></head>
 <body>
   <svg class="definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><symbol id="sigil" viewBox="0 0 100 57">
     <g fill="currentColor"><path d="M48 29 35 16 2 5l15 14 16 6 11 10-15-8-14-3 11 10 15 4 6 6-12-4 7 8 7 3zm4 0 13-13L98 5 83 19l-16 6-11 10 15-8 14-3-11 10-15 4-6 6 12-4-7 8-7 3z"/><path d="m50 19 3.5 12 10 3.5-10 3.5L50 55l-3.5-17-10-3.5L46.5 31z"/></g>
@@ -55,12 +55,12 @@
       <canvas id="world" tabindex="0" aria-label="Third-person world. W A S D to walk or ride, drag to orbit, E to interact."></canvas><canvas id="ride-trail" aria-hidden="true"></canvas>
       <canvas id="keeper-aura" aria-hidden="true" hidden></canvas><div class="world-vignette"></div>
       <div class="storm-sky" aria-hidden="true"><i></i><b></b><span class="distant-bolt distant-bolt-a"></span><span class="distant-bolt distant-bolt-b"></span><span class="distant-bolt distant-bolt-c"></span></div>
-      <div id="hud">
+      <div id="hud"><button id="pool-switch" type="button" hidden><i></i><span></span></button>
         <div class="idplate"><img src="assets/ui/fiji.webp" alt="Fiji"><div><small>PLAYER 01</small><strong>Fiji</strong></div></div>
         <button id="minimap" title="Open field map (M)" aria-label="Open field map"><canvas id="radar" width="156" height="102" aria-hidden="true"></canvas><span><b>N ↑</b> MAP <kbd>M</kbd></span></button>
         <button id="back-coonglove" type="button" hidden title="Return to Coonglove &amp; Glass" aria-label="Return to Coonglove &amp; Glass"><kbd>B</kbd> Back to Coonglove</button>
         <div class="placeplate"><span id="zone"></span><h2 id="place"></h2></div>
-        <div class="menu-tools"><button id="inventory-btn"><kbd>I</kbd> Inventory</button><button id="journal-btn"><kbd>J</kbd> Journal</button><button id="pause-btn" aria-label="Pause menu">Ⅱ</button></div>
+        <div class="menu-tools"><button id="arrange-room" type="button" hidden>Arrange room</button><button id="inventory-btn"><kbd>I</kbd> Inventory</button><button id="journal-btn"><kbd>J</kbd> Journal</button><button id="pause-btn" aria-label="Pause menu">Ⅱ</button></div>
         <div class="move-tip" id="move-tip">W A S D / scroll to walk <span>·</span> drag to look</div>
         <div class="interact-row" id="interact-row" hidden><button class="interact" id="interact"><kbd>E</kbd> <span></span></button><button id="cycle" aria-label="Next nearby interaction" title="Cycle nearby interactions (Q)">›</button></div>
         <div class="touchpad" aria-label="Movement controls"><button data-dir="w" aria-label="Walk forward">▲</button><button data-dir="a" aria-label="Step left">◀</button><button data-dir="s" aria-label="Walk backward">▼</button><button data-dir="d" aria-label="Step right">▶</button></div>

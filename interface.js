@@ -37,13 +37,30 @@
   function toast(text,kind){
     const n=$("toast");n.classList.remove("friendship-toast","friendship-burst","crt-blue");if(kind)n.classList.add(kind);n.textContent=text;n.hidden=false;clearTimeout(noteTimer);noteTimer=setTimeout(()=>n.hidden=true,3500);
   }
+  const stereo=window.bedroomStereo=window.LanceDeck?.create({save:saveSoon,duck:v=>S.tape?.(v)});
+  function bedroomMix(){
+    if(!stereo)return;
+    const f=state.cgSurface,inside=state.room==="coonglove"&&inGame;
+    const amount=!inside?0:f==="residence"?1:f==="balcony"?.48:f==="stair"?.32:.17;
+    stereo.mix(prefs.audioEnabled?amount*prefs.volume*prefs.music*1.7:0);
+  }
+  function openStereo(){
+    page("stereo","CG–AUD01 · Fiji & Lance","The bedroom stereo");
+    bedroomMix();stereo.mount(body);
+    const row=actionRow();row.append(btn("Back to the room",()=>closePanel()));
+  }
+  window.addEventListener("pagehide",()=>{if(inGame){stereo?.pause();save()}});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&inGame&&stereo?.playing){stereo.pause();save()}});
   function save(){
-    clearTimeout(saveTimer);if(!inGame)return true;
+    clearTimeout(saveTimer);saveTimer=0;if(!inGame)return true;
+    if(stereo)state.stereo=stereo.snapshot();
     card=structuredClone(state);const ok=Memory.save(state);
     if(!ok&&!storeFailed){storeFailed=true;toast("This browser is keeping Fiji’s memory for this session.");}
     return ok;
   }
-  function saveSoon(){clearTimeout(saveTimer);saveTimer=setTimeout(save,320);}
+  // Throttle, not a reset-on-every-call debounce: while riding, moved() runs every
+  // 0.12 s, so a debounce never fired and the saved spot stayed where she mounted.
+  function saveSoon(){if(saveTimer)return;saveTimer=setTimeout(save,320);}
   function record(id){
     if(!id||has(id))return false;state.entries.push(id);
     if(!has("resonance")&&["gesture","photo","cabinet"].every(has)){
@@ -53,10 +70,212 @@
   }
   function updateMap(){if(inGame){Chart.draw($("radar"),state,"visible",true);
       if(state.room==="quay"&&window.TuesdayCoast){const [name,sub]=TuesdayCoast.area(state.x,state.z);$("place").textContent=name;$("zone").textContent=sub;}
-      else if(state.room==="coonglove"){$("place").textContent=state.z>=25.71?"Conservatory":"Coonglove & Glass";$("zone").textContent=state.z>=25.71?"Moon Pool · Glasshouse":"Atelier · Black Sand Cove";}
+      else if(state.room==="coonglove"){const [name,sub]=TuesdayCoast.levelLabel(state);$("place").textContent=name;$("zone").textContent=sub;}
     }}
   function hideGateHint(){clearTimeout(gateHintTimer);$("gate-control-hint").hidden=true;}
+  function foundry(tray,r=0,result=null){
+    const g=TuesdayCoast.garden,a=g.data(state),[x,y]=g.pairs[r],light=state.poolTone||0;
+    const name=k=>g.kinds[k][0],hue=k=>g.kinds[k][2];
+    page("foundry","CG–BOT02   /   COONGLOVE & GLASS","The Botanical Foundry",()=>openGarden(tray));
+    const strip=el("div",null,"cross-strip");
+    for(let j=0;j<3;j++){
+      const [l,m]=g.pairs[j],b=btn(name(l)+" × "+name(m),()=>foundry(tray,j),"cross-pair");
+      b.setAttribute("aria-pressed",String(r===j));strip.append(b);
+    }
+    body.append(strip);
+    const stage=el("div",null,"cross-stage");
+    for(const k of [x,y]){
+      const cell=el("div");cell.style.color=hue(k);
+      cell.append(el("b",g.kinds[k][3]),el("span",name(k)+" × "+a.bag[k]));stage.append(cell);
+    }
+    body.append(stage);
+    const lightName=TuesdayCoast.poolNames[g.tone[3+r]],rate=g.chance(a,r,light);
+    p("Uses one seed of each parent. Keep the hybrid and any bonus mutation.","muted");
+    p("Bonus chance "+Math.round(rate*100)+"%   ·   "+(rate===1?"Guaranteed this time":(light===g.tone[3+r]?"Favorite light active":"Try "+lightName+" for 20%"))+"   ·   "+a.misses[r]+"/5 misses","small");
+    const controls=el("div",null,"bot-row");
+    const cross=btn("Cross seeds",()=>{
+      if(cross.disabled)return;
+      cross.disabled=true;
+      const out=g.cross(a,x,y,light);
+      if(out)save();
+      foundry(tray,r,out);
+    },"primary");
+    cross.disabled=!a.bag[x]||!a.bag[y]||a.bag[3+r]>=999||a.bag[6+r]>=999;
+    controls.append(cross,btn("Light · "+TuesdayCoast.poolNames[light],()=>{
+      state.poolTone=(light+1)%3;roomButton();save();foundry(tray,r,result);
+    }),btn("Trays",()=>openGarden(tray)));
+    body.append(controls);
+    if(result){
+      const note=p((result.first?"Discovered ":"Seed added · ")+name(result.seed)+(result.rare!=null?(result.firstRare?"   ✦   New mutation · ":"   ✦   Bonus · ")+name(result.rare):""),"cross-reveal");
+      note.setAttribute("role","status");
+      const vacant=a.beds.findIndex((v,i)=>!v&&g.parent(i)<0);
+      if(vacant>=0)body.append(btn("Choose a seed for "+(vacant<8?"A":"B")+(vacant%8+1),()=>openGarden(vacant)));
+      else p("All trays are full. Seeds stay in your collection.","muted");
+    }else if(cross.disabled)p(!a.bag[x]||!a.bag[y]?"Collect seeds from A1 and B7 for Tidebell, A4 and B1 for Guava Lantern, or A7 and B4 for Orchid Orbit.":"Make space in your seed bank before crossing.","muted");
+    const heading=el("h3","Field guide   ·   "+a.known.filter(Boolean).length+" / 6 discoveries","section-title");
+    body.append(heading);
+    for(const j of [r,r+3,...[0,1,2,3,4,5].filter(v=>v%3!==r)]){
+      const [l,m]=g.pairs[j%3],k=j+3,entry=el("div",null,"cross-entry"),known=a.known[j];
+      entry.style.setProperty("--hue",known?hue(k):"#90889e");
+      entry.append(el("small",(j<3?"Hybrid":"Mutation")+"   /   "+name(l)+" × "+name(m)),
+        el("strong",known?g.kinds[k][3]+"  "+name(k):"Undiscovered"));
+      if(known)entry.append(el("span",g.kinds[k][1]+"  ·  "+TuesdayCoast.poolNames[g.tone[k]]));
+      body.append(entry);
+    }
+  }
+  function openGarden(i,moving=-1,message=""){
+    const g=TuesdayCoast.garden,a=g.data(state),label=j=>(j<8?"A":"B")+(j%8+1);
+    const plant=a.beds[i],fixed=g.parent(i),id=fixed>=0?fixed:plant?.kind;
+    page("garden","CG–BOT02   /   COONGLOVE & GLASS","The Living Conservatory");
+    const perform=(op,k,reply)=>{
+      if(!g.act(a,i,op,k))return openGarden(i,-1,"Check the tray and seed count.");
+      save();openGarden(op==="move"?k:i,-1,reply);
+    };
+    if(moving<0)body.append(btn("✦  Cross seeds  /  Field guide  ·  "+a.known.filter(Boolean).length+" of 6",()=>foundry(i),"cross-open"));
+    const grid=el("div",null,"bot-grid"),slots=[];
+    for(let j=0;j<16;j++){
+      if(j===8)grid.append(el("div",TuesdayCoast.poolNames[state.poolTone||0]+"   ·   MOONPOOL","bot-channel"));
+      const mother=g.parent(j),kind=mother>=0?mother:a.beds[j]?.kind;
+      const b=btn("",()=>moving<0?openGarden(j):perform("move",j,"Roots and growth carried over."),"bot-slot");
+      b.disabled=moving>=0&&(mother>=0||j===moving);
+      b.setAttribute("aria-pressed",String(j===i));
+      b.setAttribute("aria-label",label(j)+" "+(kind==null?"empty":g.kinds[kind][0])+(mother>=0?" seed source":""));
+      b.style.setProperty("--petal",g.kinds[kind]?.[2]||"#ac96b5");
+      b.append(el("small",label(j)),el("b",kind==null?"+":g.kinds[kind][3]),el("small",mother>=0?"ROOT":kind==null?"·":""));
+      grid.append(b);slots.push(b);
+    }
+    body.append(grid);
+    const bank=el("div",null,"bot-bank");body.append(bank);
+    g.kinds.forEach(([name,desc,c,icon],k)=>{
+      if(k>=3&&!a.known[k-3]&&!a.bag[k])return;
+      const b=btn(icon+" "+name+" × "+a.bag[k],()=>perform("sow",k,name+" planted in "+label(i)+"."),"bot-seed");
+      b.disabled=moving>=0||id!=null||!a.bag[k];b.style.setProperty("--petal",c);bank.append(b);
+    });
+    if(message)p(message,"accent").setAttribute("role","status");
+    if(moving>=0){
+      p("Select another tray to move or swap plants. The six root plants stay with Lance’s benches.");
+      body.append(btn("Cancel move",()=>openGarden(i)));return;
+    }
+    const head=p(label(i)+"   /   "+(id==null?"Empty tray":g.kinds[id][0]),"section-title");
+    if(id==null){
+      p(a.bag.some(Boolean)?"Choose a seed above to plant it.":"Select a colored ROOT tray and collect a seed. Then pick an empty + tray.");
+    }else{
+      head.style.color=g.kinds[id][2];
+      p(g.kinds[id][1],"muted");
+    }
+    const status=p("","small"),row=el("div",null,"bot-row");body.append(row);
+    const take=btn("Collect seed",()=>perform("take",null,"Seed tucked away. Select a + tray to plant it."),"primary");
+    const mist=btn("Mist · 30s boost",()=>perform("mist",null,"A little Moonpool water. Growth advanced by 30 seconds."));
+    if(id!=null)row.append(take);
+    if(plant){
+      row.append(mist,btn("Move / swap",()=>openGarden(i,i)),btn("Return to seed",()=>{
+        row.replaceChildren(btn("Reset growth and recover seed",()=>perform("return",null,"Seed returned.")),btn("Cancel",()=>openGarden(i)));
+      }));
+    }
+    row.append(btn("View garden",()=>closePanel()));
+    let due=0;
+    function refresh(t){
+      if(section!=="garden"||!panel.open)return;
+      if(t>=due){
+        due=t+300;
+        const now=Date.now(),wait=g.remaining(a,i,now),v=plant?g.progress(plant,now):1;
+        slots.forEach((b,j)=>{
+          const q=a.beds[j];
+          if(q)b.lastChild.textContent=Math.floor(g.progress(q,now)*100)+"%";
+          b.classList.toggle("ripe",!!(q||g.parent(j)>=0)&&!g.remaining(a,j,now));
+        });
+        take.disabled=wait>0;take.hidden=v<1;mist.hidden=v>=1||plant?.mist;
+        status.textContent=id==null?"A · atelier side      B · ocean side":(v<1?(v<.52?"Sprout":"Budding")+" · "+wait+"s to bloom":(fixed>=0?"Root plant":"In bloom")+" · "+(wait?"Next seed in "+wait+"s":"Seed ready"));
+      }
+      gameFrame=requestAnimationFrame(refresh);
+    }
+    refresh(0);
+  }
+  function cyclePool(){
+    if(!inGame||panel.open||speech||transition||state.room!=="coonglove")return;
+    state.poolTone=((state.poolTone||0)+1)%3;roomButton();save();world.focus({preventScroll:true});
+  }
+  $("pool-switch")?.addEventListener("click",cyclePool);
+  function roomButton(){
+    const q=$("pool-switch");
+    if(q){
+      q.hidden=!(state.room==="coonglove"&&(state.cgSurface==="pool"||state.cgSurface==="ground"&&state.z>=25.8));
+      if(!q.hidden){
+        const i=state.poolTone||0;
+        if(q.dataset.tone!==String(i)){
+          q.dataset.tone=i;q.style.setProperty("--pool-hue",TuesdayCoast.poolHex[i]);
+          q.querySelector("span").textContent=TuesdayCoast.poolNames[i];
+          q.title="Pool light · Switch to "+TuesdayCoast.poolNames[(i+1)%3];
+          q.setAttribute("aria-label",TuesdayCoast.poolNames[i]+". "+q.title);
+        }
+      }
+    }
+    const b=$("arrange-room");if(b)b.hidden=state.room!=="coonglove"||state.cgSurface!=="residence";
+  }
+  function roomEditor(){
+    if(!inGame||state.room!=="coonglove"||state.cgSurface!=="residence"||panel.open||speech||transition)return;
+    const D=TuesdayCoast.domestic;
+    let draft=D.current(),active=0,drag=null,history=[];
+    page("domestic","Coonglove & Glass","Arrange the bedroom");
+    const root=el("div",null,"domestic"),plan=el("div",null,"dom-plan"),side=el("div",null,"dom-side");
+    body.append(root);root.append(plan,side);
+    plan.append(el("span","OCEAN  ·  BALCONY","dom-ocean"),el("span","GREENHOUSE","dom-south"),el("span","","dom-path"),el("span","","dom-built"));
+    const choose=el("select");choose.setAttribute("aria-label","Select furnishing");
+    const read=el("output"),warn=el("div");warn.role="status";
+    const labels=["Bed","Vanity","Books","Sofa","Table","Stereo","Shelf","Garden","Lamp"];
+    const chips=D.furniture.map((f,i)=>{
+      choose.add(new Option(f[0],i));
+      const b=btn(labels[i],()=>{active=i;paint()},"dom-item");b.title=f[0];b.style.background=f[6];plan.append(b);
+      b.onpointerdown=e=>{active=i;drag={id:e.pointerId,x:e.clientX,y:e.clientY,row:draft[i].slice(),old:structuredClone(draft)};b.setPointerCapture(e.pointerId);paint()};
+      b.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const rect=plan.getBoundingClientRect();
+        draft[i][0]=snap(drag.row[0]+(e.clientX-drag.x)*14/rect.width,14);
+        draft[i][1]=snap(drag.row[1]+(e.clientY-drag.y)*10/rect.height,10);paint()};
+      b.onlostpointercapture=()=>{if(drag&&JSON.stringify(draft)!==JSON.stringify(drag.old))history.push(drag.old);drag=null;paint()};
+      return b;
+    });
+    function snap(x,end){return Math.max(0,Math.min(end,Math.round(x*20)/20))}
+    function edit(fn){history.push(structuredClone(draft));fn(draft[active]);paint()}
+    choose.onchange=()=>{active=+choose.value;paint()};
+    const pad=el("div",null,"dom-pad");
+    for(const [label,dx,dz,pos] of [["↑",0,-1,2],["←",-1,0,4],["→",1,0,6],["↓",0,1,8]]){
+      const b=btn(label,()=>edit(row=>{row[0]=snap(row[0]+dx*.1,14);row[1]=snap(row[1]+dz*.1,10)}));b.style.gridArea=(Math.ceil(pos/3))+" / "+((pos-1)%3+1);pad.append(b)
+    }
+    const rotate=btn("↻ 90°",()=>edit(row=>row[2]=(row[2]+90)%360));rotate.style.gridArea="2 / 2";pad.append(rotate);
+    const undo=btn("Undo",()=>{if(history.length)draft=history.pop();paint()});
+    const reset=btn("Photo layout",()=>edit(()=>draft=D.defaultLayout()));
+    const apply=btn("Save layout",()=>{
+      if(D.issue(draft))return;
+      D.arrange(draft);state.bedroomLayout=D.current();
+      state.x=77;state.z=20.3;state.cgSurface="residence";
+      explorer.setRoom(state);updateMap();const ok=save();closePanel();
+      toast(ok?"Bedroom layout saved":"Layout applied for this session");
+    },"option-button primary");
+    const actions=el("div",null,"dom-actions");actions.append(undo,reset);
+    const transfer=el("div",null,"dom-actions"),file=el("input");file.type="file";file.accept=".json";file.hidden=true;
+    const download=btn("Export",()=>{
+      if(D.issue(draft))return;
+      const link=el("a");link.href=URL.createObjectURL(new Blob([JSON.stringify({schema:"CG-DOM01",layout:draft},null,2)],{type:"application/json"}));
+      link.download="Fiji-bedroom.json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+    });
+    file.onchange=async()=>{
+      const f=file.files[0];if(!f)return;file.value="";
+      try{if(f.size>10000)throw Error();const obj=JSON.parse(await f.text());if(obj.schema!=="CG-DOM01"||D.issue(obj.layout))throw Error();edit(()=>draft=obj.layout)}
+      catch{warn.className="dom-error";warn.textContent="Choose a valid CG-DOM01 room file."}
+    };
+    transfer.append(download,btn("Import",()=>file.click()),file);
+    side.append(choose,read,pad,actions,transfer,warn,apply,btn("Cancel",()=>closePanel()));
+    function paint(){
+      choose.value=active;const [x,z,r]=draft[active];read.textContent=x.toFixed(2)+" m east · "+z.toFixed(2)+" m south · "+r+"°";
+      chips.forEach((b,i)=>{let [a,c,d,e]=D.footprint(draft[i],i);
+        Object.assign(b.style,{left:(a-70)/14*100+"%",top:(d-15.71)*10+"%",width:(c-a)/14*100+"%",height:(e-d)*10+"%",writingMode:e-d>(c-a)*1.5?"vertical-rl":"horizontal-tb"});
+        b.setAttribute("aria-pressed",i===active)});
+      const msg=D.issue(draft);warn.textContent=msg||"Drag a piece or use the arrows. The center path stays open.";warn.className=msg?"dom-error":"";download.disabled=apply.disabled=!!msg;undo.disabled=!history.length;
+    }
+    paint();
+  }
+  $("arrange-room")?.addEventListener("click",roomEditor);
   function moved(dryingStarted=false,oldX,oldZ){
+    roomButton();bedroomMix();
     if(!state.gateControlHintSeen&&state.room==="quay"&&state.serviceGateUnlocked&&oldX<=2.83&&state.x>2.83&&oldZ>=-10.46&&oldZ<=-9.72){
       state.gateControlHintSeen=true;save();
       $("gate-control-hint").hidden=false;clearTimeout(gateHintTimer);gateHintTimer=setTimeout(hideGateHint,8000);
@@ -91,7 +310,7 @@
   }
   function applyPrefs(){
     frame.classList.toggle("with-crt",prefs.crt);frame.classList.toggle("classic",prefs.frame==="classic");frame.classList.toggle("still",reduced());
-    frame.dataset.dialogueFont=prefs.dialogueFont;frame.dataset.cursor=prefs.cursor||"cursorus";frame.dataset.cursorSize=String(prefs.cursorSize??100);frame.dataset.cursorTransparency=String(prefs.cursorTransparency??0);frame.style.setProperty("--panel-alpha",String((prefs.panelOpacity??75)/100));S.setLevels(prefs);explorer?.preferences(prefs);
+    frame.dataset.dialogueFont=prefs.dialogueFont;frame.dataset.cursor=prefs.cursor||"cursorus";frame.dataset.cursorSize=String(prefs.cursorSize??100);frame.dataset.cursorTransparency=String(prefs.cursorTransparency??0);frame.style.setProperty("--panel-alpha",String((prefs.panelOpacity??75)/100));S.setLevels(prefs);bedroomMix();explorer?.preferences(prefs);
   }
   function setting(k,v){prefs[k]=v;if(k==="rideTutorial"&&!v)finishTutOffer();applyPrefs();Memory.savePrefs(prefs);}
   async function toggleSound(b){
@@ -104,7 +323,7 @@
     hideGateHint();
     if(!loading){
       const target=D.rooms[id],pos=portalSpawn||target.spawn?.[previous]||target.start;
-      state.room=id;[state.x,state.z,state.yaw]=pos;state.face=state.yaw;
+      state.room=id;state.cgSurface="ground";[state.x,state.z,state.yaw]=pos;state.face=state.yaw;
     }
     if(id!=="quay"&&state.firstSignalEncounterComplete)state.hasLeftSignalEncounterArea=true;
     if(!state.rooms.includes(id))state.rooms.push(id);
@@ -114,7 +333,7 @@
     const homed=id==="coonglove"&&Mob?.homeBoard?.(state)===true;
     syncBackButton();
     frame.dataset.place=id;$("place").textContent=D.rooms[id].name;$("zone").textContent=D.rooms[id].sub;
-    const stormOn=E.stormActive(state);S.setScene(id);storm((id==="quay"||id==="roof"||id==="freeride")&&stormOn);S.setStorm?.(stormOn);explorer.setRoom(state);explorer.setActive(true);updateMap();
+    const stormOn=E.stormActive(state);S.setScene(id);storm((id==="quay"||id==="roof"||id==="freeride")&&stormOn);S.setStorm?.(stormOn);explorer.setRoom(state);roomButton();bedroomMix();explorer.setActive(true);updateMap();
     const entry={quay:"arrival",shop:"threshold",upstairs:"upstairs",merch:"merch",roof:"roof"}[id];
     if(!loading&&record(entry))toast(id==="shop"?"Sticky Ghosts Arcade · The kettle is just coming to a boil.":D.rooms[id].name);
     save();syncLock();if(id==="coonglove")homecoming();
@@ -123,21 +342,48 @@
   function start(s,fresh){
     if(panel.open)closePanel(false);
     if(prefs.audioEnabled&&!soundOn)S.enable(true).then(v=>soundOn=v).catch(()=>{});
-    state=s;inGame=true;$("cover").hidden=true;$("play").hidden=false;ensureExplorer();
+    state=s;stereo?.restore(s.stereo);window.TuesdayCoast?.domestic?.arrange(s.bedroomLayout);inGame=true;$("cover").hidden=true;$("play").hidden=false;ensureExplorer();
     changeRoom(s.room,null,true);world.focus({preventScroll:true});
+    if(new URLSearchParams(location.search).get("cgPreview")==="1")setupCGPreview();
+
     if(storeFailed)toast("Session memory only · This browser can hold Fiji’s Tuesday while this tab stays open.");
+    else if(fresh&&new URLSearchParams(location.search).get("cgPreview")==="1")toast("E · Open the seed trays. Choose a ROOT plant to collect a seed.");
     else if(fresh)toast("Fiji steps over the loose tile by habit. The arcade’s warm-up chime is flat again.");
     else toast("Memory loaded · "+D.rooms[s.room].name);
+  }
+  function setupCGPreview(){
+    if($("cg-preview-tools"))return;
+    const row=el("div",null,"cg-preview-tools");row.id="cg-preview-tools";
+    const label=el("span","CG–BOT02 · CONSERVATORY");row.append(label);
+    const poses=[
+      ["Cove overview","quay","ground",57.5,12.5,-2.05,{eye:[98,22,2],look:[72,4.2,22],fov:.94,hideActor:true}],
+      ["Atelier","coonglove","ground",59.4,19.21,-Math.PI/2],
+      ["Stair foot","coonglove","ground",81.9,23.5,-Math.PI/2],
+      ["Bedroom","coonglove","residence",77,20.3,Math.PI/2],
+      ["Balcony","coonglove","balcony",77,13.4,0],
+      ["Moon Pool","coonglove","ground",64.85,29.71,-Math.PI/2],
+      ["Glass doors","coonglove","pool",80.5,29.71,-Math.PI/2],
+      ["Infinity edge","coonglove","pool",88.8,29.71,-Math.PI/2],
+      ["Ocean view","coonglove","pool",87,29.71,-Math.PI/2,{eye:[96,5.6,36.9],look:[85,.65,29.7],fov:.95,hideActor:true}],
+      ["Growing bay","coonglove","ground",76.55,28.03,0],
+    ];
+    for(const [name,room,surface,x,z,yaw,shot] of poses){
+      const b=btn(name,()=>{if(!inGame||panel.open||speech||transition)return;state.room=room;state.cgSurface=surface;state.x=x;state.z=z;state.yaw=state.face=yaw;changeRoom(room,null,true);explorer.cinematic(shot||null);world.focus({preventScroll:true});});
+      row.append(b);
+    }
+    row.append(btn("Stereo",()=>{if(inGame&&state.room==="coonglove"&&state.cgSurface==="residence"&&!panel.open&&!speech)openStereo();else toast("Visit the bedroom first.")}));
+    const walk=btn("Walk / orbit",()=>{explorer.cinematic(null);world.focus({preventScroll:true});});row.append(walk);
+    $("play").append(row);
   }
   function title(){
     if(clawOpen)closeClaw(false);
     hideGateHint();
     clearTimeout(deckTimer);deckPending=false;stopSpeech(false);finishActivity();save();if(panel.open)closePanel(false);
-    inGame=false;Mob?.silence();explorer?.setActive(false);rideHUD(null);$("toast").hidden=true;$("play").hidden=true;$("cover").hidden=false;
+    stereo?.pause();inGame=false;Mob?.silence();explorer?.setActive(false);rideHUD(null);$("toast").hidden=true;$("play").hidden=true;$("cover").hidden=false;
     $("load-game").disabled=!card;$("new-game").focus();
   }
   function newGame(){
-    const test=arcadeTestStart()||skateTestStart();if(test){start(test,true);return;}
+    const test=cgArchitectStart()||arcadeTestStart()||skateTestStart();if(test){start(test,true);return;}
     if(!card){start(Memory.fresh(),true);return;}
     page("new","Memory card","Begin a new Tuesday",null);
     p("Starting again replaces Fiji’s saved position, inventory and journal on this card.");
@@ -158,6 +404,7 @@
     $("panel-back").setAttribute("aria-label",back?"Back":"Close panel");panel.scrollTop=0;body.scrollTop=0;syncLock();$("panel-back").focus({preventScroll:true});
   }
   function closePanel(restore=true){
+    if(section==="stereo")stereo?.unmount();
     const wasFrequency=section==="frequency404",wasTuner=section==="tuner";finishActivity();panel.close();section="";back=null;if(wasFrequency){S.stopDeckBeep?.();explorer?.cinematic(null);explorer?.expression("social");frame.classList.remove("signal-strike","signal-buildup","signal-cinematic");explorer?.receiverPressure?.(false);}syncLock();
     if(wasTuner&&inGame&&state.room==="shop"&&state.best===3&&!state.tideVictorySeen)showTideVictory();
     if(restore){if(inGame)world.focus({preventScroll:true});else if(closingFocus?.isConnected)closingFocus.focus({preventScroll:true});}
@@ -338,6 +585,9 @@
     if(panel.open||speech||transition||deckPending||!inGame||clawOpen)return;
     if(clawHolo&&clawHolo.invite()){playClaw();return;}
     const o=nearby[nearIndex];if(!o)return;
+    if(o.id.startsWith("botTray"))return openGarden(Number(o.id.slice(7)));
+    if(o.id==="poolSwitch")return cyclePool();
+    if(o.id==="lanceStereo")return openStereo();
     if(Mob){
       const mount=Mob.mounts.find(m=>m.anchor===o.id);if(mount)return boardPanel(mount.id);
       if(o.id===Mob.dock.id&&Mob.available(state,o.id))return launchPier();
@@ -590,17 +840,18 @@
     Mob.unlock?.(prefs);
     visit("freeride",false,spawn);
   }
-  function nearParked(){const p=state.mobility?.parked;return !!(p&&p.room===state.room&&Math.hypot(state.x-p.x,state.z-p.z)<=1.8);}
+  function nearParked(){const p=state.mobility?.parked;return !!((state.room!=="coonglove"||!state.cgSurface||state.cgSurface==="ground")&&p&&p.room===state.room&&Math.hypot(state.x-p.x,state.z-p.z)<=1.8);}
   function boardName(){return Mob?.profiles?.[state.mobility?.board]?.name||"Board";}
   function carryToggle(){
     if(!Mob||!inGame||transition||speech||panel.open||dance||explorer?.isRiding?.())return;
     if(explorer.isCarrying?.()){
       if(explorer.parkCarried?.()){save();world.focus({preventScroll:true});rideHUD(null);toast("Board set down · hold K + L beside it to mount");}
+      else if(state.room==="coonglove"&&state.cgSurface!=="ground")toast("Set boards down in the workshop, not on the stairs or upstairs.");
       return;
     }
     if(explorer.pickUpWallBoard?.()){save();world.focus({preventScroll:true});rideHUD(null);toast(boardName()+" · under her arm at her side");return;}
     if(explorer.pickUpParked?.()){save();world.focus({preventScroll:true});rideHUD(null);toast(boardName()+" · under her arm at her side");return;}
-    if(state.room==="coonglove")toast("Stand by a board on its wall mount and hold K to take it off.");
+    if(state.room==="coonglove")toast(state.cgSurface&&state.cgSurface!=="ground"?"Board storage is downstairs in the workshop.":"Stand by a board on its wall mount and hold K to take it off.");
     else toast("Walk up to the board and hold K to carry it under her arm.");
   }
   function mountToggle(){
@@ -861,6 +1112,12 @@
   function echoNo(){
     echoDismissed=true;echoHolo?.close();Mob?.echoHint?.(0);
     if(inGame&&!panel.open&&!transition)world.focus({preventScroll:true});
+  }
+  // Dedicated architectural playtest card: never overwrites a normal story memory.
+  function cgArchitectStart(){
+    if(new URLSearchParams(location.search).get("cgPreview")!=="1")return null;
+    const s=Memory.fresh();s.room="coonglove";s.cgSurface="ground";s.x=76.55;s.z=28.03;s.yaw=s.face=0;
+    s.cg001.stage="complete";s.coonglove.accessUnlocked=true;s.coonglove.firstVisitComplete=true;s.coonglove.discovered=true;s.weatherCleared=true;s.rooms=["quay","coonglove"];return s;
   }
   // Local test shortcut only (127.0.0.1 / localhost): ?arcade=1 starts in the arcade
   // in front of the claw machine with the storm active so the roof rain plays.

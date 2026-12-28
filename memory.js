@@ -1,17 +1,22 @@
 window.TuesdayMemory = (() => {
   "use strict";
-  const D=window.TuesdayDisc, card="angelmech.fiji.disc01.card", options="angelmech.fiji.disc01.preferences";
+  const D=window.TuesdayDisc, preview=typeof location!=="undefined"&&new URLSearchParams(location.search).get("cgPreview")==="1", card=preview?"angelmech.cg-bot01.preview.card":"angelmech.fiji.disc01.card", options=preview?"angelmech.cg-exp01.preview.preferences":"angelmech.fiji.disc01.preferences";
   const oldCard="angelmech.ordinary-tuesday.v1", oldOptions="angelmech.ordinary-tuesday.settings.v1";
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
   const finite=(n,d)=>typeof n==="number" && Number.isFinite(n)?n:d;
   const unique=(v,allowed)=>Array.isArray(v)?[...new Set(v.filter(k=>typeof k==="string" && Object.hasOwn(allowed,k)))]:[];
   function get(key){try{const value=window.localStorage.getItem(key);return value?JSON.parse(value):null;}catch{return null;}}
   function put(key,data){try{localStorage.setItem(key,JSON.stringify(data));return true;}catch{return false;}}
-  function fresh(){const base={...Object.fromEntries(window.TuesdayExpansion.flags.map(k=>[k,false])),friendshipStage:"",puddleDryStartedAt:0,signalBranchesHeard:[],keeperTopicsHeard:[],receiverFrequency:136.8,receiverGain:32,format:2,room:"quay",x:.18,z:7.55,yaw:0,face:0,credits:127,items:["keepsake"],entries:["arrival"],rooms:["quay"],cup:"",reading:"",note:"",best:0,clawReturned:false};const s=window.Jelly?Jelly.init(base):base;return window.TuesdayMobility?TuesdayMobility.init(s):s;}
+  function fresh(){const base={...Object.fromEntries(window.TuesdayExpansion.flags.map(k=>[k,false])),friendshipStage:"",puddleDryStartedAt:0,signalBranchesHeard:[],keeperTopicsHeard:[],receiverFrequency:136.8,receiverGain:32,format:2,room:"quay",cgSurface:"ground",x:.18,z:7.55,yaw:0,face:0,credits:127,items:["keepsake"],entries:["arrival"],rooms:["quay"],cup:"",reading:"",note:"",best:0,clawReturned:false};const s=window.Jelly?Jelly.init(base):base;return window.TuesdayMobility?TuesdayMobility.init(s):s;}
   function restore(raw){
     if(!raw||raw.format!==2||!Object.hasOwn(D.rooms,raw.room))return null;
     const s=fresh(),room=D.rooms[raw.room],b=room.bounds;
     s.room=raw.room;s.x=clamp(finite(raw.x,room.start[0]),b[0],b[1]);s.z=clamp(finite(raw.z,room.start[1]),b[2],b[3]);
+    window.TuesdayCoast?.domestic?.arrange(raw.bedroomLayout);s.bedroomLayout=window.TuesdayCoast?.domestic?.current();
+    if(raw.stereo&&typeof raw.stereo==="object")s.stereo=raw.stereo;
+    s.garden=window.TuesdayCoast?.garden?.read(raw.garden);
+    s.poolTone=[0,1,2].includes(raw.poolTone)?raw.poolTone:0;
+    s.cgSurface=typeof raw.cgSurface==="string"?raw.cgSurface:"ground";window.TuesdayCoast?.restoreSurface(s);
     s.yaw=finite(raw.yaw,0)%(2*Math.PI);s.face=finite(raw.face,s.yaw)%(2*Math.PI);
     s.entries=[...new Set(["arrival",...unique(raw.entries,D.entries)])];
     s.items=[...new Set(["keepsake",...unique(raw.items,D.items)])];s.rooms=[...new Set(["quay",s.room,...unique(raw.rooms,D.rooms)])];
@@ -23,7 +28,7 @@ window.TuesdayMemory = (() => {
   }
   function readCard(){
     const current=restore(get(card));if(current)return current;
-    const old=get(oldCard);if(!old||old.started!==true)return null;
+    if(preview)return null;const old=get(oldCard);if(!old||old.started!==true)return null;
     const s=fresh(),inside=old.scene==="shop",at=clamp(finite(old.position,0),0,1);
     s.room=inside?"shop":"quay";s.z=inside?3.87-at*4.0:7.55-at*11.4;
     s.x=inside?0:at*1.1;s.rooms=inside?["quay","shop"]:["quay"];
@@ -45,7 +50,7 @@ window.TuesdayMemory = (() => {
     p.panelOpacity=clamp(Math.round(finite(v.panelOpacity,75)/5)*5,25,100);
     p.cueRows=clamp(Math.round(finite(v.cueRows,2)),1,6);
     if(v.frame==="classic")p.frame="classic";
-    const m=v.motion||get(oldOptions)?.motion;if(["system","still","full"].includes(m))p.motion=m;
+    const m=v.motion||(!preview?get(oldOptions)?.motion:undefined);if(["system","still","full"].includes(m))p.motion=m;
     return p;
   }
   return {fresh,readCard,save:s=>put(card,s),readPrefs,savePrefs:p=>put(options,p)};

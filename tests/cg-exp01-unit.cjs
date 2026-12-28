@@ -1,0 +1,92 @@
+/* CG-EXP01A integrated movement/geometry/save regression; drives the actual explorer's WASD loop with a deterministic RAF clock. */
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
+const {createCanvas,Image}=require('@napi-rs/canvas');
+const dir=path.resolve(__dirname,'..'),src=f=>fs.readFileSync(path.join(dir,f),'utf8'),load=f=>vm.runInThisContext(src(f),{filename:f});
+global.window=global;global.Image=Image;global.innerWidth=1280;let next,now=2000;
+const store={};global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v};
+global.document={createElement:()=>createCanvas(256,128),addEventListener(){},getElementById:()=>null,hidden:false};
+global.addEventListener=()=>{};global.matchMedia=()=>({matches:false});global.ResizeObserver=class{observe(){}};
+global.requestAnimationFrame=f=>{next=f;return 1;};global.cancelAnimationFrame=()=>{};
+for(const f of ['data/disc.js','coast-geometry.js','expansion.js','engine.js','models.js','environments.js','jelly.js'])load(f);
+global.HoverboardPhysics=require('../mobility/hoverboard-physics.js');global.RooftopCourse=require('../mobility/rooftop-course.js');global.NacreBoardFoundry=require('../mobility/nacre-board-foundry.js');
+for(const f of ['mobility/sign-art.js','promenade.js','mobility/integration.js','memory.js','explorer.js'])load(f);
+const C=TuesdayCoast,A=C.A,M=TuesdayMemory,G=Tuesday3D,Mob=TuesdayMobility;
+assert.equal(A.angle,26);assert(Math.abs(Math.atan((A.high-A.low)/10)*180/Math.PI-26)<1e-9);
+assert.equal(A.bed[1]-A.bed[0],14);assert.equal(A.bed[3]-A.bed[2],10);
+assert(!C.dry(68,29.71),'moonpool must actually open to ocean');
+for(let x=68;x<=90;x+=.20)assert(!C.dry(x,29.71),'continuous wet inlet at '+x);
+assert(C.dry(63.5,35.9));assert(TuesdayExpansion.walkable(63.5,35.9,M.fresh()));assert(!TuesdayExpansion.walkable(85.0,23.5,M.fresh()));
+assert(C.support('ground',77,21)===0&&C.support('residence',77,21)===A.floor,'overlapping supports distinct');
+assert(!C.moveSurface({cgSurface:'ground',x:83.6,z:18},84.25,18),'no sideloading onto stair');
+assert(!C.moveSurface({cgSurface:'residence',x:74,z:15.96},74,15.5),'glass wall cannot exit');
+assert(!C.moveSurface({cgSurface:'balcony',x:77,z:12.66},77,12.55),'balcony rail blocks edge');
+assert(C.support('ground',68,29.71)===null);
+assert(!C.objectReach({room:'coonglove',cgSurface:'residence'},{id:'cgPool'}));
+function follow(s,pts){for(const [tx,tz] of pts){const n=Math.ceil(Math.hypot(tx-s.x,tz-s.z)/.035),x0=s.x,z0=s.z;
+  for(let i=1;i<=n;i++){const x=x0+(tx-x0)*i/n,z=z0+(tz-z0)*i/n,m=C.moveSurface(s,x,z);assert(m,'blocked '+[s.cgSurface,x,z]);assert(Math.abs(m.y-C.height(s.cgSurface,s.x,s.z))<.06,'sudden height change');s.x=x;s.z=z;s.cgSurface=m.surface;}}}
+const way=[[82,23.5],[85.1,23.5],[85.1,13.25],[77,13.25],[77,19.8]];
+let route={room:'coonglove',cgSurface:'ground',x:82,z:23.5};
+for(let i=0;i<10;i++){follow(route,way.slice(1));assert.equal(route.cgSurface,'residence');follow(route,way.slice(0,-1).reverse());assert.equal(route.cgSurface,'ground');}
+console.log('PASS exact 26° slope, 14×10 residence, true water inlet, protected gate, ten continuous up/down traversals, hazard/rail/glass/floor isolation');
+// Real engine builds the actual world, but test renderer is instrumented to keep hundreds of movement frames fast.
+let draws=0,root=null;
+G.renderer=()=>({mode:'WebGL',setRoot(r){root=r;},draw(eye,aim){assert([...eye,...aim].every(Number.isFinite));draws++;}});
+const canvas={clientWidth:1280,clientHeight:820,width:1280,height:820,dataset:{},addEventListener(){},getContext(){return null}};
+let near=[],moved=0;
+const explorer=TuesdayExplorer.create(canvas,{near(v){near=v;},moved(){moved++;},signal(){},ride(){},covered(){return false;}});
+const s=M.fresh();s.room='coonglove';s.x=82;s.z=23.5;s.yaw=s.face=0;s.coonglove.accessUnlocked=true;s.cg001.stage='complete';s.coonglove.firstVisitComplete=true;s.weatherCleared=true;
+Mob.select(s,'moonmilk');
+explorer.preferences({...M.readPrefs(),motion:'still',resolution:480,audioEnabled:false});explorer.setRoom(s);explorer.setActive(true);
+function tick(){now+=32;next(now);}
+function towards(k,axis,target){const dir=(target-s[axis])>0?1:-1;explorer.key(k,true);for(let n=0;n<190&&(target-s[axis])*dir>.08;n++)tick();explorer.key(k,false);tick();assert(Math.abs(s[axis]-target)<.16,'WASD '+k+' '+axis+' '+s[axis]+' target '+target);}
+tick();towards('d','x',85.1);towards('w','z',18.55);assert.equal(s.cgSurface,'stair');assert(+canvas.dataset.floorY>1&&+canvas.dataset.floorY<4);
+M.save(s);let saved=M.readCard();assert.equal(saved.cgSurface,'stair');assert(Math.abs(saved.z-s.z)<.01);
+towards('w','z',13.25);assert.equal(s.cgSurface,'balcony');assert.equal(+canvas.dataset.floorY,A.floor);
+towards('a','x',77);towards('s','z',19.8);assert.equal(s.cgSurface,'residence');assert.equal(+canvas.dataset.floorY,A.floor);assert(!near.some(o=>!o.cgSurface));assert(!explorer.pickUpWallBoard());assert(!explorer.parkCarried());
+M.save(s);saved=M.readCard();assert.equal(saved.cgSurface,'residence');assert.equal(saved.mobility.board,'moonmilk');assert.equal(saved.cg001.stage,'complete');assert.equal(saved.coonglove.firstVisitComplete,true);
+towards('w','z',13.25);assert.equal(s.cgSurface,'balcony');M.save(s);assert.equal(M.readCard().cgSurface,'balcony');
+towards('d','x',85.1);towards('s','z',23.5);assert.equal(s.cgSurface,'ground');assert(+canvas.dataset.floorY<.01);towards('a','x',82);
+assert(draws>200&&moved>200&&root.children.length>0);M.save(s);assert.equal(M.readCard().cgSurface,'ground');
+// Old save missing vertical field stays on its original ground floor and retains items / story.
+const raw=M.fresh();raw.room='coonglove';raw.x=60;raw.z=19.21;raw.coonglove.accessUnlocked=true;raw.cg001.stage='complete';delete raw.cgSurface;M.save(raw);saved=M.readCard();assert.equal(saved.cgSurface,'ground');assert.equal(saved.x,60);assert.equal(saved.z,19.21);
+console.log('PASS actual explorer keyboard walk, camera finite, live floor heights, no upstairs ground interactions, board and narrative retained, stair/residence/balcony/ground reload and old-card migration');
+const room=C.domestic,baseLayout=room.defaultLayout();
+assert.equal(room.issue(baseLayout),'');assert.equal(room.furniture.length,9);
+const movedLayout=structuredClone(baseLayout);movedLayout[4]=[10.5,4.5,90];
+assert.equal(room.issue(movedLayout),'');
+assert.equal(C.support('residence',77.65,22.89),null);
+room.arrange(movedLayout);assert.equal(C.support('residence',77.65,22.89),A.floor);assert.equal(C.support('residence',80.5,20.21),null);
+s.room='coonglove';s.cgSurface='residence';s.x=77;s.z=20.3;s.bedroomLayout=movedLayout;M.save(s);room.arrange();assert.deepEqual(M.readCard().bedroomLayout,movedLayout);assert.deepEqual(room.current(),movedLayout);
+for(const bad of [[7,1,0],[7,5,0],[0,0,0],[2.65,6.1,0],[1,1,45],[NaN,0,0]]){
+  const test=structuredClone(baseLayout);test[4]=bad;assert(room.issue(test));room.arrange(test);assert.deepEqual(room.current(),baseLayout)
+}
+console.log('PASS nine furniture groups, move, rotation, obstacles, collision relocation, persisted layout and fallback');
+load('stereo.js');
+s.room='coonglove';s.cgSurface='residence';s.x=81.5;s.z=20.14;s.stereo={id:1,side:0,loaded:true,pos:[0,0,17,0,0,0],vol:.6};s.bedroomLayout=room.current();
+M.save(s);assert.deepEqual(M.readCard().stereo,s.stereo);
+explorer.setRoom(s);assert(near.some(o=>o.id==='lanceStereo'));
+const shifted=room.defaultLayout();shifted[5]=[9.9,1,180];assert.equal(room.issue(shifted),'');room.arrange(shifted);
+explorer.setRoom(s);assert(!near.some(o=>o.id==='lanceStereo'));
+s.x=79.9;s.z=18.2;explorer.setRoom(s);assert(near.some(o=>o.id==='lanceStereo'));
+s.cgSurface='ground';explorer.setRoom(s);assert(!near.some(o=>o.id==='lanceStereo'));
+console.log('PASS movable stereo, floor separation and game save')
+s.cgSurface='ground';s.x=64.85;s.z=29.71;s.yaw=s.face=-Math.PI/2;
+explorer.preferences({...M.readPrefs(),motion:'full',resolution:480,audioEnabled:false});explorer.setRoom(s);tick();
+assert(near.some(o=>o.id==="poolSwitch"));for(const tone of [1,2,0,42]){s.poolTone=tone;M.save(s);assert.equal(M.readCard().poolTone,tone===42?0:tone)}s.poolTone=0;
+towards('w','x',68);assert.equal(s.cgSurface,'pool');
+towards('w','x',75);towards('w','x',81);assert(!s.aquaOpen);
+towards('w','x',84);assert.equal(s.aquaOpen,1);M.save(s);saved=M.readCard();assert.equal(saved.cgSurface,'pool');assert.equal(saved.aquaOpen,1);
+towards('w','x',91.2);assert(s.aquaOpen<.01);assert(!C.moveSurface(s,91.5,29.71));assert(!C.moveSurface(s,90,32.4));
+towards('s','x',84);towards('s','x',76);towards('s','x',68);towards('s','x',64.85);assert.equal(s.cgSurface,'ground');assert.equal(+canvas.dataset.floorY,0);
+assert(!C.moveSurface({cgSurface:'pool',x:83.7,z:29.71,aquaOpen:.4},83.76,29.71));
+console.log('PASS west steps, outward swim, automatic opening, threshold reload, infinity bounds, return swim, climb out and closed glass');
+s.x=76.55;s.z=28.03;s.cgSurface='ground';s.yaw=s.face=0;explorer.setRoom(s);tick();
+assert.equal(near[0].id,'botTray0');
+const nursery=C.garden.data(s);
+assert(C.garden.act(nursery,0,'take'));assert(C.garden.act(nursery,1,'sow',0));M.save(s);
+assert.deepEqual(M.readCard().garden,nursery);
+delete s.garden;M.save(s);assert.deepEqual(M.readCard().garden,C.garden.read());
+console.log('PASS greenhouse spawn, tray prompt, saves and legacy card');
+s.garden=C.garden.read({bag:[3,4,5]});C.garden.cross(s.garden,0,2,1,()=>0);C.garden.act(s.garden,1,"sow",8);
+C.garden.cross(s.garden,1,2,1,()=>.98);
+M.save(s);assert.deepEqual(M.readCard().garden,s.garden);console.log('PASS discovery journal, rare tray and chance counter persist');

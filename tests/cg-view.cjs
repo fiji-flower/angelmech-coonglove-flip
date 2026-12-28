@@ -21,7 +21,7 @@ const bounds=TuesdayDisc.rooms.coonglove.bounds;
 function indoor(x,z){return C.interiorWalk(x,z)&&!C.walls.some(([a,b,c,d])=>x>a-.13&&x<b+.13&&z>c-.13&&z<d+.13);}
 const pts=p=>[58+p[0],13.71+p[1]];
 route([[1,5.5],[3,5.5],[3,1.0],[3,10.9],[5.9,10.9],[5.9,5.5],[7.1,5.5],[7.1,4.2],[10,4.2],[10,1],[8.9,1]].map(pts),indoor);
-route([[1,5.5],[6,5.5],[6,9.5],[13.9,9.5],[13.9,12.3],[13.9,15.2],[13.9,16.5],[12.95,17.0],[12.9,18.9],[10,19.25],[7.0,19.25],[7.0,15.5],[9,12.55],[13.9,12.55]].map(pts),indoor);
+route([[1,5.5],[6,5.5],[6,9.5],[13.9,9.5],[13.9,12.3],[13.9,12.9],[6.5,12.9],[6.5,19.25],[10,19.25],[6.5,19.25],[6.5,15.5],[9,12.55],[13.9,12.55]].map(pts),indoor);
 assert(!indoor(68,29.71));assert(!indoor(66.4,19.36));assert(!indoor(63,25.71));assert(indoor(72.2,25.71));
 for(const {room,spawn} of Object.values(C.portals))assert(room==='quay'?walk(spawn[0],spawn[1]):indoor(spawn[0],spawn[1]));
 console.log('PASS circulation main/greenhouse, hazards, both portal spawns');

@@ -187,6 +187,12 @@ window.TuesdayModels = (() => {
         legs.forEach((leg,i)=>{const sign=i?1:-1;leg.r[0]+=(.42-leg.r[0])*fall;leg.r[2]+=(sign*.62-leg.r[2])*fall;leg.p[0]+=(sign*.16-leg.p[0])*fall;leg.p[1]+=(.80-leg.p[1])*fall;});
         arms.forEach((arm,i)=>{const sign=i?1:-1;arm.r[0]+=(-2.35-arm.r[0])*fall;arm.r[2]+=(sign*.60-arm.r[2])*fall;});
       }
+    },swim(t,m,still,k){
+      root.swimming=k>.91;const beat=still?0:Math.sin(t*(2.2+2*m));
+      torso.r[0]=-k*(.16+.57*m);head.r[0]=-torso.r[0]*.87;
+      torso.p[1]+=k*(.055+.032*beat);
+      arms.forEach((arm,i)=>{const side=i?1:-1;arm.r[2]=side*k*(1.04+.35*beat);arm.r[0]+=k*(.45+.75*beat);arm.r[1]=-side*.23*k});
+      legs.forEach((leg,i)=>leg.r[0]+=k*(-.67+(i?1:-1)*beat*.25));
     },resetRidePose(){driveCrouch=0;rideTime=0;ballMix=0;backMix=0;luxBackMix=0;flexMix=0;fallMix=0;carryMix=0;torso.r[0]=0;torso.r[2]=0;torso.p[1]=.92;head.r[2]=0;head.r[0]=0;legs.forEach((leg,i)=>{leg.r=[0,0,0];leg.p[0]=(i?1:-1)*.105;leg.p[1]=.80;});arms.forEach(arm=>arm.r=[0,0,0]);},animate(t,speed,still,carry){
       const dt=Math.min(.1,Math.max(0,t-previous));previous=t;cycle+=dt*speed*10;
       const wave=Math.sin(cycle)*speed;

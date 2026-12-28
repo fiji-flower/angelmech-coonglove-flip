@@ -8,7 +8,7 @@ window.TuesdayExplorer = (() => {
     const render=G.renderer(canvas), keys=new Set();
     const trailCanvas=document.getElementById("ride-trail"), trailCtx=trailCanvas?.getContext("2d");
     let state=null,prefs,active=false,blocked=false,focus=null,near=[],keyStr="",room,env,actor,ghost,animal,charm,actorShadow=null;
-    let sceneRoot=null,ride=null,carry=null,parkedB=null,mountUpdate=null,dockModel=null,rideReportAt=0;
+    let lastCGSurface=null;let sceneRoot=null,ride=null,carry=null,parkedB=null,mountUpdate=null,dockModel=null,rideReportAt=0;
     let keeper=null, cups=[],receiver=null,pressAt=-Infinity,strikeAt=-Infinity,pressure=false,captureReady=false,captureAt=0,currentFov=null,alleyManual=false,alleyWas=false;
     let nullo=null,expression="focus",expressionAt=0,cinematic=null,tideAt=-Infinity,tideCamera=false,petAt=-Infinity;
     const PET_TIME=3.4;
@@ -21,22 +21,34 @@ window.TuesdayExplorer = (() => {
     }
     function blockedAt(x,z) {
       if(state.room==="quay"&&!window.TuesdayExpansion.walkable(x,z,state))return true;if(state.room==="freeride"&&!Mob?.freerideWalk?.(state,x,z))return true;
-      if(state.room==="coonglove"&&!window.TuesdayCoast.interiorWalk(x,z))return true;
+      if(state.room==="coonglove")return !window.TuesdayCoast.moveSurface(state,x,z);
       return room.walls.some(([x0,x1,z0,z1])=>x>x0-.13&&x<x1+.13&&z>z0-.13&&z<z1+.13);
     }
     function relocateIfNecessary(){
+      if(state.room==="coonglove"){window.TuesdayCoast.restoreSurface(state);if(window.TuesdayCoast.support(state.cgSurface,state.x,state.z)!==null)return;}
       if(!blockedAt(state.x,state.z))return;
       for(let radius=.12;radius<3;radius+=.12)for(let i=0;i<16;i++){
         const a=i*Math.PI/8,b=room.bounds,x=clamp(state.x+Math.cos(a)*radius,b[0],b[1]),z=clamp(state.z+Math.sin(a)*radius,b[2],b[3]);
         if(!blockedAt(x,z)){state.x=x;state.z=z;return;}
       }
-      [state.x,state.z]=room.start;
+      [state.x,state.z]=room.start;if(state.room==="coonglove")state.cgSurface="ground";
     }
     function findNear(force=false){
       if(!state)return;
       if(ride){near=[];keyStr="";hooks.near(near);return;}
-      near=room.objects.filter(o=>(!Mob||Mob.available(state,o.id))&&(!window.Jelly||Jelly.available(state,o.id))&&distance(state,o)<=o.reach&&(o.id!=="receiver"||state.receiverInteractionUnlocked)&&(o.id!=="signalGhost"&&o.id!=="receiver"||state.serviceGateUnlocked&&state.x>12.9)).map(o=>o.id==="signalGhost"?(state.nulloNameRevealed?{...o,name:"Talk to Nullo"}:window.TuesdayExpansion.friendshipReady(state)?{...o,name:"Talk to the Signal ghost · New conversation"}:o):o).sort((a,b)=>{if(window.TuesdayExpansion.friendshipReady(state)){if(a.id==="signalGhost")return -1;if(b.id==="signalGhost")return 1;}return distance(state,a)-distance(state,b);});
+      near=room.objects.filter(o=>(!window.TuesdayCoast||TuesdayCoast.objectReach(state,o))&&(!Mob||Mob.available(state,o.id))&&(!window.Jelly||Jelly.available(state,o.id))&&distance(state,o)<=o.reach&&(o.id!=="receiver"||state.receiverInteractionUnlocked)&&(o.id!=="signalGhost"&&o.id!=="receiver"||state.serviceGateUnlocked&&state.x>12.9)).map(o=>o.id==="signalGhost"?(state.nulloNameRevealed?{...o,name:"Talk to Nullo"}:window.TuesdayExpansion.friendshipReady(state)?{...o,name:"Talk to the Signal ghost · New conversation"}:o):o).sort((a,b)=>{if(window.TuesdayExpansion.friendshipReady(state)){if(a.id==="signalGhost")return -1;if(b.id==="signalGhost")return 1;}return distance(state,a)-distance(state,b);});
       if(state.room==="shop"&&state.weatherCleared&&state.firstSignalEncounterComplete){const o=near.find(x=>x.id==="ghost");if(o)near.push({...o,id:"keeperMemory",name:"Remember the second cup"});}
+      if(state.room==="coonglove"&&state.cgSurface==="residence"&&window.LanceDeck){
+        const [x,z]=TuesdayCoast.domestic.current()[5];
+        if(Math.hypot(state.x-70-x,state.z-15.71-z)<=2.65)near.unshift({id:"lanceStereo",name:"Lance’s stereo",x:x+70,z:z+15.71,y:5.5,cgSurface:"residence"});
+      }
+      if(state.room==="coonglove"&&["ground","pool"].includes(state.cgSurface)&&Math.hypot(state.x-65.12,state.z-30.53)<1.45)
+        near.unshift({id:"poolSwitch",name:"Cycle pool lights",x:65.12,z:30.53,y:.86,cgSurface:state.cgSurface});
+      const tray=window.TuesdayCoast?.garden?.nearest(state)??-1;
+      if(tray>=0){
+        const [x,z]=TuesdayCoast.garden.point(tray);
+        near.unshift({id:"botTray"+tray,name:"Living Conservatory · "+(tray<8?"A":"B")+(tray%8+1),x,z,y:1,cgSurface:"ground"});
+      }
       const next=near.map(o=>o.id+":"+o.name).join("/");
       if(force||next!==keyStr){keyStr=next;hooks.near(near);}
       if(state.room==="quay"&&Math.hypot(state.x-2.83,state.z+4)<4.45&&!state.entries.includes("signal"))hooks.signal();
@@ -44,19 +56,20 @@ window.TuesdayExplorer = (() => {
     // Board states (25 Dec 2026): carried under her right arm, parked in the world,
     // or ridden. A carried board follows her into every room. A parked board stays
     // in its room at the spot she left it.
-    function floorAt(x,z){return state.room==="freeride"&&Mob?.parkY?Mob.parkY("freeride",x,z):0;}
+    function floorAt(x,z){return state.room==="coonglove"?TuesdayCoast.height(state.cgSurface,x,z):state.room==="freeride"&&Mob?.parkY?Mob.parkY("freeride",x,z):0;}
+    const cgGround=()=>state.room!=="coonglove"||(state.cgSurface||"ground")==="ground";
     function dropCarry(){if(carry){carry.dispose?.();carry=null;}}
     function dropParked(){if(parkedB){parkedB.dispose?.();parkedB=null;}}
     function liftCarry(){dropCarry();if(!Mob?.makeCarry||!actor||ride||!state.mobility?.carrying)return null;carry=Mob.makeCarry(G,actor,state.mobility?.board);return carry;}
     function liftParked(){dropParked();const p=state.mobility?.parked;if(!Mob?.makeParked||!sceneRoot||ride||!p||p.room!==state.room)return null;parkedB=Mob.makeParked(G,sceneRoot,state.mobility?.board,p);return parkedB;}
     function syncBoard(){dropCarry();dropParked();if(state?.mobility&&!ride){if(state.mobility.carrying)liftCarry();else if(state.mobility.parked&&state.mobility.parked.room===state.room)liftParked();}if(sceneRoot)render.setRoot(sceneRoot);}
-    const nearParked=()=>{const p=state.mobility?.parked;return !!(p&&p.room===state.room&&Math.hypot(state.x-p.x,state.z-p.z)<=1.8);};
-    function pickUpWallBoard(){if(ride||state.room!=="coonglove"||state.mobility.carrying)return false;
+    const nearParked=()=>{const p=state.mobility?.parked;return !!(cgGround()&&p&&p.room===state.room&&Math.hypot(state.x-p.x,state.z-p.z)<=1.8);};
+    function pickUpWallBoard(){if(ride||state.room!=="coonglove"||!cgGround()||state.mobility.carrying)return false;
       const m=(Mob?.mounts||[]).filter(v=>Math.hypot(state.x-v.approach[0],state.z-v.approach[1])<=2.4).sort((a,b)=>Math.hypot(state.x-a.approach[0],state.z-a.approach[1])-Math.hypot(state.x-b.approach[0],state.z-b.approach[1]))[0];
       if(!m)return false;if(state.mobility.board!==m.id)Mob.select(state,m.id);state.mobility.carrying=true;state.mobility.parked=null;syncBoard();return true;}
     function pickUpParked(){if(ride||!state.mobility||state.mobility.carrying||!nearParked())return false;state.mobility.parked=null;state.mobility.carrying=true;syncBoard();return true;}
-    function parkCarried(){if(ride||!state.mobility?.carrying)return false;
-      const f=state.face,b=room.bounds,free=(x,z)=>x>=b[0]&&x<=b[1]&&z>=b[2]&&z<=b[3]&&!blockedAt(x,z);
+    function parkCarried(){if(ride||!state.mobility?.carrying||!cgGround())return false;
+      const f=state.face,b=room.bounds,free=(x,z)=>x>=b[0]&&x<=b[1]&&z>=b[2]&&z<=b[3]&&(state.room!=="coonglove"||TuesdayCoast.support("ground",x,z)!==null)&&!blockedAt(x,z);
       const spot=[[state.x-Math.sin(f)*.8,state.z-Math.cos(f)*.8],[state.x+Math.cos(f)*.75,state.z-Math.sin(f)*.75],[state.x-Math.cos(f)*.75,state.z+Math.sin(f)*.75],[state.x+Math.sin(f)*.8,state.z+Math.cos(f)*.8]].find(([x,z])=>free(x,z))||[state.x,state.z];
       state.mobility.riding=false;state.mobility.carrying=false;state.mobility.parked={room:state.room,x:spot[0],z:spot[1],yaw:state.face};syncBoard();return true;}
     // Ride start shared by mounting and by a loaded card. The riding flag is part of the
@@ -101,8 +114,8 @@ window.TuesdayExplorer = (() => {
       // on top of the board as a dark disc on the deck.
       actorShadow=G.cylinder(actor.root,0,.015,0,.28,.28,.008,12,"#57445e");actorShadow.s[2]=.71;actorShadow.visible=!ride;
       actor.root.p=[s.x,floorAt(s.x,s.z),s.z];actor.root.r[1]=s.face;syncBoard();env.door&&(env.door.r[1]=0);
-      render.setRoot(root);last=0;walkSpeed=0;eye=null;look=null;doorTime=null;focus=null;walkPitch=0;clearKeys();restoreRide();
-      hooks.ride?.(ride?.status()||null);canvas.dataset.friendshipCue="false";canvas.dataset.captureCue="false";canvas.dataset.renderer=render.mode;canvas.dataset.room=s.room;findNear(true);resize();frameOnce(0,true);
+      render.setRoot(root);lastCGSurface=s.cgSurface||"ground";last=0;walkSpeed=0;eye=null;look=null;doorTime=null;focus=null;walkPitch=0;clearKeys();restoreRide();
+      hooks.ride?.(ride?.status()||null);canvas.dataset.friendshipCue="false";canvas.dataset.captureCue="false";canvas.dataset.renderer=render.mode;canvas.dataset.room=s.room;canvas.dataset.cgSurface=s.cgSurface||"ground";findNear(true);resize();frameOnce(0,true);
     }
     function resize(){
       if(!prefs)return;const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
@@ -112,7 +125,10 @@ window.TuesdayExplorer = (() => {
     }
     function clearKeys(){keys.clear();travel=0;drag=null;}
     function displace(dx,dz){
-      const b=room.bounds,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.07));for(let i=0;i<n;i++){const x=clamp(state.x+dx/n,b[0],b[1]);if(!blockedAt(x,state.z))state.x=x;const z=clamp(state.z+dz/n,b[2],b[3]);if(!blockedAt(state.x,z))state.z=z;}
+      const b=room.bounds,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.07));
+      function advance(x,z){if(state.room==="coonglove"){const support=TuesdayCoast.moveSurface(state,x,z);if(!support)return;state.cgSurface=support.surface;state.x=x;state.z=z;}
+        else if(!blockedAt(x,z)){state.x=x;state.z=z;}}
+      for(let i=0;i<n;i++){advance(clamp(state.x+dx/n,b[0],b[1]),state.z);advance(state.x,clamp(state.z+dz/n,b[2],b[3]));}
     }
     function walk(dt) {
       if(ride){
@@ -128,7 +144,8 @@ window.TuesdayExplorer = (() => {
       const length=Math.hypot(f,h)||1;
       f=f/length*dt*2.85+wheel;const strafe=h/length*dt*2.85;
       const sin=Math.sin(state.yaw),cos=Math.cos(state.yaw),dx=-sin*f+cos*strafe,dz=-cos*f-sin*strafe;
-      const oldX=state.x,oldZ=state.z;displace(dx,dz);
+      const slow=state.room==="coonglove"&&state.cgSurface==="pool"?.61:1;
+      const oldX=state.x,oldZ=state.z;displace(dx*slow,dz*slow);
       const dist=Math.hypot(state.x-oldX,state.z-oldZ);
       walkSpeed=dt?Math.min(1,dist/(dt*2.5)):0;
       if(dist>.00001){
@@ -168,7 +185,7 @@ window.TuesdayExplorer = (() => {
       const dx=eye[0]-aim[0],dz=eye[2]-aim[2],h=Math.hypot(dx,dz);
       if(h<.001)return [eye,aim];
       const r=Math.hypot(h,eye[1]-aim[1]),theta=clamp(Math.atan2(eye[1]-aim[1],h)+walkPitch,-.22,1.05),nh=Math.min(h,r*Math.cos(theta)),ex=aim[0]+dx/h*nh,ez=aim[2]+dz/h*nh;
-      return [[ex,Math.max(aim[1]+r*Math.sin(theta),floorAt(ex,ez)+.30),ez],aim];
+      return [[ex,Math.max(aim[1]+r*Math.sin(theta),state.room==="coonglove"?floorAt(state.x,state.z)+.30:floorAt(ex,ez)+.30),ez],aim];
     }
     function cameraPose(){
       const r=state.room,sin=Math.sin(state.yaw),cos=Math.cos(state.yaw);
@@ -202,16 +219,36 @@ window.TuesdayExplorer = (() => {
       }
       if(!alleyManual&&(gateApproach()||inAlley()))return guidedAlleyCamera();
       if(inAlley())return orbitPitch(...alleyCamera());
-      if(r==="coonglove"||(r==="quay"&&state.x>=24)){
-        const indoors=r==="coonglove",desired=indoors?(state.z>25.71?4.6:3.8):4.7;
+      if(r==="coonglove"){
+        const C=TuesdayCoast,f=state.cgSurface||"ground",fy=C.height(f,state.x,state.z);
+        if(f==="pool"){
+          const boom=3.15,depth=Math.max(0,-fy/1.21);
+          const follow=orbitPitch([state.x+sin*boom,2.62-depth*1.34,state.z+cos*boom],[state.x-sin*.55,1.1-depth*.79,state.z-cos*.55]);follow[0][1]=Math.max(.28,follow[0][1]);return follow;
+        }
+        const indoor=f==="residence"||f==="ground"&&state.x<84.0,desired=f==="stair"?2.85:f==="ground"&&state.z>25.71?4.35:3.75;
+        const aim=[state.x-sin*.22,fy+1.13,state.z-cos*.22];
         let dist=desired;
-        if(indoors){const b=room.bounds;for(let d=.1;d<=desired;d+=.1){const x=state.x+sin*d,z=state.z+cos*d;
-          if(x<b[0]-.04||x>b[1]+.04||z<b[2]-.04||z>b[3]+.04){dist=Math.max(.68,d-.20);break;}
-          if(room.walls.slice(0,2).some(([a,b,c,e])=>x>a-.10&&x<b+.10&&z>c-.10&&z<e+.10)){dist=Math.max(.68,d-.20);break;}
-        }}
-        const lift=(1-dist/desired)*1.05;
-        return orbitPitch([state.x+sin*dist,(indoors?(state.z>25.71?3.15:2.6):2.95)+lift,state.z+cos*dist],[state.x-sin*.26,1.15,state.z-cos*.26]);
+        if(indoor){const bounds=f==="residence"?[70.03,83.97,15.73,25.69]:[58.02,83.98,13.73,33.69];
+          for(let d=.08;d<=desired;d+=.08){const x=state.x+sin*d,z=state.z+cos*d;
+            if(x<bounds[0]||x>bounds[1]||z<bounds[2]||z>bounds[3]||
+              f==="ground"&&C.walls.slice(0,3).some(([a,b,c,e])=>x>a-.10&&x<b+.10&&z>c-.10&&z<e+.10)){
+              dist=Math.max(.55,d-.18);break;}}}
+        let y=fy+(f==="stair"?2.30:2.65)+(1-dist/desired)*.58;
+        let cam=[state.x+sin*dist,y,state.z+cos*dist];
+        // Exterior staircase: do not put the lens through the adjacent workshop facade.
+        if(f==="stair"||f==="balcony"&&state.x>=83.8){cam[0]=Math.max(84.10,cam[0]);cam[1]=Math.max(cam[1],C.height("stair",cam[0],cam[2])+1.5);}
+        let pose=orbitPitch(cam,aim);
+        if(f==="residence"){
+          pose[0][0]=clamp(pose[0][0],70.12,83.88);pose[0][2]=clamp(pose[0][2],15.74,25.56);
+          pose[0][1]=clamp(pose[0][1],fy+.38,C.roofY(pose[0][2])-.28);
+        }else if(f==="ground"&&state.x<84&&state.z<25.71){
+          const ceiling=state.x<70?3.78+.45*(state.z-13.71)/12:4.34;
+          pose[0][1]=Math.min(pose[0][1],ceiling-.25);
+        }
+        if(f==="balcony"){pose[0][1]=Math.max(pose[0][1],fy+.55);if(pose[0][2]>15.6&&state.x<84){pose[0][2]=15.59;pose[0][1]=Math.max(pose[0][1],fy+2.0);}}
+        return pose;
       }
+      if(r==="quay"&&state.x>=24)return orbitPitch([state.x+sin*4.7,2.95,state.z+cos*4.7],[state.x-sin*.26,1.15,state.z-cos*.26]);
       if(r==="freeride"){const fy=floorAt(state.x,state.z),dist=4.6;return orbitPitch([state.x+sin*dist,fy+2.72,state.z+cos*dist],[state.x-sin*.42,fy+1.12,state.z-cos*.42]);}
       const aim=[state.x-sin*.58,1.26,state.z-cos*.58];
       let dist=window.innerWidth<560?3.82:3.47;
@@ -266,6 +303,12 @@ window.TuesdayExplorer = (() => {
     function frameOnce(dt,snap=false){
       if(!state)return;clock+=dt;
       if(tideCamera&&(clock-tideAt>5||keys.size||travel||drag||focus||blocked)){cinematic=null;tideCamera=false;}
+      if(state.room==="coonglove"){
+        const d=Math.abs(state.x-84),prior=state.aquaOpen||0;
+        const want=state.cgSurface==="pool"&&d<(prior>0?3.2:2.65);
+        state.aquaOpen=reduced()?Number(want):clamp(prior+(want?1:-1)*dt/1.12,0,1);
+        if((prior===0&&state.aquaOpen>0)||(prior===1&&state.aquaOpen<1))window.TuesdaySound?.glassSlide?.(want);
+      }
       walk(dt);updateSkyMood(dt);
       const alleyNow=gateApproach()||inAlley();if(!alleyNow&&alleyWas)alleyManual=false;alleyWas=alleyNow;
       if(doorTime!==null){
@@ -275,7 +318,11 @@ window.TuesdayExplorer = (() => {
         state.x=doorStart[0]+(3.12-doorStart[0])*smooth;state.z=doorStart[1]+(-4-doorStart[1])*smooth;walkSpeed=step>0&&step<1?.85:0;
         state.yaw=angle(state.yaw,-Math.PI/2,Math.min(1,dt*8));state.face=angle(state.face,-Math.PI/2,dt*10);
       }
-      if(ride){ride.pose(actor,clock,reduced());}else{actor.root.p=[state.x,floorAt(state.x,state.z),state.z];actor.root.r[1]=state.face;actor.animate(clock,walkSpeed,reduced(),!!carry);carry?.update?.(clock,walkSpeed,reduced());}parkedB?.update?.(clock,reduced());
+      if(ride){ride.pose(actor,clock,reduced());}else{actor.root.p=[state.x,floorAt(state.x,state.z),state.z];canvas.dataset.cgSurface=state.cgSurface||"ground";canvas.dataset.floorY=String(actor.root.p[1].toFixed(3));actor.root.r[1]=state.face;actor.animate(clock,walkSpeed,reduced(),!!carry);
+      if(state.room==="coonglove"){
+        const wet=state.cgSurface==="pool";actorShadow.visible=!wet;
+        actor.swim?.(clock,walkSpeed,reduced(),wet?Math.min(1,-actor.root.p[1]/1.21):0);
+      }carry?.update?.(clock,walkSpeed,reduced());}parkedB?.update?.(clock,reduced());
       mountUpdate?.(clock,reduced(),state);
       window.TuesdaySound?.setListener?.(state);
       const storm=window.TuesdayExpansion.stormActive(state),wet=window.TuesdayExpansion.wetness(state);
@@ -363,7 +410,10 @@ window.TuesdayExplorer = (() => {
       if(charm)charm.p[1]=1.14+(reduced()?0:Math.sin(clock*1.35)*.034);
       const [newEye,newAim,newRoll]=cameraPose(),gateSweep=!cinematic&&!focus&&!alleyManual&&alleyNow;
       const crossing=gateSweep&&eye&&((state.x>5.75&&eye[0]<5.4)||(state.x<=5.75&&eye[2]<-10.85));
-      const mix=snap||reduced()||crossing?1:Math.min(1,dt*(gateSweep?7:12));
+      const surfaceChange=state.room==="coonglove"&&lastCGSurface!==(state.cgSurface||"ground");
+      const doorwayCross=surfaceChange&&(lastCGSurface==="residence"||state.cgSurface==="residence");
+      lastCGSurface=state.cgSurface||"ground";
+      const mix=snap||reduced()||crossing||doorwayCross?1:Math.min(1,dt*(gateSweep?7:12));
       const wantRoll=newRoll||0;
       if(!eye){eye=newEye;look=newAim;rideRoll=wantRoll;}else{for(let i=0;i<3;i++){eye[i]+=(newEye[i]-eye[i])*mix;look[i]+=(newAim[i]-look[i])*mix;}rideRoll=snap||reduced()?wantRoll:(rideRoll??0)+((wantRoll-(rideRoll??0))*Math.min(1,dt*12));}
       const roll=rideRoll||0;

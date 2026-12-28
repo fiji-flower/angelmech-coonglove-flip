@@ -29,7 +29,7 @@ window.TuesdayChart = (() => {
   // the .still class or reduced motion.
   function draw(canvas,state,layer="visible",small=false){
     const ctx=canvas.getContext("2d");if(!ctx)return;
-    const W=canvas.width,H=canvas.height,b=D.rooms[state.room].bounds;
+    const W=canvas.width,H=canvas.height,upper=state.room==="coonglove"&&(state.cgSurface==="residence"||state.cgSurface==="balcony"||state.cgSurface==="stair"),b=upper?[70,86.25,12.44,25.71]:D.rooms[state.room].bounds;
     const sx=b[1]-b[0]+2,sz=b[3]-b[2]+2;
     const a=small?Math.min(W/12,H/9):Math.min((W-30)/sx,(H-22)/sz);
     const cx=small?state.x:(b[0]+b[1])/2,cz=small?state.z:(b[2]+b[3])/2;
@@ -48,18 +48,18 @@ window.TuesdayChart = (() => {
     // Rooms: plum glass floor with a glowing pink outline.
     const X=x(b[0]-.22),Z=z(b[2]-.22),width=x(b[1]+.22)-X,height=z(b[3]+.22)-Z;
     ctx.save();ctx.fillStyle="#3a163c";ctx.strokeStyle="#ff7ab5";ctx.lineWidth=small?1:2;if(!small){ctx.shadowColor="#ff7ab5";ctx.shadowBlur=8;}
-    if(state.room==="quay"){for(const [ra,rb,rc,rd] of D.rooms.quay.regions){ctx.fillRect(x(ra),z(rc),x(rb)-x(ra),z(rd)-z(rc));ctx.strokeRect(x(ra),z(rc),x(rb)-x(ra),z(rd)-z(rc));}}else{ctx.fillRect(X,Z,width,height);ctx.strokeRect(X,Z,width,height);}
+    if(state.room==="quay"){for(const [ra,rb,rc,rd] of D.rooms.quay.regions){ctx.fillRect(x(ra),z(rc),x(rb)-x(ra),z(rd)-z(rc));ctx.strokeRect(x(ra),z(rc),x(rb)-x(ra),z(rd)-z(rc));}}else if(state.room==="coonglove"){const C=TuesdayCoast,F=upper?[C.A.bed,C.A.balcony,C.A.upper,C.A.steps]:[C.shell,C.A.lower];for(const [a,b,c,d] of F){ctx.fillRect(x(a),z(c),x(b)-x(a),z(d)-z(c));ctx.strokeRect(x(a),z(c),x(b)-x(a),z(d)-z(c));}}else{ctx.fillRect(X,Z,width,height);ctx.strokeRect(X,Z,width,height);}
     ctx.restore();
     // Interior walls: warm orange blocks.
-    for(const [wx,we,wz,wd] of D.rooms[state.room].walls){ctx.fillStyle="#ffb27a";ctx.fillRect(x(wx),z(wz),Math.max(2,x(we)-x(wx)),Math.max(2,z(wd)-z(wz)));}
+    for(const [wx,we,wz,wd] of (upper?TuesdayCoast.upperFixtures:D.rooms[state.room].walls)){ctx.fillStyle="#ffb27a";ctx.fillRect(x(wx),z(wz),Math.max(2,x(we)-x(wx)),Math.max(2,z(wd)-z(wz)));}
     if(window.TuesdayCoast){const C=TuesdayCoast;
       if(state.room==="quay"){
         for(const [da,db,dc,dd] of C.decks){ctx.fillStyle="#43214a";ctx.strokeStyle="#ff9e8f";ctx.lineWidth=1;ctx.fillRect(x(da),z(dc),x(db)-x(da),z(dd)-z(dc));ctx.strokeRect(x(da),z(dc),x(db)-x(da),z(dd)-z(dc));}
         ctx.fillStyle="#3a1a34";ctx.strokeStyle="#ffcf9a";ctx.lineWidth=1;ctx.beginPath();C.shore.forEach(([sa,sb],i)=>i?ctx.lineTo(x(sa),z(sb)):ctx.moveTo(x(sa),z(sb)));ctx.closePath();ctx.fill();ctx.stroke();
         const [sa,sb,sc,sd]=C.shell;ctx.fillStyle="#1f3a55";ctx.fillRect(x(sa),z(sc),x(sb)-x(sa),z(sd)-z(sc));ctx.strokeStyle="#8fd0ff";ctx.strokeRect(x(sa),z(sc),x(sb)-x(sa),z(sd)-z(sc));
         if(!small){ctx.save();ctx.font="11px monospace";ctx.shadowColor="#ffd29a";ctx.shadowBlur=6;ctx.fillStyle="#ffe9c8";ctx.fillText("Coonglove & Glass",x(58),z(13.71)-5);ctx.restore();}
-      }else if(state.room==="coonglove"){for(const p of C.circles){ctx.fillStyle="#3b5d86";ctx.beginPath();ctx.arc(x(p.x),z(p.z),p.r*a,0,Math.PI*2);ctx.fill();}}
-      for(const o of D.rooms[state.room].objects.filter(o=>Object.hasOwn(C.portals,o.id))){ctx.fillStyle="#ffd36e";ctx.strokeStyle="#33102e";ctx.lineWidth=1;ctx.beginPath();ctx.arc(x(o.x),z(o.z),small?3:4,0,Math.PI*2);ctx.fill();ctx.stroke();}
+      }else if(state.room==="coonglove"&&!upper){ctx.fillStyle="#49acba";for(const [u,v,w,h] of [[68,28.67,16,2.08],[84,26.91,7.6,5.6]])ctx.fillRect(x(u),z(v),x(u+w)-x(u),z(v+h)-z(v));for(const p of C.circles){ctx.fillStyle="#3b5d86";ctx.beginPath();ctx.arc(x(p.x),z(p.z),p.r*a,0,Math.PI*2);ctx.fill();}}
+      for(const o of D.rooms[state.room].objects.filter(o=>!upper&&Object.hasOwn(C.portals,o.id))){ctx.fillStyle="#ffd36e";ctx.strokeStyle="#33102e";ctx.lineWidth=1;ctx.beginPath();ctx.arc(x(o.x),z(o.z),small?3:4,0,Math.PI*2);ctx.fill();ctx.stroke();}
     }
     if(window.TuesdayMobility&&state.room==="freeride"){
       const C=RooftopCourse,S=TuesdayMobility.PARK_SCALE||TuesdayMobility.SCALE;
@@ -84,8 +84,13 @@ window.TuesdayChart = (() => {
         ctx.fillStyle="rgba(243,200,107,.85)";r(P.WELL.x0,P.WELL.x1,P.WELL.y0,P.WELL.y1);ctx.fillStyle="rgba(255,158,214,.6)";r(P.PLAZA.x0,P.PLAZA.x1,P.PLAZA.y0,P.PLAZA.y1);
       }
     }
-    if(window.TuesdayMobility&&state.room==="coonglove"){for(const m of TuesdayMobility.mounts){ctx.fillStyle=TuesdayMobility.profiles[m.id].color;ctx.beginPath();ctx.arc(x(m.x),z(m.z),small?3:5,0,Math.PI*2);ctx.fill();}}
+    if(window.TuesdayMobility&&state.room==="coonglove"&&!upper){for(const m of TuesdayMobility.mounts){ctx.fillStyle=TuesdayMobility.profiles[m.id].color;ctx.beginPath();ctx.arc(x(m.x),z(m.z),small?3:5,0,Math.PI*2);ctx.fill();}}
     if(window.TuesdayMobility&&state.room==="quay"&&TuesdayMobility.available(state,TuesdayMobility.dock.id)){const d=TuesdayMobility.dock;ctx.fillStyle="#8ff5d2";ctx.beginPath();ctx.arc(x(d.x),z(d.z),small?3:5,0,Math.PI*2);ctx.fill();}
+    if(state.room==="coonglove"){
+      const A=TuesdayCoast.A,[a,b,c,d]=A.steps;ctx.fillStyle="rgba(245,211,151,.35)";ctx.strokeStyle="#ffdb9e";ctx.fillRect(x(a),z(c),x(b)-x(a),z(d)-z(c));ctx.strokeRect(x(a),z(c),x(b)-x(a),z(d)-z(c));
+      for(let v=c+.3;v<d;v+=.5){ctx.beginPath();ctx.moveTo(x(a),z(v));ctx.lineTo(x(b),z(v));ctx.stroke();}
+      if(!small){ctx.font="10px monospace";ctx.fillStyle="#ffe4bd";ctx.fillText(upper?"UPPER RESIDENCE":"EXTERIOR STAIR",x(a)-82,z(c)-4);}
+    }
     // Markers: rotated diamonds in the layer colour with a soft glow and cream numbers.
     const markers=known(state,layer).filter(p=>p[1]===state.room);
     markers.forEach(([,room,id],i)=>{

@@ -467,7 +467,8 @@ window.TuesdayCoastal = (() => {
     const target = zonesFor(listener), room = listener.room;
     targets = target;
     const coastRoom = room === "quay" || room === "coonglove" || room === "freeride";
-    const insideShop = room === "coonglove";
+    const outsideResidence=room==="coonglove"&&(listener.cgSurface==="pool"&&listener.x>84||listener.cgSurface==="stair"||listener.cgSurface==="balcony");
+    const insideShop = room === "coonglove"&&!outsideResidence;
     // More muffled ocean inside Coonglove & Glass.
     surfRoom.frequency.setTargetAtTime(insideShop ? 420 : 2400, now, .18);
     for (let i = 0; i < 6; i++) {
@@ -478,7 +479,7 @@ window.TuesdayCoastal = (() => {
       musicLayers[i].gain.setTargetAtTime(weights[i], now, .04);
       surfLayers[i].gain.setTargetAtTime(weights[i] * (insideShop ? .7 : 1), now, .06);
     }
-    indoor.gain.setTargetAtTime(weights[5], now, .06);
+    indoor.gain.setTargetAtTime(weights[5]*(outsideResidence?.38:1), now, .12);
     // The recorded Arcade stem loops inside the arcade floor, the merch room
     // and the listening lounge, so the arcade music keeps playing in all three.
     const arcadeRoom = room === "shop" || room === "merch" || room === "upstairs";
@@ -578,7 +579,7 @@ window.TuesdayCoastal = (() => {
   }
   function setListener(state) {
     if (!state) return;
-    listener = { room: state.room || "quay", x: state.x ?? 0, z: state.z ?? 7.55, station: state.mobility?.station === "echoddt" ? "echoddt" : "aquarium" };
+    listener = { room: state.room || "quay", x: state.x ?? 0, z: state.z ?? 7.55, cgSurface: state.cgSurface||"ground", station: state.mobility?.station === "echoddt" ? "echoddt" : "aquarium" };
     if (listener.station !== skateStation) setStation(listener.station);
     if (!ctx) return;
     if (listener.room !== lastRoom) { lastRoom = listener.room; updateWeights(true); }

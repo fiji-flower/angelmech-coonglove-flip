@@ -334,7 +334,7 @@ window.Tuesday3D = (() => {
     void main(){vec4 p=uModel*vec4(aP,1.);vec3 n=normalize(mat3(uModel)*aN);
     float l=0.75+0.27*max(0.,dot(n,normalize(vec3(-.48,.88,.55))))+0.11*max(0.,n.z);
     color=vec4(aC*uTint*mix(l,1.19,clamp(aE,0.,1.)),aE);uv=aT;world=p.xyz;vNacreNormal=n;gl_Position=uVP*p;}`;
-  const fragment = `precision highp float;varying vec4 color;varying vec2 uv;varying vec3 world;varying vec3 vNacreNormal;uniform float uNacre;
+  const fragment = `precision highp float;varying vec4 color;varying vec2 uv;varying vec3 world;varying vec3 vNacreNormal;uniform float uNacre;uniform vec4 uPool;
     uniform sampler2D uTex;uniform vec3 uFog,uEye;uniform float uDensity,uKind,uOutside,uTime,uOpacity,uStorm,uRainbow;uniform sampler2D uRainbowTex;uniform vec4 uSkyMood,uMoonA,uMoonB;
     float hash(vec2 n){return fract(sin(dot(n,vec2(12.9898,78.233)))*43758.5453);}
     float noise2(vec2 p){vec2 cell=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -458,6 +458,34 @@ window.Tuesday3D = (() => {
       }
     }
     }
+    if(uPool.w>0. && world.x>63. && world.x<93. && world.z>25.76 && world.z<33.76 && world.y<3.4){
+      vec2 p=world.xz-vec2(68.,29.71);
+      float lip=min(length(p)-2.4,max(abs(p.y)-(p.x<16.?1.04:2.78),max(-p.x,p.x-23.6)));
+      float d2=max(0.,lip);
+      float t=uTime*.65;
+      vec2 q=p*4.+vec2(sin(p.y*3.+t),cos(p.x*2.4-t));
+      float wave=sin(q.x+t)+sin(q.y-t*.7)+.64*sin(q.x+q.y*1.4+t*.8);
+      float caustic=pow(max(0.,1.-abs(wave)*1.7),3.);
+      vec3 hue=uPool.rgb;
+      if(abs(world.y+.08)<.002 && lip<.012){
+        vec3 ray=normalize(world-uEye);
+        ray.y=max(.045,-ray.y);
+        vec2 roof=p+ray.xz*8.1/ray.y+.18*wave;
+        vec2 bars=abs(fract(roof*.5+vec2(0.,.5))-.5);
+        float frame=(1.-smoothstep(.008,.031,min(bars.x,bars.y)))*step(-10.,roof.x)*step(roof.x,16.)*step(abs(roof.y),4.);
+        float sheen=pow(1.-clamp(ray.y,0.,1.),3.);
+        vec3 pearl=.5+.5*cos(wave*.58+vec3(0.,2.,4.)+ray.x*2.+t);
+        float edge=exp(3.*min(0.,lip));
+        c=vec3(.025,.048,.14)+hue*hue*(.23+.055*wave+.38*edge)+.12*pearl+.22*caustic*hue;
+        c+=.095*caustic+frame*.29*vec3(.85,.8,1.)+sheen*vec3(.12,.09,.19);
+        vec3 reflected=normalize(ray+vec3(.016*wave,.012*sin(q.x),.01*wave));
+        vec3 moon=normalize(uMoonA.xyz-uEye);
+        if(uMoonA.w>0.)c+=vec3(1.,.73,.84)*.58*pow(max(0.,dot(reflected,moon)),160.);
+      }else{
+        float bounce=exp(-1.35*d2-1.18*abs(world.y))*(.16+.19*caustic+.036*wave);
+        c+=hue*bounce*uPool.w;
+      }
+    }
     if(uNacre>.5){vec3 castLight=nacreSpill(world,normalize(vNacreNormal));c+=(vec3(.16)+c*.68)*castLight*(1.-.55*clamp(color.a,0.,1.));}
     float fog=uKind<6.5?clamp((dist-7.)*uDensity,0.,.84)*(1.-.38*min(color.a,1.)):0.;
     vec3 lit=mix(c,uFog,fog);float d=mod(gl_FragCoord.x+2.*mod(gl_FragCoord.y,2.),4.)/4.;
@@ -477,7 +505,7 @@ window.Tuesday3D = (() => {
       if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh;}
     const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fragment));
     gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
-    const loc={}, tex=new Map();for(const n of ["uModel","uVP","uEye","uFog","uDensity","uTex","uOutside","uKind","uTime","uOpacity","uStorm","uRainbow","uRainbowTex","uNacre","uTint","uSkyMood","uMoonA","uMoonB"])loc[n]=gl.getUniformLocation(prog,n);
+    const loc={}, tex=new Map();for(const n of ["uPool","uModel","uVP","uEye","uFog","uDensity","uTex","uOutside","uKind","uTime","uOpacity","uStorm","uRainbow","uRainbowTex","uNacre","uTint","uSkyMood","uMoonA","uMoonB"])loc[n]=gl.getUniformLocation(prog,n);
     const attrs=[["aP",3,0],["aN",3,3],["aC",3,6],["aE",1,9],["aT",2,10]].map(([n,size,offset])=>[gl.getAttribLocation(prog,n),size,offset]);
     attrs.forEach(([i])=>gl.enableVertexAttribArray(i));
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
@@ -501,7 +529,7 @@ window.Tuesday3D = (() => {
         gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         const vp=camera(eye,aim,canvas.width/canvas.height,opt.fov||.94,opt.roll||0);gl.uniformMatrix4fv(loc.uVP,false,vp);updateFrustum(view,vp);gl.uniform3fv(loc.uEye,eye);
         gl.uniform3fv(loc.uFog,rgb(opt.fog||"#675186"));gl.uniform1f(loc.uDensity,opt.density??.014);
-        gl.uniform1f(loc.uNacre,scene.node.nacreSideB?1:0);gl.uniform1f(loc.uOutside,opt.exterior?1:0);gl.uniform1f(loc.uTime,opt.time||0);gl.uniform1f(loc.uStorm,opt.storm?1:0);
+        const pool=scene.node.poolRGB;gl.uniform4f(loc.uPool,pool?.[0]||0,pool?.[1]||0,pool?.[2]||0,pool?1.25:0);gl.uniform1f(loc.uNacre,scene.node.nacreSideB?1:0);gl.uniform1f(loc.uOutside,opt.exterior?1:0);gl.uniform1f(loc.uTime,opt.time||0);gl.uniform1f(loc.uStorm,opt.storm?1:0);
         gl.uniform1f(loc.uRainbow,opt.rainbow||0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texture("nacreous-rainbow"));gl.uniform1i(loc.uRainbowTex,1);gl.activeTexture(gl.TEXTURE0);
         const mood=opt.mood||{},moons=opt.moons||[],ma=moons[0]||[0,1,0,0],mb=moons[1]||[0,1,0,0];
         gl.uniform4f(loc.uSkyMood,mood.energy||0,mood.swirl||0,mood.hue||0,mood.kick||0);
@@ -538,6 +566,32 @@ window.Tuesday3D = (() => {
       }
     };
   }
+  // Software fallback samples the same water plane in world space before props.
+  function pearlPlane(ctx,w,h,eye,aim,opt,light){
+    if(!ctx.getImageData||!ctx.putImageData||!light||eye[1]<.02||eye[0]<53||eye[0]>103||eye[2]<9||eye[2]>50)return;
+    const f=norm(sub(aim,eye)),right=norm(cross(f,[0,1,0])),up=cross(right,f),step=2*Math.tan((opt.fov||.94)/2)/h;
+    const baseRGB=[8,15,40],t=(opt.time||0)*.65,im=ctx.getImageData(0,0,w,h),buf=im.data;
+    for(let j=0;j<h;j++){
+      const v=(h/2-j-.5)*step,den=f[1]+v*up[1];if(den>=-.001)continue;
+      const k=(-.08-eye[1])/den;if(k>55)continue;
+      const dx=k*step*right[0],dz=k*step*right[2];
+      let x=eye[0]-68+k*(f[0]+up[0]*v)-dx*(w-1)/2,z=eye[2]-29.71+k*(f[2]+up[2]*v)-dz*(w-1)/2;
+      if(Math.min(x,x+dx*w)>23.6||Math.max(x,x+dx*w)<-2.4||Math.min(z,z+dz*w)>2.78||Math.max(z,z+dz*w)<-2.78)continue;
+      for(let i=0;i<w;i++,x+=dx,z+=dz){
+        if(x< -2.4||x>23.6||Math.abs(z)>2.78)continue;
+        const lip=Math.min(Math.sqrt(x*x+z*z)-2.4,Math.max(Math.abs(z)-(x<16?1.04:2.78),-x,x-23.6));
+        if(lip>0)continue;
+        const a=x*4+Math.sin(z*3+t),b=z*4+Math.cos(x*2.4-t),wave=Math.sin(a+t)+Math.sin(b-t*.7)+.64*Math.sin(a+b*1.4+t*.8);
+        const caustic=Math.max(0,1-Math.abs(wave)*1.7)**3,edge=Math.exp(3*lip);
+        const u=(i+.5-w/2)*step,rx=x-8.1*(f[0]+up[0]*v+right[0]*u)/den+.18*wave,rz=z-8.1*(f[2]+up[2]*v+right[2]*u)/den+.18*wave;
+        const bars=rx>-10&&rx<16&&Math.abs(rz)<4?Math.max(0,1-19*Math.min(Math.abs(rx-2*Math.round(rx/2)),Math.abs(rz-2*Math.round(rz/2)))):0;
+        const at=(j*w+i)*4;
+        for(let c=0;c<3;c++)buf[at+c]=baseRGB[c]+light[c]**2*(64+14*wave+98*edge)+17*(1+Math.cos(wave*.58+2*c+t+f[0]*2))+caustic*(30+55*light[c])+bars*64;
+        buf[at+3]=255;
+      }
+    }
+    ctx.putImageData(im,0,0);
+  }
   // Canvas fallback projects the same triangles and camera when WebGL is unavailable.
   // It trades texture detail for playability and uses a painter's depth sort.
   // Painter sorting of very long walls can cover a nearby character even when the
@@ -572,7 +626,8 @@ window.Tuesday3D = (() => {
       draw(eye,aim,opt={}) {
         if(!ctx||!scene)return;
         const w=canvas.width,h=canvas.height, vp=camera(eye,aim,w/h,opt.fov||.94,opt.roll||0), faces=[];
-        function visit(part,parent,ground){
+        function visit(part,parent,ground,swimming=false){
+          swimming=swimming||part.node.swimming;
           if(!part.node.visible)return;
           const ns=part.node.s;if(ns&&ns[0]===0&&ns[1]===0&&ns[2]===0)return;
           ground=part.node.coastGround??ground;
@@ -582,6 +637,7 @@ window.Tuesday3D = (() => {
           const box=bounds.map(([x,y,z])=>{const q=point(m,[x,y,z]),d=m[3]*x+m[7]*y+m[11]*z+m[15];return [q[0],q[1],d];});
           if(box.every(q=>q[2]<.12)||box.every(q=>q[0]<-q[2])||box.every(q=>q[0]>q[2])||box.every(q=>q[1]<-q[2])||box.every(q=>q[1]>q[2]))continue;
           for(let i=0;i<a.length;i+=36){
+            if(swimming&&[0,12,24].every(k=>model[1]*a[i+k]+model[5]*a[i+k+1]+model[9]*a[i+k+2]+model[13]<-.085))continue;
             const v=[];for(let k=0;k<3;k++){const t=i+k*12,x=a[t],y=a[t+1],z=a[t+2],d=m[3]*x+m[7]*y+m[11]*z+m[15],q=point(m,[x,y,z]);v.push([q[0],q[1],d,a[t+10],a[t+11]]);}
             const near=.12;let clipped=v;
             if(v.some(q=>q[2]<near)){
@@ -593,16 +649,31 @@ window.Tuesday3D = (() => {
             const f=Math.min(1,.77+.2*Math.abs(a[i+4])+.22*a[i+9]);let color=[6,7,8].map(j=>Math.round(255*(a[i+j]+a[i+j+12]+a[i+j+24])/3*f));
             if(grid){const u=(a[i+10]+a[i+22]+a[i+34])/3,v=(a[i+11]+a[i+23]+a[i+35])/3,gx=((Math.floor(u*grid.n)%grid.n)+grid.n)%grid.n,gy=((Math.floor(v*grid.n)%grid.n)+grid.n)%grid.n,si=(gy*grid.n+gx)*4;color=[0,1,2].map(j=>Math.round(grid.px[si+j]*f*(a[i+6+j]+a[i+18+j]+a[i+30+j])/3));}
             if(part.node.tint)color=color.map((v,j)=>Math.min(255,Math.round(v*part.node.tint[j])));if(scene.node.nacreSideB&&!key.startsWith("sign|nacre-"))color=softwareNacre(color,a,i,model);
+            if(scene.node.poolRGB&&opt.coast&&ground!==6){
+              const X=model[0]*a[i]+model[4]*a[i+1]+model[8]*a[i+2]+model[12]-68;
+              const Z=model[2]*a[i]+model[6]*a[i+1]+model[10]*a[i+2]+model[14]-29.71;
+              const Y=model[1]*a[i]+model[5]*a[i+1]+model[9]*a[i+2]+model[13];
+              if(X>-5&&X<25&&Math.abs(Z)<3.96&&Y<3.4&&Y>-.99){
+                const d=Math.max(0,Math.min(Math.sqrt(X*X+Z*Z)-2.4,Math.max(-X,Math.abs(Z)-(X<16?1.04:2.78),X-23.6)));
+                const strength=(49+12*Math.cos((opt.time||0)+X*3+Z*5))*Math.exp(-1.26*d-1.16*Math.abs(Y));
+                color=color.map((v,j)=>Math.min(255,Math.round(v+scene.node.poolRGB[j]*strength)));
+              }
+            }
             const sign=key.startsWith("sign|")?textures.get(key):null;
               const depth=tri.reduce((n,q)=>n+q[2],0),texCoords=sign?tri.map(q=>[q[3]*sign.width,q[4]*sign.height]):null;
               faces.push({pts,depth,layer:opt.coast?(ground??10):10,opacity:part.node.opacity??1,color:"rgb("+color.join(",")+")",sign,texCoords,optical:key==="sign|optical-discovery-rc9"||key==="sign|nacre-wall",neon:key.startsWith("sign|nacre-")});
             }
           }}
-          part.joints.forEach(j=>visit(j,model,ground));
+          part.joints.forEach(j=>visit(j,model,ground,swimming));
         }
         visit(scene,identity());faces.sort((a,b)=>a.layer-b.layer||b.depth-a.depth);ctx.clearRect(0,0,w,h);
         paintRainbow(ctx,vp,w,h,opt.rainbow||0);
-        for(const f of faces){ctx.globalAlpha=f.opacity;ctx.fillStyle=f.color;ctx.beginPath();ctx.moveTo(...f.pts[0]);ctx.lineTo(...f.pts[1]);ctx.lineTo(...f.pts[2]);if(!f.neon)ctx.fill();
+        let poolDrawn=false;
+        for(const f of faces){
+          if(!poolDrawn&&f.layer>6&&scene.node.poolRGB&&opt.coast){
+            poolDrawn=true;pearlPlane(ctx,w,h,eye,aim,opt,scene.node.poolRGB);
+          }
+          ctx.globalAlpha=f.opacity;ctx.fillStyle=f.color;ctx.beginPath();ctx.moveTo(...f.pts[0]);ctx.lineTo(...f.pts[1]);ctx.lineTo(...f.pts[2]);if(!f.neon)ctx.fill();
           if(f.sign){
             const [[u,v],[u1,v1],[u2,v2]]=f.texCoords,[[x,y],[x1,y1],[x2,y2]]=f.pts;
             const du=u1-u,dv=v1-v,eu=u2-u,ev=v2-v,det=du*ev-eu*dv;if(!det)continue;

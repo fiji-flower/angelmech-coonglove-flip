@@ -159,12 +159,17 @@ window.TuesdayPlaces = (() => {
     const sea=G.group(p);sea.dynamic=!roof;sea.coastGround=0;
     G.box(sea,-17,waterY-.055,-15,104,.1,132,C.sea,mat("water",18,24,.12));
     if(!roof&&window.TuesdayCoast){
+      // A continuous distant ocean underneath the near-water geometry keeps the new balcony's
+      // horizon free of the old map edge. Same water material and level; no navigable land added.
+      const horizon=G.group(p);horizon.dynamic=true;horizon.coastGround=-.1;
+      const y=waterY-.026;
+      G.tri(horizon,[[-420,y,-420],[-420,y,420],[420,y,420],[-420,y,-420],[420,y,420],[420,y,-420]],C.sea,mat("water",1,1,.12));
       // Continuous water; tiled top supports near-camera projection in Software 3D.
-      const vv=[];for(let x=35;x<110;x+=5)for(let z=-81;z<65;z+=5){const b=Math.min(110,x+5),d=Math.min(65,z+5);vv.push([x,waterY-.005,z],[x,waterY-.005,d],[b,waterY-.005,d],[x,waterY-.005,z],[b,waterY-.005,d],[b,waterY-.005,z]);}
+      const vv=[];for(let x=35;x<145;x+=5)for(let z=-105;z<75;z+=5){const b=Math.min(145,x+5),d=Math.min(75,z+5);vv.push([x,waterY-.005,z],[x,waterY-.005,d],[b,waterY-.005,d],[x,waterY-.005,z],[b,waterY-.005,d],[b,waterY-.005,z]);}
       for(let x=-69;x<35;x+=5)for(let z=51;z<65;z+=5){const b=Math.min(35,x+5),d=Math.min(65,z+5);vv.push([x,waterY-.005,z],[x,waterY-.005,d],[b,waterY-.005,d],[x,waterY-.005,z],[b,waterY-.005,d],[b,waterY-.005,z]);}
       G.tri(sea,vv,C.sea,mat("water",2,2,.12));
       const glints=G.group(p);glints.dynamic=true;glints.coastGround=.25;
-      for(let i=0;i<65;i++){const x=38+random(i+900)*67,z=-5+random(i+700)*66;streak(G,glints,x,waterY+.006,z,.8+random(i+333)*1.7,.07+random(i+20)*.12,[C.ice,C.orchid,C.coral][i%3],.18);}
+      for(let i=0;i<110;i++){const x=38+random(i+900)*100,z=-40+random(i+700)*105;streak(G,glints,x,waterY+.006,z,.8+random(i+333)*1.7,.07+random(i+20)*.12,[C.ice,C.orchid,C.coral][i%3],.18);}
     }
     const shimmers=[C.orchid,"#665894","#7775a9",C.coral,"#598e9c"];
     for(let i=0;i<40;i++){
