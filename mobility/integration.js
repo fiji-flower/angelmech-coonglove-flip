@@ -121,6 +121,10 @@ window.TuesdayMobility=(()=>{
    }
    // Riding is only valid outside; indoors the board rests on its wall mount.
    if(s.room!=='quay'&&s.room!=='freeride')s.mobility.riding=false;
+  // Board home (28 Dec 2026): a card loaded inside Coonglove & Glass puts the board
+  // back on its wall mount, so an old atelier save with the board parked at the
+  // pier no longer loads with an empty mount and no board in reach.
+  if(s.room==='coonglove')homeBoard(s);
    // Board in hand (27 Dec 2026): saved mid-ride cards from before the riding flag kept
    // no board at all in the pier or on the quay. The board waits beside her feet there,
    // so she can mount it again right where she stands.
@@ -131,7 +135,16 @@ window.TuesdayMobility=(()=>{
    }
    return s;
  }
- function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobility.board=id;s.mobility.selected=true;s.mobility.route=profiles[id].route;return true;}
+ // Board home on its wall mount (28 Dec 2026): in Coonglove & Glass the selected board
+// rests on its wall mount. Called when a card loads in the atelier and when Fiji
+// returns there, and by the workstation "Put board back" button. Returns true when
+// it moved the board.
+function homeBoard(s){
+  const m=s?.mobility;if(!m||m.selected!==true||!valid(m.board))return false;
+  if(!(m.carrying===true||m.riding===true||!!m.parked))return false;
+  m.parked=null;m.carrying=false;m.riding=false;return true;
+}
+function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobility.board=id;s.mobility.selected=true;s.mobility.route=profiles[id].route;return true;}
  function setTerrainLook(id){if(!validTerrainLook(id))return false;activeTerrainLook=id;return true;}
  function terrainLook(){return activeTerrainLook;}
  function available(s,id){if(id===dock.id)return !!s.mobility?.selected&&!!s.coonglove?.accessUnlocked;return true;}
@@ -3555,5 +3568,5 @@ function create(G,root,state,{quay=false}={}){
  function echoHint(level){if(drive)drive.setEchoHint?.(level);}
  // Start the board audio inside a mount or ride gesture so the browser lets it play.
  function unlock(prefs){const e=audio(prefs,true);if(e&&(!e.ctx||e.ctx.state!=="running"))e.unlock?.();return e;}
- return {SCALE,PARK_SCALE,profiles,routes,mounts,dock,valid,params,init,select,available,pad,board,makeMounts,makeDock,buildCourse,create,makeCarry,makeParked,parkY,freerideWalk,KEYMAP,audio,unlock,silence,echoHint,setStation,station,terrainLooks,setTerrainLook,terrainLook};
+ return {SCALE,PARK_SCALE,profiles,routes,mounts,dock,valid,params,init,select,homeBoard,available,pad,board,makeMounts,makeDock,buildCourse,create,makeCarry,makeParked,parkY,freerideWalk,KEYMAP,audio,unlock,silence,echoHint,setStation,station,terrainLooks,setTerrainLook,terrainLook};
 })();

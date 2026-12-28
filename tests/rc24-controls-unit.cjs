@@ -3330,6 +3330,42 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
   console.log('PASS RC24 wall mounts go empty while their board is off the mount: carrying, parking or riding Moonmilk or Thornscript hides only that board mesh on the wall, the mount structure and the other board stay visible, selection alone leaves the board on its mount');
 }
 
+// 2w-home. Board home, Put board back, the Coonglove button and the open ride
+// panel (28 Dec 2026): while Fiji carries, rides or has parked a board the
+// workstation panel offers Put board back instead of a do-nothing Leave on mount;
+// coming back to Coonglove & Glass (B from the Freeride Pier, the Coonglove
+// button, the atelier door) or loading a card in the atelier puts the board back
+// on its wall mount; a small pink-orange CRT Coonglove button in the Freeride
+// Pier returns like B; and every ride starts with the three-line ride panel open.
+{
+  const rd = f => fs.readFileSync(path.join(dir, f), 'utf8');
+  const iface = rd('interface.js'), html = rd('index.html'), dcss = rd('disc.css'), integ = rd('mobility/integration.js');
+  const card = mob => ({ room: 'coonglove', mobility: Object.assign({ board: 'moonmilk', selected: true, carrying: false, riding: false, parked: null }, mob) });
+  const c0 = card({}); assert(Mob.homeBoard(c0) === false && c0.mobility.carrying === false && c0.mobility.parked === null, 'a board already on its mount is not moved again');
+  const c1 = card({ carrying: true }); assert(Mob.homeBoard(c1) === true && c1.mobility.carrying === false && c1.mobility.parked === null && c1.mobility.riding === false && c1.mobility.board === 'moonmilk', 'a carried board goes back on its wall mount');
+  const c2 = card({ parked: { room: 'freeride', x: 10, z: 100, yaw: 0 } }); assert(Mob.homeBoard(c2) === true && c2.mobility.parked === null && c2.mobility.carrying === false, 'a board parked at the pier goes back on its wall mount');
+  const c3 = card({ riding: true }); assert(Mob.homeBoard(c3) === true && c3.mobility.riding === false, 'a ridden board goes back on its wall mount');
+  const c4 = { room: 'coonglove', mobility: { board: '', selected: false, carrying: false, riding: false, parked: null } }; assert(Mob.homeBoard(c4) === false, 'a fresh card with no selected board is left alone');
+  const lc = Mob.init({ room: 'coonglove' }, { mobility: { board: 'moonmilk', selected: true, carrying: true } });
+  assert(lc.mobility.carrying === false && lc.mobility.parked === null && lc.mobility.board === 'moonmilk', 'a card loaded in Coonglove & Glass puts the board back on its wall mount');
+  const lp = Mob.init({ room: 'coonglove' }, { mobility: { board: 'thornscript', selected: true, parked: { room: 'freeride', x: 10, z: 100, yaw: 0 } } });
+  assert(lp.mobility.parked === null && lp.mobility.carrying === false && lp.mobility.board === 'thornscript', 'an atelier card saved with the board parked at the pier loads with the board on its wall mount');
+  const fp = Mob.init({ room: 'freeride', x: 10, z: 100 }, { x: 10, z: 100, mobility: { board: 'moonmilk', selected: true, parked: { room: 'freeride', x: 10, z: 100, yaw: 0 } } });
+  assert(fp.mobility.parked && fp.mobility.parked.room === 'freeride', 'a card loaded at the pier keeps its parked board in the world');
+  const fq = Mob.init({ room: 'quay', x: 1, z: 2 }, { x: 1, z: 2, mobility: { board: 'moonmilk', selected: true, carrying: true } });
+  assert(fq.mobility.carrying === true, 'a card loaded on the quay keeps the board under her arm');
+  const homeSrc = integ.slice(integ.indexOf('function homeBoard(s){'), integ.indexOf('function select(s,id){'));
+  assert(homeSrc.includes("if(!(m.carrying===true||m.riding===true||!!m.parked))return false;") && homeSrc.includes('m.parked=null;m.carrying=false;m.riding=false;return true;') && integ.includes("if(s.room==='coonglove')homeBoard(s);") && integ.includes('init,select,homeBoard,available,'), 'integration.js homes the board in the atelier on load');
+  assert(iface.includes('const homed=id==="coonglove"&&Mob?.homeBoard?.(state)===true;') && iface.includes('if(homed&&!loading)toast("Back at Coonglove & Glass · "+boardName()+" back on its wall mount");'), 'changeRoom puts the board back on its mount when Fiji returns to Coonglove & Glass');
+  assert(iface.includes('toast("Back at Coonglove & Glass · "+boardName()+" back on its wall mount");visit("coonglove",false,m.approach);return;') && !iface.includes('parked on the pier · back at Coonglove') && !iface.includes('comes with her'), 'the Freeride Pier return toast says the board goes back on its wall mount');
+  assert(iface.includes('offMob=mob.board===id&&(mob.carrying===true||mob.riding===true||!!mob.parked)') && iface.includes('btn("Put board back",()=>{Mob.select(state,id);state.mobility.parked=null;state.mobility.carrying=false;state.mobility.riding=false;save();explorer?.syncBoard?.();closePanel();rideHUD(null);toast(spec.name+" · back on her wall mount");},"primary")') && iface.includes('if(offMob)row.append(') && iface.includes('else row.append(btn("Take "+spec.name+" off the mount"') && iface.includes('btn("Leave on mount",()=>closePanel())'), 'the workstation panel offers Put board back while its board is off the mount and keeps Leave on mount for a mounted board');
+  assert(iface.includes('function syncBackButton(){const b=$("back-coonglove");if(b)b.hidden=!(inGame&&state&&state.room==="freeride");}') && iface.includes('if($("back-coonglove"))$("back-coonglove").onclick=()=>{if(inGame&&state?.room==="freeride")rideToggle();};') && iface.includes('syncBackButton();'), 'the Coonglove button shows in the Freeride Pier and its click calls the same return as the B key');
+  assert(/id="back-coonglove" type="button" hidden title="Return to Coonglove &amp; Glass" aria-label="Return to Coonglove &amp; Glass">Coonglove<\/button>/.test(html) && /#back-coonglove\{[^}]*background:var\(--crt-glass\);[^}]*border:1px solid var\(--crt-edge\);[^}]*border-left:3px solid var\(--crt-bar\)/.test(dcss) && /#back-coonglove:hover,#back-coonglove:focus-visible\{/.test(dcss), 'the Coonglove button wears the same pink-orange CRT glass as the side buttons');
+  assert(html.includes('the Coonglove button at the top of the screen does the same') && iface.includes('B or the Coonglove button at the top of the screen returns to the atelier, and the board goes back on its wall mount'), 'the ride panel help and the manual explain the Coonglove button');
+  assert(iface.includes('const newRide=!!info&&!mobInfo;mobInfo=info||null;if(!info)mobPanel=null;else if(newRide)mobPanel="hud";'), 'rideHUD opens the three-line ride panel at the start of each ride');
+  console.log('PASS RC24 board home, Put board back, Coonglove button and open ride panel: Put board back replaces Leave on mount while the board is off the mount, the board goes back on its wall mount on return or on an atelier load, the Coonglove button returns from the Freeride Pier like B, and the three-line ride panel starts open each ride');
+}
+
 // 2z. Magnet wall fall fix (22 Dec 2026): the Dream District sky decks overhang
 // their magnetic ramps. That cantilevered strip no longer acts as a side wall
 // (roofBody), so a rider who falls off the Slush House or Pirate TV facade (and
