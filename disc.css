@@ -444,6 +444,7 @@ textarea{width:100%;min-height:78px;resize:vertical}label.block{display:block;ma
 /* Cursor and panels settings group. */
 .settings-section{margin:14px 0 8px;padding:9px 11px 3px;border:1px solid #ffbe7666;border-top:2px solid #ff989c;background:linear-gradient(160deg,#3a1738d9,#24102ce6);box-shadow:inset 0 0 0 1px #ffe8da1a,0 4px 14px #0d041466}
 #panel:not([data-view=frequency404]) .settings-section>.section-title{margin:0 0 6px;font-size:15px}
+.settings-folder{padding:9px 11px 3px}.settings-folder>summary{cursor:pointer;list-style-position:inside;user-select:none}.settings-folder>summary::marker{color:#ffd29a}.settings-folder[open]>summary{margin-bottom:8px}.settings-folder-body{padding-top:2px}
 
 /* Panel opacity: the pink / orange / yellow CRT panels fade with the Settings
    slider (--panel-alpha, default .75). Button selectors keep :not(:disabled)

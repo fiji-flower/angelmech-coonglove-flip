@@ -430,8 +430,8 @@ window.TuesdayExplorer = (() => {
     canvas.addEventListener("pointermove",e=>{
       if(!drag||e.pointerId!==drag.id||blocked)return;
       if(!alleyManual&&(gateApproach()||inAlley())){const [e0]=guidedAlleyCamera();state.yaw=Math.atan2(e0[0]-state.x,e0[2]-state.z);alleyManual=true;}
-      state.yaw-=(e.clientX-drag.x)*.008*prefs.sensitivity;
-      walkPitch=clamp(walkPitch-(e.clientY-drag.y)*.008*prefs.sensitivity,PITCH_MIN,PITCH_MAX);
+      state.yaw-=(e.clientX-drag.x)*.008*prefs.sensitivity*(prefs.invertX?-1:1);
+      walkPitch=clamp(walkPitch-(e.clientY-drag.y)*.008*prefs.sensitivity*(prefs.invertY?-1:1),PITCH_MIN,PITCH_MAX);
       drag.x=e.clientX;drag.y=e.clientY;hooks.moved();
     });
     canvas.addEventListener("lostpointercapture",()=>{drag=null;});

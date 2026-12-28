@@ -30,13 +30,13 @@ window.TuesdayMemory = (() => {
     s.entries.push(...unique(old.entries,D.entries));if(old.token==="kept")s.items.push("token");
     return restore({...s,cup:old.cup,reading:old.reading,note:old.note});
   }
-  const defaults={resolution:480,sensitivity:1,crt:true,frame:"wide",motion:"system",volume:.65,music:.45,environment:.62,notifications:true,dialogueSounds:true,dialogueVolume:.85,signalVoice:true,audioEnabled:true,characterVoices:true,dialogueStyle:"chatter",dialogueFont:"cyber",cursor:"cursorus",cursorSize:100,cursorTransparency:0,panelOpacity:75,rideTutorial:true,cueRows:2};
+  const defaults={resolution:480,sensitivity:1,crt:true,frame:"wide",motion:"system",volume:.65,music:.45,environment:.62,notifications:true,dialogueSounds:true,dialogueVolume:.85,signalVoice:true,audioEnabled:true,characterVoices:true,dialogueStyle:"chatter",dialogueFont:"cyber",cursor:"cursorus",cursorSize:100,cursorTransparency:0,panelOpacity:75,rideTutorial:true,cueRows:2,invertX:false,invertY:false};
   function readPrefs(){
     const v=get(options)||{},p={...defaults};
     if([320,480,720].includes(v.resolution))p.resolution=v.resolution;
     p.sensitivity=clamp(finite(v.sensitivity,1),.35,2);
     for(const k of ["volume","music","environment","dialogueVolume"])p[k]=clamp(finite(v[k],defaults[k]),0,1);
-    for(const k of ["crt","notifications","dialogueSounds","signalVoice","audioEnabled","characterVoices","rideTutorial"])p[k]=typeof v[k]==="boolean"?v[k]:defaults[k];
+    for(const k of ["crt","notifications","dialogueSounds","signalVoice","audioEnabled","characterVoices","rideTutorial","invertX","invertY"])p[k]=typeof v[k]==="boolean"?v[k]:defaults[k];
     if(["glitch","petal","chatter","signal","bubble","glass"].includes(v.dialogueStyle))p.dialogueStyle=v.dialogueStyle;
     if(["cyber","terminal","original"].includes(v.dialogueFont))p.dialogueFont=v.dialogueFont;
     if(v.cursor==="chromatic")p.cursor="chromatic";

@@ -988,50 +988,61 @@
   }
   function settings(from=null){
     page("settings","Disc preferences","Settings",from);
-    function line(text,input){const row=el("div",null,"row"),label=el("label",text);label.htmlFor=input.id;row.append(label,input);body.append(row);}
+    let target=body;
+    function folder(title,open=true){const d=el("details",null,"settings-section settings-folder");if(open)d.open=true;d.append(el("summary",title,"section-title"));target=el("div",null,"settings-folder-body");d.append(target);body.append(d);return target;}
+    function note(text){target.append(el("p",text,"small"));}
+    function line(text,input){const row=el("div",null,"row"),label=el("label",text);label.htmlFor=input.id;row.append(label,input);target.append(row);}
     function select(k,label,choices){const control=el("select");control.id="opt-"+k;for(const [v,t] of choices){const op=el("option",t);op.value=v;control.append(op);}
       control.value=String(prefs[k]);control.onchange=()=>setting(k,k==="resolution"?Number(control.value):control.value);line(label,control);}
     function range(k,label,min,max,step){const input=el("input");input.type="range";input.id="opt-"+k;input.min=min;input.max=max;input.step=step;input.value=prefs[k];input.oninput=()=>setting(k,Number(input.value));line(label,input);}
     function toggle(k,label){const b=btn(prefs[k]?"On":"Off",()=>{setting(k,!prefs[k]);b.textContent=prefs[k]?"On":"Off";b.setAttribute("aria-pressed",String(prefs[k]));});b.id="opt-"+k;b.setAttribute("aria-pressed",String(prefs[k]));line(label,b);}
     const audio=btn(soundOn?"Sound on":"Sound off",()=>toggleSound(audio));audio.id="opt-sound";audio.setAttribute("aria-pressed",String(soundOn));line("Audio output",audio);
-    range("volume","Master volume",0,1,.05);range("music","Music / tape",0,1,.05);range("environment","Ambient sound",0,1,.05);toggle("notifications","Notification chime");toggle("dialogueSounds","Dialogue sounds");range("dialogueVolume","Dialogue volume",0,1,.05);toggle("signalVoice","Signal ghost voice (device speech)");
-    toggle("characterVoices","Individual character & emotion voices");toggle("rideTutorial","Ride tutorial · Level 1 beginner cues");
+    range("volume","Master volume",0,1,.05);range("music","Music / tape",0,1,.05);range("environment","Ambient sound",0,1,.05);toggle("notifications","Notification chime");
+    folder("Voices");
+    select("dialogueFont","Dialogue typography",[["cyber","Cybercore / geometric"],["terminal","Terminal / monospace"],["original","Original / humanist"]]);
+    toggle("dialogueSounds","Dialogue sounds");range("dialogueVolume","Dialogue volume",0,1,.05);toggle("signalVoice","Signal ghost voice (device speech)");
+    toggle("characterVoices","Individual character & emotion voices");
     select("dialogueStyle","Dialogue sound texture / audition",[["glitch","01 · Soft computer glitch"],["petal","02 · Petal chimes"],["chatter","03 · Tiny creature chatter"],["signal","04 · Signal syllables"],["bubble","05 · Bubble clicks"],["glass","06 · Glass echoes"]]);
-    p("Individual voices use character and mood. Turn that option off to use the selected texture for every line.","small");
+    note("Individual voices use character and mood. Turn that option off to use the selected texture for every line.");
     const audioStatus=el("p","Preview plays the selected texture through your device.","small");audioStatus.setAttribute("role","status");audioStatus.id="audio-preview-status";
     const preview=btn("Preview dialogue sound",async()=>{preview.disabled=true;try{
       if(!prefs.dialogueSounds){audioStatus.textContent="Dialogue sounds are off. Switch them on above.";return;}
       if(!prefs.volume||!prefs.dialogueVolume){audioStatus.textContent="Master or dialogue volume is zero. Raise both sliders.";return;}
       soundOn=await S.enable(true);setting("audioEnabled",true);audio.textContent="Sound on";audio.setAttribute("aria-pressed","true");
       const played=S.preview(prefs.dialogueStyle);audioStatus.textContent=played?"Preview sent to audio output. Check browser tab mute and device volume if silent.":"No preview generated. Check audio settings.";
-    }catch{audioStatus.textContent="Audio could not start. Check browser sound permissions and try again.";}finally{preview.disabled=false;}});body.append(preview,audioStatus);
-    const uiSection=el("section",null,"settings-section");body.append(uiSection);uiSection.append(el("h3","Cursor and panels","section-title"));
+    }catch{audioStatus.textContent="Audio could not start. Check browser sound permissions and try again.";}finally{preview.disabled=false;}});target.append(preview,audioStatus);
+    folder("Camera");
+    range("sensitivity","Camera sensitivity",.35,2,.05);toggle("invertX","Reverse X axis");toggle("invertY","Reverse Y axis");
+    note("Reverse X axis and Reverse Y axis mirror the drag camera while Fiji walks on that axis. Turn them on to flip the camera direction.");
+    folder("Hoverboard tutorial");
+    toggle("rideTutorial","Ride tutorial · Level 1 beginner cues");
+    folder("Cursor and panels",false);
     const cursorRow=el("div",null,"row"),cursorLabel=el("label","Cursor");cursorLabel.htmlFor="opt-cursor";
     const cursorPick=el("div",null,"cursor-pick"),cursorPic=el("img");cursorPic.alt="";cursorPic.src=prefs.cursor==="chromatic"?"assets/ui/chromatic-cursor.svg":"assets/ui/cursorus-interneticus.png";
     const cursorPreview=()=>{cursorPic.style.height=Math.round(34*prefs.cursorSize/100)+"px";cursorPic.style.opacity=String(1-prefs.cursorTransparency/100);};
     const cursorControl=el("select");cursorControl.id="opt-cursor";for(const [v,t] of [["cursorus","Cursorus Internetics · bubble trail"],["chromatic","Chromatic microterminal · old"]]){const op=el("option",t);op.value=v;cursorControl.append(op);}
     cursorControl.value=prefs.cursor;cursorControl.onchange=()=>{setting("cursor",cursorControl.value);cursorPic.src=cursorControl.value==="chromatic"?"assets/ui/chromatic-cursor.svg":"assets/ui/cursorus-interneticus.png";cursorPreview();};
-    cursorPick.append(cursorPic,cursorControl);cursorRow.append(cursorLabel,cursorPick);uiSection.append(cursorRow);
+    cursorPick.append(cursorPic,cursorControl);cursorRow.append(cursorLabel,cursorPick);target.append(cursorRow);
     function cursorRange(k,label,min,max,step,suffix){
       const row=el("div",null,"row"),lab=el("label",label);lab.htmlFor="opt-"+k;
       const wrap=el("div",null,"range-pick"),input=el("input");input.type="range";input.id="opt-"+k;input.min=min;input.max=max;input.step=step;input.value=prefs[k];
       const val=el("span",prefs[k]+suffix);
       input.oninput=()=>{setting(k,Number(input.value));val.textContent=input.value+suffix;cursorPreview();};
-      wrap.append(input,val);row.append(lab,wrap);uiSection.append(row);
+      wrap.append(input,val);row.append(lab,wrap);target.append(row);
     }
     cursorRange("cursorSize","Cursor size",50,150,5,"%");cursorRange("cursorTransparency","Cursor transparency",0,50,5,"%");cursorRange("panelOpacity","Panel opacity",25,100,5,"%");cursorPreview();
-    uiSection.append(el("p","Cursorus Internetics is the new default at the original 20 px size. Size runs from 50% to 150%. Transparency stops at 50% so the cursor stays easy to see. The old chromatic arrow keeps its CRT fill and star trail. Reduced motion always uses the still pointer.","small"));
-    uiSection.append(el("p","Panel opacity fades the pink, orange and yellow CRT panels, side menus and the Level 1 and Level 2 ride cue panels. The default is 75%: the scene shows through one quarter. 100% is solid. The blue floor screen notice stays solid.","small"));
-    const cueSection=el("section",null,"settings-section");body.append(cueSection);cueSection.append(el("h3","Customize ride panels","section-title"));
+    note("Cursorus Internetics is the new default at the original 20 px size. Size runs from 50% to 150%. Transparency stops at 50% so the cursor stays easy to see. The old chromatic arrow keeps its CRT fill and star trail. Reduced motion always uses the still pointer.");
+    note("Panel opacity fades the pink, orange and yellow CRT panels, side menus and the Level 1 and Level 2 ride cue panels. The default is 75%: the scene shows through one quarter. 100% is solid. The blue floor screen notice stays solid.");
     const rowsRow=el("div",null,"row"),rowsLabel=el("label","Tricks in the Level 2 judge panel");rowsLabel.htmlFor="opt-cueRows";
     const rowsPick=el("select");rowsPick.id="opt-cueRows";for(const [v,t] of [["1","1 line"],["2","2 lines · default"],["3","3 lines"],["4","4 lines"],["5","5 lines"],["6","6 lines"]]){const op=el("option",t);op.value=v;rowsPick.append(op);}
     rowsPick.value=String(prefs.cueRows??2);rowsPick.onchange=()=>{setting("cueRows",Number(rowsPick.value));if(mobInfo)renderRideCues(mobInfo);};
-    rowsRow.append(rowsLabel,rowsPick);cueSection.append(rowsRow);
-    const cueReset=btn("Reset panel positions and sizes",()=>{resetCueLayout();cueReset.textContent="Panels back in their default place";});cueSection.append(cueReset);
-    cueSection.append(el("p","The Level 1 and Level 2 panels float over the ride. Drag a panel by its body or title bar to move it. Pull the small corner grip to make it bigger or smaller. The game remembers the place and size in this browser. The judge panel shows the newest trick lines: more lines show more tricks at once, and the live line takes one of the lines while it runs.","small"));
+    rowsRow.append(rowsLabel,rowsPick);target.append(rowsRow);
+    const cueReset=btn("Reset panel positions and sizes",()=>{resetCueLayout();cueReset.textContent="Panels back in their default place";});target.append(cueReset);
+    note("The Level 1 and Level 2 panels float over the ride. Drag a panel by its body or title bar to move it. Pull the small corner grip to make it bigger or smaller. The game remembers the place and size in this browser. The judge panel shows the newest trick lines: more lines show more tricks at once, and the live line takes one of the lines while it runs.");
+    target=body;
     select("resolution","Render resolution",[[320,"320 lines"],[480,"480 lines"],[720,"720 lines"]]);select("frame","Display frame",[["wide","Fit window"],["classic","Classic 4:3"]]);
-    select("dialogueFont","Dialogue typography",[["cyber","Cybercore / geometric"],["terminal","Terminal / monospace"],["original","Original / humanist"]]);toggle("crt","CRT scanlines");select("motion","Motion",[["system","Follow device"],["still","Reduced"],["full","Full"]]);range("sensitivity","Camera sensitivity",.35,2,.05);
-    if(explorer)p("Renderer · "+explorer.renderer,"small");
+    toggle("crt","CRT scanlines");select("motion","Motion",[["system","Follow device"],["still","Reduced"],["full","Full"]]);
+    if(explorer)note("Renderer · "+explorer.renderer);
   }
   function journal(reflect=false){
     page("journal","Fiji’s field notes","Tuesday journal");
