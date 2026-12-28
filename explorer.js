@@ -159,14 +159,15 @@ window.TuesdayExplorer = (() => {
       return [[x+ox,3.05+.55*k,z+oz],[x+.16+turn*.05,1.0,z+turn*.38]];
     }
     // Walking camera pitch: orbit the lens around the aim by the mouse angle.
-    // The aim stays on Fiji, so she stays in frame at every height; the lens
-    // stops at a top angle and never sinks below the floor.
-    const PITCH_MIN=-.55,PITCH_MAX=1.15;
+    // Drag up tilts the view up (the lens lowers around her), drag down tilts
+    // the view down (the lens rises). The aim stays on Fiji, so she stays in
+    // frame at every height; Reverse Y axis mirrors the drag.
+    const PITCH_MIN=-.8,PITCH_MAX=1.15;
     function orbitPitch(eye,aim){
       if(!walkPitch)return [eye,aim];
       const dx=eye[0]-aim[0],dz=eye[2]-aim[2],h=Math.hypot(dx,dz);
       if(h<.001)return [eye,aim];
-      const r=Math.hypot(h,eye[1]-aim[1]),theta=clamp(Math.atan2(eye[1]-aim[1],h)+walkPitch,-.10,1.05),nh=Math.min(h,r*Math.cos(theta)),ex=aim[0]+dx/h*nh,ez=aim[2]+dz/h*nh;
+      const r=Math.hypot(h,eye[1]-aim[1]),theta=clamp(Math.atan2(eye[1]-aim[1],h)+walkPitch,-.22,1.05),nh=Math.min(h,r*Math.cos(theta)),ex=aim[0]+dx/h*nh,ez=aim[2]+dz/h*nh;
       return [[ex,Math.max(aim[1]+r*Math.sin(theta),floorAt(ex,ez)+.30),ez],aim];
     }
     function cameraPose(){
@@ -431,7 +432,7 @@ window.TuesdayExplorer = (() => {
       if(!drag||e.pointerId!==drag.id||blocked)return;
       if(!alleyManual&&(gateApproach()||inAlley())){const [e0]=guidedAlleyCamera();state.yaw=Math.atan2(e0[0]-state.x,e0[2]-state.z);alleyManual=true;}
       state.yaw-=(e.clientX-drag.x)*.008*prefs.sensitivity*(prefs.invertX?-1:1);
-      walkPitch=clamp(walkPitch-(e.clientY-drag.y)*.008*prefs.sensitivity*(prefs.invertY?-1:1),PITCH_MIN,PITCH_MAX);
+      walkPitch=clamp(walkPitch+(e.clientY-drag.y)*.008*prefs.sensitivity*(prefs.invertY?-1:1),PITCH_MIN,PITCH_MAX);
       drag.x=e.clientX;drag.y=e.clientY;hooks.moved();
     });
     canvas.addEventListener("lostpointercapture",()=>{drag=null;});
