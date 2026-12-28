@@ -1944,7 +1944,7 @@ function step(r, keys, seconds) { for (let i = 0; i < Math.round(seconds * 120);
   // Nacre Promenade build 1 (28 Dec 2026): sign-art.js holds 36 boards; promenade.js registers 19 more in the NacreSignArt registry map.
   const ids = signArtIds.map(v => v.id).filter(id => !id.startsWith('promenade-')), prIds = signArtIds.map(v => v.id).filter(id => id.startsWith('promenade-'));
   assert.equal(ids.length, 36, 'sign-art registers 36 painted billboards (' + ids.length + ')');
-  assert.equal(prIds.length, 19 && window.TuesdayPromenade.ART_IDS.length, 'promenade.js registers 19 painted boards in the NacreSignArt registry map: gate, cove, East Court, Lido, Lido Mile, 8 shop name boards and 6 graffiti murals (' + prIds.length + ')');
+  assert.equal(prIds.length, 20 && window.TuesdayPromenade.ART_IDS.length, 'promenade.js registers 20 painted boards in the NacreSignArt registry map: gate, Freeride Pier, cove, East Court, Lido, Lido Mile, 8 shop name boards and 6 graffiti murals (' + prIds.length + ')');
   assert(window.TuesdayPromenade.ART_IDS.every(id => prIds.includes(id)), 'every promenade ART_ID is registered');
   assert.equal(new Set(ids).size, ids.length, 'sign-art board ids are unique');
   assert(/window\.NacreSignArt/.test(sign) && /function painter\(id\)/.test(sign) && /return \{paint,painter,size,ids,registry,imgRev,tvRev\}/.test(sign), 'sign-art exports paint, painter, size, ids, registry, imgRev and tvRev');
@@ -5034,7 +5034,7 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
   assert(fids.includes('wall-ready') && /Press E to ride the magnetic wall/.test(fcue('wall-ready').text), 'L1 cue asks for E at the magnetic wall');
   assert(fids.includes('wall') && /A climbs · D descends/.test(fcue('wall').text), 'L1 magnetic wall cue matches the finished controls on the Vesper flow wall (A climbs, D descends)');
   assert(fids.includes('rail-ready') && /Press E to ride the rail/.test(fcue('rail-ready').text), 'L1 cue asks for E at the rail');
-  assert(fids.includes('rail') && /E holds the grind/.test(fcue('rail').text), 'L1 rail cue explains E and Q while grinding');
+  assert(fids.includes('rail') && /E holds the grind · Q to vault/.test(fcue('rail').text) && /Rail Vault/.test(fcue('rail').sub), 'L1 rail cue explains E and the Q Rail Vault while grinding: ' + fcue('rail').text + ' / ' + fcue('rail').sub);
   assert(fids.includes('deck') && /S \+ A\/D carves · C for 180°/.test(fcue('deck').text), 'L1 deck cue asks for S carve and C 180 after a roof landing');
   const mr = ride('moonspire'); adv(mr.r, ['w'], 120); adv(mr.r, ['w'], 144); adv(mr.r, ['w', 'q'], 168); adv(mr.r, [], 540);
   assert(mr.r.status().cue && mr.r.status().cue.id === 'ramp' && /Hold W to launch speed/.test(mr.r.status().cue.text), 'L1 ramp cue asks for W when a ramp approach is below cornerMinSpeed');
@@ -5049,6 +5049,17 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
   assert(bids.includes('bowl-carve') && /Hold S \+ A\/D to carve the bowl wall/.test(bcue('bowl-carve').text), 'L1 bowl cue teaches the bowl wall carve: ' + bcue('bowl-carve').text);
   assert(bids.includes('bowl-air') && /R in the air · Q to jump high/.test(bcue('bowl-air').text) && /R changes momentum when flying forward/.test(bcue('bowl-air').sub), 'L1 bowl air cue teaches R and Q momentum: ' + bcue('bowl-air').text);
   assert((bids.includes('moonwheel-near') && /E \+ R at the bowl corner cartwheels/.test(bcue('moonwheel-near').text)) || (bids.includes('moonwheel') && /Press E \+ R to cartwheel the rim/.test(bcue('moonwheel').text)), 'L1 bowl corner cue teaches the E + R Moonwheel cartwheel: ' + bowlCues.map(c => c.id).join(' / '));
+  // Level 1 cue rotation (28 Dec 2026): on the deck after the carve cue cycle W + S polarity lock, C 180 (Nacre Reversal), X 360 (Pearl Pirouette), Moonball Curve and R (Ophanim Retrospin); on rails cycle Q vault (Rail Vault), C 180 (Seraph Rail Whip) and X 360 (Pearl Pirouette / Mecha Rail Rotor).
+  const rr = ride('reversal'); const rotCues = []; const tickR = () => { const c = rr.r.status().cue; if (c && (!rotCues.length || rotCues.at(-1).id !== c.id)) rotCues.push(c); };
+  for (let i = 0; i < 2200; i++) { rr.r.step(1 / 120, new Set(['w']), () => true, false, null); tickR(); }
+  const rids = rotCues.map(c => c.id), rcue = id => rotCues.find(c => c.id === id) || { text: '', sub: '' };
+  assert(rids.includes('carve') && rids.includes('land-lock') && rids.includes('land-180') && rids.includes('land-360') && rids.indexOf('carve') < rids.indexOf('land-lock') && rids.indexOf('land-lock') < rids.indexOf('land-180') && rids.indexOf('land-180') < rids.indexOf('land-360'), 'L1 deck cues rotate after the carve cue: ' + rids.join(' / '));
+  assert(/Hold W \+ S to lock polarity/.test(rcue('land-lock').text) && /Emergency stop/.test(rcue('land-lock').sub), 'L1 land rotation cue teaches W + S polarity lock: ' + rcue('land-lock').text);
+  assert(/Press C for a 180 Nacre Reversal/.test(rcue('land-180').text), 'L1 land rotation cue names the C 180 Nacre Reversal: ' + rcue('land-180').text);
+  assert(/Press X for a 360 Pearl Pirouette/.test(rcue('land-360').text), 'L1 land rotation cue names the X 360 Pearl Pirouette: ' + rcue('land-360').text);
+  assert(/id:'land-moonball',tag:'MOONBALL CURVE',text:'Hold S \+ A\/D to carve a Moonball Curve'/.test(integ) && /id:'land-retro',tag:'OPHANIM RETROSPIN',text:'Press R for an Ophanim Retrospin'/.test(integ), 'L1 land rotation adds the Moonball Curve carve cue and the R Ophanim Retrospin cue');
+  assert(/id:'rail-180',tag:'NACRE REVERSAL',text:'Press C for a 180 on the rail',sub:'Seraph Rail Whip/.test(integ) && /id:'rail-360',tag:'PEARL PIROUETTE',text:'Press X for a 360 Pearl Pirouette',sub:'Mecha Rail Rotor/.test(integ) && /learn\.railIdx=learn\.railEver\?\(learn\.railIdx\+1\)%RAIL_CUES\.length:0/.test(integ) && /learn\.landIdx=\(learn\.landIdx\+1\)%LAND_CUES\.length/.test(integ), 'L1 rail cues cycle Q vault, C 180 Seraph Rail Whip and X 360 Pearl Pirouette across rails; land cues cycle every 4 s');
+  assert(/clock-learn\.cartOn<2\.2/.test(integ) && /learn\.cartNext=clock\+6/.test(integ), 'L1 E + R cartwheel cue shows at most 2.2 s in every 8 s so the R / Q cues show at least as often');
   assert(ui.includes('"Q · COMMAND"') && ui.includes('[tele.mode==="Polarity lock"?"W + S · POLARITY LOCK AT ANY SPEED":"W + S · POLARITY LOCK · EMERGENCY STOP",tele.mode==="Polarity lock"],') && !ui.includes('Q · THRUST'), 'the ride panel Q row reads Q · COMMAND and the W + S polarity lock row sits right under it');
   // Level 2 judge feed: grades, names, percentages, combos, buffs, Moonloop, carve and grip.
   const feedFlow = flw.r.status().feed;

@@ -234,7 +234,7 @@ function register(D){
 }
 
 // ---- painted boards (registered with NacreSignArt when it is loaded) --------
-const ART_IDS=['promenade-gate','promenade-cove','promenade-east-court','promenade-lido','promenade-lido-mile',
+const ART_IDS=['promenade-gate','promenade-pier','promenade-cove','promenade-east-court','promenade-lido','promenade-lido-mile',
   ...SHOPS.map(s=>'promenade-shop-'+s.key),'promenade-graffiti-1','promenade-graffiti-2','promenade-graffiti-3','promenade-graffiti-4','promenade-graffiti-5','promenade-graffiti-6'];
 (()=>{
   const S=window.NacreSignArt;if(!S||!S.registry||typeof S.registry.set!=='function')return;
@@ -270,6 +270,18 @@ const ART_IDS=['promenade-gate','promenade-cove','promenade-east-court','promena
     c.textAlign='center';c.textBaseline='middle';c.fillStyle=CREAM;fit(c,'NACRE PROMENADE',900,104,'bold','Georgia, "Times New Roman", serif');c.fillText('NACRE PROMENADE',W*.5,H*.43);
     c.fillStyle='rgba(27,16,56,.8)';c.fillRect(0,H*.64,W,H*.24);
     c.fillStyle=GOLD;c.font='bold 30px Calibri, Arial, sans-serif';c.fillText('真珠回廊  ·  BOARDWALK  ·  EIGHT SHOP PLOTS  ·  AT GRADE',W*.5,H*.76);
+    board(c,W,H);
+  });
+  // North face of the south gate arch (riders going south to the Freeride Pier): FREERIDE PIER;
+  // the south face (riders leaving the Pier for the promenade) keeps NACRE PROMENADE.
+  def('promenade-pier',1024,256,(c,W,H)=>{
+    sky(c,W,H,['#1b1038','#2a1550','#43206a','#6a2a78']);
+    sun(c,W*.5,H*.52,62,'#ffd36e');
+    c.fillStyle='#b8a7f4';for(const [x,y,r] of [[W*.5-248,56,10],[W*.5+248,56,10],[W*.5-286,186,6],[W*.5+286,186,6]]){c.beginPath();c.arc(x,y,r,0,TAU2);c.fill();}
+    c.fillStyle='#1b1038';c.fillRect(0,0,W,22);c.fillRect(0,H-22,W,22);c.fillStyle=GOLD;c.fillRect(0,22,W,5);c.fillRect(0,H-27,W,5);
+    c.textAlign='center';c.textBaseline='middle';c.fillStyle=CREAM;fit(c,'FREERIDE PIER',900,104,'bold','Georgia, "Times New Roman", serif');c.fillText('FREERIDE PIER',W*.5,H*.43);
+    c.fillStyle='rgba(27,16,56,.8)';c.fillRect(0,H*.64,W,H*.24);
+    c.fillStyle=GOLD;c.font='bold 30px Calibri, Arial, sans-serif';c.fillText('SKATEPARK  ·  VENICE BOWLS  ·  ANGEL CITY  ·  AT GRADE',W*.5,H*.76);
     board(c,W,H);
   });
   def('promenade-cove',1024,256,(c,W,H)=>{
@@ -500,7 +512,7 @@ function build(G,p){
   });
 
   // ---- 4. gateway arches: south mouth (Y 505.5) and Black Sand Cove (Y 41.6) --
-  const arch=(Yc,px0,px1,pw,pH,blocks,boardId,boardW,boardH,bh0,haloR,wings)=>{
+  const arch=(Yc,px0,px1,pw,pH,blocks,boardId,boardW,boardH,bh0,haloR,wings,boardIdN)=>{
     const pal=['#f7c4d9','#fbe3a0','#a6dfcb','#b8baf4','#d9a9da','#a6e0de'];
     for(const X of [px0,px1]){
       bx(X-pw/2-.1,X+pw/2+.1,Yc-pw/2-.1,Yc+pw/2+.1,0,.5,COL.gold);
@@ -513,11 +525,11 @@ function build(G,p){
     bx(Xa-1.0,Xb+1.0,Yc-.2,Yc+.2,bh0-.22,bh0+boardH+.22,COL.gold);
     bx(Xa-.9,Xb+.9,Yc-.16,Yc+.16,bh0,bh0+boardH,'#241736');
     art(boardId,cx2,Yc+.22,bh0+boardH/2,boardW,boardH,'S',{glow:.55});
-    art(boardId,cx2,Yc-.22,bh0+boardH/2,boardW,boardH,'N',{glow:.55});
+    art(boardIdN||boardId,cx2,Yc-.22,bh0+boardH/2,boardW,boardH,'N',{glow:.55});
     halo(cx2,Yc,bh0+boardH+1.7,haloR,{spin:.3,tilt:.07,thick:.15});
     if(wings){for(const s of [-1,1]){const Xr=s<0?px0:px1,dir=s<0?1:-1;for(let k=0;k<5;k++){const a=.14+k*.25,L=1.8+k*.42;bar([Xr,Yc-.33,6.2+k*.12],[Xr+dir*(.35+Math.cos(a)*L),Yc-.33,6.2+k*.12+Math.sin(a)*L],.15,['#fff6e2','#ffd36e','#ff9ed6'][k%3],{glow:.25});}}}
   };
-  arch(505.5,54.95,69.05,1.3,7.0,6,'promenade-gate',14.2,3.55,7.15,2.5,true);
+  arch(505.5,54.95,69.05,1.3,7.0,6,'promenade-gate',14.2,3.55,7.15,2.5,true,'promenade-pier');
   arch(41.6,54.75,69.25,1.0,5.0,5,'promenade-cove',13.4,3.35,4.75,2.0,false);
 
   // ---- 5. Nacre Plaza: medallion and the Angelmecha statue -------------------

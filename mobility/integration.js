@@ -2479,7 +2479,7 @@ function create(G,root,state,{quay=false}={}){
    const TAIL_FX=id==='thornscript'?{qHues:[84,104,124,142,156],helixHues:[92,112,132]}:{qHues:[186,326,52,138],helixHues:[262,282,298]};
    let qPlasma=[],helix=[],helixAcc=0,helixDist=0,helixSeq=0;
    // Level 1 learn cues and Level 2 judge feed (24 Dec 2026).
-   let tut={id:'',until:-100,extra:''},learn={carve:false,carveUntil:-100},judgeFeed=[],judgeSeq=0;
+   let tut={id:'',until:-100,extra:''},learn={carve:false,carveUntil:-100,railOn:false,railEver:false,railIdx:0,railUntil:-100,landIdx:0,landNext:-1,cartOn:-1,cartNext:-100},judgeFeed=[],judgeSeq=0;
    let trickTitle=null,titleSerial=0,flexReadout=null;
    const TITLE_FONT='"Angel Gothic","UnifrakturCook","Old English Text MT","Blackletter",serif';
    if(typeof document!=='undefined'&&document.fonts?.load){try{document.fonts.load('700 96px "Angel Gothic"').catch(()=>{});}catch{}}
@@ -2571,6 +2571,21 @@ function create(G,root,state,{quay=false}={}){
      else if(e.type==='get-up'){addJudge({tag:'RIDER',text:'BACK UP · RIDE AGAIN'});}
    }
    // Level 1 cue at the moment it helps: latched trick cues first, then live state cues.
+   // Level 1 cue rotation (28 Dec 2026): on a rail cycle Q vault, C 180 and X 360;
+   // on the deck after the first carve cue cycle W + S polarity lock, C 180, X 360,
+   // Moonball Curve and R Retrospin. Every cue keeps its trick name.
+   const RAIL_CUES=[
+     {id:'rail',tag:'RAIL',text:'E holds the grind · Q to vault',sub:'Rail Vault · A / D balance · W thrusts'},
+     {id:'rail-180',tag:'NACRE REVERSAL',text:'Press C for a 180 on the rail',sub:'Seraph Rail Whip · reverses the grind'},
+     {id:'rail-360',tag:'PEARL PIROUETTE',text:'Press X for a 360 Pearl Pirouette',sub:'Mecha Rail Rotor · X 360 on the rail'}
+   ];
+   const LAND_CUES=[
+     {id:'land-lock',tag:'POLARITY LOCK',text:'Hold W + S to lock polarity',sub:'Emergency stop · W + S at any speed'},
+     {id:'land-180',tag:'NACRE REVERSAL',text:'Press C for a 180 Nacre Reversal',sub:'Space locks the landing · needs speed'},
+     {id:'land-360',tag:'PEARL PIROUETTE',text:'Press X for a 360 Pearl Pirouette',sub:'Space locks the landing · needs speed'},
+     {id:'land-moonball',tag:'MOONBALL CURVE',text:'Hold S + A/D to carve a Moonball Curve',sub:'Moonball carve · ease off to get grip back'},
+     {id:'land-retro',tag:'OPHANIM RETROSPIN',text:'Press R for an Ophanim Retrospin',sub:'R turns momentum back · on deck or in the air'}
+   ];
    function tutNow(){
      const t=sim,tele=t.telemetry||{};
      if(tut.id&&clock<tut.until){
@@ -2582,7 +2597,12 @@ function create(G,root,state,{quay=false}={}){
      if(tele.wallGuiding)return {id:'wall-guide',tag:'MAGNETIC WALL',text:'Keep E held',sub:'The magnetic field guides her in'};
      if(tele.wallReady)return {id:'wall-ready',tag:'MAGNETIC WALL',text:'Press E to ride the magnetic wall',sub:'Hold W + E · Q vaults off'};
      if(tele.railReady)return {id:'rail-ready',tag:'RAIL',text:'Press E to ride the rail',sub:'Hold E to grind · Q vaults'};
-     if(t.rail)return {id:'rail',tag:'RAIL',text:'E holds the grind · Q vaults',sub:'A / D balance · W thrusts'};
+     if(t.rail){
+       if(!learn.railOn){learn.railOn=true;learn.railIdx=learn.railEver?(learn.railIdx+1)%RAIL_CUES.length:0;learn.railEver=true;learn.railUntil=clock+3.2;}
+       else if(clock>=learn.railUntil){learn.railIdx=(learn.railIdx+1)%RAIL_CUES.length;learn.railUntil=clock+3.2;}
+       return RAIL_CUES[learn.railIdx];
+     }
+     learn.railOn=false;
      if(tele.cornerReady)return {id:'lip',tag:'LAUNCH LIP',text:'Press Q at the lit lip',sub:'Corner launch · more clearance and height'};
      const zone=String(tele.zone||'');
      if(/ramp|kicker/i.test(zone)&&!t.airborne&&t.speed<(p.cornerMinSpeed||14.5))return {id:'ramp',tag:'RAMP',text:'Hold W to launch speed',sub:'Then press Q at the lit lip'};
@@ -2593,13 +2613,26 @@ function create(G,root,state,{quay=false}={}){
      // E + R at the corner for the Moonwheel cartwheel; elsewhere teach the S + A/D
      // carve once per ride and R / Q in the air.
      const bowl=!quay&&C.bowlAt&&sim.z<C.coreZ0?C.bowlAt(sim.x,sim.z):null,bowlZone=!!bowl||!!(tele.bowlGuide&&tele.bowlGuide.active);
-     if(tele.rimCartwheelReady&&!t.rimCartwheel)return {id:'moonwheel',tag:'BOWL CORNER',text:'Press E + R to cartwheel the rim',sub:'Moonwheel · E + R at the corner of the bowl'};
-     if(tele.rimCartwheelNear&&!t.rimCartwheel&&!t.wheel&&!t.flex)return {id:'moonwheel-near',tag:'BOWL CORNER',text:'E + R at the bowl corner cartwheels',sub:'Moonwheel · '+String(tele.rimCartwheelReason||'CLIMB TO RIM').toUpperCase()};
+     // The E + R cartwheel cue shows at most 2.2 s in every 8 s, so the R / Q air and carve cues show more often.
+     const rimReady=tele.rimCartwheelReady&&!t.rimCartwheel,rimNear=tele.rimCartwheelNear&&!t.rimCartwheel&&!t.wheel&&!t.flex;
+     if(rimReady||rimNear){
+       if(clock>=learn.cartNext){
+         if(learn.cartOn<0)learn.cartOn=clock;
+         if(clock-learn.cartOn<2.2)return rimReady?{id:'moonwheel',tag:'BOWL CORNER',text:'Press E + R to cartwheel the rim',sub:'Moonwheel · E + R at the corner of the bowl'}:{id:'moonwheel-near',tag:'BOWL CORNER',text:'E + R at the bowl corner cartwheels',sub:'Moonwheel · '+String(tele.rimCartwheelReason||'CLIMB TO RIM').toUpperCase()};
+         learn.cartNext=clock+6;learn.cartOn=-1;
+       }
+     }else learn.cartOn=-1;
      if(t.airborne&&!t.wall&&!t.rail&&(bowlZone||(t.forwardSpeed||0)>4))return bowlZone?{id:'bowl-air',tag:'BOWL AIR',text:'R in the air · Q to jump high',sub:'R changes momentum when flying forward'}:{id:'air',tag:'AIR',text:'R in the air · Q to jump high',sub:'R changes momentum when flying forward'};
      if(t.reverse||t.sBrake||tele.carveActive||t.slidePhase||t.wall||t.rail)return null;
      if(bowlZone)return {id:'bowl-carve',tag:'BOWL CARVE',text:'Hold S + A/D to carve the bowl wall',sub:'Carve the curves · keep your speed'};
      if(!learn.carve&&t.speed>=8){learn.carve=true;learn.carveUntil=clock+5;}
      if(learn.carve&&clock<learn.carveUntil)return {id:'carve',tag:'CARVE',text:'Hold S + A/D to carve',sub:'Carve hard turns · ease off to get grip back'};
+     // After the first carve cue, on the deck at speed, rotate the five land cues every 5 s.
+     if(learn.carve&&clock>=learn.carveUntil&&t.speed>=5){
+       if(learn.landNext<0){learn.landIdx=0;learn.landNext=clock+4;}
+       else if(clock>=learn.landNext){learn.landIdx=(learn.landIdx+1)%LAND_CUES.length;learn.landNext=clock+4;}
+       return LAND_CUES[learn.landIdx];
+     }
      return null;
    }
    // Level 2 live line: the trick or gauge that is running right now.
@@ -3159,7 +3192,7 @@ function create(G,root,state,{quay=false}={}){
      route=routes.some(([r])=>r===next)?next:profile.route;state.mobility.route=route;
      const start=position||C.starts[route]||C.starts[profile.route],surface=quay?P.flat(start.x,start.z):C.terrain(start.x,start.z);
      sim=P.createState(p,{x:start.x,z:start.z,y:(start.y??surface.height)+p.hoverHeight,yaw:start.yaw??0});
-     heading=sim.yaw;lastDir=1;clearFX();tut.id='';tut.until=-100;learn.carve=false;learn.carveUntil=-100;judgeFeed=[];notice='';noticeUntil=0;
+     heading=sim.yaw;lastDir=1;clearFX();tut.id='';tut.until=-100;learn.carve=false;learn.carveUntil=-100;learn.railOn=false;learn.railEver=false;learn.railIdx=0;learn.railUntil=-100;learn.landIdx=0;learn.landNext=-1;learn.cartOn=-1;learn.cartNext=-100;judgeFeed=[];notice='';noticeUntil=0;
      sync();
    }
    function sync(){

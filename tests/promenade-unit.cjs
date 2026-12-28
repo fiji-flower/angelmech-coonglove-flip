@@ -208,8 +208,8 @@ assert(PR && typeof PR.build === 'function' && typeof PR.terrain === 'function' 
 
 // ---- 8. painted boards: 19 registered, every painter draws, names readable ------
 {
-  assert.equal(reg.size, 19, 'promenade.js registers 19 boards in the NacreSignArt.registry map that sign-art.js reads (' + [...reg.keys()].join(', ') + ')');
-  assert.equal(PR.ART_IDS.length, 19, 'ART_IDS lists 19 boards');
+  assert.equal(reg.size, 20, 'promenade.js registers 20 boards in the NacreSignArt.registry map that sign-art.js reads (' + [...reg.keys()].join(', ') + ')');
+  assert.equal(PR.ART_IDS.length, 20, 'ART_IDS lists 20 boards');
   const mockCtx = () => {
     const rec = { texts: [], arcs: 0, rects: 0 };
     const t = {
@@ -242,6 +242,7 @@ assert(PR && typeof PR.build === 'function' && typeof PR.terrain === 'function' 
       assert.equal(b.w, 1024); assert.equal(b.h, 256, id + ' board is 1024 x 256');
       const up = rec.texts.join(' | ').toUpperCase();
       if (id === 'promenade-gate') assert(up.includes('NACRE PROMENADE') && up.includes('EIGHT SHOP PLOTS'));
+      else if (id === 'promenade-pier') assert(up.includes('FREERIDE PIER') && up.includes('SKATEPARK') && !up.includes('NACRE PROMENADE'));
       else if (id === 'promenade-cove') assert(up.includes('BLACK SAND COVE') && up.includes('COONGLOVE & GLASS'));
       else if (id === 'promenade-east-court') assert(up.includes('EAST COURT') && up.includes('17 × 26 M'));
       else if (id === 'promenade-lido') assert(up.includes('TIDAL LIDO') && up.includes('FLOW TRACK'));
@@ -291,7 +292,9 @@ assert(PR && typeof PR.build === 'function' && typeof PR.terrain === 'function' 
     const post = boxes.filter(b => b.c === '#F3ECFA' && Math.abs(toPlan(b).X - 70.95) < 1e-6 && Math.abs(toPlan(b).Y - s.signY) > 3 && Math.abs(toPlan(b).Y - s.signY) < 5);
     assert(post.length >= 2, id + ' name sign stands on two posts');
   }
-  for (const id of ['promenade-gate', 'promenade-cove', 'promenade-east-court']) assert.equal(count(id), 2, id + ' hangs on two faces');
+  assert.equal(count('promenade-gate'), 1, 'NACRE PROMENADE hangs only on the south face of the gate arch (riders leaving the Freeride Pier)');
+  assert.equal(count('promenade-pier'), 1, 'FREERIDE PIER hangs only on the north face of the gate arch (riders going south to the Pier)');
+  for (const id of ['promenade-cove', 'promenade-east-court']) assert.equal(count(id), 2, id + ' hangs on two faces');
   assert.equal(count('promenade-lido'), 1, 'Tidal Lido board faces the boardwalk from the sand');
   assert.equal(count('promenade-lido-mile'), 4, 'four Lido Mile boards: overlook, two skyline boards, pool');
   for (let k = 1; k <= 6; k++) { assert.equal(count('promenade-graffiti-' + k), 1, 'graffiti mural ' + k + ' on the back-lane wall'); const a = arts.find(x => x.id === 'promenade-graffiti-' + k); assert(Math.abs(toPlan(a).X - 109.22) < 1e-6 && a.r[1] === Math.PI, 'mural ' + k + ' faces west down the back lane'); assert(Math.abs(toPlan(a).Y - [66, 134, 232, 352, 414, 474][k - 1]) < 1e-6, 'mural ' + k + ' hangs at its Y station'); }
@@ -307,7 +310,7 @@ assert(PR && typeof PR.build === 'function' && typeof PR.terrain === 'function' 
   for (let k = 1; k <= 2; k++) assert(texts.includes('PAVILION PLOT ' + k + ' · 16 × 23 m'), 'pavilion plot label ' + k);
   for (const t of ['SOUTH GALLERY · 11.4 m', 'PEARL RADIO', 'NOODLES', 'ARCADE', 'TIDE TV', 'SWIM · 24H', 'HALO REPAIR', 'REEF FM 88.4', 'BAO & PEARL']) assert(texts.includes(t), 'sign text ' + t);
   const board = (id) => arts.find(a => a.id === id);
-  { const g = toPlan(board('promenade-gate')); assert(Math.abs(g.X - 62) < 1e-6 && Math.abs(Math.abs(g.Y - 505.5) - .22) < 1e-6 && Math.abs(g.h - 8.925) < 1e-6, 'NACRE PROMENADE gate board spans the boardwalk at Y 505.5 (two faces 0.22 m either side of the marquee, 8.925 m up)'); }
+  { const g = toPlan(board('promenade-gate')), p = toPlan(board('promenade-pier')); assert(Math.abs(g.X - 62) < 1e-6 && Math.abs(g.Y - 505.72) < 1e-6 && Math.abs(g.h - 8.925) < 1e-6 && board('promenade-gate').r[1] === -Math.PI / 2, 'NACRE PROMENADE gate board faces south at Y 505.72 to riders leaving the Freeride Pier (8.925 m up)'); assert(Math.abs(p.X - 62) < 1e-6 && Math.abs(p.Y - 505.28) < 1e-6 && Math.abs(p.h - 8.925) < 1e-6 && board('promenade-pier').r[1] === Math.PI / 2, 'FREERIDE PIER gate board faces north at Y 505.28 to riders going south to the Freeride Pier'); }
   { const g = toPlan(board('promenade-cove')); assert(Math.abs(Math.abs(g.Y - 41.6) - .22) < 1e-6 && Math.abs(g.h - 6.425) < 1e-6 && Math.abs(g.X - 62) < 1e-6, 'BLACK SAND COVE gate board sits at Y 41.6 on both marquee faces, 6.425 m up'); }
   assert(Math.abs(toPlan(board('promenade-east-court')).X - 111.26) < 1e-6 && Math.abs(toPlan(board('promenade-east-court')).Y - 549) < 1e-6, 'EAST COURT board stands at the court entry ring (X 111.3, Y 549)');
   assert(Math.abs(toPlan(board('promenade-lido')).X - 44.22) < 1e-6, 'TIDAL LIDO board faces east from the sand edge');
@@ -362,4 +365,4 @@ assert(PR && typeof PR.build === 'function' && typeof PR.terrain === 'function' 
   assert(/Nacre Promenade build 1/.test(rc24) && /Nacre Promenade build 1|Build 1/.test(v9), 'the RC24 doc and the v9 plan record the build status');
 }
 
-console.log('PASS Nacre Promenade build 1: 8 shop plots with measured pads, quarter palettes and name signs (plots only), 19 registered boards, 33 painted planes, Grand Stair 80 risers / 40 m / +16 m, overlook, East Court, first-floor plate with terraces, Tidal Lido and beach, 6 halos, ride clamp and on-foot zones');
+console.log('PASS Nacre Promenade build 1: 8 shop plots with measured pads, quarter palettes and name signs (plots only), 20 registered boards, 33 painted planes, Grand Stair 80 risers / 40 m / +16 m, overlook, East Court, first-floor plate with terraces, Tidal Lido and beach, 6 halos, ride clamp and on-foot zones');
