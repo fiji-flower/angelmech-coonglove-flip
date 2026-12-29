@@ -42,6 +42,7 @@ window.TuesdayExplorer = (() => {
         const [x,z]=TuesdayCoast.domestic.current()[5];
         if(Math.hypot(state.x-70-x,state.z-15.71-z)<=2.65)near.unshift({id:"lanceStereo",name:"Lance’s stereo",x:x+70,z:z+15.71,y:5.5,cgSurface:"residence"});
       }
+      if(window.Rosewater?.near(state)){const f=Rosewater.location;near.unshift({id:"rosewater",name:Rosewater.discovered(state)?"Inspect Rosewater":"Look at the pink glass flower",x:f.x,z:f.z,y:f.y+.28,cgSurface:"residence"});}
       if(state.room==="coonglove"&&["ground","pool"].includes(state.cgSurface)&&Math.hypot(state.x-65.12,state.z-30.53)<1.45)
         near.unshift({id:"poolSwitch",name:"Cycle pool lights",x:65.12,z:30.53,y:.86,cgSurface:state.cgSurface});
       const tray=window.TuesdayCoast?.garden?.nearest(state)??-1;
@@ -451,12 +452,17 @@ window.TuesdayExplorer = (() => {
         hooks.echoHolo(state.room==="freeride"?{eye,aim:look,aspect:canvas.width/canvas.height,fov,roll,w:canvas.clientWidth,h:canvas.clientHeight}:null);
       }
     }
+    const visit=window.TuesdayCoast?.garden?.companion();
     function tick(now){
       frame=requestAnimationFrame(tick);
       if(!active||document.hidden||!state){last=0;if(ride)Mob?.silence();return;}
       if(last&&now-last<(render.mode==="WebGL"?28:73))return;
       const dt=last?Math.min(.12,(now-last)/1000):0;last=now;
       if(blocked&&!focus&&!cinematic&&doorTime===null&&hooks.covered())return;
+      if(visit&&!blocked&&!cinematic&&!focus&&!ride){
+        const event=visit(state,dt);
+        if(event)hooks.care?.(event);
+      }
       frameOnce(dt);
     }
     function hitRaccoonHead(clientX,clientY){

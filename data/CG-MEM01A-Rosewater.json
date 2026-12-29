@@ -1,0 +1,25 @@
+{
+  "format": "AngelMech.CG-MEM01A",
+  "version": 1,
+  "specimen": 0,
+  "chosen": 0,
+  "light": 1,
+  "parameters": {
+    "name": "Rosewater",
+    "note": "A tender, hand-formed bloom. Five broad petals cradle a small blush center.",
+    "petals": 7,
+    "length": 0.98,
+    "width": 1.08,
+    "curl": 0.3,
+    "point": 0.1,
+    "asym": 0.4,
+    "ripple": 0.43,
+    "tilt": 56,
+    "layers": 2,
+    "facets": 0.27,
+    "clear": 0.66,
+    "irid": 0.72,
+    "flaws": 0.75,
+    "hue": 337
+  }
+}

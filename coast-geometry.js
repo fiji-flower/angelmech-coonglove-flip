@@ -481,6 +481,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
     // Integrated empty wall shelves for collectibles. Placement UI belongs to the next pass.
     for(const y of [Y+.65,Y+1.25,Y+1.85])B(12.39,y,8.35,.64,.095,2.02,"#d7bfd2");
     for(let z of [7.37,9.33])B(12.35,Y+1.25,z,.60,1.31,.07,"#b8a3c0");
+    upperDeck.rosewater=window.Rosewater?.make(G,R);
     // Balcony seating and sparse potted garden; keep door and stairs clear.
     B(24.6,Y+.30,.54,.90,.60,.70,"#9894b2");G.ball(R,24.6,Y+.65,.54,.48,.11,.38,"#b9d8d5",9,4);
     plant(G,R,12.95,Y,-.07,.95,2,true);
@@ -523,13 +524,42 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
     const point=i=>[76.55+i%8*.83,i<8?26.76:32.91];
     const valid=i=>Number.isInteger(i)&&i>=0&&i<16;
     const clamp=(v,n)=>Number.isFinite(v)?Math.min(n,Math.max(0,Math.floor(v))):0;
+    // BOT03 · Save only active seconds. A closed game never ages a relationship.
+    const phases=["New acquaintance","Recognition","Trust","At home"];
+    const styles=["Dew","Spiral","Starfall"];
+    const threshold=[0,5,25,60];
+    const nickname=v=>typeof v==="string"?Array.from(v.replace(/[\u0000-\u001f\u007f]/g," ").trim()).slice(0,22).join(""):"";
+    function record(old,id){
+      return {name:nickname(old?.name),seconds:clamp(old?.seconds,60),style:[0,1,2].includes(old?.style)?old.style:id%3,
+        light:[0,1,2].includes(old?.light)?old.light:-1};
+    }
+    const bond=(a,i)=>parent(i)>=0?a.roots[i]:a.beds[i]?.care;
+    const phase=b=>!b?0:b.seconds>=60?3:b.seconds>=25?2:b.seconds>=5?1:0;
+    function companion(){
+      let last=null,partial=0;
+      return (s,dt)=>{
+        const i=nearest(s),a=i>=0?data(s):null,b=a&&bond(a,i);
+        if(b!==last){partial=0;last=b}
+        if(!b||b.seconds>=60||!Number.isFinite(dt)||dt<=0)return null;
+        const before=phase(b);
+        partial+=Math.min(.25,dt);
+        if(partial<1)return null;
+        partial-=1;b.seconds++;
+        if(b.light===-1&&b.seconds>=5)b.light=s.poolTone||0;
+        const after=phase(b);
+        if(after===before&&b.seconds%5!==0)return null;
+        const kind=parent(i)>=0?parent(i):a.beds[i].kind;
+        return {changed:before!==after,stage:after,name:b.name||kinds[kind][0],i};
+      };
+    }
     function read(raw={},now=Date.now()){
-      return {known:Array.from({length:6},(_,j)=>raw?.known?.[j]===true||clamp(raw?.bag?.[j+3],999)>0||Array.isArray(raw?.beds)&&raw.beds.slice(0,16).some((b,i)=>parent(i)<0&&b?.kind===j+3)),
+      return {resting:Array.isArray(raw?.resting)?raw.resting.filter(q=>Number.isInteger(q?.kind)&&kinds[q.kind]).map((q,i)=>({kind:q.kind,care:record(q.care,i)})):[],serial:clamp(raw?.serial,10000000),roots:Array.from({length:16},(_,i)=>parent(i)>=0?record(raw?.roots?.[i],Math.floor(i/3)+Math.floor(i/8)):null),
+        known:Array.from({length:6},(_,j)=>raw?.known?.[j]===true||clamp(raw?.bag?.[j+3],999)>0||Array.isArray(raw?.beds)&&raw.beds.slice(0,16).some((b,i)=>parent(i)<0&&b?.kind===j+3)),
         misses:pairs.map((_,j)=>clamp(raw?.misses?.[j],5)),bag:kinds.map((_,i)=>clamp(raw?.bag?.[i],999)),
         beds:Array.from({length:16},(_,i)=>{
           const p=raw?.beds?.[i];
           if(parent(i)>=0||!Number.isInteger(p?.kind)||!kinds[p.kind])return null;
-          return {kind:p.kind,start:clamp(p.start,now),mist:p.mist===true,last:clamp(p.last,now)};
+          return {care:record(p.care,i),kind:p.kind,start:clamp(p.start,now),mist:p.mist===true,last:clamp(p.last,now)};
         }),picked:Array.from({length:16},(_,i)=>clamp(raw?.picked?.[i],now))};
     }
     const data=s=>s.garden||(s.garden=read());
@@ -545,10 +575,14 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       if(op==="take"&&id!=null&&!remaining(a,i,now)&&a.bag[id]<999){
         a.bag[id]++;if(p)p.last=now;else a.picked[i]=now;
       }else if(op==="sow"&&type<0&&!p&&Number.isInteger(k)&&kinds[k]&&a.bag[k]>0){
-        a.bag[k]--;a.beds[i]={kind:k,start:now,mist:false,last:0};
+        a.bag[k]--;a.beds[i]={care:record(null,a.serial++),kind:k,start:now,mist:false,last:0};
       }else if(op==="mist"&&p&&!p.mist&&progress(p,now)<1)p.mist=true;
       else if(op==="move"&&p&&valid(k)&&k!==i&&parent(k)<0)[a.beds[i],a.beds[k]]=[a.beds[k],p];
-      else if(op==="return"&&p&&a.bag[id]<999){a.bag[id]++;a.beds[i]=null}
+      else if(op==="rest"&&p){a.resting.push({kind:id,care:p.care});a.beds[i]=null}
+      else if(op==="wake"&&type<0&&!p&&Number.isInteger(k)&&k>=0&&k<a.resting.length){
+        const [q]=a.resting.splice(k,1);a.beds[i]={...q,start:now,mist:false,last:0};
+      }
+      else if(op==="return"&&p&&!p.care.name&&!p.care.seconds&&a.bag[id]<999){a.bag[id]++;a.beds[i]=null}
       else return false;
       return true;
     }
@@ -558,7 +592,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       for(let i=0;i<16;i++){const [x,z]=point(i),r=Math.hypot(s.x-x,s.z-z);if(r<d){d=r;best=i}}
       return best;
     }
-    return {pairs,tone,chance,cross,kinds,parent,point,read,data,progress,remaining,act,nearest};
+    return {bond,phase,phases,styles,threshold,nickname,companion,pairs,tone,chance,cross,kinds,parent,point,read,data,progress,remaining,act,nearest};
   })();
 
   function conservatory(G,R){
@@ -652,12 +686,56 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       ring(G,pod,0,0,0,.15,.019,"#ffffff",12,glow(.9));
       for(let j=0;j<3;j++)gem(pod,.13*Math.cos(j*2.1),.18+j*.048,.13*Math.sin(j*2.1),.022,"#fffeda");
       G.box(base,0,-.096,i<8?.494:-.494,.26,.06,.026,k>=0?garden.kinds[k][2]:"#eadab9",glow(.68));
-      return {pod,species,k};
+      const foliage=joint(base);
+      if(k>=0)plant(G,foliage,0,0,0,.65,(i%8)+(i<8?13.05:19.2),false);
+      const heart=joint(base);
+      for(let j=0;j<3;j++){
+        const band=G.group(heart,0,.02*j,0);band.r[2]=.06*(j-1);
+        ring(G,band,0,0,0,.245+j*.033,.012,"#fff3fd",24,glow(.98));
+      }
+      const motes=Array.from({length:13},(_,n)=>{
+        const dot=joint(base),r=n%4===0?.039:.022;
+        gem(dot,0,0,0,r,n%2?"#fff8d6":"#fffaff",r*1.35);
+        if(n%4===0){
+          G.box(dot,0,0,0,r*4,.011,.011,"#fff8da",glow(1));
+          G.box(dot,0,0,0,.011,r*5,.011,"#fff8da",glow(1));
+        }
+        return dot;
+      });
+      return {pod,species,k,heart,motes,foliage};
+
     });
     return (t,still,s)=>{
       const a=garden.data(s),now=Date.now();
-      slots.forEach(({pod,species,k},i)=>{
+      slots.forEach(({pod,species,k,heart,motes,foliage},i)=>{
         const p=a.beds[i],type=k>=0?k:p?.kind;
+        const b=garden.bond(a,i),level=garden.phase(b),[x,z]=garden.point(i);
+        const dx=s.x-x,dz=s.z-z,dist=Math.hypot(dx,dz);
+        const near=level&&s.room==="coonglove"&&s.cgSurface==="ground"?Math.max(0,Math.min(1,(2.35-dist)/1.05)):0;
+        const wave=still?0:Math.sin(t*2.1+i);
+        const tint=poolColours[b?.light>=0?b.light:0];
+        heart.visible=near>0;
+        if(heart.visible){
+          heart.p[1]=.06+.033*wave;heart.tint=tint;
+          const size=near*(.82+.07*level+wave*.06);
+          heart.s=[size,1,size];
+        }
+        const lean=still?0:near*level*.068;
+        foliage.r[0]=lean*dz;foliage.r[2]=-lean*dx;
+        foliage.tint=[1+near*.13,1+near*.33,1+near*.23];
+        const reach=k>=0?.48:(.24+Math.min(1,garden.progress(p||{start:now},now)*1.42)*.63);
+        motes.forEach((dot,n)=>{
+          dot.visible=near>0&&level>=2&&n<(level===2?6:13);
+          if(!dot.visible)return;
+          const u=(n/(level===2?6:13)+(still?0:t*.24))%1;
+          const angle=u*6.283*(b.style===1?2:1)+i;
+          const curl=b.style===1?.15:.048;
+          const w=level===3?.13+u*.8:.14;
+          const y=b.style===0?.4*Math.sin(u*Math.PI):b.style===1?.14*Math.cos(angle):.46*(1-u);
+          dot.p=[w*dx+(level===2?.35:curl)*Math.cos(angle),reach+(level===2?.2:0)+y-(level===3?reach*.98*w:.33*w),w*dz+(level===2?.35:curl)*Math.sin(angle)];
+          const scale=near*Math.sqrt(Math.sin(Math.PI*u))*(level===3?1.24:1);
+          dot.s=[scale,scale,scale];dot.tint=n%3?tint:[1,1,1];
+        });
         pod.visible=type!=null&&!garden.remaining(a,i,now);
         const pulse=still?0:Math.sin(t*1.9+i);
         if(pod.visible){
@@ -668,7 +746,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
           root.visible=(type>=6?type-3:type)===j;if(!root.visible)return;
           if(extra){extra.visible=type>=6;extra.r[1]=still?0:-t*.64}
           const v=garden.progress(p,now),scale=.18+.82*Math.min(1,v*1.42);
-          root.s=[Math.sqrt(scale),scale,Math.sqrt(scale)];root.r[2]=pulse*.034;
+          root.s=[Math.sqrt(scale),scale,Math.sqrt(scale)];root.r[2]=pulse*.034-lean*dx;root.r[0]=lean*dz;
           crown.visible=v>.52;const open=.13+.87*Math.max(0,(v-.52)/.48);
           const lit=(s.poolTone||0)===garden.tone[type];
           crown.s=[open,open,open];crown.r[1]=still?0:t*(j===2?.63:.11);
@@ -912,7 +990,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       n.s=[1,1,.61];spill.push(n);}
     const grow=conservatory(G,R);
     for(const z of [13.05,19.2]){G.box(R,21.5,.43,z,6.6,.86,.83,"#687e78");G.box(R,21.5,.91,z,6.68,.13,.98,"#a5b9b0");
-      for(let i=0;i<8;i++){const x=18.55+i*.83;G.box(R,x,.99,z,.70,.12,.76,"#4a514e");if(i%3===0)plant(G,R,x,1.05,z,.65,i+z,false);}}
+      for(let i=0;i<8;i++){const x=18.55+i*.83;G.box(R,x,.99,z,.70,.12,.76,"#4a514e");}}
     for(const [x,z,seed] of [[16.4,13.2,5],[17,19.3,2],[25.5,19.2,3]])plant(G,R,x,.01,z,1.15,seed,true);
     // Lance's future archive and instrument bay: working surfaces and lighting, empty for later lore props.
     table(22,2.675,5.6,1.15,1.13);table(24.475,6.275,1.95,2.15,1.06);
@@ -943,6 +1021,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       // Software fallback only: upstairs floor precedes interior furniture in painter order.
       // Exterior/ground views keep true depth sorting. WebGL uses normal depth everywhere.
       const deck=window.bedroomStereo,up=b.upperDeck;
+      window.Rosewater?.update(up.rosewater,t,still,s);
       up.lights.visible=!!deck?.loaded;
       up.tape.visible=!!(deck?.loaded||deck?.phase==="insert");
       up.tape.p[2]=deck?.phase==="eject"||deck?.phase==="insert"?-.68:-.446;

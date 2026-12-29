@@ -76,7 +76,7 @@
   function foundry(tray,r=0,result=null){
     const g=TuesdayCoast.garden,a=g.data(state),[x,y]=g.pairs[r],light=state.poolTone||0;
     const name=k=>g.kinds[k][0],hue=k=>g.kinds[k][2];
-    page("foundry","CG–BOT02   /   COONGLOVE & GLASS","The Botanical Foundry",()=>openGarden(tray));
+    page("foundry","CG–BOT03   /   COONGLOVE & GLASS","The Botanical Foundry",()=>openGarden(tray));
     const strip=el("div",null,"cross-strip");
     for(let j=0;j<3;j++){
       const [l,m]=g.pairs[j],b=btn(name(l)+" × "+name(m),()=>foundry(tray,j),"cross-pair");
@@ -126,7 +126,7 @@
   function openGarden(i,moving=-1,message=""){
     const g=TuesdayCoast.garden,a=g.data(state),label=j=>(j<8?"A":"B")+(j%8+1);
     const plant=a.beds[i],fixed=g.parent(i),id=fixed>=0?fixed:plant?.kind;
-    page("garden","CG–BOT02   /   COONGLOVE & GLASS","The Living Conservatory");
+    page("garden","CG–BOT03   /   COONGLOVE & GLASS","The Living Conservatory");
     const perform=(op,k,reply)=>{
       if(!g.act(a,i,op,k))return openGarden(i,-1,"Check the tray and seed count.");
       save();openGarden(op==="move"?k:i,-1,reply);
@@ -163,12 +163,41 @@
       head.style.color=g.kinds[id][2];
       p(g.kinds[id][1],"muted");
     }
+    const friend=g.bond(a,i);
+    if(friend){
+      const stage=g.phase(friend),box=el("div",null,"care-note");
+      box.style.setProperty("--glint",friend.light<0?g.kinds[id][2]:TuesdayCoast.poolHex[friend.light]);
+      box.append(el("small","FIJI’S NOTES   /   "+g.phases[stage]+(stage?"   ·   "+TuesdayCoast.poolNames[friend.light]:"")));
+      const voice=[
+        "I wonder how long I’d have to stand still for it to notice me.",
+        "I changed the light. It kept the color we met in.",
+        ["Little beads of light gather on my side of the tray.","The little sparks go around twice before they settle.","It’s raining upward. Only on my side of the glass."][friend.style],
+        ["One drop made it all the way to my sleeve today.","I held my hand out. The little spiral wound around my wrist.","I stepped back and the stars followed me to the edge of the bench."][friend.style]
+      ];
+      box.append(el("p",voice[stage]));
+      const rowName=el("div",null,"bot-row"),input=el("input");
+      input.value=friend.name;input.maxLength=22;input.placeholder="Nickname";input.setAttribute("aria-label","Plant nickname");
+      const rename=()=>{friend.name=g.nickname(input.value);save();openGarden(i,-1,friend.name?"Fiji calls this one "+friend.name+".":"Nickname cleared.")};
+      input.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();rename()}};
+      rowName.append(input,btn("Save name",rename));
+      box.append(rowName,el("small",stage===3?"At home · "+g.styles[friend.style]+" greeting":"Choose View garden and stand beside this tray. Time together adds up across visits."));
+      body.append(box);
+      if(friend.name)head.textContent=label(i)+"   /   "+friend.name+" · "+g.kinds[id][0];
+    }else if(a.resting.length){
+      const rest=el("div",null,"care-note");
+      rest.append(el("small","RESTING SEEDS   /   Replant with memories intact"));
+      a.resting.forEach(({kind,care},j)=>rest.append(btn((care.name||g.kinds[kind][0])+" · "+g.phases[g.phase(care)],()=>perform("wake",j,"Back in the light."))));
+      body.append(rest);
+    }
     const status=p("","small"),row=el("div",null,"bot-row");body.append(row);
     const take=btn("Collect seed",()=>perform("take",null,"Seed tucked away. Select a + tray to plant it."),"primary");
     const mist=btn("Mist · 30s boost",()=>perform("mist",null,"A little Moonpool water. Growth advanced by 30 seconds."));
     if(id!=null)row.append(take);
     if(plant){
       row.append(mist,btn("Move / swap",()=>openGarden(i,i)),btn("Return to seed",()=>{
+        if(friend.name||friend.seconds){
+          row.replaceChildren(btn("Rest as seed · keep memories",()=>perform("rest",null,"Select a + tray to replant your resting seed.")),btn("Cancel",()=>openGarden(i)));return;
+        }
         row.replaceChildren(btn("Reset growth and recover seed",()=>perform("return",null,"Seed returned.")),btn("Cancel",()=>openGarden(i)));
       }));
     }
@@ -298,7 +327,10 @@
   }
   function ensureExplorer(){
     if(explorer)return;
-    explorer=window.TuesdayExplorer.create(world,{near:setNearby,moved,ride:rideHUD,covered:()=>panel.open,film(points){const film=$("receiver-film");if(!film)return;const active=speech?.lines[0]?.[1]==="WAIT WAIT WAIT."&&speech.i<6;if(!active||!points){film.hidden=true;return;}const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;if(w<80||h<25){film.hidden=true;return;}film.style.left=x+"px";film.style.top=y+"px";film.style.width=w+"px";film.style.height=h+"px";film.style.clipPath="polygon("+points.map(([a,b])=>`${(a-x)/w*100}% ${(b-y)/h*100}%`).join(",")+")";film.hidden=false;},deck(point){const b=$("deck-target");const allowed=inGame&&state.room==="quay"&&state.receiverInteractionUnlocked&&!state.transmissionCaptured&&!panel.open&&!deckPending&&!transition&&state.x>12.9&&Math.hypot(state.x-15.15,state.z+5.75)<2.6&&(!speech||(speech.choices&&speech.i===speech.lines.length-1));b.hidden=!allowed||!point;if(!b.hidden){b.style.left=point.x+"px";b.style.top=point.y+"px";}},signal(){
+    explorer=window.TuesdayExplorer.create(world,{near:setNearby,moved,care(e){
+      save();
+      if(e.changed)toast(e.name+[""," remembers the light."," is reaching toward Fiji."," feels at home."][e.stage]);
+    },ride:rideHUD,covered:()=>panel.open,film(points){const film=$("receiver-film");if(!film)return;const active=speech?.lines[0]?.[1]==="WAIT WAIT WAIT."&&speech.i<6;if(!active||!points){film.hidden=true;return;}const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;if(w<80||h<25){film.hidden=true;return;}film.style.left=x+"px";film.style.top=y+"px";film.style.width=w+"px";film.style.height=h+"px";film.style.clipPath="polygon("+points.map(([a,b])=>`${(a-x)/w*100}% ${(b-y)/h*100}%`).join(",")+")";film.hidden=false;},deck(point){const b=$("deck-target");const allowed=inGame&&state.room==="quay"&&state.receiverInteractionUnlocked&&!state.transmissionCaptured&&!panel.open&&!deckPending&&!transition&&state.x>12.9&&Math.hypot(state.x-15.15,state.z+5.75)<2.6&&(!speech||(speech.choices&&speech.i===speech.lines.length-1));b.hidden=!allowed||!point;if(!b.hidden){b.style.left=point.x+"px";b.style.top=point.y+"px";}},signal(){
       if(record("signal")){S.chime();toast("Warm-up signal · Sticky Ghosts Arcade");}
     },holo(info){clawAuto();clawHolo?.frame(info);},echoHolo(cam){echoAuto(cam);}});
     world.addEventListener("pointerdown",e=>{if(!clawHolo||!clawHolo.invite())return;if(clawHolo.hit(e)){e.preventDefault();e.stopImmediatePropagation();}},true);
@@ -347,19 +379,20 @@
     if(new URLSearchParams(location.search).get("cgPreview")==="1")setupCGPreview();
 
     if(storeFailed)toast("Session memory only · This browser can hold Fiji’s Tuesday while this tab stays open.");
-    else if(fresh&&new URLSearchParams(location.search).get("cgPreview")==="1")toast("E · Open the seed trays. Choose a ROOT plant to collect a seed.");
+    else if(fresh&&new URLSearchParams(location.search).get("cgPreview")==="1")toast("Back from the skatepark. The bedroom is upstairs.");
     else if(fresh)toast("Fiji steps over the loose tile by habit. The arcade’s warm-up chime is flat again.");
     else toast("Memory loaded · "+D.rooms[s.room].name);
   }
   function setupCGPreview(){
     if($("cg-preview-tools"))return;
     const row=el("div",null,"cg-preview-tools");row.id="cg-preview-tools";
-    const label=el("span","CG–BOT02 · CONSERVATORY");row.append(label);
+    const label=el("span","CG–MEM01B · ROSEWATER");row.append(label);
     const poses=[
       ["Cove overview","quay","ground",57.5,12.5,-2.05,{eye:[98,22,2],look:[72,4.2,22],fov:.94,hideActor:true}],
       ["Atelier","coonglove","ground",59.4,19.21,-Math.PI/2],
       ["Stair foot","coonglove","ground",81.9,23.5,-Math.PI/2],
       ["Bedroom","coonglove","residence",77,20.3,Math.PI/2],
+      ["Flower shelf","coonglove","residence",71.55,22.05,Math.PI/2],
       ["Balcony","coonglove","balcony",77,13.4,0],
       ["Moon Pool","coonglove","ground",64.85,29.71,-Math.PI/2],
       ["Glass doors","coonglove","pool",80.5,29.71,-Math.PI/2],
@@ -368,7 +401,7 @@
       ["Growing bay","coonglove","ground",76.55,28.03,0],
     ];
     for(const [name,room,surface,x,z,yaw,shot] of poses){
-      const b=btn(name,()=>{if(!inGame||panel.open||speech||transition)return;state.room=room;state.cgSurface=surface;state.x=x;state.z=z;state.yaw=state.face=yaw;changeRoom(room,null,true);explorer.cinematic(shot||null);world.focus({preventScroll:true});});
+      const b=btn(name,()=>{if(!inGame||panel.open||speech||transition)return;if(name==="Flower shelf"&&!state.rooms.includes("freeride"))state.rooms.push("freeride");state.room=room;state.cgSurface=surface;state.x=x;state.z=z;state.yaw=state.face=yaw;changeRoom(room,null,true);explorer.cinematic(shot||null);world.focus({preventScroll:true});});
       row.append(b);
     }
     row.append(btn("Stereo",()=>{if(inGame&&state.room==="coonglove"&&state.cgSurface==="residence"&&!panel.open&&!speech)openStereo();else toast("Visit the bedroom first.")}));
@@ -581,10 +614,71 @@
   window.addEventListener('blur',leaveDance);document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveDance()});
   window.addEventListener('keydown',e=>{if(!dance)return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){if(e.key===' ')tapDance();else if(['escape','e'].includes(e.key.toLowerCase()))leaveDance()}},true);
 
+  // CG–MEM01B. The exact foundry specimen remains on the built-in shelf.
+  let rosewaterView=null,rosewaterLight=1;
+  function openRosewater(){
+    if(!window.Rosewater?.near(state))return;
+    const first=!Rosewater.discovered(state);
+    if(first){say([["Fiji","Wait... was that there earlier?"],["Fiji","How did I just walk past this?"]],{end:()=>{if(inGame&&Rosewater.ready(state))inspectRosewater(true)}});return}
+    inspectRosewater(false);
+  }
+  function inspectRosewater(first){
+    const flower=Rosewater,rendererAPI=window.GlassRender;
+    if(!rendererAPI)return;
+    if(first)record("rosewater");
+    page("rosewater","COONGLOVE & GLASS   /   CG–MEM01B","The Pink Glass Flower");
+    const stage=el("div",null,"rosewater-stage");
+    if(!rosewaterView){
+      let canvas=el("canvas");const render=rendererAPI.create(canvas);canvas=render.canvas||canvas;
+      canvas.tabIndex=0;canvas.setAttribute("aria-label","Rosewater glass flower. Drag or press arrows to inspect, scroll or plus and minus to zoom.");
+      render.update(window.GlassMesh.flower(flower.params));rosewaterView={canvas,render};
+    }
+    const {canvas,render}=rosewaterView;stage.append(canvas);
+    const controls=el("div",null,"rosewater-lights");
+    const buttons=rendererAPI.lights.map((v,i)=>{
+      const b=btn(v.name,()=>{rosewaterLight=i;paint();},"");controls.append(b);return b
+    });
+    stage.append(controls);body.append(stage);
+    let yaw=-.21,pitch=.25,zoom=1,drag=null;
+    function paint(){
+      if(!stage.isConnected)return;
+      const rect=stage.getBoundingClientRect(),w=Math.max(1,Math.floor(rect.width*(render.kind==="WebGL"?1.3:1))),h=Math.max(1,Math.floor(rect.height*(render.kind==="WebGL"?1.3:1)));
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+      render.draw(rendererAPI.camera(yaw,pitch,zoom,w,h),flower.params,rendererAPI.lights[rosewaterLight]);
+      stage.dataset.light=rosewaterLight;buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===rosewaterLight)));
+    }
+    const limit=(x,a,b)=>Math.max(a,Math.min(b,x));
+    function scale(n){zoom=limit(zoom*n,.60,2.4);paint()}
+    canvas.onpointerdown=e=>{if(e.button!==0)return;canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,e.pointerId]};
+    canvas.onpointermove=e=>{if(!drag||e.pointerId!==drag[2])return;yaw-=(e.clientX-drag[0])*.009;pitch=limit(pitch+(e.clientY-drag[1])*.009,-1.36,1.36);drag=[e.clientX,e.clientY,e.pointerId];paint()};
+    canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>drag=null;
+    canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0017))};
+    canvas.onkeydown=e=>{
+      switch(e.key){case"ArrowLeft":case"a":yaw+=.13;break;case"ArrowRight":case"d":yaw-=.13;break;case"ArrowUp":case"w":pitch=limit(pitch+.12,-1.36,1.36);break;case"ArrowDown":case"s":pitch=limit(pitch-.12,-1.36,1.36);break;case"+":case"=":scale(1.1);break;case"-":scale(1/1.1);break;default:return}
+      e.preventDefault();paint();
+    };
+    const row=el("div",null,"rosewater-controls");
+    row.append(btn("−",()=>scale(1/1.12)),btn("+",()=>scale(1.12)),btn("Reset view",()=>{yaw=-.21;pitch=.25;zoom=1;paint()}));body.append(row);
+    p("Drag to turn · Scroll to inspect closer · Change the light","small");
+    p(first?"“Oh… look at the little bubbles in it.”":"A hand-formed sculpture in creamy pink glass. Tiny bubbles and ripples catch the light.");
+    body.append(btn("Leave it on the shelf",()=>{
+      closePanel();
+      if(first)say([["Fiji","It's so pretty."],["Fiji","I think I'll leave it right here."]]);
+    },"primary"));
+    let size="";
+    function frameView(){
+      if(section!=="rosewater"||!panel.open)return;
+      const next=stage.clientWidth+"/"+stage.clientHeight;
+      if(size!==next){size=next;paint()}
+      gameFrame=requestAnimationFrame(frameView);
+    }
+    frameView();
+  }
   function interact(){
     if(panel.open||speech||transition||deckPending||!inGame||clawOpen)return;
     if(clawHolo&&clawHolo.invite()){playClaw();return;}
     const o=nearby[nearIndex];if(!o)return;
+    if(o.id==="rosewater")return openRosewater();
     if(o.id.startsWith("botTray"))return openGarden(Number(o.id.slice(7)));
     if(o.id==="poolSwitch")return cyclePool();
     if(o.id==="lanceStereo")return openStereo();
@@ -1116,8 +1210,8 @@
   // Dedicated architectural playtest card: never overwrites a normal story memory.
   function cgArchitectStart(){
     if(new URLSearchParams(location.search).get("cgPreview")!=="1")return null;
-    const s=Memory.fresh();s.room="coonglove";s.cgSurface="ground";s.x=76.55;s.z=28.03;s.yaw=s.face=0;
-    s.cg001.stage="complete";s.coonglove.accessUnlocked=true;s.coonglove.firstVisitComplete=true;s.coonglove.discovered=true;s.weatherCleared=true;s.rooms=["quay","coonglove"];return s;
+    const s=Memory.fresh();s.room="coonglove";s.cgSurface="ground";s.x=81.9;s.z=23.5;s.yaw=s.face=-Math.PI/2;
+    s.cg001.stage="complete";s.coonglove.accessUnlocked=true;s.coonglove.firstVisitComplete=true;s.coonglove.discovered=true;s.weatherCleared=true;s.rooms=["quay","coonglove","freeride"];return s;
   }
   // Local test shortcut only (127.0.0.1 / localhost): ?arcade=1 starts in the arcade
   // in front of the claw machine with the storm active so the roof rain plays.

@@ -1,0 +1,70 @@
+/* CG-MEM01B • A unique artifact. Design locked from Fiji's selected specimen. */
+window.Rosewater=(()=>{
+ "use strict";
+ const M=window.GlassMesh;
+ const design={
+  "format": "AngelMech.CG-MEM01A",
+  "version": 1,
+  "specimen": 0,
+  "chosen": 0,
+  "light": 1,
+  "parameters": {
+    "name": "Rosewater",
+    "note": "A tender, hand-formed bloom. Five broad petals cradle a small blush center.",
+    "petals": 7,
+    "length": 0.98,
+    "width": 1.08,
+    "curl": 0.3,
+    "point": 0.1,
+    "asym": 0.4,
+    "ripple": 0.43,
+    "tilt": 56,
+    "layers": 2,
+    "facets": 0.27,
+    "clear": 0.66,
+    "irid": 0.72,
+    "flaws": 0.75,
+    "hue": 337
+  }
+};
+ const params=Object.freeze(M.sanitize(design.parameters,M.presets[0]));
+ const location=Object.freeze({x:70.39,z:22.05,y:4.6+1.85+.0475,scale:.278});
+ const ready=s=>s.room==="coonglove"&&s.cgSurface==="residence"&&s.coonglove?.firstVisitComplete&&(s.rooms||[]).includes("freeride");
+ const near=s=>ready(s)&&Math.hypot(s.x-location.x,s.z-location.z)<=1.95;
+ const discovered=s=>(s.entries||[]).includes("rosewater");
+ const D=window.TuesdayDisc;
+ if(D)D.entries.rosewater=["The Pink Glass Flower","there was a pink glass flower on the shelf upstairs. why didn't i notice it before?"];
+ // A lower-resolution version of the same petal surface for the PS1 world. Full
+ // geometry and the foundry shader are retained for close inspection.
+ function make(G,parent){
+  const g=G.group(parent,location.x-58,location.y+.278,location.z-13.71);
+  g.dynamic=true;g.r[1]=Math.PI/2;g.s=[location.scale,location.scale,location.scale];
+  const models=M.flower(params,.48),petals=[];
+  const base=(n,j)=>{
+   const x=n.p[j*3],y=n.p[j*3+1],z=n.p[j*3+2],normal=n.n.slice(j*3,j*3+3),e=n.edge[j];
+   const phase=normal[0]*.65+normal[1]*.21+normal[2]*.34+x*.14+y*.16;
+   return n.c.slice(j*3,j*3+3).map((t,k)=>Math.max(0,Math.min(1,t*.78+.13+(.5+.5*Math.cos(6.283*(phase+k/3)))*params.irid*(.18+.23*e))));
+  };
+  for(const model of models){
+   const petal=model.label.startsWith("Petal "),shell=G.group(g);shell.dynamic=petal;
+   if(petal){shell.opacity=.80;petals.push(shell)}
+   const options={glow:petal?.42:model.label.includes("bubble")?.76:.3,vertexColors:Array.from({length:model.p.length/3},(_,j)=>base(model,j))};
+   G.tri(shell,model.p,"#fbd5e9",options);
+  }
+  // A tiny transparent-looking holder supports the deliberately bent stem.
+  G.cylinder(parent,location.x-58,location.y+.012,location.z-13.71,.142,.153,.024,12,"#dec9dd",{glow:.15});
+  return {g,petals};
+ }
+ function update(model,t,still,s){
+  if(!model)return;
+  // No autonomous growth or movement. A restrained tint changes with view and
+  // the actual Moonpool color, suggesting incident reflected light.
+  const hue=window.TuesdayCoast?.poolColours?.[s.poolTone||0]||[.4,1,.92];
+  const angle=Math.atan2(s.x-location.x,s.z-location.z);
+  for(let i=0;i<model.petals.length;i++){
+   const v=.5+.5*Math.cos(angle*1.9+i*.77);
+   model.petals[i].tint=[1.02+.12*v+.11*hue[0],.97+.20*v+.10*hue[1],1.03+.13*(1-v)+.10*hue[2]];
+  }
+ }
+ return {design,params,location,ready,near,discovered,make,update}
+})();

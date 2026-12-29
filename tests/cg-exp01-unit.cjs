@@ -7,7 +7,8 @@ const store={};global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>sto
 global.document={createElement:()=>createCanvas(256,128),addEventListener(){},getElementById:()=>null,hidden:false};
 global.addEventListener=()=>{};global.matchMedia=()=>({matches:false});global.ResizeObserver=class{observe(){}};
 global.requestAnimationFrame=f=>{next=f;return 1;};global.cancelAnimationFrame=()=>{};
-for(const f of ['data/disc.js','coast-geometry.js','expansion.js','engine.js','models.js','environments.js','jelly.js'])load(f);
+global.GlassMesh=require('../mesh.js');
+for(const f of ['data/disc.js','rosewater.js','coast-geometry.js','expansion.js','engine.js','models.js','environments.js','jelly.js'])load(f);
 global.HoverboardPhysics=require('../mobility/hoverboard-physics.js');global.RooftopCourse=require('../mobility/rooftop-course.js');global.NacreBoardFoundry=require('../mobility/nacre-board-foundry.js');
 for(const f of ['mobility/sign-art.js','promenade.js','mobility/integration.js','memory.js','explorer.js'])load(f);
 const C=TuesdayCoast,A=C.A,M=TuesdayMemory,G=Tuesday3D,Mob=TuesdayMobility;
@@ -90,3 +91,14 @@ console.log('PASS greenhouse spawn, tray prompt, saves and legacy card');
 s.garden=C.garden.read({bag:[3,4,5]});C.garden.cross(s.garden,0,2,1,()=>0);C.garden.act(s.garden,1,"sow",8);
 C.garden.cross(s.garden,1,2,1,()=>.98);
 M.save(s);assert.deepEqual(M.readCard().garden,s.garden);console.log('PASS discovery journal, rare tray and chance counter persist');
+s.x=76.55;s.z=28.03;s.poolTone=1;explorer.setRoom(s);
+for(let n=0;n<160;n++)tick();
+assert.equal(C.garden.phase(s.garden.roots[0]),1);
+assert.equal(s.garden.roots[0].light,1);
+assert.equal(s.garden.roots[3].seconds,0);
+explorer.setBlocked(true);for(let n=0;n<70;n++)tick();
+assert.equal(s.garden.roots[0].seconds,5);explorer.setBlocked(false);
+M.save(s);assert.deepEqual(M.readCard().garden,s.garden);
+console.log("PASS active proximity, root recognition, menu pause and light memory");
+
+const roseState=M.fresh();roseState.room="coonglove";roseState.cgSurface="residence";roseState.coonglove.firstVisitComplete=true;roseState.x=71.55;roseState.z=22.05;assert(!Rosewater.near(roseState));roseState.rooms.push("freeride");assert(Rosewater.near(roseState));assert(!Rosewater.discovered(roseState));roseState.entries.push("rosewater");assert(Rosewater.discovered(roseState));assert.deepEqual(Rosewater.params,GlassMesh.sanitize(JSON.parse(src("data/CG-MEM01A-Rosewater.json")).parameters,GlassMesh.presets[0]));console.log("Rosewater selection and return gate passed");

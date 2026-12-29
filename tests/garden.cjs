@@ -21,7 +21,7 @@ const state={room:'coonglove',cgSurface:'ground',x:76.55,z:28.03};
 assert.equal(g.nearest(state),0);assert.equal(g.nearest({...state,cgSurface:'pool'}),-1);
 let gameFrame=0,all=[],section='garden',panel={open:true},count=0;
 const save=()=>count++,requestAnimationFrame=()=>1,closePanel=()=>{},page=()=>all=[];
-function el(tag,text,cls){const b={text,cls,style:{setProperty(){}},classList:{toggle(){}},append(...nodes){this.lastChild=nodes.at(-1)},setAttribute(){},replaceChildren(){}};all.push(b);return b}
+function el(tag,text,cls){const b={tag,text,cls,style:{setProperty(){}},classList:{toggle(){}},append(...nodes){this.lastChild=nodes.at(-1)},setAttribute(){},replaceChildren(){}};all.push(b);return b}
 const p=t=>el('p',t),btn=(t,click,cls)=>Object.assign(el('button',t,cls),{click}),body=el('div');
 const src=fs.readFileSync(__dirname+'/../interface.js','utf8');
 eval(src.slice(src.indexOf('  function openGarden('),src.indexOf('  function cyclePool('))+';openGarden(0)');
@@ -58,3 +58,28 @@ eval(src.slice(src.indexOf('  function foundry('),src.indexOf('  function cycleP
 click('Light · Tide Mint');click('Cross seeds');assert.equal(state.garden.bag[3],1);assert(state.garden.known[0]);
 click('Choose a seed for A2');hit(all.find(b=>b.text?.includes('Pearl Parasol ×')));assert.equal(state.garden.beds[1].kind,3);
 console.log('PASS migration, all recipes, bonus rates, guaranteed seed, propagation and foundry controls');
+const careState={room:"coonglove",cgSurface:"ground",x:77.38,z:28,poolTone:2,garden:g.read({bag:[2]})};
+const visit=g.companion(),beds=careState.garden;
+for(const i of [1,2])assert(g.act(beds,i,'sow',0));
+const one=g.bond(beds,1),two=g.bond(beds,2);
+assert.notEqual(one.style,two.style);
+const wait=n=>{for(let i=0;i<n*8;i++)visit(careState,.125)};
+wait(5);assert.equal(one.light,2);assert.equal(two.light,-1);
+careState.cgSurface="residence";wait(60);assert.equal(one.seconds,5);
+careState.cgSurface="ground";careState.poolTone=1;wait(20);assert.equal(g.phase(one),2);
+assert.equal(one.light,2);assert.equal(two.seconds,0);
+one.name="Lumi";assert(g.act(beds,1,'move',2));assert.equal(g.bond(beds,2),one);
+careState.x=78.21;wait(35);assert.equal(g.phase(one),3);
+assert(!g.act(beds,2,'return'));assert(g.act(beds,2,'rest'));assert(!g.act(beds,2,'rest'));
+const loaded=g.read(JSON.parse(JSON.stringify(beds)),Date.now()+4e9);
+assert.equal(loaded.resting.length,1);assert.equal(loaded.bag[0],0);
+assert(!g.act(loaded,1,'wake',0));assert(g.act(loaded,4,'wake',0));
+assert.deepEqual(g.bond(loaded,4),one);assert(!g.act(loaded,5,'wake',0));
+assert.deepEqual(g.bond(loaded,1),two);
+const migrated=g.read({beds:[null,{kind:0,start:now-45000}]});
+assert.equal(g.phase(g.bond(migrated,1)),0);assert.equal(g.progress(migrated.beds[1],now),.5);
+assert.equal(g.phase(g.bond(migrated,0)),0);
+tray(1);all.find(b=>b.tag==='input').value='  Mica  ';click('Save name');assert.equal(state.garden.beds[1].care.name,'Mica');
+click('Return to seed');click('Rest as seed · keep memories');click('Mica · New acquaintance');
+assert.equal(state.garden.beds[1].care.name,'Mica');
+console.log('PASS same-species independence, stages, swap, rest, replant, migration, nickname controls');
