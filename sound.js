@@ -3,7 +3,7 @@
 window.TuesdaySound = (() => {
   let context, master, dialogueBus, ambienceBus, air, breeze, surfGain, room, music, muted = true, scene = "quay", storm=false, step=0;
   let deckBus=null, deckBootEnd=0;
-  let coastal=null, coastalDuck=null, surfFilter=null;
+  let coastal=null, coastalDuck=null, surfFilter=null, listenerState={room:"quay",cgSurface:"ground"};
   let roofRainGain=null, roofRainFilter=null, roofTapGain=null, roofTapFilter=null;
   let audioRequested=false, voiceGeneration=0, quietDucked=false;
   let thunderBuffer,stormClock=0,carrierA,carrierB,carrierGain,lineCount=0,voiceLine=null,scoreStep=0;
@@ -19,7 +19,7 @@ window.TuesdaySound = (() => {
     ambienceBus=context.createGain();ambienceBus.gain.value=1;ambienceBus.connect(master);
     // The Coastal Symphony has its own gentle duck so dialogue never buries the coast.
     coastalDuck=context.createGain();coastalDuck.gain.value=1;coastalDuck.connect(master);
-    if(window.TuesdayCoastal?.attach)coastal=window.TuesdayCoastal.attach(context,coastalDuck);
+    if(window.TuesdayCoastal?.attach){coastal=window.TuesdayCoastal.attach(context,coastalDuck);coastal.setListener(listenerState);}
     const buffer = context.createBuffer(1, context.sampleRate * 4, context.sampleRate);
     const samples = buffer.getChannelData(0);
     let last = 0;
@@ -118,15 +118,16 @@ window.TuesdaySound = (() => {
   function tuneSurf(){
     if(!context||!surfGain)return;
     const presence=coastal?Math.max(0,Math.min(1,coastal.presence())):0;
-    const base=outside()?levels.environment*(storm?1.32:1.1):scene==="coonglove"?levels.environment*.10:0;
+    const base=outside()?levels.environment*(storm?1.32:1.1):scene==="coonglove"?levels.environment*(homeOutside()? .72:.34):0;
     surfGain.gain.setTargetAtTime(base*(1-.78*presence),context.currentTime,.4);
   }
+  const homeOutside=()=>listenerState.room==="coonglove"&&(["balcony","stair"].includes(listenerState.cgSurface)||listenerState.cgSurface==="pool"&&listenerState.x>84);
   let tapeOn=false;
   function tune() {
     if (!context) return;
     const t = context.currentTime;
     air.frequency.setTargetAtTime(outside()?(storm?2500:1550):480,t,.3);
-    if(surfFilter)surfFilter.frequency.setTargetAtTime(scene==="coonglove"?420:(storm?2500:2100),t,.25);
+    if(surfFilter)surfFilter.frequency.setTargetAtTime(scene==="coonglove"&&!homeOutside()?650:(storm?2500:2100),t,.25);
     room.gain.setTargetAtTime((outside()?.009:.04)*levels.environment,t,.3);
     breeze.gain.setTargetAtTime(levels.environment*(outside()?(storm?.29:.07):.40),t,.15);tuneSurf();
     if(roofRainGain){
@@ -138,7 +139,7 @@ window.TuesdaySound = (() => {
     music.gain.setTargetAtTime(tapeOn?0:(scene==="shop"||scene==="upstairs"||scene==="merch")?levels.music:levels.music*.62,t,.55);
     master.gain.setTargetAtTime(muted?0:levels.volume*.40,t,.025);
     dialogueBus.gain.setTargetAtTime(5.5*(levels.dialogueVolume??.85),t,.025);
-    if(coastal){coastal.setLevels(tapeOn?0:levels.music,levels.environment);coastal.setEnabled(!muted&&audioRequested);}
+    if(coastal){coastal.setLevels(tapeOn?0:levels.music,levels.environment,muted?0:levels.volume*.40);coastal.setEnabled(!muted&&audioRequested);}
   }
   function stopVoice(){voiceGeneration++;try{window.speechSynthesis?.cancel();}catch{} if(context&&voiceLine){voiceLine.gain.setTargetAtTime(0,context.currentTime,.015);voiceLine=null;}if(context&&quietDucked){const now=context.currentTime;ambienceBus.gain.cancelScheduledValues(now);ambienceBus.gain.setTargetAtTime(1,now,.18);quietDucked=false;}if(context&&coastalDuck){const now=context.currentTime;coastalDuck.gain.cancelScheduledValues(now);coastalDuck.gain.setTargetAtTime(1,now,.18);}}
   function pip(hz,duration=.09,offset=0,type="sine",amount=.045,bus=dialogueBus){
@@ -278,13 +279,19 @@ window.TuesdaySound = (() => {
     g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.14*levels.environment,t+.2);g.gain.exponentialRampToValueAtTime(.0001,t+1.1);
     n.connect(f);f.connect(g);g.connect(master);n.start();n.onended=()=>{n.disconnect();f.disconnect();g.disconnect()};
   }
-  return {glassSlide,tape(v){tapeOn=v;tune()},echoTrack,quietVoice,porcelainChime,stopVoice,dialogue,voiceStyle,carrier,enable,deckBeep,stopDeckBeep,preview(style){return chatter("???","A little higher. The intervals repeat.",style);},select(){pip(840,.065,0,"sine",.045);},
+  return {glassSlide,tape(v){v=!!v;if(tapeOn!==v){tapeOn=v;tune()}},echoTrack,quietVoice,porcelainChime,stopVoice,dialogue,voiceStyle,carrier,enable,deckBeep,stopDeckBeep,preview(style){return chatter("???","A little higher. The intervals repeat.",style);},select(){pip(840,.065,0,"sine",.045);},
     async toggle() {
       return enable(muted);
     },
-    debug() { return {scene,storm,roofRain:roofRainGain?.gain.value??0,roofCutoff:roofRainFilter?.frequency.value??0,roofTaps:roofTapGain?.gain.value??0,roofTapCutoff:roofTapFilter?.frequency.value??0,roofRainReady:!!roofRainGain,roofTapsReady:!!roofTapGain}; },
+    debug() { return {scene,storm,muted,contextState:context?.state||"none",tapeOn,listener:{...listenerState},surfGain:surfGain?.gain.value??0,masterGain:master?.gain.value??0,roofRain:roofRainGain?.gain.value??0,roofCutoff:roofRainFilter?.frequency.value??0,roofTaps:roofTapGain?.gain.value??0,roofTapCutoff:roofTapFilter?.frequency.value??0,roofRainReady:!!roofRainGain,roofTapsReady:!!roofTapGain}; },
     setScene(value) { if(scene!==value){scene=value;scoreStep=0;stormClock=0;} tune(); },
-    setListener(state) { if(coastal&&state&&state.room) coastal.setListener(state); },
+    setListener(state) {
+      if(!state?.room)return;
+      const changed=listenerState.room!==state.room||listenerState.cgSurface!==state.cgSurface||homeOutside()!==(state.room==="coonglove"&&(["balcony","stair"].includes(state.cgSurface)||state.cgSurface==="pool"&&state.x>84));
+      listenerState={room:state.room,x:state.x,z:state.z,cgSurface:state.cgSurface,mobility:{station:state.mobility?.station}};
+      if(coastal)coastal.setListener(listenerState);
+      if(changed)tune();
+    },
     setStorm(value) {if(storm!==!!value)stormClock=0;storm=!!value;tune();},
     setLevels(value) { levels=value;if(!levels.signalVoice||!levels.volume)stopVoice();if(!levels.volume||levels.dialogueSounds===false||!levels.dialogueVolume)stopDeckBeep();tune(); },
     chime() {

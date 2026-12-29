@@ -1,8 +1,9 @@
 // Local-file audio fallback. Browsers block fetch() on file:// pages, so the
 // downloadable build carries assets/local-audio.js with base64 copies of the
 // Coastal Symphony stems, skatepark tracks and UFO sample, plus
-// assets/local-audio-echo.js with the ten EchoDDT tracks. The EchoDDT pack is
-// a second script that loads only when an assets/echo-ddt/ key is read. Web
+// Optional legacy assets/local-audio-echo.js can still be read by older code.
+// The current offline radio streams the bundled EchoDDT MP3s directly via a
+// native audio element, so that large duplicated pack is not required. Web
 // builds keep using normal fetch() and never load either pack.
 window.TuesdayLocalAudio = (() => {
   "use strict";

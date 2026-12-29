@@ -8,7 +8,7 @@ global.document={createElement:()=>createCanvas(256,128),addEventListener(){},ge
 global.addEventListener=()=>{};global.matchMedia=()=>({matches:false});global.ResizeObserver=class{observe(){}};
 global.requestAnimationFrame=f=>{next=f;return 1;};global.cancelAnimationFrame=()=>{};
 global.GlassMesh=require('../mesh.js');
-for(const f of ['data/disc.js','rosewater.js','coast-geometry.js','expansion.js','engine.js','models.js','environments.js','jelly.js'])load(f);
+for(const f of ['data/disc.js','rosewater.js','recognition.js','evening.js','coast-geometry.js','expansion.js','engine.js','models.js','environments.js','jelly.js'])load(f);
 global.HoverboardPhysics=require('../mobility/hoverboard-physics.js');global.RooftopCourse=require('../mobility/rooftop-course.js');global.NacreBoardFoundry=require('../mobility/nacre-board-foundry.js');
 for(const f of ['mobility/sign-art.js','promenade.js','mobility/integration.js','memory.js','explorer.js'])load(f);
 const C=TuesdayCoast,A=C.A,M=TuesdayMemory,G=Tuesday3D,Mob=TuesdayMobility;
@@ -30,9 +30,9 @@ let route={room:'coonglove',cgSurface:'ground',x:82,z:23.5};
 for(let i=0;i<10;i++){follow(route,way.slice(1));assert.equal(route.cgSurface,'residence');follow(route,way.slice(0,-1).reverse());assert.equal(route.cgSurface,'ground');}
 console.log('PASS exact 26° slope, 14×10 residence, true water inlet, protected gate, ten continuous up/down traversals, hazard/rail/glass/floor isolation');
 // Real engine builds the actual world, but test renderer is instrumented to keep hundreds of movement frames fast.
-let draws=0,root=null;
-G.renderer=()=>({mode:'WebGL',setRoot(r){root=r;},draw(eye,aim){assert([...eye,...aim].every(Number.isFinite));draws++;}});
-const canvas={clientWidth:1280,clientHeight:820,width:1280,height:820,dataset:{},addEventListener(){},getContext(){return null}};
+let draws=0,root=null,lastCamera=null;
+G.renderer=()=>({mode:'WebGL',setRoot(r){root=r;},draw(eye,aim){assert([...eye,...aim].every(Number.isFinite));lastCamera=[eye.slice(),aim.slice()];draws++;}});
+const input={};const canvas={clientWidth:1280,clientHeight:820,width:1280,height:820,dataset:{},addEventListener(n,fn){input[n]=fn},setPointerCapture(){},getContext(){return null}};
 let near=[],moved=0;
 const explorer=TuesdayExplorer.create(canvas,{near(v){near=v;},moved(){moved++;},signal(){},ride(){},covered(){return false;}});
 const s=M.fresh();s.room='coonglove';s.x=82;s.z=23.5;s.yaw=s.face=0;s.coonglove.accessUnlocked=true;s.cg001.stage='complete';s.coonglove.firstVisitComplete=true;s.weatherCleared=true;
@@ -102,3 +102,75 @@ M.save(s);assert.deepEqual(M.readCard().garden,s.garden);
 console.log("PASS active proximity, root recognition, menu pause and light memory");
 
 const roseState=M.fresh();roseState.room="coonglove";roseState.cgSurface="residence";roseState.coonglove.firstVisitComplete=true;roseState.x=71.55;roseState.z=22.05;assert(!Rosewater.near(roseState));roseState.rooms.push("freeride");assert(Rosewater.near(roseState));assert(!Rosewater.discovered(roseState));roseState.entries.push("rosewater");assert(Rosewater.discovered(roseState));assert.deepEqual(Rosewater.params,GlassMesh.sanitize(JSON.parse(src("data/CG-MEM01A-Rosewater.json")).parameters,GlassMesh.presets[0]));console.log("Rosewater selection and return gate passed");
+
+const R=RosewaterRecognition,F=Rosewater.location;
+assert.equal(R.sample("notice",1.2).eye<.2,true);
+assert.equal(R.sample("recognition",3).breath,0);
+assert.equal(R.sample("tender",3).smile,1);
+assert.deepEqual(R.target({x:72,z:22.05},F,()=>false),[72,22.05]);
+roseState.entries=[];const spot=Rosewater.approach((x,z)=>C.support("residence",x,z)!==null);assert(spot);
+[roseState.x,roseState.z]=spot;explorer.setRoom(roseState);assert(Rosewater.near(roseState));
+explorer.setBlocked(true);
+for(const stage of ["notice","wonder","recognition","tender"]){
+ assert(explorer.recognition(stage));for(let n=0;n<30;n++)tick();
+ assert.equal(canvas.dataset.rosewaterBeat,stage);assert.equal(roseState.cgSurface,"residence");
+ assert(C.support("residence",roseState.x,roseState.z)!==null);
+}
+explorer.clearRecognition();assert.equal(canvas.dataset.rosewaterBeat,"");
+roseState.entries.push("rosewater");roseState.rosewaterRecognition=true;M.save(roseState);assert(M.readCard().rosewaterRecognition);roseState.rosewaterRecognition=false;M.save(roseState);assert(!M.readCard().rosewaterRecognition);
+console.log("PASS recognition beats, collision, cancel, journal migration");
+
+const def=C.domestic.current(),legacy=def.map(a=>a.slice());legacy[0][0]=2.65;C.domestic.arrange(legacy);const oldSpot=Rosewater.approach((x,z)=>C.support("residence",x,z)!==null);assert(oldSpot&&C.support("residence",...oldSpot)!==null);assert.deepEqual(C.domestic.current(),legacy);C.domestic.arrange(def);console.log("PASS legacy bedroom layout not moved; accessible shelf approach");
+
+const gate=M.fresh();gate.room="coonglove";gate.cgSurface="residence";gate.coonglove.firstVisitComplete=true;[gate.x,gate.z]=Rosewater.approach((x,z)=>C.support("residence",x,z)!==null);
+const model=Rosewater.make(G,G.group());
+assert.equal(model.artifact.visible,false);assert.equal(model.artifact.children.length,2,"both sculpture and stand under same visibility gate");
+Rosewater.update(model,0,true,gate);assert(!Rosewater.appeared(gate));assert(!model.artifact.visible);assert(!Rosewater.near(gate));
+explorer.setBlocked(false);explorer.setRoom(gate);assert(!near.some(o=>o.id==="rosewater"));
+gate.rooms.push("freeride");Rosewater.update(model,0,true,gate);assert(model.artifact.visible);explorer.setRoom(gate);assert(near.some(o=>o.id==="rosewater"));
+M.save(gate);assert(Rosewater.appeared(M.readCard()));gate.rooms=gate.rooms.filter(r=>r!=="freeride");Rosewater.update(model,0,true,gate);assert(!model.artifact.visible);
+assert.equal(M.readPrefs().dialogueFont,"serif");M.savePrefs({...M.readPrefs(),dialogueFont:"terminal"});assert.equal(M.readPrefs().dialogueFont,"terminal");
+console.log("PASS physical Rosewater + stand absent before park, present after park, saved visit, shared serif default");
+
+const ev=OrdinaryEvening,es=M.fresh();es.room="coonglove";es.cgSurface="residence";es.coonglove.firstVisitComplete=true;es.rooms.push("freeride");
+const plans=ev.plans(C);assert.equal(plans.length,4,JSON.stringify(plans));
+const planLog=plans.map(p=>[p.id,p.level,p.approaches[0],p.pos]);console.log("Evening locations:",JSON.stringify(planLog));
+for(const p of plans){
+ es.cgSurface=p.level;[es.x,es.z]=p.approaches[0];
+ assert(!ev.near(es,C).length,"No scene before Rosewater");
+}
+es.entries.push("rosewater");es.rosewaterRecognition=true;
+for(const p of plans){
+ es.cgSurface=p.level;[es.x,es.z]=p.approaches[0];let before=[es.x,es.z];
+ explorer.setRoom(es);assert(ev.near(es,C).some(q=>q.id===p.id));assert(near.some(o=>o.id==="evening:"+p.id));
+ explorer.setBlocked(true);assert(explorer.eveningMoment(p));for(let i=0;i<30;i++)tick();
+ assert.equal(canvas.dataset.eveningMoment,p.id);assert.deepEqual([es.x,es.z],before);
+ assert(C.support(p.level,...before)!==null);
+ const camera=JSON.stringify(lastCamera);explorer.eveningFace();for(let i=0;i<30;i++)tick();assert.notEqual(JSON.stringify(lastCamera),camera,"Face Fiji changes shot");
+ const faceShot=JSON.stringify(lastCamera);input.pointerdown({button:0,pointerId:1,clientX:100,clientY:100});input.pointermove({pointerId:1,clientX:230,clientY:125});input.pointerup({pointerId:1});for(let i=0;i<30;i++)tick();assert.notEqual(JSON.stringify(lastCamera),faceShot,"drag works while blocked");
+ const orbit=JSON.stringify(lastCamera);input.wheel({deltaY:-180,preventDefault(){},deltaMode:0});for(let i=0;i<30;i++)tick();assert.notEqual(JSON.stringify(lastCamera),orbit,"zoom works while blocked");
+ explorer.recenter();for(let i=0;i<30;i++)tick();assert.deepEqual([es.x,es.z],before,"camera never moves Fiji");
+
+ assert(ev.remember(es,p.id));assert(!ev.remember(es,p.id));
+ explorer.clearEveningMoment();explorer.setBlocked(false);assert.equal(canvas.dataset.eveningMoment,"");
+}
+assert(ev.close(es));assert(!ev.close(es));es.entries.push("ordinaryEvening");M.save(es);assert.deepEqual(M.readCard().evening,{moments:ev.IDS,closed:true});
+const old=ev.clean({moments:["bed","garbage","bed"],closed:false});assert.deepEqual(old,{moments:["bed"],closed:false});
+console.log("PASS optional evening anchors, safe state while posing, visit/close persistence, no duplicate, reset");
+
+// New unlocked sensors on every sliding threshold and auto portal intent.
+for(const d of C.sliders){
+  const a=M.fresh();a.room="coonglove";a.cgSurface=d.level==="upper"?"residence":"ground";a.x=d.x;a.z=d.z;
+  assert.equal(C.updateDoors(a,.1,true)[d.id].v,0,"hatch holds "+d.id);
+  a.coonglove.accessUnlocked=true;C.updateDoors(a,.1,false);assert(C.doorAmount(a,d.id)>0&&C.doorAmount(a,d.id)<1);
+  for(let q=0;q<10;q++)C.updateDoors(a,.1,false);assert.equal(C.doorAmount(a,d.id),1);
+  a.x+=8;a.z+=8;for(let q=0;q<14;q++)C.updateDoors(a,.1,false);assert.equal(C.doorAmount(a,d.id),0);
+}
+const door=M.fresh();door.room="coonglove";door.cgSurface="residence";door.x=77;door.z=16;C.updateDoors(door,0,true);assert(!C.doorPass(door,77,15.68));door.coonglove.accessUnlocked=true;C.updateDoors(door,0,true);assert(C.doorPass(door,77,15.68));
+door.room="quay";door.cgSurface="ground";door.x=57.55;door.z=19.21;C.updateDoors(door,0,true);assert.equal(C.autoPortal(door,.07,0),"coastWest");assert.equal(C.autoPortal(door,-.07,0),null);
+door.x=66.9;door.z=13.25;C.updateDoors(door,0,true);assert.equal(C.autoPortal(door,0,.07),"coastNorth");
+door.room="coonglove";door.x=58.4;door.z=19.21;C.updateDoors(door,0,true);assert.equal(C.autoPortal(door,-.07,0),"glassWest");
+door.x=66.9;door.z=14.11;C.updateDoors(door,0,true);assert.equal(C.autoPortal(door,0,-.07),"glassNorth");
+door.coonglove.accessUnlocked=false;C.updateDoors(door,0,true);assert.equal(C.autoPortal(door,0,-.07),null);
+assert(OrdinaryEvening.notes.ocean.thought.includes("Waterchitect Castle"));
+console.log("PASS unlocked automatic sliders, both exterior directions, closed gate, seated mouse orbit, zoom, face view and reset");

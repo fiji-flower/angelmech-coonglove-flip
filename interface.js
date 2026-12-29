@@ -6,7 +6,7 @@
   const $=id=>document.getElementById(id),frame=$("frame"),world=$("world"),panel=$("panel"),body=$("panel-body");
   let state=Memory.fresh(),card=Memory.readCard(),prefs=Memory.readPrefs(),inGame=false,explorer=null,soundOn=false,storeFailed=false;
   let deckPending=false,deckFocus=false,deckTimer=0,lineFrame=0,quietHold=0;
-  let nearby=[],nearIndex=0,speech=null,section="",back=null,closingFocus=null,layer="visible",transition=null;
+  let eveningRest=null;let nearby=[],nearIndex=0,speech=null,section="",back=null,closingFocus=null,layer="visible",transition=null;
   let gateHintTimer=0,noteTimer=0,saveTimer=0,mapTimer=0,loadingTimer=0,loaderFrame=0,gameFrame=0,inspection=null,gameAction=null,clawHolo=null,clawDismissed=false,echoHolo=null,echoDismissed=false;
   let clawOpen=false,clawWatch=0,clawPrizes=0,clawWinSeen=false,clawRevealSeen=false,clawWinAt=0,clawSoundWasOn=false;
   const CLAW_URL="https://fiji-flower.github.io/heaven-with-a-coin-slot/";
@@ -43,6 +43,7 @@
     const f=state.cgSurface,inside=state.room==="coonglove"&&inGame;
     const amount=!inside?0:f==="residence"?1:f==="balcony"?.48:f==="stair"?.32:.17;
     stereo.mix(prefs.audioEnabled?amount*prefs.volume*prefs.music*1.7:0);
+    S.tape?.(inside&&stereo.playing);
   }
   function openStereo(){
     page("stereo","CG–AUD01 · Fiji & Lance","The bedroom stereo");
@@ -52,15 +53,13 @@
   window.addEventListener("pagehide",()=>{if(inGame){stereo?.pause();save()}});
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&inGame&&stereo?.playing){stereo.pause();save()}});
   function save(){
-    clearTimeout(saveTimer);saveTimer=0;if(!inGame)return true;
+    clearTimeout(saveTimer);if(!inGame)return true;
     if(stereo)state.stereo=stereo.snapshot();
     card=structuredClone(state);const ok=Memory.save(state);
     if(!ok&&!storeFailed){storeFailed=true;toast("This browser is keeping Fiji’s memory for this session.");}
     return ok;
   }
-  // Throttle, not a reset-on-every-call debounce: while riding, moved() runs every
-  // 0.12 s, so a debounce never fired and the saved spot stayed where she mounted.
-  function saveSoon(){if(saveTimer)return;saveTimer=setTimeout(save,320);}
+  function saveSoon(){clearTimeout(saveTimer);saveTimer=setTimeout(save,320);}
   function record(id){
     if(!id||has(id))return false;state.entries.push(id);
     if(!has("resonance")&&["gesture","photo","cabinet"].every(has)){
@@ -314,7 +313,7 @@
     shoreStep();saveSoon();if(!mapTimer)mapTimer=setTimeout(()=>{mapTimer=0;updateMap();},55);
   }
   function updatePrompt(){
-    const r=$("interact-row");r.classList.toggle("deck-prompt",nearby[nearIndex]?.id==="receiver");r.hidden=!!dance||!inGame||!!speech||panel.open||!!transition||!nearby.length||!!explorer?.isRiding?.();
+    const r=$("interact-row");r.classList.toggle("deck-prompt",nearby[nearIndex]?.id==="receiver");r.hidden=!!eveningRest||!!dance||!inGame||!!speech||panel.open||!!transition||!nearby.length||!!explorer?.isRiding?.();
     $("interact").querySelector("span").textContent=nearby[nearIndex]?.id==="receiver"?(state.transmissionCaptured?"Check the recorded transmission":"SPACE · Activate illuminated control"): nearby[nearIndex]?.name||"Interact";$("cycle").hidden=nearby.length<2;
     $("cycle").title=nearby.length>1?"Next nearby interaction ("+(nearIndex+1)+"/"+nearby.length+") · Q":"";
   }
@@ -323,11 +322,14 @@
   }
   function cycle(){if(!nearby.length)return;nearIndex=(nearIndex+1)%nearby.length;updatePrompt();}
   function syncLock(){
-    const locked=!!dance||!!speech||panel.open||!!transition||deckPending||clawOpen;explorer?.setBlocked(locked);$("hud").hidden=!!dance||!!speech||!!transition||section==="frequency404";updatePrompt();
+    const locked=!!eveningRest||!!dance||!!speech||panel.open||!!transition||deckPending||clawOpen;explorer?.setBlocked(locked);$("hud").hidden=!!eveningRest||!!dance||!!speech||!!transition||section==="frequency404";updatePrompt();
   }
   function ensureExplorer(){
     if(explorer)return;
-    explorer=window.TuesdayExplorer.create(world,{near:setNearby,moved,care(e){
+    explorer=window.TuesdayExplorer.create(world,{near:setNearby,moved,portal(id){
+      if(!inGame||panel.open||speech||transition||eveningRest||!state.coonglove.accessUnlocked)return;
+      const p=TuesdayCoast.portals[id];if(p)visit(p.room,false,p.spawn);
+    },care(e){
       save();
       if(e.changed)toast(e.name+[""," remembers the light."," is reaching toward Fiji."," feels at home."][e.stage]);
     },ride:rideHUD,covered:()=>panel.open,film(points){const film=$("receiver-film");if(!film)return;const active=speech?.lines[0]?.[1]==="WAIT WAIT WAIT."&&speech.i<6;if(!active||!points){film.hidden=true;return;}const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;if(w<80||h<25){film.hidden=true;return;}film.style.left=x+"px";film.style.top=y+"px";film.style.width=w+"px";film.style.height=h+"px";film.style.clipPath="polygon("+points.map(([a,b])=>`${(a-x)/w*100}% ${(b-y)/h*100}%`).join(",")+")";film.hidden=false;},deck(point){const b=$("deck-target");const allowed=inGame&&state.room==="quay"&&state.receiverInteractionUnlocked&&!state.transmissionCaptured&&!panel.open&&!deckPending&&!transition&&state.x>12.9&&Math.hypot(state.x-15.15,state.z+5.75)<2.6&&(!speech||(speech.choices&&speech.i===speech.lines.length-1));b.hidden=!allowed||!point;if(!b.hidden){b.style.left=point.x+"px";b.style.top=point.y+"px";}},signal(){
@@ -351,6 +353,7 @@
     catch{toast("Audio output is unavailable in this browser.");}finally{if(b)b.disabled=false;}
   }
   function changeRoom(id,previous,loading=false,portalSpawn=null){
+    if(eveningRest)endEveningRest(false);
     if(clawOpen)closeClaw(false);
     hideGateHint();
     if(!loading){
@@ -365,7 +368,7 @@
     const homed=id==="coonglove"&&Mob?.homeBoard?.(state)===true;
     syncBackButton();
     frame.dataset.place=id;$("place").textContent=D.rooms[id].name;$("zone").textContent=D.rooms[id].sub;
-    const stormOn=E.stormActive(state);S.setScene(id);storm((id==="quay"||id==="roof"||id==="freeride")&&stormOn);S.setStorm?.(stormOn);explorer.setRoom(state);roomButton();bedroomMix();explorer.setActive(true);updateMap();
+    const stormOn=E.stormActive(state);S.setScene(id);S.setListener(state);storm((id==="quay"||id==="roof"||id==="freeride")&&stormOn);S.setStorm?.(stormOn);explorer.setRoom(state);roomButton();bedroomMix();explorer.setActive(true);if(prefs.audioEnabled&&(!loading||!soundOn))S.enable(true).then(v=>{soundOn=v}).catch(()=>{});updateMap();
     const entry={quay:"arrival",shop:"threshold",upstairs:"upstairs",merch:"merch",roof:"roof"}[id];
     if(!loading&&record(entry))toast(id==="shop"?"Sticky Ghosts Arcade · The kettle is just coming to a boil.":D.rooms[id].name);
     save();syncLock();if(id==="coonglove")homecoming();
@@ -379,20 +382,21 @@
     if(new URLSearchParams(location.search).get("cgPreview")==="1")setupCGPreview();
 
     if(storeFailed)toast("Session memory only · This browser can hold Fiji’s Tuesday while this tab stays open.");
-    else if(fresh&&new URLSearchParams(location.search).get("cgPreview")==="1")toast("Back from the skatepark. The bedroom is upstairs.");
+    else if(fresh&&new URLSearchParams(location.search).get("cgPreview")==="1")toast(state.rooms.includes("freeride")?"Back from the skatepark. The bedroom is upstairs.":"Before the skatepark. The bedroom is upstairs.");
     else if(fresh)toast("Fiji steps over the loose tile by habit. The arcade’s warm-up chime is flat again.");
     else toast("Memory loaded · "+D.rooms[s.room].name);
   }
   function setupCGPreview(){
     if($("cg-preview-tools"))return;
     const row=el("div",null,"cg-preview-tools");row.id="cg-preview-tools";
-    const label=el("span","CG–MEM01B · ROSEWATER");row.append(label);
+    const label=el("span","CG–MEM04 · AN ORDINARY EVENING");row.append(label);
     const poses=[
       ["Cove overview","quay","ground",57.5,12.5,-2.05,{eye:[98,22,2],look:[72,4.2,22],fov:.94,hideActor:true}],
       ["Atelier","coonglove","ground",59.4,19.21,-Math.PI/2],
       ["Stair foot","coonglove","ground",81.9,23.5,-Math.PI/2],
       ["Bedroom","coonglove","residence",77,20.3,Math.PI/2],
       ["Flower shelf","coonglove","residence",71.55,22.05,Math.PI/2],
+      ["Skatepark","freeride","ground",...D.rooms.freeride.start],
       ["Balcony","coonglove","balcony",77,13.4,0],
       ["Moon Pool","coonglove","ground",64.85,29.71,-Math.PI/2],
       ["Glass doors","coonglove","pool",80.5,29.71,-Math.PI/2],
@@ -401,18 +405,28 @@
       ["Growing bay","coonglove","ground",76.55,28.03,0],
     ];
     for(const [name,room,surface,x,z,yaw,shot] of poses){
-      const b=btn(name,()=>{if(!inGame||panel.open||speech||transition)return;if(name==="Flower shelf"&&!state.rooms.includes("freeride"))state.rooms.push("freeride");state.room=room;state.cgSurface=surface;state.x=x;state.z=z;state.yaw=state.face=yaw;changeRoom(room,null,true);explorer.cinematic(shot||null);world.focus({preventScroll:true});});
+      const b=btn(name,()=>{if(!inGame||panel.open||speech||transition)return;let px=x,pz=z,facing=yaw;
+      if(name==="Skatepark"&&Mob){const pad=Mob.pad(state.mobility?.board||"moonmilk","freestyle");[px,pz]=pad;facing=pad[2];}
+      if(name==="Flower shelf"){const spot=Rosewater.approach((a,b)=>TuesdayCoast.support("residence",a,b)!==null);if(!spot){toast("Move furniture away from the flower shelf to make space.");return;}[px,pz]=spot;}
+      state.room=room;state.cgSurface=surface;state.x=px;state.z=pz;state.yaw=state.face=name==="Flower shelf"?Math.atan2(px-Rosewater.location.x,pz-Rosewater.location.z):facing;changeRoom(room,null,true);explorer.cinematic(shot||null);world.focus({preventScroll:true});});
       row.append(b);
+    }
+    for(const [id,label] of [["listen","Listening corner"],["ocean","Ocean bench"],["pool","Moonpool pause"],["bed","Bedside"]]){
+      row.append(btn(label,()=>{if(!inGame||panel.open||speech||transition||eveningRest)return;
+        const p=OrdinaryEvening.plans(TuesdayCoast).find(v=>v.id===id);if(!p){toast("Make some space near this furniture first.");return;}
+        state.room="coonglove";state.cgSurface=p.level;[state.x,state.z]=p.approaches[0];state.yaw=state.face=p.yaw;changeRoom("coonglove",null,true);const i=nearby.findIndex(o=>o.id==="evening:"+id);if(i>=0){nearIndex=i;updatePrompt();}world.focus({preventScroll:true});
+      }));
     }
     row.append(btn("Stereo",()=>{if(inGame&&state.room==="coonglove"&&state.cgSurface==="residence"&&!panel.open&&!speech)openStereo();else toast("Visit the bedroom first.")}));
     const walk=btn("Walk / orbit",()=>{explorer.cinematic(null);world.focus({preventScroll:true});});row.append(walk);
     $("play").append(row);
   }
   function title(){
+    if(eveningRest)endEveningRest(false);
     if(clawOpen)closeClaw(false);
     hideGateHint();
     clearTimeout(deckTimer);deckPending=false;stopSpeech(false);finishActivity();save();if(panel.open)closePanel(false);
-    stereo?.pause();inGame=false;Mob?.silence();explorer?.setActive(false);rideHUD(null);$("toast").hidden=true;$("play").hidden=true;$("cover").hidden=false;
+    stereo?.pause();S.setListener({room:"title",mobility:state.mobility});inGame=false;Mob?.silence();explorer?.setActive(false);rideHUD(null);$("toast").hidden=true;$("play").hidden=true;$("cover").hidden=false;
     $("load-game").disabled=!card;$("new-game").focus();
   }
   function newGame(){
@@ -453,7 +467,7 @@
     function tick(now){const n=Math.min(chars.length,Math.max(1,Math.ceil((now-start)/duration*chars.length)));visible.textContent=chars.slice(0,n).join("");if(n<chars.length)lineFrame=requestAnimationFrame(tick);else{lineFrame=0;line.textContent=text;}}
     lineFrame=requestAnimationFrame(tick);
   }
-  function stopSpeech(focusWorld=true){Jelly.cue="";clearTimeout(quietHold);quietHold=0;explorer?.keeperCue(false);cancelAnimationFrame(lineFrame);lineFrame=0;
+  function stopSpeech(focusWorld=true,preserveEvening=false){if(speech?.eveningPlan&&!preserveEvening)explorer?.clearEveningMoment?.();Jelly.cue="";clearTimeout(quietHold);quietHold=0;explorer?.keeperCue(false);cancelAnimationFrame(lineFrame);lineFrame=0;
     S.stopVoice?.();S.stopDeckBeep?.();$("receiver-film").hidden=true;explorer?.optical?.(false);speech=null;if(clawHolo&&clawHolo.invite()){clawHolo.close();clawDismissed=true;}frame.classList.remove("signal-cinematic");$("speech").hidden=true;if($("signal-optical"))$("signal-optical").hidden=true;explorer?.focus(null);syncLock();
     if(inGame&&focusWorld&&!panel.open&&!transition)world.focus({preventScroll:true});
   }
@@ -463,12 +477,16 @@
   }
   function drawLine(){
     const q=speech;if(!q)return;
-    const [speaker,text,meta={}]=q.lines[q.i];if(q.object?.id==="jelly"){Jelly.cue=meta.cue||"watch";if(meta.cue==="nod"&&!cg().firstSpeechSeen){cg().firstSpeechSeen=true;save()}}$("speech").dataset.quiet=String(q.quiet);$("speech").dataset.stillpoint=String(!!meta.hold);if(q.quiet){explorer.keeperCue(q.repeat||!!meta.hold);if(meta.hint&&!state.keeperTuesdayHint){state.keeperTuesdayHint=true;save();}}$("speech").dataset.speaker=speaker==="Fiji"?"fiji":q.object?.id==="jelly"?"jelly":speaker==="???"||speaker==="Nullo"?"signal":"other";$("speech").dataset.choices=String(!!q.choices&&q.i===q.lines.length-1);$("dialogue-hint").textContent=q.choices&&q.i===q.lines.length-1?(state.receiverInteractionUnlocked&&q.object?.id==="signalGhost"&&!state.transmissionCaptured?"W / S · A / D · ↑ ↓ SELECT · ENTER · MINT BUTTON: CLICK / FOCUS + E":"W / S · A / D · ↑ ↓ SELECT · ENTER CONFIRM"):"SPACE / ENTER · CONTINUE";if(q.object?.id==="signalGhost"&&q.lines[0]?.[1]==="...hello??"){if(q.i===0)explorer.expression("focus");if(q.i===1)explorer.expression("social");if(q.i===9)explorer.expression("curious");if(q.i===13)explorer.expression("social");}if(speaker==="???"&&text==="Nullo."&&state.familiarAcknowledged&&!state.nulloNameRevealed){state.nulloNameRevealed=true;state.friendshipStage="Trusting";record("nulloName");save();milestone("N U L L O","Signal Ghost","TRUSTING");}$("speaker").textContent=speaker;typeLine(text,q.quiet&&!meta.stage);
+    const [speaker,text,meta={}]=q.lines[q.i];
+    $("speech").dataset.rosewater=meta.rosewater||"";
+    if(meta.rosewater){
+      explorer.recognition(meta.rosewater,meta.rosewater==="notice"?()=>{if(speech===q&&q.i===0)advance()}:null);
+    }if(q.object?.id==="jelly"){Jelly.cue=meta.cue||"watch";if(meta.cue==="nod"&&!cg().firstSpeechSeen){cg().firstSpeechSeen=true;save()}}$("speech").dataset.quiet=String(q.quiet);$("speech").dataset.stillpoint=String(!!meta.hold);if(q.quiet){explorer.keeperCue(q.repeat||!!meta.hold);if(meta.hint&&!state.keeperTuesdayHint){state.keeperTuesdayHint=true;save();}}$("speech").dataset.speaker=speaker==="Fiji"?"fiji":q.object?.id==="jelly"?"jelly":speaker==="???"||speaker==="Nullo"?"signal":"other";$("speech").dataset.choices=String(!!q.choices&&q.i===q.lines.length-1);$("dialogue-hint").textContent=q.choices&&q.i===q.lines.length-1?(state.receiverInteractionUnlocked&&q.object?.id==="signalGhost"&&!state.transmissionCaptured?"W / S · A / D · ↑ ↓ SELECT · ENTER · MINT BUTTON: CLICK / FOCUS + E":"W / S · A / D · ↑ ↓ SELECT · ENTER CONFIRM"):"SPACE / ENTER · CONTINUE";if(q.object?.id==="signalGhost"&&q.lines[0]?.[1]==="...hello??"){if(q.i===0)explorer.expression("focus");if(q.i===1)explorer.expression("social");if(q.i===9)explorer.expression("curious");if(q.i===13)explorer.expression("social");}if(speaker==="???"&&text==="Nullo."&&state.familiarAcknowledged&&!state.nulloNameRevealed){state.nulloNameRevealed=true;state.friendshipStage="Trusting";record("nulloName");save();milestone("N U L L O","Signal Ghost","TRUSTING");}$("speaker").textContent=speaker;typeLine(text,q.quiet&&!meta.stage);
     if(q.lines[0]?.[1]==="WAIT WAIT WAIT."){if(q.i===0){explorer.optical?.(true);sceneShot("optical");}if(q.i===6){$("receiver-film").hidden=true;sceneShot("wide");explorer.optical?.(false);}if(q.i===7)explorer.expression("excited");if(q.i===11)explorer.expression("social");}
     const optical=$("signal-optical");if(optical){optical.hidden=true;}
     const conversational=["ghost","signalGhost","raccoon","roofRaccoon","jelly"].includes(q.object?.id)&&["Fiji","Little ghost","???","Nullo"].includes(speaker);$("speech").dataset.thought=String(!conversational);
     
-    if(q.quiet){if(meta.stage){S.stopVoice();if(/teacup.*chim|teacup chorus/i.test(text))S.porcelainChime?.(.6);}else if(text)S.quietVoice({...meta,speaker},text,Math.max(550,Array.from(text).length*32),explorer.keeperAge());}else S.dialogue?.(speaker,text,{thought:!conversational,object:q.object?.id,stress:speaker==="Little ghost"&&E.stormActive(state),wonder:q.lines[0]?.[1]==="WAIT WAIT WAIT."&&q.i>=7&&q.i<=10});
+    if(q.quiet){if(meta.stage){S.stopVoice();if(/teacup.*chim|teacup chorus/i.test(text))S.porcelainChime?.(.6);}else if(text)S.quietVoice({...meta,speaker},text,Math.max(550,Array.from(text).length*32),explorer.keeperAge());}else if(meta.rosewater||meta.evening)S.stopVoice?.();else S.dialogue?.(speaker,text,{thought:!conversational,object:q.object?.id,stress:speaker==="Little ghost"&&E.stormActive(state),wonder:q.lines[0]?.[1]==="WAIT WAIT WAIT."&&q.i>=7&&q.i<=10});
     if(q.lines[0]?.[1]==="Here. Listen.")S.deckBeep?.(q.i); // continue the existing boot session, never restart per line
     const row=$("responses");row.replaceChildren();
     if(q.i===q.lines.length-1&&q.choices){
@@ -482,7 +500,7 @@
     if(q.quiet&&lineFrame){cancelAnimationFrame(lineFrame);lineFrame=0;$("line").textContent=q.lines[q.i][1];S.stopVoice();return;}
     if(q.i<q.lines.length-1){q.i++;drawLine();return;}
     if(q.choices){$("responses").querySelector("button")?.click();return;}
-    stopSpeech();q.end?.();
+    stopSpeech(true,!!q.eveningPlan);q.end?.();
   }
   $("end-speech").onclick=()=>stopSpeech();
   function visit(id,door=false,portalSpawn=null){
@@ -619,14 +637,17 @@
   function openRosewater(){
     if(!window.Rosewater?.near(state))return;
     const first=!Rosewater.discovered(state);
-    if(first){say([["Fiji","Wait... was that there earlier?"],["Fiji","How did I just walk past this?"]],{end:()=>{if(inGame&&Rosewater.ready(state))inspectRosewater(true)}});return}
+    if(!state.rosewaterRecognition){
+      say([["Fiji","…",{rosewater:"notice"}],["Fiji",first?"Wait... was that there earlier?":"Oh… there it is.",{rosewater:"wonder"}],["Fiji",first?"How did I just walk past this?":"Why does it feel so familiar?",{rosewater:"recognition"}]],{end:()=>{if(inGame&&Rosewater.ready(state))inspectRosewater(first,true)}});
+      return;
+    }
     inspectRosewater(false);
   }
-  function inspectRosewater(first){
+  function inspectRosewater(first,recognizing=false){
     const flower=Rosewater,rendererAPI=window.GlassRender;
     if(!rendererAPI)return;
     if(first)record("rosewater");
-    page("rosewater","COONGLOVE & GLASS   /   CG–MEM01B","The Pink Glass Flower");
+    page("rosewater","COONGLOVE & GLASS   /   CG–MEM01C","The Pink Glass Flower");
     const stage=el("div",null,"rosewater-stage");
     if(!rosewaterView){
       let canvas=el("canvas");const render=rendererAPI.create(canvas);canvas=render.canvas||canvas;
@@ -660,11 +681,16 @@
     const row=el("div",null,"rosewater-controls");
     row.append(btn("−",()=>scale(1/1.12)),btn("+",()=>scale(1.12)),btn("Reset view",()=>{yaw=-.21;pitch=.25;zoom=1;paint()}));body.append(row);
     p("Drag to turn · Scroll to inspect closer · Change the light","small");
-    p(first?"“Oh… look at the little bubbles in it.”":"A hand-formed sculpture in creamy pink glass. Tiny bubbles and ripples catch the light.");
+    p(recognizing?"“Oh… look at the little bubbles in it.”":"A hand-formed sculpture in creamy pink glass. Tiny bubbles and ripples catch the light.");
     body.append(btn("Leave it on the shelf",()=>{
       closePanel();
-      if(first)say([["Fiji","It's so pretty."],["Fiji","I think I'll leave it right here."]]);
+      if(recognizing){
+        say([["Fiji","It's so pretty.",{rosewater:"tender"}],["Fiji","I think I'll leave it right here.",{rosewater:"tender"}]],{end:()=>{state.rosewaterRecognition=true;save();explorer.refresh()}});
+      }
     },"primary"));
+    if(!recognizing&&state.rosewaterRecognition){
+      body.append(btn("Remember this moment",()=>{closePanel();say([["Fiji","…",{rosewater:"notice"}],["Fiji","Oh… there it is.",{rosewater:"wonder"}],["Fiji","It's so pretty.",{rosewater:"tender"}]],{end:()=>inspectRosewater(false)})}));
+    }
     let size="";
     function frameView(){
       if(section!=="rosewater"||!panel.open)return;
@@ -674,11 +700,46 @@
     }
     frameView();
   }
+  // CG–MEM04 — optional, reusable domestic pauses.
+  function openEvening(id){
+    const p=OrdinaryEvening.near(state,TuesdayCoast).find(v=>v.id===id);
+    if(!p)return;
+    if(state.evening?.moments.includes(id)){beginEveningRest(p);return;}
+    // The first line accompanies the seated / observant pose. Thereafter the
+    // same spot is available as a purely wordless experience.
+    const text=id==="listen"&&stereo?.playing?p.playing:p.thought;
+    say([["Fiji",text,{evening:true}]],{end:()=>beginEveningRest(p)});
+    speech.eveningPlan=p;
+    explorer.eveningMoment(p);
+  }
+  function beginEveningRest(p){
+    if(!inGame||!explorer.eveningMoment(p))return;
+    OrdinaryEvening.remember(state,p.id);save();eveningRest=p;
+    $("evening-place").textContent=p.title;
+    $("evening-exit").textContent=p.exit;
+    $("evening-finish").hidden=p.id!=="bed"||!!state.evening?.closed;
+    $("evening-rest").hidden=false;frame.classList.add("evening-resting");syncLock();
+    $("evening-exit").focus({preventScroll:true});
+  }
+  function endEveningRest(refocus=true){
+    if(!eveningRest)return;
+    eveningRest=null;explorer?.clearEveningMoment?.();
+    $("evening-rest").hidden=true;frame.classList.remove("evening-resting");syncLock();explorer?.refresh();
+    if(refocus&&inGame&&!panel.open&&!transition)world.focus({preventScroll:true});
+  }
+  $("evening-face").onclick=()=>explorer.eveningFace();
+  $("evening-exit").onclick=()=>endEveningRest();
+  $("evening-finish").onclick=()=>{
+    if(eveningRest?.id!=="bed"||state.evening?.closed)return;
+    OrdinaryEvening.close(state);record("ordinaryEvening");save();endEveningRest(false);
+    say([["Fiji","I think that's enough for tonight.",{evening:true}]]);
+  };
   function interact(){
-    if(panel.open||speech||transition||deckPending||!inGame||clawOpen)return;
+    if(eveningRest||panel.open||speech||transition||deckPending||!inGame||clawOpen)return;
     if(clawHolo&&clawHolo.invite()){playClaw();return;}
     const o=nearby[nearIndex];if(!o)return;
     if(o.id==="rosewater")return openRosewater();
+    if(o.id.startsWith("evening:"))return openEvening(o.id.slice(8));
     if(o.id.startsWith("botTray"))return openGarden(Number(o.id.slice(7)));
     if(o.id==="poolSwitch")return cyclePool();
     if(o.id==="lanceStereo")return openStereo();
@@ -1198,7 +1259,7 @@
   function echoYes(){
     const back=state.mobility?.station==="echoddt";
     if(state.mobility)state.mobility.station=back?"aquarium":"echoddt";
-    Mob?.setStation?.(state.mobility?.station);
+    Mob?.setStation?.(state.mobility?.station);S.setListener(state);
     echoDismissed=true;echoHolo?.close();Mob?.echoHint?.(0);save();
     toast(back?"Park radio switched back to Asphalt Aquarium FM":"Park radio switched to EchoDDT · Ultra Zone Skate Plex");
     if(inGame&&!panel.open&&!transition)world.focus({preventScroll:true});
@@ -1211,7 +1272,9 @@
   function cgArchitectStart(){
     if(new URLSearchParams(location.search).get("cgPreview")!=="1")return null;
     const s=Memory.fresh();s.room="coonglove";s.cgSurface="ground";s.x=81.9;s.z=23.5;s.yaw=s.face=-Math.PI/2;
-    s.cg001.stage="complete";s.coonglove.accessUnlocked=true;s.coonglove.firstVisitComplete=true;s.coonglove.discovered=true;s.weatherCleared=true;s.rooms=["quay","coonglove","freeride"];return s;
+    s.cg001.stage="complete";s.coonglove.accessUnlocked=true;s.coonglove.firstVisitComplete=true;s.coonglove.discovered=true;s.weatherCleared=true;s.rooms=new URLSearchParams(location.search).get("beforePark")==="1"?["quay","coonglove"]:["quay","coonglove","freeride"];
+    if(new URLSearchParams(location.search).get("evening")==="1"){s.cgSurface="residence";s.x=77;s.z=20.3;s.yaw=s.face=Math.PI/2;s.entries.push("rosewater");s.rosewaterRecognition=true;}
+    return s;
   }
   // Local test shortcut only (127.0.0.1 / localhost): ?arcade=1 starts in the arcade
   // in front of the claw machine with the storm active so the roof rain plays.
@@ -1350,7 +1413,7 @@
     const audio=btn(soundOn?"Sound on":"Sound off",()=>toggleSound(audio));audio.id="opt-sound";audio.setAttribute("aria-pressed",String(soundOn));line("Audio output",audio);
     range("volume","Master volume",0,1,.05);range("music","Music / tape",0,1,.05);range("environment","Ambient sound",0,1,.05);toggle("notifications","Notification chime");
     folder("Voices");
-    select("dialogueFont","Dialogue typography",[["cyber","Cybercore / geometric"],["terminal","Terminal / monospace"],["original","Original / humanist"]]);
+    select("dialogueFont","Dialogue typography",[["serif","Rosewater / literary serif"],["cyber","Cybercore / geometric"],["terminal","Terminal / monospace"],["original","Original / humanist"]]);
     toggle("dialogueSounds","Dialogue sounds");range("dialogueVolume","Dialogue volume",0,1,.05);toggle("signalVoice","Signal ghost voice (device speech)");
     toggle("characterVoices","Individual character & emotion voices");
     select("dialogueStyle","Dialogue sound texture / audition",[["glitch","01 · Soft computer glitch"],["petal","02 · Petal chimes"],["chatter","03 · Tiny creature chatter"],["signal","04 · Signal syllables"],["bubble","05 · Bubble clicks"],["glass","06 · Glass echoes"]]);
@@ -1531,6 +1594,7 @@
   const movement=new Set(["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright"]);
   window.addEventListener("keydown",e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+    if(eveningRest){if((k==="escape"||k==="e")&&!e.repeat){e.preventDefault();endEveningRest();}else if(["[","]","r","f"].includes(k)){e.preventDefault();if(k==="r")explorer.recenter();else if(k==="f")explorer.eveningFace();else explorer.orbit(k==="["?.13:-.13);}return;}
     if(clawOpen){if(k==="escape"&&!e.repeat){e.preventDefault();closeClaw(false);}return;}
     if(e.target.matches?.("textarea,input,select")&&!(section==="frequency404"&&k==="escape")&&!(section==="tuner"&&k==="e"))return;
     if(transition){if(["enter","escape","e"," "].includes(k)){e.preventDefault();transition();}return;}

@@ -135,12 +135,66 @@ window.TuesdayCoastal = (() => {
   let skateBufs = [], skateIndex = 0, skateNextIndex = 0, skateIdentBuf = null, skatePlayingIdent = false, skateLayer = null;
   let skateStation = "aquarium", echoIndex = 0, echoBuf = null, echoBufIndex = -1, echoWant = -1, echoReq = 0, echoError = "", echoBad = new Set();
   let echoOrder = [], echoPos = -1, echoShuffles = 0, echoLast = -1;
+  // file:// fetch/decode needs a base64 archive which is not shipped for EchoDDT.
+  // A native audio element can read the original bundled MP3 directly and
+  // stream only the current track. Never route file media through a CORS-
+  // restricted createMediaElementSource. Apply the same gain staging explicitly.
+  const localEcho=()=>typeof location!=="undefined"&&location.protocol==="file:"&&typeof Audio==="function";
+  let echoMedia=null,echoMediaIndex=-1,echoPlayPending=false,echoNeedsGesture=false,echoMediaPlaying=false,echoEpoch=0;
+  let nativeMusic=.45,nativeMaster=.65*.40;
+  function nativeCanPlay(){return !!ctx&&ctx.state==="running"&&active&&!document.hidden&&listener.room==="freeride"&&skateStation==="echoddt";}
+  function nativeVolume(){
+    if(echoMedia&&echoMediaIndex>=0)echoMedia.volume=clamp(ECHO_TRACKS[echoMediaIndex].gain*nativeMusic*MUSIC_GAIN*nativeMaster*(out?.gain?.value??1),0,1);
+  }
+  function stopNativeEcho(reset=false){
+    const a=echoMedia;if(!a)return;
+    ++echoEpoch;echoPlayPending=false;echoMediaPlaying=false;
+    try{a.pause()}catch{}
+    if(reset){a.onended=a.onerror=a.onplaying=a.onpause=null;try{a.removeAttribute("src");a.load()}catch{}echoMedia=null;echoMediaIndex=-1;echoNeedsGesture=false;}
+  }
+  function nativeFailure(a,i,error){
+    if(a!==echoMedia||skateStation!=="echoddt")return;
+    echoError=error||"Local MP3 unavailable";
+    echoBad.add(i);stopNativeEcho(true);
+    const next=echoNext(false);if(next<0)return;echoIndex=next;
+    // The next tick begins the next usable entry without recursion.
+  }
+  function startNativeEcho(gesture=false){
+    if(!nativeCanPlay()){if(echoMedia&&(!echoMedia.paused||echoPlayPending))stopNativeEcho(false);return;}
+    if(echoDead())return;
+    if(echoBad.has(echoIndex)||!echoOrder.length){const next=echoNext(false);if(next<0)return;echoIndex=next;}
+    if(echoMediaIndex!==echoIndex||!echoMedia){
+      stopNativeEcho(true);
+      const i=echoIndex,a=new Audio();echoMedia=a;echoMediaIndex=i;
+      a.preload="auto";a.loop=false;nativeVolume();
+      a.onplaying=()=>{if(a!==echoMedia)return;echoLast=i;echoMediaPlaying=true;echoNeedsGesture=false;echoError="";};
+      a.onpause=()=>{if(a===echoMedia)echoMediaPlaying=false;};
+      a.onerror=()=>nativeFailure(a,i,a.error?.message||"MP3 could not be loaded");
+      a.onended=()=>{if(a!==echoMedia||skateStation!=="echoddt")return;echoLast=i;stopNativeEcho(true);const n=echoNext(false);if(n>=0){echoIndex=n;startNativeEcho();}};
+      a.src=ECHO_TRACKS[i].file;
+    }
+    nativeVolume();
+    const a=echoMedia;
+    if(!a||echoPlayPending||!a.paused||(echoNeedsGesture&&!gesture))return;
+    echoNeedsGesture=false;echoPlayPending=true;const token=++echoEpoch;
+    let play;try{play=a.play()}catch(error){play=Promise.reject(error);}
+    Promise.resolve(play).then(()=>{
+      if(a!==echoMedia||token!==echoEpoch)return;echoPlayPending=false;
+      if(!nativeCanPlay())stopNativeEcho(false);
+    }).catch(error=>{
+      if(a!==echoMedia||token!==echoEpoch)return;echoPlayPending=false;
+      if(error?.name==="NotAllowedError"){echoNeedsGesture=true;echoError="Tap or press a key to enable local radio.";return;}
+      if(error?.name==="AbortError")return;
+      nativeFailure(a,echoMediaIndex,error?.message||String(error));
+    });
+  }
   let musicLayers = [], surfLayers = [], railGoal = 0;
   let active = false, timer = 0, origin = 0, lastHorizon = 0, lastWeight = 0, lastTick = 0;
   let listener = { room: "quay", x: .18, z: 7.55, station: "aquarium" };
   let weights = [0, 0, 0, 0, 0, 0], targets = [0, 0, 0, 0, 0, 0], glassArmed = true, glassPending = false, glassBase = 0, lastGlassAt = -1, lastRoom = "quay";
   const counts = { tap: 0, rail: 0, latch: 0, glass: 0, glassPhrase: 0 };
   let ready = false, loading = false, loadError = "";
+  let homeMix=0,homeOpen=0;
   let musicBuf = [], surfBuf = [], glassBuf = null, railBuf = null, arcadeBuf = null, latchBuf = null;
   let loopNodes = [], loopsRunning = false, glassVoice = null;
 
@@ -202,9 +256,11 @@ window.TuesdayCoastal = (() => {
     if (loading || ready) return;
     loading = true; loadError = "";
     try {
-      const buffers = await Promise.all(ASSETS.map(name => loadBuffer(name)));
+      const missing=[];
+      const buffers = await Promise.all(ASSETS.map(name => loadBuffer(name).catch(error=>{missing.push(name+": "+(error?.message||error));return null;})));
+      if(missing.length)loadError=missing.join("; ");
       musicBuf = buffers.slice(0, 6); surfBuf = buffers.slice(6, 12); glassBuf = buffers[12]; railBuf = buffers[13]; arcadeBuf = buffers[14]; latchBuf = buffers[15];
-      ready = true; loading = false;
+      ready = buffers.some(Boolean); loading = false;
       if (active && ctx.state === "running") ensureLoops();
     } catch (error) {
       loading = false;
@@ -231,7 +287,7 @@ window.TuesdayCoastal = (() => {
   // event starts the identity, then the next track.
   function startSkate(index, ident) {
     if (skateStation === "echoddt") { startEcho(); return; }
-    if (!ctx || !skateLayer || loopNodes.some(n => n.__skate)) return;
+    if (!ctx || !skateLayer || !active || listener.room !== "freeride" || document.hidden || ctx.state!=="running" || loopNodes.some(n => n.__skate)) return;
     const avail = [];
     for (let i = 0; i < skateBufs.length; i++) if (skateBufs[i]) avail.push(i);
     const hasIdent = !!skateIdentBuf;
@@ -334,7 +390,8 @@ window.TuesdayCoastal = (() => {
   // between them and no aquarium track plays on this station: when a track ends
   // echoNext(false) picks the next track of the shuffled cycle.
   function startEcho() {
-    if (!ctx || !skateLayer || loopNodes.some(n => n.__echo)) return;
+    if(localEcho()){startNativeEcho();return;}
+    if (!ctx || !skateLayer || !active || listener.room !== "freeride" || document.hidden || ctx.state!=="running" || loopNodes.some(n => n.__echo)) return;
     if (echoDead()) return;
     if (echoBad.has(echoIndex) || !echoOrder.length) { const next = echoNext(false); if (next < 0) return; echoIndex = next; }
     if (echoBufIndex !== echoIndex || !echoBuf) { wantEcho(echoIndex); return; }
@@ -361,7 +418,8 @@ window.TuesdayCoastal = (() => {
   }
   // Stop the aquarium list, its ident or the current EchoDDT track before the
   // other station takes over the same skatepark layer.
-  function stopSkate() {
+  function stopSkate(reset=true) {
+    stopNativeEcho(reset);
     if (!ctx) { skatePlayingIdent = false; return; }
     const dead = loopNodes.filter(n => n.__skate || n.__echo);
     for (const src of dead) { src.__stopped = true; try { src.stop(ctx.currentTime + .02); } catch {} }
@@ -406,6 +464,7 @@ window.TuesdayCoastal = (() => {
     loopsRunning = true;
   }
   function stopLoops(when) {
+    stopNativeEcho(false);
     if (!ctx) return;
     const t = when ?? (ctx.currentTime + .04);
     for (const src of loopNodes) { src.__stopped = true; try { src.stop(t); } catch {} }
@@ -471,13 +530,21 @@ window.TuesdayCoastal = (() => {
     const insideShop = room === "coonglove"&&!outsideResidence;
     // More muffled ocean inside Coonglove & Glass.
     surfRoom.frequency.setTargetAtTime(insideShop ? 420 : 2400, now, .18);
+    // Home borrows the existing Offshore Voices harp passage and surf, not a new score.
+    // Crossfade continuously so crossing the threshold never leaves an empty music bus.
+    homeMix += ((room==="coonglove"?1:0)-homeMix)*(1-Math.exp(-dt/.48));
+    homeOpen += ((outsideResidence?1:0)-homeOpen)*(1-Math.exp(-dt/.32));
+    if(homeMix<.0005)homeMix=0;
+    if(1-homeMix<.0005)homeMix=1;
     for (let i = 0; i < 6; i++) {
       const goal = target[i], cur = weights[i];
       const tau = goal > cur ? .55 : (coastRoom ? 1.4 : .35);
       weights[i] += (goal - weights[i]) * (1 - Math.exp(-dt / tau));
       if (Math.abs(goal - weights[i]) < .0005) weights[i] = goal;
-      musicLayers[i].gain.setTargetAtTime(weights[i], now, .04);
-      surfLayers[i].gain.setTargetAtTime(weights[i] * (insideShop ? .7 : 1), now, .06);
+      const harp=i===3?(homeOpen*.15+.72):0;
+      const wave=i===3?(homeOpen*.60+.88):0;
+      musicLayers[i].gain.setTargetAtTime(weights[i]*(1-homeMix)+harp*homeMix, now, .07);
+      surfLayers[i].gain.setTargetAtTime(weights[i]*(1-homeMix)*(insideShop?.7:1)+wave*homeMix, now, .08);
     }
     indoor.gain.setTargetAtTime(weights[5]*(outsideResidence?.38:1), now, .12);
     // The recorded Arcade stem loops inside the arcade floor, the merch room
@@ -505,6 +572,7 @@ window.TuesdayCoastal = (() => {
     const now = ctx.currentTime;
     const canPlay = active && ctx.state === "running" && !document.hidden;
     if (!canPlay) {
+      if (echoMedia&&(!echoMedia.paused||echoPlayPending))stopNativeEcho(false);
       if (loopsRunning) stopLoops();
       lastTick = now; lastHorizon = now; lastWeight = now;
       return;
@@ -538,6 +606,7 @@ window.TuesdayCoastal = (() => {
     // Symphony stem failed to load.
     if (listener.room === "freeride") return skateStation === "echoddt" ? (echoDead() ? 0 : 1) : (skateBufs.some(Boolean) || !!skateIdentBuf ? 1 : 0);
     if (!ready) return 0;
+    if(listener.room==="coonglove"&&!musicBuf[3])return 0;
     if (listener.room === "shop" || listener.room === "merch" || listener.room === "upstairs") return 1;
     return clamp(weights[0] + weights[1] + weights[2] + weights[3] + weights[4] * .85 + weights[5] * .6, 0, 1);
   }
@@ -562,9 +631,15 @@ window.TuesdayCoastal = (() => {
     buildIndoorBeds();
     loadStems(); loadSkateTrack();
     timer = setInterval(tick, 110);
+    // If a browser denies automatic playback, retry only on real user input.
+    window.addEventListener?.("pointerdown",()=>{if(localEcho()&&echoNeedsGesture)startNativeEcho(true)});
+    window.addEventListener?.("keydown",()=>{if(localEcho()&&echoNeedsGesture)startNativeEcho(true)});
+    document.addEventListener?.("visibilitychange",()=>{if(localEcho())startNativeEcho()});
+    window.addEventListener?.("pagehide",()=>stopNativeEcho(false));
     return api;
   }
-  function setLevels(music = .45, environment = .62) {
+  function setLevels(music = .45, environment = .62,masterLevel = .65*.40) {
+    nativeMusic=clamp(music,0,1);nativeMaster=clamp(masterLevel,0,1);nativeVolume();
     if (!ctx) return;
     const t = ctx.currentTime;
     // Mixed to sit near the dialogue bus so the melody matches character speech.
@@ -575,12 +650,16 @@ window.TuesdayCoastal = (() => {
     const next = !!value;
     if (next && !active && ctx) { lastHorizon = ctx.currentTime; lastTick = ctx.currentTime; lastWeight = 0; }
     active = next;
+    if(active&&localEcho()&&skateStation==="echoddt")startNativeEcho();
     if (!active && ctx) { glassArmed = true; glassPending = false; stopLoops(); stopGlass(); }
   }
   function setListener(state) {
     if (!state) return;
+    const previous=listener.room;
     listener = { room: state.room || "quay", x: state.x ?? 0, z: state.z ?? 7.55, cgSurface: state.cgSurface||"ground", station: state.mobility?.station === "echoddt" ? "echoddt" : "aquarium" };
+    if(previous==="freeride"&&listener.room!=="freeride")stopSkate(false);
     if (listener.station !== skateStation) setStation(listener.station);
+    if(localEcho()&&skateStation==="echoddt")startNativeEcho();
     if (!ctx) return;
     if (listener.room !== lastRoom) { lastRoom = listener.room; updateWeights(true); }
     else updateWeights(false);
@@ -590,9 +669,9 @@ window.TuesdayCoastal = (() => {
       clock: ctx ? (ctx.currentTime - origin) % LOOP : 0,
       weights: weights.slice(), zones: zonesFor(listener), listener: { ...listener },
       glassArmed, glassPending, glassBase, lastGlassAt, counts: { ...counts }, active, state: ctx?.state || "none",
-      ready, loading, loadError, loopsRunning, loopNodes: loopNodes.length, glassPlaying: !!glassVoice, railGoal, railGain: railLayer?.gain.value ?? 0,
+      ready, loading, loadError, homeMix, homeOpen, musicGains:musicLayers.map(n=>n.gain.value), surfGains:surfLayers.map(n=>n.gain.value), musicBus:musicOut?.gain.value??0, envBus:envOut?.gain.value??0, loopsRunning, loopNodes: loopNodes.length, glassPlaying: !!glassVoice, railGoal, railGain: railLayer?.gain.value ?? 0,
       arcadeGain: arcadeLayer?.gain.value ?? 0, skateGain: skateLayer?.gain.value ?? 0, skateReady: skateBufs.some(Boolean), skateIdentReady: !!skateIdentBuf, skateTrack: skatePlayingIdent ? SKATE_IDENT.title : SKATE_TRACKS[skateIndex]?.title || "", surfCutoff: surfRoom?.frequency.value ?? 0,
-      station: skateStation, echoIndex, echoTrack: skateStation === "echoddt" && !echoDead() ? ECHO_TRACKS[echoIndex]?.title || "" : "", echoReady: !!echoBuf, echoBufferIndex: echoBufIndex, echoWant, echoError, echoBad: [...echoBad], echoCount: ECHO_TRACKS.length, echoOrder: echoOrder.slice(), echoPos, echoShuffles,
+      station: skateStation, echoIndex, echoTrack: skateStation === "echoddt" && !echoDead() ? ECHO_TRACKS[echoIndex]?.title || "" : "", echoReady: localEcho()?!!echoMedia&&echoMedia.readyState>=2:!!echoBuf, echoNative:localEcho(), echoPlaying:localEcho()?echoMediaPlaying:loopNodes.some(n=>n.__echo), echoMediaPath:echoMediaIndex>=0?ECHO_TRACKS[echoMediaIndex].file:"", echoMediaVolume:echoMedia?.volume??0, echoBufferIndex: echoBufIndex, echoWant, echoError, echoBad: [...echoBad], echoCount: ECHO_TRACKS.length, echoOrder: echoOrder.slice(), echoPos, echoShuffles,
       route: ROUTE.map(p => p.slice()), bounds: BOUNDS.slice(), score: SCORE
     };
   }

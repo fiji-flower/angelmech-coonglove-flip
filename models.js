@@ -74,16 +74,17 @@ window.TuesdayModels = (() => {
   function fiji(G,parent) {
     const root=joint(G,parent,0,0,0), torso=joint(G,root,0,.92,0), head=joint(G,torso,0,.66,0);
     const skin="#bd806f",sun="#d39980",violet="#67446f",rose="#dc6d9f";
-    const legs=[],arms=[];
+    const legs=[],knees=[],arms=[],faceEyes=[],brows=[];
     for(const k of [-1,1]){
       const leg=joint(G,root,k*.105,.80,0);legs.push(leg);
       G.ball(leg,0,-.15,0,.104,.225,.095,skin,7,4);
-      G.cylinder(leg,0,-.43,.003,.084,.064,.29,7,"#70506c",cloth);
-      for(const v of [-.32,-.38,-.45])G.cylinder(leg,0,v,.003,.085,.081,.018,7,"#9a7497");
-      G.box(leg,0,-.623,-.018,.168,.207,.19,ink,cloth);
-      G.box(leg,0,-.728,-.047,.181,.095,.28,"#453649");
-      G.box(leg,0,-.778,-.046,.194,.044,.29,"#a58cac");
-      G.box(leg,0,-.61,-.124,.106,.026,.016,"#c6b1c1");
+      const knee=joint(G,leg,0,-.33,0);knees.push(knee);
+      G.cylinder(knee,0,-.10,.003,.084,.064,.29,7,"#70506c",cloth);
+      for(const v of [-.32,-.38,-.45])G.cylinder(knee,0,v+.33,.003,.085,.081,.018,7,"#9a7497");
+      G.box(knee,0,-.293,-.018,.168,.207,.19,ink,cloth);
+      G.box(knee,0,-.398,-.047,.181,.095,.28,"#453649");
+      G.box(knee,0,-.448,-.046,.194,.044,.29,"#a58cac");
+      G.box(knee,0,-.28,-.124,.106,.026,.016,"#c6b1c1");
       const arm=joint(G,torso,k*.222,.435,0);arms.push(arm);
       G.ball(arm,0,-.077,0,.084,.11,.082,sun,7,4);
       const sleeve=G.cylinder(arm,k*.025,-.223,.013,.11,.136,.25,7,lilac,cloth);sleeve.r[2]=k*.09;
@@ -109,17 +110,19 @@ window.TuesdayModels = (() => {
     G.ball(head,0,.007,-.008,.16,.192,.143,sun,9,6);
     for(const k of [-1,1]){
       G.ball(head,k*.148,-.002,0,.038,.061,.028,skin,6,4);
-      const eye=G.group(head,k*.066,.022,-.130);eye.r[1]=k*.28;
-      G.ball(eye,0,0,0,.043,.021,.009,"#ffe2d6",7,4);
-      G.ball(eye,k*.002,.003,-.006,.022,.021,.007,"#684b74",6,4);G.box(eye,k*.001,.004,-.012,.014,.029,.009,ink);
-      G.box(eye,-.007,.013,-.017,.009,.008,.003,"#ffffff",light);
-      const liner=G.box(eye,0,.020,-.009,.09,.011,.012,ink);liner.r[2]=k*.12;
-      G.tri(eye,[[k*.036,.017,-.014],[k*.059,.034,-.012],[k*.043,.011,-.012]],ink);
-      const brow=G.box(eye,0,.05,.001,.065,.01,.011,violet);brow.r[2]=k*.13;
+      const eye=joint(G,head,k*.066,.022,-.130);eye.r[1]=k*.28;const lid=joint(G,eye,0,0,0);faceEyes.push(lid);
+      G.ball(lid,0,0,0,.043,.021,.009,"#ffe2d6",7,4);
+      G.ball(lid,k*.002,.003,-.006,.022,.021,.007,"#684b74",6,4);G.box(lid,k*.001,.004,-.012,.014,.029,.009,ink);
+      G.box(lid,-.007,.013,-.017,.009,.008,.003,"#ffffff",light);
+      const liner=G.box(lid,0,.020,-.009,.09,.011,.012,ink);liner.r[2]=k*.12;
+      G.tri(lid,[[k*.036,.017,-.014],[k*.059,.034,-.012],[k*.043,.011,-.012]],ink);
+      const brow=G.box(eye,0,.05,.001,.065,.01,.011,violet);brow.r[2]=k*.13;brow.dynamic=true;brows.push(brow);
       loop(G,head,k*.161,-.066,-.007,.026,.043,.006,gold);
     }
     G.ball(head,0,-.018,-.144,.020,.029,.025,skin,5,3);
-    G.tri(head,[[-.034,-.064,-.131],[.037,-.057,-.132],[.012,-.075,-.130]],"#854963");
+    const mouth=joint(G,head,0,0,0),smile=joint(G,head,0,0,0);
+    G.tri(mouth,[[-.034,-.064,-.131],[.037,-.057,-.132],[.012,-.075,-.130]],"#854963");
+    G.tri(smile,[[-.036,-.059,-.135],[0,-.071,-.142],[.036,-.059,-.135],[-.036,-.059,-.135],[0,-.082,-.141],[0,-.071,-.142],[0,-.071,-.142],[0,-.082,-.141],[.036,-.059,-.135]],"#854963");smile.visible=false;
     const plaster=G.box(head,-.093,-.034,-.107,.047,.017,.01,"#c8b4d0");plaster.r[2]=-.21;
     G.ball(head,0,.08,.014,.178,.143,.153,"#c26799",9,5);
     const dyes=["#f58bbd","#da71a5","#c35f9a","#ef83b3"];
@@ -138,7 +141,26 @@ window.TuesdayModels = (() => {
     for(const [x,tip] of [[-.093,-.099],[-.037,-.061],[.047,.026],[.111,.094]])lock(G,head,[x,.155,-.075],[tip,.057+(x<0?.014:0),-.149],.046,dyes[2],rose);
     const flower=G.group(head,.162,.112,.066);flower.r[1]=.68;hibiscus(G,flower,0,0,0,.133);
     let cycle=0,previous=0,rideTime=0,driveCrouch=0,ballMix=0,backMix=0,luxBackMix=0,flexMix=0,fallMix=0,carryMix=0;
-    return {root,head,arms,ridePose(s,id,still){
+    return {root,head,arms,eveningPose(kind,amount,t,still){
+      const sit=kind!=="pool",breath=still?0:Math.sin(t*1.35)*.012;
+      torso.r[0]=amount*(sit?-.035:-.075);head.r[0]=amount*(kind==="pool"?-.16:kind==="ocean"?.055:-.025);head.r[2]=amount*(.025+breath);
+      torso.p[1]=.92+breath*.15;
+      if(sit){legs.forEach(leg=>leg.r[0]=1.44*amount);knees.forEach(k=>k.r[0]=-1.44*amount);arms.forEach((arm,i)=>{arm.r[0]=.42*amount;arm.r[2]=(i?1:-1)*.09*amount});}
+      else{arms.forEach((arm,i)=>{arm.r[0]=.12*amount;arm.r[2]=(i?1:-1)*.05*amount});}
+      const phase=t%5.2,blink=still?0:Math.max(0,1-Math.abs(phase-2.4)/.11);
+      faceEyes.forEach(e=>e.s[1]=1-amount*(.04+.88*blink));brows.forEach((b,i)=>{b.r[2]=(i?1:-1)*.13*(1-amount*.92);b.p[1]=.05+(kind==="ocean"?.004:0)*amount;});mouth.visible=true;smile.visible=false;
+    },clearEvening(){
+      knees.forEach(k=>k.r[0]=0);legs.forEach(l=>l.r[0]=0);arms.forEach(a=>{a.r[0]=0;a.r[2]=0});head.r[0]=head.r[2]=0;torso.r[0]=0;faceEyes.forEach(e=>e.s[1]=1);brows.forEach((b,i)=>{b.r[2]=(i?1:-1)*.13;b.p[1]=.05;});mouth.visible=true;smile.visible=false;
+    },recognitionPose(p,carry=false){
+      head.r[0]=p.pitch;head.r[2]=p.tilt;torso.r[0]=p.lean;torso.p[1]+=.004*p.breath;
+      faceEyes.forEach(e=>e.s[1]=Math.max(.075,p.eye));brows.forEach(b=>b.p[1]=.05+p.brow);
+      mouth.visible=p.smile<.65;smile.visible=!mouth.visible;
+      // Left hand remains free even if Fiji has brought her board home.
+      arms[0].r[0]+=p.hand*.83;arms[0].r[2]=-.15*p.hand;
+    },clearRecognition(){
+      head.r[0]=0;torso.r[0]=0;faceEyes.forEach(e=>e.s[1]=1);brows.forEach(b=>b.p[1]=.05);
+      mouth.visible=true;smile.visible=false;arms[0].r[2]=0;
+    },ridePose(s,id,still){
       const st=s.time||0,dt=Math.min(.1,Math.max(0,st-rideTime));rideTime=st;
       const drive=!still&&(s.telemetry?.thrust||0)>0&&!s.reverse&&!s.airborne&&!s.wall&&!s.rail;
       driveCrouch=still?0:driveCrouch+((drive?1:0)-driveCrouch)*(1-Math.exp(-(drive?7:5)*dt));

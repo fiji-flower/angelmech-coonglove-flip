@@ -210,6 +210,8 @@ const windowStats = (w, a, b) => {
   // Skatepark tracklist: Thorn Theory -> identity -> After Dark -> identity -> Illegal Frequencies -> identity -> Thorn Theory.
   const identName = 'pirate-frequency-fm-station-identity-audition-fm-clear-repeat.mp3', illegalName = 'illegal-frequencies-sugarbyte-arrangement.mp3';
   const skateTracks = () => started.filter(s => s.kind === 'buffer' && (s.buffer === 'thorn-theory-sugarbyte-intercept.mp3' || s.buffer === 'the-aquarium-after-dark.mp3' || s.buffer === illegalName || s.buffer === identName));
+  assert.equal(skateTracks().length, 0, 'park transport sleeps while outside the park');
+  C.setListener({room:'freeride',x:0,z:0});now+=.12;timerFn();
   assert.equal(skateTracks().length, 1, 'one skatepark track source at a time: ' + JSON.stringify(skateTracks().map(s => s.buffer)));
   assert.equal(skateTracks()[0].buffer, 'thorn-theory-sugarbyte-intercept.mp3', 'the skatepark tracklist starts with Thorn Theory');
   assert.equal(skateTracks()[0].offset, 0, 'the first skatepark track starts at its beginning');

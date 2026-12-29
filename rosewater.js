@@ -29,15 +29,24 @@ window.Rosewater=(()=>{
 };
  const params=Object.freeze(M.sanitize(design.parameters,M.presets[0]));
  const location=Object.freeze({x:70.39,z:22.05,y:4.6+1.85+.0475,scale:.278});
- const ready=s=>s.room==="coonglove"&&s.cgSurface==="residence"&&s.coonglove?.firstVisitComplete&&(s.rooms||[]).includes("freeride");
- const near=s=>ready(s)&&Math.hypot(s.x-location.x,s.z-location.z)<=1.95;
+ const appeared=s=>!!s&&(s.rooms||[]).includes("freeride");
+ const ready=s=>appeared(s)&&s.room==="coonglove"&&s.cgSurface==="residence"&&s.coonglove?.firstVisitComplete;
+ const near=s=>ready(s)&&Math.hypot(s.x-location.x,s.z-location.z)<=2.50;
+ function approach(support){
+  const candidates=[[71.45,22.05]];
+  for(let x=70.92;x<72.95;x+=.10)for(let z=19.65;z<=24.50;z+=.10)candidates.push([x,z]);
+  const valid=candidates.filter(([x,z])=>Math.hypot(x-location.x,z-location.z)<=2.49&&support(x,z));
+  valid.sort((a,b)=>Math.hypot(a[0]-71.45,a[1]-22.05)-Math.hypot(b[0]-71.45,b[1]-22.05));
+  return valid[0]||null;
+ }
  const discovered=s=>(s.entries||[]).includes("rosewater");
  const D=window.TuesdayDisc;
  if(D)D.entries.rosewater=["The Pink Glass Flower","there was a pink glass flower on the shelf upstairs. why didn't i notice it before?"];
  // A lower-resolution version of the same petal surface for the PS1 world. Full
  // geometry and the foundry shader are retained for close inspection.
  function make(G,parent){
-  const g=G.group(parent,location.x-58,location.y+.278,location.z-13.71);
+  const artifact=G.group(parent,0,0,0);artifact.dynamic=true;artifact.visible=false;
+  const g=G.group(artifact,location.x-58,location.y+.278,location.z-13.71);
   g.dynamic=true;g.r[1]=Math.PI/2;g.s=[location.scale,location.scale,location.scale];
   const models=M.flower(params,.48),petals=[];
   const base=(n,j)=>{
@@ -52,11 +61,13 @@ window.Rosewater=(()=>{
    G.tri(shell,model.p,"#fbd5e9",options);
   }
   // A tiny transparent-looking holder supports the deliberately bent stem.
-  G.cylinder(parent,location.x-58,location.y+.012,location.z-13.71,.142,.153,.024,12,"#dec9dd",{glow:.15});
-  return {g,petals};
+  G.cylinder(artifact,location.x-58,location.y+.012,location.z-13.71,.142,.153,.024,12,"#dec9dd",{glow:.15});
+  return {artifact,g,petals};
  }
  function update(model,t,still,s){
   if(!model)return;
+  model.artifact.visible=appeared(s);
+  if(!model.artifact.visible)return;
   // No autonomous growth or movement. A restrained tint changes with view and
   // the actual Moonpool color, suggesting incident reflected light.
   const hue=window.TuesdayCoast?.poolColours?.[s.poolTone||0]||[.4,1,.92];
@@ -66,5 +77,5 @@ window.Rosewater=(()=>{
    model.petals[i].tint=[1.02+.12*v+.11*hue[0],.97+.20*v+.10*hue[1],1.03+.13*(1-v)+.10*hue[2]];
   }
  }
- return {design,params,location,ready,near,discovered,make,update}
+ return {design,params,location,appeared,ready,near,approach,discovered,make,update}
 })();

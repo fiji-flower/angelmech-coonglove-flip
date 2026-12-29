@@ -16,6 +16,61 @@ window.TuesdayCoast=(()=>{
     oceanDoor:[75.75,78.25],workshopDoor:[22.55,24.45],risers:24};
   A.low=A.floor+3.2;A.high=A.low+10*Math.tan(A.angle*Math.PI/180);
   const roofY=z=>A.low+(25.71-z)*Math.tan(A.angle*Math.PI/180);
+
+  // CG–MEM04B: one shared door sensor table for architecture, collision and both scene copies.
+  // Coordinates use actual cove room metres; leaf pairs retract along their own wall.
+  const sliders=[
+    {id:"west",x:58,z:19.21,axis:"z",width:1.80,y:0,h:2.29,level:"ground",exterior:true},
+    {id:"north",x:66.9,z:13.71,axis:"x",width:1.80,y:0,h:2.29,level:"ground",exterior:true},
+    {id:"workshop",x:84,z:23.50,axis:"z",width:1.90,y:0,h:2.76,level:"ground"},
+    {id:"greenhouseW",x:72.2,z:25.71,axis:"x",width:2.00,y:0,h:2.67,level:"ground"},
+    {id:"greenhouseE",x:76.8,z:25.71,axis:"x",width:3.00,y:0,h:2.67,level:"ground"},
+    {id:"balcony",x:77,z:15.71,axis:"x",width:2.50,y:A.floor,h:2.59,level:"upper"}
+  ];
+  const sliderState=new WeakMap();
+  function sensor(s,d,previous=0){
+    if(!s?.coonglove?.accessUnlocked)return false;
+    if(s.room!=="coonglove"&&!(d.exterior&&s.room==="quay"))return false;
+    const level=s.cgSurface||"ground";
+    if(d.level==="upper"?!["residence","balcony"].includes(level):level!=="ground")return false;
+    const along=Math.abs(d.axis==="x"?s.x-d.x:s.z-d.z),across=Math.abs(d.axis==="x"?s.z-d.z:s.x-d.x);
+    return along<d.width/2+(previous>0?.62:.42)&&across<(previous>0?3.05:2.65);
+  }
+  function updateDoors(s,dt,still=false,snap=false){
+    if(!s)return {};
+    let map=sliderState.get(s);if(!map){map={};sliderState.set(s,map);snap=true;}
+    for(const d of sliders){
+      const prev=map[d.id]?.v||0,want=sensor(s,d,prev),v=still||snap?Number(want):Math.max(0,Math.min(1,prev+(want?1:-1)*dt/(want?.64:1.05)));
+      if(!snap&&map[d.id]&&want!==map[d.id].want&&Math.abs(v-prev)>.00001)window.TuesdaySound?.glassSlide?.(want);
+      map[d.id]={v,want};
+    }
+    return map;
+  }
+  function doorAmount(s,id){
+    const d=sliders.find(v=>v.id===id);
+    return sliderState.get(s)?.[id]?.v??Number(!!d&&sensor(s,d));
+  }
+  function doorPass(s,x,z){
+    if(!s.coonglove)return true; // geometry-only simulator; story state must honor the latch
+    const level=s.cgSurface||"ground";
+    for(const d of sliders){
+      if(d.exterior||(d.level==="upper"?!["residence","balcony"].includes(level):level!=="ground"))continue;
+      const a=d.axis==="x"?s.z-d.z:s.x-d.x,b=d.axis==="x"?z-d.z:x-d.x;
+      const along=d.axis==="x"?x-d.x:z-d.z;
+      if(Math.abs(along)>d.width/2+.05)continue;
+      // Block the threshold while closed, but never imprison someone already in it.
+      if(Math.abs(b)<.17&&Math.abs(b)<Math.abs(a)&&doorAmount(s,d.id)<.87)return false;
+      if(a*b<0&&doorAmount(s,d.id)<.87)return false;
+    }
+    return true;
+  }
+  function autoPortal(s,dx,dz){
+    if(!s?.coonglove?.accessUnlocked||(s.cgSurface||"ground")!=="ground"||!["quay","coonglove"].includes(s.room))return null;
+    const inside=s.room==="coonglove";
+    if(Math.abs(s.z-19.21)<.60&&Math.abs(s.x-58)<.55&&(inside?dx<-.001:dx>.001)&&doorAmount(s,"west")>.86)return inside?"glassWest":"coastWest";
+    if(Math.abs(s.x-66.9)<.60&&Math.abs(s.z-13.71)<.55&&(inside?dz<-.001:dz>.001)&&doorAmount(s,"north")>.86)return inside?"glassNorth":"coastNorth";
+    return null;
+  }
   const local=(x,z)=>[58+x,13.71+z];
   const rect=(a,b,c,d)=>[58+a,58+b,13.71+c,13.71+d];
   const contains=(x,z,r)=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3];
@@ -54,7 +109,7 @@ window.TuesdayCoast=(()=>{
       contains(x,z,[83.75,86.05,22.72,24.28])||contains(x,z,[84.20,86.05,22.35,24.45]))&&!circles.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+.22);}
   // Room coordinates in metres, measured from the ocean-side west corner.
   const furniture=[
-    ["Platform bed",2.65,6.1,90,3.8,3.35,"#efbfd9"],
+    ["Platform bed",3.55,6.1,90,3.8,3.35,"#efbfd9"],
     ["Fiji’s vanity",4.25,.88,180,2.6,2.55,"#f5abc7"],
     ["Quiet cabinet",13.22,7.69,90,2.15,1.21,"#b2a0ca"],
     ["Listening sofa",7.65,9.1,0,3.4,1.25,"#a9d1d5"],
@@ -115,6 +170,7 @@ window.TuesdayCoast=(()=>{
   // Overlapping ground and upstairs footprints never change levels by themselves.
   function moveSurface(state,x,z){
     const cur=state.cgSurface||"ground",y=support(cur,x,z);
+    if(!doorPass(state,x,z))return null;
     if(cur==="pool"){
       if(Math.abs(x-84)<.28&&(state.aquaOpen||0)<.95)return null;
       if(x<65.25&&Math.abs(z-29.71)<.6&&support("ground",x,z)!==null)return {surface:"ground",y:0};
@@ -236,7 +292,7 @@ window.TuesdayCoast=(()=>{
       }
       // Door glazing, including above-door transom, is deliberately clear.
       const bottom=door?.11:low+.05,top=door?2.3:roof-.09;
-      if(top>bottom)pane(G,p,at(a+.035,bottom),at(b-.035,bottom),at(b-.035,top),at(a+.035,top),door?"#b4e7e3":"#c5e9e3",door?.13:.105);
+      if(!door&&top>bottom)pane(G,p,at(a+.035,bottom),at(b-.035,bottom),at(b-.035,top),at(a+.035,top),door?"#b4e7e3":"#c5e9e3",door?.13:.105);
       if(door&&roof>2.38)pane(G,p,at(a+.035,2.37),at(b-.035,2.37),at(b-.035,roof-.07),at(a+.035,roof-.07),"#c5e9e3",.105);
       if(door){strut(G,p,at(a,2.33),at(b,2.33),.035,"#c9b8cc");}
       else {strut(G,p,at(a,low+.045),at(b,low+.045),.028,"#c9b8cc");strut(G,p,at(a,Math.min(2.30,roof-.23)),at(b,Math.min(2.30,roof-.23)),.023,"#c9b8cc");}
@@ -245,7 +301,34 @@ window.TuesdayCoast=(()=>{
     for(const t of B){if(openings.some(q=>t>q[0]+.04&&t<q[1]-.04))continue;const roof=typeof high==="function"?high(t/L):high;strut(G,p,at(t,.03),at(t,roof),.046,"#c9b8cc");}
     const h0=typeof high==="function"?high(0):high,h1=typeof high==="function"?high(1):high;
     strut(G,p,at(0,h0),at(L,h1),.067,"#c9b8cc");
-    for(const [a,b] of openings){const m=(a+b)/2;strut(G,p,at(m,.1),at(m,2.31),.019,"#c9b8cc");for(let t of [m-.12,m+.12])strut(G,p,at(t,.92),at(t,1.22),.022,C.light);}
+    
+  }
+
+  function buildSliders(G,R){
+    const pairs=[];
+    for(const d of sliders){
+      const {axis,width,h,y}=d,cx=d.x-58,cz=d.z-13.71,L=width/2;
+      const parent=G.group(R,cx,y,cz),leaves=[];
+      const at=(u,v)=>axis==="x"?[u,v,0]:[0,v,u];
+      // A small flush track and headbar connect to the existing jambs.
+      strut(G,parent,at(-width/2,.06),at(width/2,.06),.035,"#b7a8c2");
+      strut(G,parent,at(-width/2,h+.02),at(width/2,h+.02),.06,"#c9b8cc");
+      for(const side of [-1,1]){
+        const n=G.group(parent);n.dynamic=true;leaves.push({n,side});
+        const l=-L/2+.018,r=L/2-.018;
+        pane(G,n,at(l,.08),at(r,.08),at(r,h-.035),at(l,h-.035),"#b5e3e4",.24);
+        for(const u of [l,r])strut(G,n,at(u,.07),at(u,h-.025),.038,"#cbbbd2");
+        for(const v of [.06,h-.025])strut(G,n,at(l,v),at(r,v),.045,"#cbbbd2");
+        strut(G,n,at(-side*(L/2-.16),Math.min(1.05,h*.45)),at(-side*(L/2-.16),Math.min(1.40,h*.59)),.045,"#f2dbcf",glow(.18));
+      }
+      pairs.push({d,leaves});
+    }
+    return function update(s){
+      for(const {d,leaves} of pairs){
+        const v=doorAmount(s,d.id),ease=v*v*(3-2*v);
+        for(const {n,side} of leaves){n.p[d.axis==="x"?0:2]=side*(d.width/4+ease*(d.width/2+.045));n.p[d.axis==="x"?2:0]=.034;}
+      }
+    };
   }
   // Pastel storm-glass melt: glowing watercolour washes, sliding rivulets and
   // rotating rings that cling to the glass envelope of Coonglove & Glass in storms.
@@ -382,12 +465,6 @@ window.TuesdayCoast=(()=>{
       pane(G,R,[a+.035,base,2],[b-.035,base,2],[b-.035,hi-.07,2],[a+.035,hi-.07,2],glass,door?.12:.135);
       beam([a,Y,2],[a,hi,2],.057);
     }beam([26,Y,2],[26,hi,2],.057);
-    for(const [a,b] of [[16.5,17.75],[20.25,21.50]]){
-      pane(G,R,[a,Y+.05,1.962],[b,Y+.05,1.962],[b,Y+2.59,1.962],[a,Y+2.59,1.962],glass,.25);
-      beam([a,Y+.04,1.96],[a,Y+2.59,1.96],.035);
-      beam([b,Y+.04,1.96],[b,Y+2.59,1.96],.035);
-      B((a+b)/2,Y+1.1,1.92,.035,.28,.05,steel);
-    }
     beam([17.75,Y+2.6,2],[20.25,Y+2.6,2],.055,steel);
     beam([12,hi,2],[26,hi,2],.105,steel);beam([12,Y+.055,2],[17.75,Y+.055,2],.04);beam([20.25,Y+.055,2],[26,Y+.055,2],.04);
     // Low greenhouse-facing wall and view into the pool.
@@ -797,7 +874,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
     }
     // West edge of residential slab and glazing above the atelier, sealing the clerestory.
     pane(G,R,[12,3.78,0],[12,4.43,0],[12,4.43,12],[12,4.23,12],"#dacedb",.2);
-    const upperDeck=residence(G,R);
+    const upperDeck=residence(G,R),updateSliders=buildSliders(G,R);
     sign(G,R,-.056,2.91,5.5,4.5,.48,"COONGLOVE & GLASS",-Math.PI/2,"#5a4151","#ffdfb4");
     sign(G,R,8.9,2.92,-.056,3.7,.43,"COONGLOVE & GLASS",Math.PI,"#5a4151","#ffdfb4");
     // Warm threshold and mint/violet trim.
@@ -1001,7 +1078,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
     // Lighting through the glass: emissive inlaid strips, not a global shader change.
     for(const [a,b] of [[[0.1,3.58,.1],[15.9,3.58,.1]],[[.1,3.96,11.9],[15.9,3.96,11.9]],[[.1,7.37,12.1],[15.9,7.37,12.1]],[[.1,7.98,19.9],[15.9,7.98,19.9]]])strut(G,R,a,b,.027,C.light,glow(.78));
     const melt=buildStormGlass(G,R);
-    return {grow,phosphor,aqua,live,rings,fall,cup,melt,spill,poolLight,upperDeck};
+    return {grow,phosphor,aqua,live,rings,fall,cup,melt,spill,poolLight,upperDeck,updateSliders};
   }
   function make(G,parent,inside=false){
     const group=G.group(parent);group.dynamic=true;
@@ -1013,7 +1090,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       b.cup.r[2]=.21*(1-settle);b.cup.p[0]=12.4+.27*settle;
       group.visible=true;shop.visible=true;group.panelLight.opacity=still?1:(window.Jelly?.cue==="echo"||s.cg001?.stage==="light")?.66+.33*Math.sin(5*t):.78;
       for(const {n,kind,x,y,z,i} of b.live){n.r[1]=still?0:t*(kind==="octopus"?.24:.39)+i;n.p=[x+(still?0:Math.sin(t*.8+i)*.075),y+(still?0:Math.sin(t*1.15+i)*.07),z];}
-      b.grow(t,still,s);parent.poolRGB=b.phosphor(t,still,s);b.aqua(t,still,s);
+      b.grow(t,still,s);parent.poolRGB=b.phosphor(t,still,s);b.aqua(t,still,s);b.updateSliders(s);
       b.rings.forEach((n,i)=>{const v=still?.72:.40+.59*((t*.24+i*.28)%1);n.s=[v,1,v];n.opacity=still?.24:.28*(1-v)+.04;});
       b.fall.s=[1,still?1:.96+.04*Math.sin(t*7),1];
       b.spill.forEach((n,i)=>{n.opacity=(.35-i*.025)*(still?1:.86+.14*Math.sin(t*.7-i*.5));});
@@ -1062,5 +1139,5 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
     }};
   }
   function area(x,z){if(x>=53.14&&insidePoly(x,z,shore))return ["Black Sand Cove","Eastern coastline"];if(x>=45.38&&z>=22.07)return ["Landing Quay","Eastern coastline"];if(x>=47.55&&z>=15.68)return ["Tide Head","Eastern coastline"];if(x>=26)return ["Eastern Pier","Eastern coastline"];if(x>=3.435&&z>=10.375&&z<=17.045)return ["East Pier","Waterfront"];return ["Coastal Alley","Waterfront"];}
-  return {garden,poolNames,poolHex,poolColours,domestic,decks,shore,shell,walls,circles,portals,dry,inExpanded,interiorWalk,make,area,triangles,A,support,height,moveSurface,restoreSurface,levelLabel,objectReach,upperFixtures,roofY};
+  return {garden,poolNames,poolHex,poolColours,domestic,decks,shore,shell,walls,circles,portals,dry,inExpanded,interiorWalk,make,area,triangles,A,support,height,moveSurface,restoreSurface,levelLabel,objectReach,upperFixtures,roofY,sliders,updateDoors,doorAmount,doorPass,autoPortal};
 })();

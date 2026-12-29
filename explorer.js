@@ -10,7 +10,7 @@ window.TuesdayExplorer = (() => {
     let state=null,prefs,active=false,blocked=false,focus=null,near=[],keyStr="",room,env,actor,ghost,animal,charm,actorShadow=null;
     let lastCGSurface=null;let sceneRoot=null,ride=null,carry=null,parkedB=null,mountUpdate=null,dockModel=null,rideReportAt=0;
     let keeper=null, cups=[],receiver=null,pressAt=-Infinity,strikeAt=-Infinity,pressure=false,captureReady=false,captureAt=0,currentFov=null,alleyManual=false,alleyWas=false;
-    let nullo=null,expression="focus",expressionAt=0,cinematic=null,tideAt=-Infinity,tideCamera=false,petAt=-Infinity;
+    let recognition=null,eveningMoment=null;let nullo=null,expression="focus",expressionAt=0,cinematic=null,tideAt=-Infinity,tideCamera=false,petAt=-Infinity;
     const PET_TIME=3.4;
     let last=0,clock=0,eye=null,look=null,rideRoll=null,walkSpeed=0,travel=0,walkPitch=0,drag=null,frame=0,doorTime=null,doorStart=null;
     let skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false},skyPrev=null;
@@ -50,6 +50,9 @@ window.TuesdayExplorer = (() => {
         const [x,z]=TuesdayCoast.garden.point(tray);
         near.unshift({id:"botTray"+tray,name:"Living Conservatory · "+(tray<8?"A":"B")+(tray%8+1),x,z,y:1,cgSurface:"ground"});
       }
+      for(const plan of window.OrdinaryEvening?.near(state,TuesdayCoast)||[]){
+        near.push({id:"evening:"+plan.id,name:plan.label,x:plan.approach[0],z:plan.approach[1],y:floorAt(...plan.approach)+.8,cgSurface:plan.level});
+      }
       const next=near.map(o=>o.id+":"+o.name).join("/");
       if(force||next!==keyStr){keyStr=next;hooks.near(near);}
       if(state.room==="quay"&&Math.hypot(state.x-2.83,state.z+4)<4.45&&!state.entries.includes("signal"))hooks.signal();
@@ -82,6 +85,14 @@ window.TuesdayExplorer = (() => {
       ride.attach(actor);if(actorShadow)actorShadow.visible=false;if(prefs?.audioEnabled)Mob.unlock?.(prefs);focus=null;cinematic=null;eye=null;look=null;render.setRoot(sceneRoot);findNear(true);rideReportAt=0;hooks.ride?.(ride.status());return true;
     }
     function restoreRide(){if(ride||!Mob||!actor||!sceneRoot)return false;const m=state?.mobility;if(!m?.selected||!m.riding||(state.room!=="quay"&&state.room!=="freeride"))return false;return beginRide(state.x,state.z,state.face);}
+    // Freeride default (29 Dec 2026): arriving at the Freeride Pier or loading a card
+    // there always puts Fiji on her board, ready to ride, with no mount step.
+    function defaultPierRide(){
+      if(ride||!Mob||!state||state.room!=="freeride"||!state.mobility)return false;
+      if(!state.mobility.selected||!Mob.valid?.(state.mobility.board)){const id=Mob.mounts?.[0]?.id||"moonmilk";if(!Mob.select?.(state,id))return false;}
+      state.mobility.carrying=false;state.mobility.parked=null;state.mobility.riding=true;
+      return beginRide(state.x,state.z,state.face);
+    }
     function mountBoard(){if(ride||!Mob||!state.mobility?.selected)return false;if(state.room!=="quay"&&state.room!=="freeride")return false;if(!state.mobility.carrying&&!nearParked())return false;if(blockedAt(state.x,state.z))return false;
       const px=state.x,pz=state.z,pyaw=state.face;state.mobility.carrying=false;state.mobility.parked=null;state.mobility.riding=true;
       return beginRide(px,pz,pyaw);}
@@ -96,6 +107,7 @@ window.TuesdayExplorer = (() => {
       liftParked();eye=null;look=null;render.setRoot(sceneRoot);findNear(true);hooks.ride?.(null);return true;}
     function stepOffBoard(){if(!ride)return false;if(ride.status&&!rideStopReady())return false;return parkRide();}
     function setRoom(s){
+      recognition=null;eveningMoment=null;canvas.dataset.rosewaterBeat="";canvas.dataset.eveningMoment="";
       keeper?.clear();keeper=null;ride?.dispose();ride=null;dropCarry();dropParked();Mob?.silence();mountUpdate=null;dockModel=null;skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};skyPrev=null;state=s;room=D.rooms[s.room];if(s.mobility&&s.room!=="quay"&&s.room!=="freeride")s.mobility.riding=false;relocateIfNecessary();const root=sceneRoot=G.group();
       env=window.TuesdayPlaces.build(G,root,s.room);actor=M.fiji(G,root);
       if(Mob&&["quay","coonglove"].includes(s.room))mountUpdate=Mob.makeMounts(G,root,s.room==="coonglove");
@@ -115,7 +127,7 @@ window.TuesdayExplorer = (() => {
       // on top of the board as a dark disc on the deck.
       actorShadow=G.cylinder(actor.root,0,.015,0,.28,.28,.008,12,"#57445e");actorShadow.s[2]=.71;actorShadow.visible=!ride;
       actor.root.p=[s.x,floorAt(s.x,s.z),s.z];actor.root.r[1]=s.face;syncBoard();env.door&&(env.door.r[1]=0);
-      render.setRoot(root);lastCGSurface=s.cgSurface||"ground";last=0;walkSpeed=0;eye=null;look=null;doorTime=null;focus=null;walkPitch=0;clearKeys();restoreRide();
+      render.setRoot(root);lastCGSurface=s.cgSurface||"ground";last=0;walkSpeed=0;eye=null;look=null;doorTime=null;focus=null;walkPitch=0;clearKeys();if(!restoreRide())defaultPierRide();
       hooks.ride?.(ride?.status()||null);canvas.dataset.friendshipCue="false";canvas.dataset.captureCue="false";canvas.dataset.renderer=render.mode;canvas.dataset.room=s.room;canvas.dataset.cgSurface=s.cgSurface||"ground";findNear(true);resize();frameOnce(0,true);
     }
     function resize(){
@@ -146,7 +158,7 @@ window.TuesdayExplorer = (() => {
       f=f/length*dt*2.85+wheel;const strafe=h/length*dt*2.85;
       const sin=Math.sin(state.yaw),cos=Math.cos(state.yaw),dx=-sin*f+cos*strafe,dz=-cos*f-sin*strafe;
       const slow=state.room==="coonglove"&&state.cgSurface==="pool"?.61:1;
-      const oldX=state.x,oldZ=state.z;displace(dx*slow,dz*slow);
+      const oldX=state.x,oldZ=state.z;const auto=hooks.portal&&window.TuesdayCoast?.autoPortal?.(state,dx,dz);if(auto){hooks.portal(auto);walkSpeed=0;return;}displace(dx*slow,dz*slow);
       const dist=Math.hypot(state.x-oldX,state.z-oldZ);
       walkSpeed=dt?Math.min(1,dist/(dt*2.5)):0;
       if(dist>.00001){
@@ -190,6 +202,8 @@ window.TuesdayExplorer = (() => {
     }
     function cameraPose(){
       const r=state.room,sin=Math.sin(state.yaw),cos=Math.cos(state.yaw);
+      if(eveningMoment){const shot=OrdinaryEvening.orbitShot(eveningMoment.plan,canvas.width/canvas.height,eveningMoment.camera);return [shot.eye,shot.look];}
+      if(recognition){const shot=RosewaterRecognition.shot(state,Rosewater.location,recognition.stage,canvas.width/canvas.height);return [shot.eye,shot.look];}
       if(cinematic)return [cinematic.eye,cinematic.look];
       if(ride)return ride.camera();
       if(focus?.id==="jelly"){
@@ -304,13 +318,30 @@ window.TuesdayExplorer = (() => {
     function frameOnce(dt,snap=false){
       if(!state)return;clock+=dt;
       if(tideCamera&&(clock-tideAt>5||keys.size||travel||drag||focus||blocked)){cinematic=null;tideCamera=false;}
+      if(window.TuesdayCoast&&["coonglove","quay"].includes(state.room))TuesdayCoast.updateDoors(state,dt,reduced(),snap);
       if(state.room==="coonglove"){
         const d=Math.abs(state.x-84),prior=state.aquaOpen||0;
-        const want=state.cgSurface==="pool"&&d<(prior>0?3.2:2.65);
+        const want=!!state.coonglove?.accessUnlocked&&state.cgSurface==="pool"&&d<(prior>0?3.2:2.65);
         state.aquaOpen=reduced()?Number(want):clamp(prior+(want?1:-1)*dt/1.12,0,1);
         if((prior===0&&state.aquaOpen>0)||(prior===1&&state.aquaOpen<1))window.TuesdaySound?.glassSlide?.(want);
       }
-      walk(dt);updateSkyMood(dt);
+      walk(dt);
+      if(eveningMoment)eveningMoment.age+=dt;
+      if(recognition){
+        const a=recognition,F=Rosewater.location,R=RosewaterRecognition;
+        a.age+=dt;
+        if(a.stage==="notice"&&!reduced()){
+          const k=R.ease((a.age-.18)/1.06),ox=state.x,oz=state.z;
+          displace(a.start[0]+(a.target[0]-a.start[0])*k-state.x,a.start[1]+(a.target[1]-a.start[1])*k-state.z);
+          walkSpeed=dt?Math.min(.5,Math.hypot(state.x-ox,state.z-oz)/dt/2.5):0;
+        }
+        const want=Math.atan2(state.x-F.x,state.z-F.z);
+        state.face=reduced()?want:angle(state.face,want,dt*6);
+        if(a.finish&&(a.age>=R.noticeSeconds||reduced())){
+          const done=a.finish;a.finish=null;queueMicrotask(()=>{if(recognition===a)done()});
+        }
+      }
+      updateSkyMood(dt);
       const alleyNow=gateApproach()||inAlley();if(!alleyNow&&alleyWas)alleyManual=false;alleyWas=alleyNow;
       if(doorTime!==null){
         doorTime+=dt;const t=Math.min(1,doorTime/.44);
@@ -323,6 +354,14 @@ window.TuesdayExplorer = (() => {
       if(state.room==="coonglove"){
         const wet=state.cgSurface==="pool";actorShadow.visible=!wet;
         actor.swim?.(clock,walkSpeed,reduced(),wet?Math.min(1,-actor.root.p[1]/1.21):0);
+        if(recognition){recognition.pose=RosewaterRecognition.sample(recognition.stage,recognition.age,reduced(),recognition.from);actor.recognitionPose?.(recognition.pose,!!carry);}
+        if(eveningMoment){
+          const e=eveningMoment,p=e.plan,k=reduced()?1:RosewaterRecognition.ease(e.age/.74),y=TuesdayCoast.height(p.level,...p.pos)+(p.sit?p.seat-.80:0);
+          actor.root.p=[state.x+(p.pos[0]-state.x)*k,floorAt(state.x,state.z)+(y-floorAt(state.x,state.z))*k,state.z+(p.pos[1]-state.z)*k];
+          actor.root.r[1]=angle(state.face,p.yaw,k);
+          actor.eveningPose?.(p.id,k,e.age,reduced());
+          if(p.sit)actorShadow.visible=false;
+        }
       }carry?.update?.(clock,walkSpeed,reduced());}parkedB?.update?.(clock,reduced());
       mountUpdate?.(clock,reduced(),state);
       window.TuesdaySound?.setListener?.(state);
@@ -424,7 +463,7 @@ window.TuesdayExplorer = (() => {
         actor.root.r[1]=angle(state.face,fijiLens,.38);const toward=Math.atan2(state.x-2.46,state.z+1.62);ghost.r[1]=angle(toward,ghostLens,.46);
       }
       const outside=state.room==="roof"||state.room==="quay"||state.room==="freeride";
-      const targetFov=cinematic?.fov||((inAlley()||gateApproach())?(alleyManual?(window.innerWidth<560?1.18:1.05):(window.innerWidth<560?1.20:1.10)):(window.innerWidth<560?1.04:.92));currentFov=currentFov===null||snap||reduced()?targetFov:currentFov+(targetFov-currentFov)*Math.min(1,dt*6);const fov=currentFov;
+      const targetFov=(eveningMoment?OrdinaryEvening.orbitShot(eveningMoment.plan,canvas.width/canvas.height,eveningMoment.camera).fov:null)||(recognition?RosewaterRecognition.shot(state,Rosewater.location,recognition.stage,canvas.width/canvas.height).fov:null)||cinematic?.fov||((inAlley()||gateApproach())?(alleyManual?(window.innerWidth<560?1.18:1.05):(window.innerWidth<560?1.20:1.10)):(window.innerWidth<560?1.04:.92));currentFov=currentFov===null||snap||reduced()?targetFov:currentFov+(targetFov-currentFov)*Math.min(1,dt*6);const fov=currentFov;
       if(hooks.film){const corners=receiver?.optical?.visible&&cinematic&&[[-.225,.0725],[.225,.0725],[.225,-.0725],[-.225,-.0725]].map(([x,y])=>G.project([15.15+x,.91+y,-6.025],eye,look,canvas.width/canvas.height,fov));hooks.film(corners&&corners.every(Boolean)?corners.map(([x,y])=>[x*canvas.clientWidth,y*canvas.clientHeight]):null);}
       if(hooks.deck){const pt=receiver&&G.project?.([15.02,.998,-5.82],eye,look,canvas.width/canvas.height,fov);hooks.deck(pt?{x:pt[0]*canvas.clientWidth,y:pt[1]*canvas.clientHeight}:null);}
       const rainbow=(outside||state.room==="coonglove")&&!storm&&state.weatherCleared?(reduced()||!state.weatherClearedAt?1:clamp((Date.now()-state.weatherClearedAt)/4200,0,1)):0;
@@ -459,7 +498,7 @@ window.TuesdayExplorer = (() => {
       if(last&&now-last<(render.mode==="WebGL"?28:73))return;
       const dt=last?Math.min(.12,(now-last)/1000):0;last=now;
       if(blocked&&!focus&&!cinematic&&doorTime===null&&hooks.covered())return;
-      if(visit&&!blocked&&!cinematic&&!focus&&!ride){
+      if(visit&&!blocked&&!cinematic&&!focus&&!ride&&!recognition&&!eveningMoment){
         const event=visit(state,dt);
         if(event)hooks.care?.(event);
       }
@@ -479,13 +518,14 @@ window.TuesdayExplorer = (() => {
       return rad>0&&Math.hypot(clientX-rect.left-cx,clientY-rect.top-cy)<=rad*1.06;
     }
     canvas.addEventListener("pointerdown",e=>{
-      if(!active||blocked||ride||e.button!==0)return;
+      if(!active||(blocked&&!eveningMoment)||ride||e.button!==0)return;
       if(hitRaccoonHead(e.clientX,e.clientY)){petAt=clock;canvas.dataset.raccoonPet="happy";}
       drag={id:e.pointerId,x:e.clientX,y:e.clientY};
       canvas.setPointerCapture(e.pointerId);
     });
     canvas.addEventListener("pointermove",e=>{
-      if(!drag||e.pointerId!==drag.id||blocked)return;
+      if(!drag||e.pointerId!==drag.id||(blocked&&!eveningMoment))return;
+      if(eveningMoment){const c=eveningMoment.camera;c.manual=true;c.yaw-=(e.clientX-drag.x)*.008*prefs.sensitivity*(prefs.invertX?-1:1);c.pitch=clamp(c.pitch+(e.clientY-drag.y)*.008*prefs.sensitivity*(prefs.invertY?-1:1),-.48,1.03);drag.x=e.clientX;drag.y=e.clientY;return;}
       if(!alleyManual&&(gateApproach()||inAlley())){const [e0]=guidedAlleyCamera();state.yaw=Math.atan2(e0[0]-state.x,e0[2]-state.z);alleyManual=true;}
       state.yaw-=(e.clientX-drag.x)*.008*prefs.sensitivity*(prefs.invertX?-1:1);
       walkPitch=clamp(walkPitch+(e.clientY-drag.y)*.008*prefs.sensitivity*(prefs.invertY?-1:1),PITCH_MIN,PITCH_MAX);
@@ -494,22 +534,39 @@ window.TuesdayExplorer = (() => {
     canvas.addEventListener("lostpointercapture",()=>{drag=null;});
     canvas.addEventListener("pointerup",()=>{drag=null;});
     canvas.addEventListener("wheel",e=>{
-      if(!active||blocked||ride||e.ctrlKey)return;e.preventDefault();
+      if(!active||(blocked&&!eveningMoment)||ride||e.ctrlKey)return;e.preventDefault();
       const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?160:1);
+      if(eveningMoment){const c=eveningMoment.camera;c.manual=true;c.distance=clamp(c.distance*Math.exp(delta*.0014),1.35,5.4);return;}
       travel=clamp(travel+delta*.0075,-3,3);
     },{passive:false});
     window.addEventListener("blur",()=>{clearKeys();if(ride)Mob?.silence();});document.addEventListener("visibilitychange",()=>{clearKeys();if(ride)Mob?.silence();});
     const observer=new ResizeObserver(()=>{resize();if(active&&state&&blocked)frameOnce(0,true);});observer.observe(canvas);
     frame=requestAnimationFrame(tick);
-    return {keeperStart(done=false){keeper?.start(clock,done);},keeperCue(v){keeper?.cue(v);},keeperAge(){return keeper?.age(clock)??20;},setRoom,preferences(p){prefs=p;resize();},setActive(v){if(!v){keeper?.clear();Mob?.silence();}active=v;last=0;clearKeys();},setBlocked(v){blocked=v;if(v)Mob?.silence();clearKeys();},
+    return {keeperStart(done=false){keeper?.start(clock,done);},keeperCue(v){keeper?.cue(v);},keeperAge(){return keeper?.age(clock)??20;},setRoom,preferences(p){prefs=p;resize();},setActive(v){if(!v){keeper?.clear();Mob?.silence();eveningMoment=null;actor?.clearEvening?.();canvas.dataset.eveningMoment="";}active=v;last=0;clearKeys();},setBlocked(v){blocked=v;if(v)Mob?.silence();clearKeys();},
       key(k,down){if(down&&active&&!blocked){if(ride&&!keys.has(k)){ride.remember(k);if(prefs.audioEnabled)Mob.audio(prefs,true)?.unlock();}keys.add(k);}else keys.delete(k);},
       isRiding(){return !!ride;},isCarrying(){return !!carry;},rideStatus(){return ride?.status()||null;},
       startQuayRide(){return mountBoard();},endQuayRide(){return stepOffBoard();},parkRide,mountBoard,stepOffBoard,pickUpWallBoard,pickUpParked,parkCarried,nearParked,syncBoard,rideStopReady,
       resetRide(route){if(!ride||ride.quay)return false;clearKeys();skyPrev=null;skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};ride.reset(route);eye=null;look=null;hooks.ride?.(ride.status());return true;},
       refresh(){findNear(true);},optical(v){if(receiver?.optical)receiver.optical.visible=!!v;if(receiver?.monitor)receiver.monitor.visible=!v;if(actor?.root)actor.root.visible=!v;},pressReceiver(){pressAt=clock;},receiverPressure(v){pressure=v;},receiverReady(v){if(v&&!captureReady)captureAt=clock;captureReady=!!v;},discharge(){strikeAt=clock;},tideVictory(){if(state.room!=="shop"||!env.tideRings)return;tideAt=clock;cinematic={eye:[-1.15,2.38,3.5],look:[-3.76,2.13,1.62],fov:.91};tideCamera=true;},expression(v){expression=v;expressionAt=clock;},cinematic(v){tideCamera=false;cinematic=v;if(actor?.root)actor.root.visible=!v?.hideActor&&!receiver?.optical?.visible;},
-      focus(o){if(tideCamera){cinematic=null;tideCamera=false;}focus=o||null;if(!o){cinematic=null;expression="focus";if(actor?.root)actor.root.visible=true;}if(o){state.face=Math.atan2(state.x-o.x,state.z-o.z);if(o.id==="raccoon"||o.id==="roofRaccoon")petAt=clock;}},
-      recenter(){clearKeys();if(tideCamera){cinematic=null;tideCamera=false;}alleyManual=true;state.yaw=state.face;walkPitch=0;hooks.moved();},
-      orbit(n){if(tideCamera){cinematic=null;tideCamera=false;}if(!alleyManual&&(gateApproach()||inAlley())){const [e0]=guidedAlleyCamera();state.yaw=Math.atan2(e0[0]-state.x,e0[2]-state.z);}alleyManual=true;state.yaw+=n;hooks.moved();},openDoor(){doorTime=0;doorStart=[state.x,state.z];},renderer:render.mode};
+      eveningMoment(plan){
+        if(!plan||!OrdinaryEvening.eligible(state)||state.cgSurface!==plan.level||ride)return false;
+        if(eveningMoment?.plan.id===plan.id)return true;
+        cinematic=null;tideCamera=false;focus=null;clearKeys();travel=0;drag=null;
+        eveningMoment={plan,age:0,camera:OrdinaryEvening.cameraControls(plan,canvas.width/canvas.height)};canvas.dataset.eveningMoment=plan.id;return true;
+      },
+      clearEveningMoment(){if(!eveningMoment)return;eveningMoment=null;canvas.dataset.eveningMoment="";actor?.clearEvening?.();if(actorShadow)actorShadow.visible=state.cgSurface!=="pool";},
+      recognition(stage,finish=null){
+        if(!Rosewater.ready(state)||ride)return false;
+        cinematic=null;tideCamera=false;clearKeys();travel=0;drag=null;
+        const from=recognition?.pose||RosewaterRecognition.neutral;
+        recognition={stage,age:0,from,pose:from,finish,start:[state.x,state.z],target:RosewaterRecognition.target(state,Rosewater.location,(x,z)=>TuesdayCoast.support("residence",x,z)!==null)};
+        canvas.dataset.rosewaterBeat=stage;return true;
+      },
+      clearRecognition(){if(!recognition)return;recognition=null;canvas.dataset.rosewaterBeat="";actor?.clearRecognition?.();if(state)hooks.moved();},
+      focus(o){if(tideCamera){cinematic=null;tideCamera=false;}focus=o||null;if(!o){if(recognition){recognition=null;canvas.dataset.rosewaterBeat="";actor?.clearRecognition?.();hooks.moved();}cinematic=null;expression="focus";if(actor?.root)actor.root.visible=true;}if(o){state.face=Math.atan2(state.x-o.x,state.z-o.z);if(o.id==="raccoon"||o.id==="roofRaccoon")petAt=clock;}},
+      eveningFace(){if(!eveningMoment)return;const {plan,camera:c}=eveningMoment;c.manual=true;c.yaw=plan.yaw+Math.PI;c.pitch=.12;c.distance=2.35;},
+      recenter(){if(eveningMoment){eveningMoment.camera=OrdinaryEvening.cameraControls(eveningMoment.plan,canvas.width/canvas.height);return;}clearKeys();if(tideCamera){cinematic=null;tideCamera=false;}alleyManual=true;state.yaw=state.face;walkPitch=0;hooks.moved();},
+      orbit(n){if(eveningMoment){eveningMoment.camera.manual=true;eveningMoment.camera.yaw+=n;return;}if(tideCamera){cinematic=null;tideCamera=false;}if(!alleyManual&&(gateApproach()||inAlley())){const [e0]=guidedAlleyCamera();state.yaw=Math.atan2(e0[0]-state.x,e0[2]-state.z);}alleyManual=true;state.yaw+=n;hooks.moved();},openDoor(){doorTime=0;doorStart=[state.x,state.z];},renderer:render.mode};
   }
   return {create};
 })();
