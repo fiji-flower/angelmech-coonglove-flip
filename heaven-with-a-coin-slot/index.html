@@ -942,10 +942,10 @@ $('relicMarquee').addEventListener('click',()=>{
   var last="";
   function send(){
     try{
-      var c=document.getElementById("counter"),r=document.getElementById("prizeReveal");
-      var prizesText=c?c.textContent:"",reveal=!!(r&&!r.hidden),key=prizesText+"|"+reveal;
+      var c=document.getElementById("counter"),r=document.getElementById("prizeReveal"),n=document.getElementById("prizeName");
+      var prizesText=c?c.textContent:"",reveal=!!(r&&!r.hidden),name=reveal&&n?n.textContent:"",key=prizesText+"|"+reveal+"|"+name;
       if(key===last)return;last=key;
-      parent.postMessage({type:"ghost-claw-state",prizesText:prizesText,reveal:reveal},"*");
+      parent.postMessage({type:"ghost-claw-state",prizesText:prizesText,reveal:reveal,name:name},"*");
     }catch(e){}
   }
   setInterval(send,200);

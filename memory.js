@@ -8,7 +8,7 @@ window.TuesdayMemory = (() => {
   const unique=(v,allowed)=>Array.isArray(v)?[...new Set(v.filter(k=>typeof k==="string" && Object.hasOwn(allowed,k)))]:[];
   function get(key){try{const value=window.localStorage.getItem(key);return value?JSON.parse(value):null;}catch{return null;}}
   function put(key,data){try{localStorage.setItem(key,JSON.stringify(data));return true;}catch{return false;}}
-  function fresh(){const base={...Object.fromEntries(window.TuesdayExpansion.flags.map(k=>[k,false])),friendshipStage:"",puddleDryStartedAt:0,signalBranchesHeard:[],keeperTopicsHeard:[],receiverFrequency:136.8,receiverGain:32,format:2,room:"quay",cgSurface:"ground",x:.18,z:7.55,yaw:0,face:0,credits:127,items:["keepsake"],entries:["arrival"],rooms:["quay"],cup:"",reading:"",note:"",best:0,clawReturned:false,rosewaterRecognition:false,evening:cleanEvening()};const s=window.Jelly?Jelly.init(base):base;return window.TuesdayMobility?TuesdayMobility.init(s):s;}
+  function fresh(){const base={...Object.fromEntries(window.TuesdayExpansion.flags.map(k=>[k,false])),friendshipStage:"",puddleDryStartedAt:0,signalBranchesHeard:[],keeperTopicsHeard:[],receiverFrequency:136.8,receiverGain:32,format:2,room:"quay",cgSurface:"ground",x:.18,z:7.55,yaw:0,face:0,credits:127,items:["keepsake"],entries:["arrival"],rooms:["quay"],cup:"",reading:"",note:"",best:0,clawReturned:false,plushies:{},rosewaterRecognition:false,evening:cleanEvening()};const s=window.Jelly?Jelly.init(base):base;return window.TuesdayMobility?TuesdayMobility.init(s):s;}
   function restore(raw){
     if(!raw||raw.format!==2||!Object.hasOwn(D.rooms,raw.room))return null;
     const s=fresh(),room=D.rooms[raw.room],b=room.bounds;
@@ -20,7 +20,7 @@ window.TuesdayMemory = (() => {
     s.cgSurface=typeof raw.cgSurface==="string"?raw.cgSurface:"ground";window.TuesdayCoast?.restoreSurface(s);
     s.yaw=finite(raw.yaw,0)%(2*Math.PI);s.face=finite(raw.face,s.yaw)%(2*Math.PI);
     s.entries=[...new Set(["arrival",...unique(raw.entries,D.entries)])];s.rosewaterRecognition=raw.rosewaterRecognition===true&&s.entries.includes("rosewater");s.evening=cleanEvening(raw.evening);if(!s.entries.includes("rosewater"))s.evening=cleanEvening();
-    s.items=[...new Set(["keepsake",...unique(raw.items,D.items)])];s.rooms=[...new Set(["quay",s.room,...unique(raw.rooms,D.rooms)])];
+    s.items=[...new Set(["keepsake",...unique(raw.items,D.items)])];s.plushies=window.TuesdayCoast?.plushies?.read?.(raw.plushies,s)||{};s.rooms=[...new Set(["quay",s.room,...unique(raw.rooms,D.rooms)])];
     s.credits=clamp(Math.round(finite(raw.credits,127)),0,99999);s.best=clamp(Math.round(finite(raw.best,0)),0,3);
     s.cup=Object.hasOwn(D.ritual,raw.cup)?raw.cup:"";s.reading=Object.hasOwn(D.readings,raw.reading)?raw.reading:"";
     s.note=typeof raw.note==="string"?raw.note.slice(0,1600):"";

@@ -243,9 +243,34 @@ window.TuesdayModels = (() => {
     const halo=expressive?joint(G,p,0,.477,0):p;loop(G,halo,0,expressive?0:.477,0,.195,.13,.028,gold,true);
     if(expressive){p.hands=hands;p.eyes=eyes;p.mouth=mouth;p.halo=halo;const marks=joint(G,body,0,0,0);p.fearMarks=marks;marks.visible=false;for(const k of [-1,1]){G.ball(marks,k*.245,.245,.16,.025,.048,.022,"#c5b2f1",6,4,light);}}
   }
+  // Ghost Claw / Little Relics plushies: the exact triangle meshes from the claw
+  // machine page (data/claw-plushies.js), normalised to a 0.5 m tall toy.
+  const plushIndex={plushMallowbite:0,plushDizzi:1,plushTrashAngel:2,plushHaloFang:3,plushDuck:4};
+  const plushMeshCache={};
+  function plushie(G,p,id){
+    const source=window.TuesdayClawPlushies?.[plushIndex[id]];if(!source)return;
+    let cached=plushMeshCache[id];
+    if(!cached){
+      const buckets=new Map();let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,minZ=Infinity,maxZ=-Infinity;
+      for(const t of source.triangles){
+        const key=t[9]+","+t[10]+","+t[11];let b=buckets.get(key);
+        if(!b){b={color:[t[9]/255,t[10]/255,t[11]/255],v:[]};buckets.set(key,b);}
+        for(let k=0;k<9;k+=3){
+          const x=t[k],y=t[k+1],z=t[k+2];b.v.push(x,y,z);
+          minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z);
+        }
+      }
+      const cx=(minX+maxX)/2,cz=(minZ+maxZ)/2,s=.5/Math.max(.001,maxY-minY);
+      const list=[...buckets.values()];
+      for(const b of list)for(let i=0;i<b.v.length;i+=3){b.v[i]=(b.v[i]-cx)*s;b.v[i+1]=(b.v[i+1]-minY)*s;b.v[i+2]=(b.v[i+2]-cz)*s;}
+      cached=plushMeshCache[id]={list};
+    }
+    for(const b of cached.list)G.tri(p,b.v,b.color);
+  }
   function object(G,parent,id) {
     if(id==="pinkGlass"||id==="meridianCrystal")return Jelly.shard(G,parent,id==="pinkGlass");
     const p=G.group(parent);p.dynamic=true;
+    if(String(id).startsWith("plush")){plushie(G,p,id);return p;}
     if(id==="signalGhost"){
       const body=joint(G,p,0,0,0);p.body=body;
       G.ball(body,0,.08,0,.38,.43,.30,"#d9c8e8",10,6,shell);

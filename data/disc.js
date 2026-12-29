@@ -65,6 +65,15 @@ window.TuesdayDisc = (() => {
     charm:{name:"Moté Mini Charm",kind:"In-world object · physical product concept",cost:18,detail:"A lavender pocket ghost with a raised halo, a short chain and a dangling star. The maker’s wings are stamped into the back."},
     token:{name:"Tideglass token",kind:"Found object",detail:"A free gift from the alley raccoon. The warm edge catches a different color each time Fiji turns it. Its purpose is still open."}
   };
+  // Ghost Claw / Little Relics plushies. Win them in the Sticky Ghosts arcade claw machine.
+  const plushies={
+    plushMallowbite:{name:"Mallowbite",kind:"Claw machine plushie",prize:"Mallowbite",color:"#98e3ed",detail:"A mint-blue plushie with wide lop ears. Mallowbite is a soft, squishy prize from the Ghost Claw machine at Sticky Ghosts Arcade. Fiji can keep it on her bed, on the shelf or on the floor."},
+    plushDizzi:{name:"Dizzi",kind:"Claw machine plushie",prize:"Dizzi",color:"#c5b4ed",detail:"A lavender plushie with a round head and a little curl on top. Dizzi rolls easily in the claw machine. Fiji can keep it on her bed, on the shelf or on the floor."},
+    plushTrashAngel:{name:"Trash Angel",kind:"Claw machine plushie",prize:"Trash Angel",color:"#a5e6cf",detail:"A small mint-green plushie with a halo and tiny wings. Trash Angel has a compact body and a stable grip. Fiji can keep it on her bed, on the shelf or on the floor."},
+    plushHaloFang:{name:"Halo Fang",kind:"Claw machine plushie",prize:"Halo Fang",color:"#ffb77b",detail:"A warm orange plushie with big paws, tiny fangs and a long striped tail. Fiji can keep it on her bed, on the shelf or on the floor."},
+    plushDuck:{name:"Duck",kind:"Claw machine plushie",prize:"Duck",color:"#fff3a0",detail:"A simple yellow plush duck with a soft orange bill. Duck is the easiest prize to grab. Fiji can keep it on her bed, on the shelf or on the floor."}
+  };
+  for(const [id,item] of Object.entries(plushies))items[id]=item;
   const readings={echo:"Some part of that person still reaches for the cup.",care:"The kindness survived because someone else can give it.",new:"The ghost is making a life of its own.",open:"I’d like to leave that open."};
   const ritual={turn:{label:"Turn the cup upright",text:"Fiji turns the cup over. The ghost pours exactly half. A bead of tea swells on the chip. It wipes it with a corner of itself, offended on behalf of her sleeve.",note:"I turned the cup upright. The ghost poured half for me."},
     wait:{label:"Leave it upside down",text:"Fiji rests her hands in her lap. The ghost curls up on the inverted cup. The chip makes a little window for its eye.",note:"I left the cup upside down. The ghost found a use for it."}};
@@ -76,5 +85,5 @@ window.TuesdayDisc = (() => {
     ["Build proposal","An evening by the water","The alley layout, the raccoon’s token, Tide Tuner and the Butterfly Gang rubbing give Fiji things to spend a Tuesday doing. Display prices use fictional credits."],
     ["Open","Beyond this visit","The exact geographical relationship of the two establishments is open. The origin of the ghost, the identity in the photograph on the cabinet and the destination beneath the grate are unresolved."]
   ];
-  return {rooms,things,entries,items,readings,ritual,archive};
+  return {rooms,things,entries,items,plushies,readings,ritual,archive};
 })();

@@ -25,7 +25,7 @@
   window.addEventListener("message",e=>{
     const game=$("claw-game"),d=e.data;
     if(!clawOpen||!game||e.source!==game.contentWindow||!d||d.type!=="ghost-claw-state")return;
-    clawBridgeState={prizesText:String(d.prizesText||""),reveal:d.reveal===true};
+    clawBridgeState={prizesText:String(d.prizesText||""),reveal:d.reveal===true,name:String(d.name||"")};
   });
   const reduced=()=>prefs.motion==="still"||(prefs.motion==="system"&&matchMedia("(prefers-reduced-motion: reduce)").matches);
   function el(tag,text,cls){const n=document.createElement(tag);if(text!==null&&text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
@@ -34,6 +34,14 @@
   function actionRow(container=body){const n=el("div",null,"actions");container.append(n);return n;}
   function owns(id){return state.items.includes(id);}
   function has(id){return state.entries.includes(id);}
+  const PLUSH_NAMES={mallowbite:"plushMallowbite",dizzi:"plushDizzi",trashangel:"plushTrashAngel",halofang:"plushHaloFang",duck:"plushDuck"};
+  function awardPlush(name){
+    const key=String(name||"").toLowerCase().replace(/[^a-z]/g,""),id=PLUSH_NAMES[key];
+    if(!id||!D.plushies?.[id]||owns(id))return false;
+    state.items.push(id);save();S.chime?.();
+    toast("New plushie · "+D.plushies[id].name+" is in Fiji’s pocket");
+    return true;
+  }
   function toast(text,kind){
     const n=$("toast");n.classList.remove("friendship-toast","friendship-burst","crt-blue");if(kind)n.classList.add(kind);n.textContent=text;n.hidden=false;clearTimeout(noteTimer);noteTimer=setTimeout(()=>n.hidden=true,3500);
   }
@@ -743,6 +751,7 @@
     if(o.id.startsWith("botTray"))return openGarden(Number(o.id.slice(7)));
     if(o.id==="poolSwitch")return cyclePool();
     if(o.id==="lanceStereo")return openStereo();
+    if(o.id==="plushies")return plushiesPage();
     if(Mob){
       const mount=Mob.mounts.find(m=>m.anchor===o.id);if(mount)return boardPanel(mount.id);
       if(o.id===Mob.dock.id&&Mob.available(state,o.id))return launchPier();
@@ -1171,20 +1180,21 @@
   }
   function clawDoc(){try{return $("claw-game")?.contentDocument||null;}catch{return null;}}
   function clawProgress(){
-    const doc=clawDoc();let text="",reveal=false;
+    const doc=clawDoc();let text="",reveal=false,name="";
     if(doc){
       const counter=doc.getElementById("counter");text=counter?.textContent||"";
       const box=doc.getElementById("prizeReveal");reveal=!!(box&&!box.hidden);
-    }else if(clawOpen&&clawBridgeState){text=clawBridgeState.prizesText;reveal=clawBridgeState.reveal;}
+      if(reveal)name=doc.getElementById("prizeName")?.textContent||"";
+    }else if(clawOpen&&clawBridgeState){text=clawBridgeState.prizesText;reveal=clawBridgeState.reveal;name=clawBridgeState.name||"";}
     else return null;
     const m=/PRIZES\s+(\d+)/i.exec(text);if(!m)return null;
-    return {prizes:+m[1],reveal};
+    return {prizes:+m[1],reveal,name};
   }
   function checkClaw(){
     if(!clawOpen)return;
     const info=clawProgress(),now=performance.now();if(!info)return;
     if(info.prizes>clawPrizes){clawPrizes=info.prizes;clawWinAt=now;if(!clawWinSeen){clawWinSeen=true;clawRevealSeen=false;}}
-    if(info.reveal){clawRevealSeen=true;clawWinAt=now;}
+    if(info.reveal){clawRevealSeen=true;clawWinAt=now;if(info.name)awardPlush(info.name);}
     // Return after the last prize reveal closes and the prize count stays quiet
     // for CLAW_RETURN_QUIET: the first prize in this memory card brings Fiji
     // back to the arcade floor in front of the claw machine. Two prizes caught
@@ -1490,7 +1500,52 @@
     if(!local.length&&layer!=="visible")p("No trace recorded on this layer here yet.","small");
     p("Visited this Tuesday · "+state.rooms.map(id=>D.rooms[id].name).join(" / "),"small");
   }
-  const icons={token:"assets/ui/token.webp",keepsake:"assets/ui/counter.webp",tape:"assets/ui/tape.webp",charm:"assets/ui/charm.webp"};
+  const icons={token:"assets/ui/token.webp",keepsake:"assets/ui/counter.webp",tape:"assets/ui/tape.webp",charm:"assets/ui/charm.webp",plushMallowbite:"assets/ui/plush-mallowbite.svg",plushDizzi:"assets/ui/plush-dizzi.svg",plushTrashAngel:"assets/ui/plush-trash-angel.svg",plushHaloFang:"assets/ui/plush-halo-fang.svg",plushDuck:"assets/ui/plush-duck.svg"};
+  const PLUSH_SPOTS={bed:"the bed",shelf:"the shelf",floor:"the floor",workshop:"the workshop floor"};
+  function plushOwned(){return Object.keys(D.plushies||{}).filter(owns);}
+  function plushPlaces(){
+    if(!inGame||state.room!=="coonglove")return [];
+    if(state.cgSurface==="residence")return ["bed","shelf","floor"];
+    if(state.cgSurface==="ground"&&state.x>=74&&state.z<25.71)return ["workshop"];
+    return [];
+  }
+  function plushPlace(id,spot){
+    const P=window.TuesdayCoast?.plushies;if(!P||!owns(id)||!D.plushies?.[id]||!plushPlaces().includes(spot))return false;
+    let place={spot};
+    if(spot==="floor"||spot==="workshop"){
+      const at=P.floorSpot(state,spot==="workshop"?"ground":"residence");
+      if(!at){toast("No clear floor spot here. Move a little, then try again.");return false;}
+      place={spot,x:at.x,z:at.z,yaw:at.yaw};
+    }
+    state.plushies=state.plushies||{};state.plushies[id]=place;save();
+    explorer?.refreshPlushies?.();S.chime?.();
+    toast(D.plushies[id].name+" · "+(spot==="workshop"?"Workshop floor":spot.charAt(0).toUpperCase()+spot.slice(1)));
+    return true;
+  }
+  function plushClear(id){
+    if(!state.plushies?.[id])return false;
+    delete state.plushies[id];save();explorer?.refreshPlushies?.();
+    toast((D.plushies?.[id]?.name||"Plushie")+" · Back in Fiji’s pocket");
+    return true;
+  }
+  function plushiesPage(back=null){
+    page("plushies","Claw machine prizes","Fiji’s plushies",back);
+    const owned=plushOwned();
+    if(!owned.length){p("Win a plushie in the Ghost Claw machine at Sticky Ghosts Arcade. It will come home in Fiji’s pocket.","muted");actionRow().append(btn("Close",()=>closePanel()));return;}
+    const spots=plushPlaces();
+    p(spots.length?"Choose where each plushie lives.":"Take a plushie to Fiji’s bedroom or the downstairs workshop of Coonglove & Glass to place it.","muted");
+    for(const id of owned){
+      const item=D.plushies[id],place=state.plushies?.[id],row=actionRow();
+      body.append(el("strong",item.name),el("p",place?"Placed on "+PLUSH_SPOTS[place.spot]+".":"In Fiji’s pocket.","small"));
+      for(const spot of spots){
+        const current=place?.spot===spot, movable=spot==="floor"||spot==="workshop";
+        const b=btn(current&&!movable?"On "+PLUSH_SPOTS[spot]:current?"Move to a new spot here":"Place on "+PLUSH_SPOTS[spot],()=>{if(plushPlace(id,spot))plushiesPage(back);});
+        b.disabled=current&&!movable;row.append(b);
+      }
+      if(place)row.append(btn("Put away",()=>{plushClear(id);plushiesPage(back);}));
+    }
+    actionRow().append(btn(back?"Back to the pocket":"Close",()=>back?back():closePanel()));
+  }
   function inventory(){
     page("inventory","Fiji’s pocket","Inventory");p(state.items.length+" items   /   "+state.credits+" credits","accent");
     const grid=el("div",null,"gallery");body.append(grid);
@@ -1498,6 +1553,10 @@
       const b=btn("",()=>inspect(id,false,inventory));
       const img=el("img");img.src=id==="meridianCrystal"?"assets/ui/meridian-crystal.svg":icons[id]||"assets/ui/service-key.svg";img.alt="";b.append(img);
       b.append(el("strong",D.items[id].name));grid.append(b);
+    }
+    if(plushOwned().length){
+      p("Plushies from the Ghost Claw machine can live on the bed, the shelf or the floor in Fiji’s bedroom, or in the workshop downstairs.","small");
+      const row=actionRow();row.append(btn("Arrange plushies",()=>plushiesPage(inventory)));
     }
   }
   let modelCanvas=null,modelRenderer=null;
@@ -1517,7 +1576,8 @@
     previewSurface();modelCanvas.tabIndex=0;
     modelCanvas.setAttribute("aria-label","3D "+item.name+". Drag to turn, or use WASD / arrow keys.");
     stage.append(modelCanvas);body.append(stage);
-    const G=window.Tuesday3D,root=G.group(),cy=id==="charm"?.16:id==="tape"?.13:0;
+    const isPlush=!!D.plushies?.[id];
+    const G=window.Tuesday3D,root=G.group(),cy=isPlush?.27:id==="charm"?.16:id==="tape"?.13:0;
     const pivot=G.group(root,0,cy,0);pivot.dynamic=true;const obj=window.TuesdayModels.object(G,pivot,id);obj.p[1]=-cy;
     const props={yaw:.26,pitch:.22,zoom:1};modelRenderer.setRoot(root);
     const controls=el("div",null,"turntable-controls");body.append(controls);
@@ -1525,7 +1585,7 @@
     const draw=()=>{
       if(!stage.isConnected)return;const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
       const height=Math.round(Math.min(420,h*1.3)),width=Math.round(height*w/h);if(modelCanvas.height!==height)modelCanvas.height=height;if(modelCanvas.width!==width)modelCanvas.width=width;
-      const distance=(id==="receiver"?1.85:id==="tape"?1.68:id==="charm"?1.37:1.05)/props.zoom;
+      const distance=(isPlush?1.3:id==="receiver"?1.85:id==="tape"?1.68:id==="charm"?1.37:1.05)/props.zoom;
       obj.r[1]=props.yaw;pivot.r[0]=props.pitch-.22;
       modelRenderer.draw([0,cy+Math.sin(.22)*distance,Math.cos(.22)*distance],[0,cy,0],{fov:.82,density:0});
       const degrees=((Math.round(props.yaw*180/Math.PI)%360)+360)%360;
@@ -1546,6 +1606,7 @@
     modelCanvas.onwheel=e=>{e.preventDefault();change(0,-Math.sign(e.deltaY)*.08);};
     p("Hold WASD / arrows · Full rotation  ·  Drag · Turn  ·  + / − · Zoom  ·  R · Reset","small");
     const info=el("div",null,"item-info");info.append(meter,el("p",item.detail));body.append(info);
+    if(isPlush){const row=actionRow();row.append(btn("Arrange plushies",()=>plushiesPage(returnTo||inventory)));}
     if(forSale){
       p(item.cost+" credits  /  Fiji has "+state.credits+" credits","accent");
       const b=btn(owns(id)?"In Fiji’s inventory":"Acquire for "+item.cost+" credits",()=>{

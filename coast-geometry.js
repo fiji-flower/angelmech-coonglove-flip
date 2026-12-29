@@ -1138,6 +1138,53 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       }
     }};
   }
+  // Claw machine plushies (29 Dec 2026): bedroom bed, shelf or floor, and the workshop floor.
+  const plushSpots=["bed","shelf","floor","workshop"];
+  function plushRead(raw,state){
+    const out={},items=state?.items||[];
+    if(!raw||typeof raw!=="object"||!P?.plushies)return out;
+    for(const id of Object.keys(P.plushies)){
+      const place=raw[id];if(!place||typeof place!=="object"||!plushSpots.includes(place.spot)||!items.includes(id))continue;
+      if(place.spot==="floor"||place.spot==="workshop"){
+        if(!Number.isFinite(place.x)||!Number.isFinite(place.z))continue;
+        out[id]={spot:place.spot,x:place.x,z:place.z,yaw:Number.isFinite(place.yaw)?place.yaw:0};
+      }else out[id]={spot:place.spot};
+    }
+    return out;
+  }
+  function plushSlot(id,spot,state){
+    const ids=Object.keys(P?.plushies||{}),placed=ids.filter(k=>state?.plushies?.[k]?.spot===spot&&(state.items||[]).includes(k));
+    return Math.max(0,placed.indexOf(id));
+  }
+  function plushPosition(id,place,state){
+    if(!place||!P?.plushies?.[id])return null;
+    const slot=plushSlot(id,place.spot,state);
+    if(place.spot==="bed"){
+      const [bx,bz,deg]=layout[0],a=deg*Math.PI/180,xs=[-1.45,-.92,-.39,.14,.62],lx=xs[Math.min(4,slot)],lz=-.45;
+      return {room:"coonglove",surface:"residence",x:70+bx+lx*Math.cos(a)+lz*Math.sin(a),z:15.71+bz-lx*Math.sin(a)+lz*Math.cos(a),y:A.floor+.012+.72,yaw:a,scale:.9};
+    }
+    if(place.spot==="shelf"){
+      const zs=[-.64,-.32,0,.32,.64];
+      return {room:"coonglove",surface:"residence",x:58+12.42,z:13.71+8.35+zs[Math.min(4,slot)],y:A.floor+.65+.0475+.005,yaw:Math.PI/2,scale:.9};
+    }
+    if(place.spot==="floor"&&Number.isFinite(place.x)&&Number.isFinite(place.z))
+      return {room:"coonglove",surface:"residence",x:place.x,z:place.z,y:A.floor,yaw:place.yaw||0,scale:1.15};
+    if(place.spot==="workshop"&&Number.isFinite(place.x)&&Number.isFinite(place.z))
+      return {room:"coonglove",surface:"ground",x:place.x,z:place.z,y:0,yaw:place.yaw||0,scale:1.15};
+    return null;
+  }
+  function plushFloorSpot(state,surface){
+    if(!state)return null;
+    const f=Number.isFinite(state.face)?state.face:0;
+    const tries=[[-.9*Math.sin(f),-.9*Math.cos(f)],[-.65*Math.sin(f),-.65*Math.cos(f)],[.7*Math.cos(f),-.7*Math.sin(f)],[-.7*Math.cos(f),.7*Math.sin(f)],[0,0]];
+    for(const [dx,dz] of tries){
+      const x=state.x+dx,z=state.z+dz;
+      if(surface==="residence"){if(support("residence",x,z)!==null)return {x,z,yaw:f};}
+      else if(surface==="ground"&&x>=74&&z<25.71&&support("ground",x,z)!==null)return {x,z,yaw:f};
+    }
+    return null;
+  }
+  const plushies={read:plushRead,position:plushPosition,floorSpot:plushFloorSpot};
   function area(x,z){if(x>=53.14&&insidePoly(x,z,shore))return ["Black Sand Cove","Eastern coastline"];if(x>=45.38&&z>=22.07)return ["Landing Quay","Eastern coastline"];if(x>=47.55&&z>=15.68)return ["Tide Head","Eastern coastline"];if(x>=26)return ["Eastern Pier","Eastern coastline"];if(x>=3.435&&z>=10.375&&z<=17.045)return ["East Pier","Waterfront"];return ["Coastal Alley","Waterfront"];}
-  return {garden,poolNames,poolHex,poolColours,domestic,decks,shore,shell,walls,circles,portals,dry,inExpanded,interiorWalk,make,area,triangles,A,support,height,moveSurface,restoreSurface,levelLabel,objectReach,upperFixtures,roofY,sliders,updateDoors,doorAmount,doorPass,autoPortal};
+  return {garden,poolNames,poolHex,poolColours,domestic,decks,shore,shell,walls,circles,portals,dry,inExpanded,interiorWalk,make,area,triangles,A,support,height,moveSurface,restoreSurface,levelLabel,objectReach,upperFixtures,roofY,sliders,updateDoors,doorAmount,doorPass,autoPortal,plushies};
 })();
