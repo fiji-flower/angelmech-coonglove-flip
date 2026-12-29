@@ -1,0 +1,25 @@
+{
+  "format": "AM-GEO01",
+  "approved": true,
+  "anchor": [
+    33,
+    12
+  ],
+  "parameters": {
+    "castleDistance": 8.4,
+    "castleScale": 8,
+    "castleElevation": 7.5,
+    "castleRotation": 7,
+    "castleBearing": 21,
+    "mountainDistance": 12,
+    "mountainScale": 12,
+    "mountainElevation": 2.5,
+    "mountainSeparation": 2,
+    "hazeDensity": 0.145,
+    "hazeColor": "#391f61",
+    "hazeFalloff": 0.75,
+    "illumination": 2.5,
+    "reflection": 2.25
+  },
+  "approval": "User confirmed the exported settings in conversation; no preview time/camera is applied to story saves."
+}

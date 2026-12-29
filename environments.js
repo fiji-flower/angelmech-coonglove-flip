@@ -191,10 +191,10 @@ window.TuesdayPlaces = (() => {
     G.cylinder(isle,0,9.3,0,.02,.8,2.5,8,C.dusk);
     ring(G,isle,0,9.1,0,2.7,C.ice);
     for(let i=0;i<7;i++){
-      const x=-7-i*2,z=-27.5+i*.21;
-      G.box(p,x,.35,z,.42,3.65,.55,"#443f5a");
-      G.box(p,x,2.08,z,2.14,.29,.72,"#685676");
-      if(i%2===0)G.box(p,x,2.45,z,.12,.42,.13,C.rose,glow(.67));
+      const x=6-i*2,z=5.5+i*.21;
+      G.box(isle,x,1.05,z,.42,3.65,.55,"#443f5a");
+      G.box(isle,x,2.78,z,2.14,.29,.72,"#685676");
+      if(i%2===0)G.box(isle,x,3.15,z,.12,.42,.13,C.rose,glow(.67));
     }
     // Two faceted moons, plus gently colored facets on the larger body. They sit
     // in dynamic groups so the ride mood can grow, swirl and hue-shift them.
@@ -210,24 +210,25 @@ window.TuesdayPlaces = (() => {
       {node:bigMoon,x:-8.7,y:12,z:-40,r:3.8,baseS:1,weight:1,spin:1,hueRate:1,hue0:0,scale:1},
       {node:smallMoon,x:-15.5,y:8.4,z:-35,r:1.2,baseS:1,weight:.72,spin:-1.45,hueRate:-1.35,hue0:.33,scale:1}
     ];
-    for(let layer=0;layer<2;layer++){
+    if(window.AngelGeography)AngelGeography.install(G,p,isle,{roof});
+    else for(let layer=0;layer<2;layer++){
       const z=-66+layer*9,ridge=[];
-      for(let i=0;i<43;i++){
+      for(let i=-12;i<70;i++){
         const x=-76+i*3.6;
         const hill=(2.4+3.2*Math.pow(Math.sin(i*.22+layer*2.7),2))*(.50+random(i+77+layer)*.43);
-        ridge.push([x,waterY+.25+hill,z]);
+        ridge.push([x,waterY-.12+(.37+hill)*Math.min(1,(i+12)/10,(69-i)/15),z]);
       }
       const face=[];for(let i=0;i<ridge.length-1;i++){
         const a=ridge[i],b=ridge[i+1],low=[a[0],waterY-.61,z],next=[b[0],waterY-.61,z];face.push(low,b,a,low,next,b);
       }
-      G.tri(p,face,layer?"#71618b":"#947ba3",glow(.26));
+      G.tri(p,face,layer?"#71618b":"#947ba3",{texture:layer?"ridgeNear":"ridgeFar",glow:.26});
     }
     const stars=[];
     for(let i=0;i<43;i++){
       const x=-41+random(i+3)*79,y=5+random(i+72)*18,z=-45-random(i+133)*10,r=.028+random(i+17)*.051;
       stars.push([x-r,y,z],[x,y+r*1.6,z],[x+r,y,z],[x-r,y,z],[x+r,y,z],[x,y-r*1.6,z]);
     }
-    G.tri(p,stars,"#edcde8",glow(.83));
+    if(!window.AngelSky)G.tri(p,stars,"#edcde8",glow(.83));
     return skyMoons;
   }
 

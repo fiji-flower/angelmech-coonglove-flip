@@ -4,12 +4,14 @@ window.Jelly=(()=>{
  D.entries.jellyVisit=['The Color of Coming Home','she kept the glass. i went inside. i told her i’d come back out.'];
  D.items.meridianCrystal={name:'Unidentified Meridian Crystal',kind:'Gift · Unknown Jelly Ghost',detail:'“this came out of the meridian one day... keep it...”'};
  const fragment={name:'Creamy pink glass',kind:'On loan · Unknown Jelly Ghost',detail:'A tiny fold in the edge catches the light. She keeps the glass.'};
+ D.items.pinkGlass={...fragment,kind:'Keepsake · Unknown Jelly Ghost'};
  const anchors=[['jg','Greet the Jelly Ghost',52.05,21.2,3.05],['meridian','Inspect Meridian display',54.875,24.02,2.45],['jgHome','Visit the Jelly Ghost',56.35,17.55,2.85]];
  for(const [id,name,x,z,reach] of anchors)D.rooms.quay.objects.push({id,name,x,z,reach,y:.12});
  function init(s,raw={}){
  const c=raw.cg001||{},d=c.dance||{},gift=s.items.includes('meridianCrystal')||d.crystalGranted===true;
  if(gift&&!s.items.includes('meridianCrystal'))s.items.push('meridianCrystal');
  const stage=stages.includes(c.stage)?c.stage:'approach';
+ if(['escort','unlocked','complete'].includes(stage)&&!s.items.includes('pinkGlass'))s.items.push('pinkGlass');
  s.cg001={stage,jellyEncountered:stage==="complete",approachSeen:!!c.approachSeen,firstSpeechSeen:!!c.firstSpeechSeen,topicsSeen:[...'ABC'].filter(k=>Array.isArray(c.topicsSeen)&&c.topicsSeen.includes(k)),dance:{successfulRounds:gift?2:d.successfulRounds===1?1:0,crystalGranted:gift,receiptAcknowledged:gift&&!!d.receiptAcknowledged}};
  s.coonglove={accessUnlocked:['unlocked','complete'].includes(stage),firstVisitComplete:stage==='complete',discovered:stage==='complete'};
  return s;}

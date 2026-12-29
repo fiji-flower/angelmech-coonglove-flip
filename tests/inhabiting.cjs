@@ -1,0 +1,25 @@
+const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('node:assert/strict'),{createCanvas,Image}=require('@napi-rs/canvas');
+global.window=global;global.Image=Image;global.location={search:''};global.innerWidth=1280;
+let stored={},next,now=1000;global.localStorage={setItem:(k,v)=>stored[k]=v,getItem:k=>stored[k]||null};global.document={createElement:()=>createCanvas(256,128),addEventListener(){},getElementById:()=>null,hidden:false};global.addEventListener=()=>{};global.matchMedia=()=>({matches:false});global.ResizeObserver=class{observe(){}};global.requestAnimationFrame=f=>{next=f;return 1};global.cancelAnimationFrame=()=>{};
+const load=f=>vm.runInThisContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),{filename:f});global.GlassMesh=require('../mesh.js');
+for(const f of ['data/disc.js','data/claw-plushies.js','rosewater.js','recognition.js','evening.js','coast-geometry.js','expansion.js','celestial.js','engine.js','models.js','geography.js','environments.js','jelly.js','inhabiting.js','memory.js','explorer.js'])load(f);
+const A=Inhabiting,C=TuesdayCoast,G=Tuesday3D,M=TuesdayMemory, D=TuesdayDisc;
+const s=M.fresh();s.room='coonglove';s.cgSurface='residence';s.coonglove.accessUnlocked=true;s.coonglove.firstVisitComplete=true;s.cg001.stage='complete';s.rooms.push('coonglove','freeride');s.weatherCleared=true;s.x=77;s.z=20.3;s.face=0;s.items.push(...Object.keys(D.plushies),'charm','token','pinkGlass','meridianCrystal');s.inhabiting=A.clean(s);
+const [one,two,three,four,five]=Object.keys(D.plushies);
+assert(!A.hold(s,'notOwned'));assert(A.hold(s,one));assert.equal(A.location(s,one),'Held');
+const safeNear=target=>{for(let x=target.x-1.7;x<=target.x+1.7;x+=.1)for(let z=target.z-1.7;z<=target.z+1.7;z+=.1)if(Math.hypot(x-target.x,z-target.z)<1.6&&C.support('residence',x,z)!==null)return [x,z];throw Error('unreachable '+JSON.stringify(target))};
+const setNear=at=>{[s.x,s.z]=safeNear(at);};const shelf=A.position(one,{spot:'shelf',slot:0},s);setNear(shelf);assert(A.targets(s).some(v=>v.p.spot==='shelf'));assert(A.place(s,'shelf',0));assert.equal(A.location(s,one),'On the shelf');assert(!s.inhabiting.held);assert(!A.hold(s,one,false));assert(A.hold(s,one,true));assert(!s.plushies[one]);assert(A.place(s,'shelf',0));
+assert(A.hold(s,two));assert(!A.place(s,'shelf',0));setNear(A.position(two,{spot:'shelf',slot:1},s));assert(A.place(s,'shelf',1));
+assert(A.hold(s,three));const bed=A.position(three,{spot:'bed',slot:0},s);setNear(bed);assert(A.place(s,'bed',0));const shifted=C.domestic.current();shifted[0][1]+=.35;assert.notDeepEqual(A.position(three,s.plushies[three],s,shifted),A.position(three,s.plushies[three],s));
+const target=A.boxAt;setNear(target);for(const id of A.boxItems)assert(A.store(s,id,true));assert.equal(s.inhabiting.box.length,3);assert(A.store(s,'token',false));assert(!A.store(s,'charm',true));assert(A.equip(s,true));assert(A.hold(s,four));M.save(s);
+const read=M.readCard();assert.deepEqual(read.inhabiting,s.inhabiting);assert.deepEqual(read.plushies,s.plushies);assert(read.items.includes('token')&&read.items.includes('pinkGlass'));
+const migrated=A.readPlaces({[one]:{spot:'shelf'},[two]:{spot:'shelf'},[three]:{spot:'shelf',slot:0}},s);assert.equal(new Set(Object.values(migrated).map(p=>p.slot)).size,3);
+assert.equal(A.clean(s,{held:one,box:['token','token','bogus'],charmEquipped:true}).held,'');
+for(let m={},i=0;i<500;i++){m=A.charmMotion(m,.032,{speed:30,riding:true,turn:.8,vertical:Math.sin(i),clock:i*.032});assert(Number.isFinite(m.x)&&m.x<=1.35&&Math.abs(m.z)<=.95);}
+assert.deepEqual(A.charmMotion({x:.4,z:.3},.03,{still:true}),{x:0,z:0,vx:0,vz:0});
+console.log('PASS owned-only hold, physical reach, stable exact shelf slots, independent floor/bed positions, storage round-trip, migrated glass, legacy slot migration, damped accessory');
+let root,draws=0;G.renderer=()=>({mode:'WebGL',setRoot(r){root=r},draw(eye,aim){assert([...eye,...aim].every(Number.isFinite));draws++}});const canvas={clientWidth:1056,clientHeight:688,width:1056,height:688,dataset:{},getContext(){return null},addEventListener(){},setPointerCapture(){}};
+let near=[];const e=TuesdayExplorer.create(canvas,{near(v){near=v;},moved(){},covered(){return false},signal(){},ride(){}});
+s.x=77;s.z=20.3;e.preferences({...M.readPrefs(),audioEnabled:false,motion:'still'});e.setRoom(s);e.setActive(true);e.setBlocked(true);const preview={width:0,height:0,getContext:()=>({drawImage(){}})};const original=C.domestic.current(),draft=structuredClone(original);draft[4]=[10.5,4.5,90];e.bedroomPreviewStart(preview);e.bedroomPreview(draft);assert.deepEqual(C.domestic.current(),original);assert.equal(C.support('residence',77.65,22.89),null);e.bedroomPreviewEnd();assert.deepEqual(C.domestic.current(),original);
+setNear(shelf);e.setRoom(s);assert(near.some(o=>o.id==='treasurePick:'+one));assert(draws>3);
+M.save(s);assert(M.readCard().inhabiting.held===four);console.log('PASS actual explorer: live cutaway preview no collision/save mutation, close restores, physical plush pickup prompt, held state across room rebuild');

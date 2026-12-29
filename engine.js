@@ -44,12 +44,12 @@ window.Tuesday3D = (() => {
   const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const sub = (a,b) => a.map((x,i)=>x-b[i]);
   const dot = (a,b) => a.reduce((s,x,i)=>s+x*b[i],0);
-  function camera(eye,aim,aspect,fov,roll) {
+  function camera(eye,aim,aspect,fov,roll,farPlane=360) {
     const z=norm(sub(eye,aim));let x=norm(cross([0,1,0],z)), y=cross(z,x);
     // Optional camera bank: roll the right and up axes around the view axis.
     if(roll){const c=Math.cos(roll),s=Math.sin(roll),ox=x,oy=y;x=[ox[0]*c+oy[0]*s,ox[1]*c+oy[1]*s,ox[2]*c+oy[2]*s];y=[oy[0]*c-ox[0]*s,oy[1]*c-ox[1]*s,oy[2]*c-ox[2]*s];}
     const view=new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]);
-    const near=.055,far=360,s=1/Math.tan(fov/2);
+    const near=.055,far=farPlane,s=1/Math.tan(fov/2);
     return multiply(new Float32Array([s/aspect,0,0,0,0,s,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0]),view);
   }
   function group(parent,x=0,y=0,z=0) {
@@ -269,6 +269,7 @@ window.Tuesday3D = (() => {
     rainbowRaster.getContext("2d").putImageData(rainbowImage,0,0);ctx.save();ctx.globalAlpha=amount;ctx.drawImage(rainbowRaster,0,0);ctx.restore();
   }
   function pattern(name) {
+    if(name.startsWith("horizon"))name="plain";
     if(name==="alleybrick")name="brick";
     if(name==="nacre-floor")name="tile";
     if(name==="nacreous-rainbow")return rainbowTexture();
@@ -335,10 +336,93 @@ window.Tuesday3D = (() => {
     float l=0.75+0.27*max(0.,dot(n,normalize(vec3(-.48,.88,.55))))+0.11*max(0.,n.z);
     color=vec4(aC*uTint*mix(l,1.19,clamp(aE,0.,1.)),aE);uv=aT;world=p.xyz;vNacreNormal=n;gl_Position=uVP*p;}`;
   const fragment = `precision highp float;varying vec4 color;varying vec2 uv;varying vec3 world;varying vec3 vNacreNormal;uniform float uNacre;uniform vec4 uPool;
-    uniform sampler2D uTex;uniform vec3 uFog,uEye;uniform float uDensity,uKind,uOutside,uTime,uOpacity,uStorm,uRainbow;uniform sampler2D uRainbowTex;uniform vec4 uSkyMood,uMoonA,uMoonB;
+    uniform vec3 uEye,uHigh,uMid,uLow,uSea,uSun;
+    uniform vec4 uDay;uniform vec2 uPhase;
+    uniform vec4 uCelBody[5],uCelColor[5];
+    uniform vec4 uHorizon,uCastle;uniform vec3 uHazeTint;
+    uniform float uSkyPixel;
+    // Directional moonlight. Beam width follows apparent angular radius,
+    // with a limited wave scatter. No change to the underlying period water.
+    float sheen(vec3 ray,vec4 moon,float noise){
+      if(moon.w<=0.||moon.y<=uEye.y||ray.y>0.)return 0.;
+      vec3 v=moon.xyz-uEye,m=normalize(v);
+      float angular=moon.w/max(length(v),.001);
+      float width=.018+angular*1.65;
+      float lane=length(normalize(ray.xz+vec2(.00001))-normalize(m.xz));
+      float vertical=abs(-ray.y-m.y);
+      return exp(-lane*lane/(width*width))*
+        (.24+.76*exp(-vertical*vertical/.055))*
+        (.025+.68*smoothstep(.70,.995,noise))*
+        smoothstep(0.,.055,m.y)*(1.-smoothstep(.72,.99,m.y))*
+        clamp(angular/.0377,.15,1.0);
+    }
+    uniform sampler2D uTex;uniform vec3 uFog;uniform float uDensity,uKind,uOutside,uTime,uOpacity,uStorm,uRainbow;uniform sampler2D uRainbowTex;uniform vec4 uSkyMood,uMoonA,uMoonB;
     float hash(vec2 n){return fract(sin(dot(n,vec2(12.9898,78.233)))*43758.5453);}
     float noise2(vec2 p){vec2 cell=floor(p),f=fract(p);f=f*f*(3.-2.*f);
       return mix(mix(hash(cell),hash(cell+vec2(1.,0.)),f.x),mix(hash(cell+vec2(0.,1.)),hash(cell+1.),f.x),f.y);}
+    vec3 celestialDiscs(vec3 sky,vec3 dir){
+      // Bodies arrive sorted far-to-near in camera-independent sky space.
+      // Analytic spheres and a one-pixel limb coverage avoid tessellation.
+      for(int i=0;i<5;i++){
+        vec4 b=uCelBody[i];float along=dot(dir,b.xyz);
+        if(along<=0.||b.w<=0.)continue;
+        vec3 perp=dir*along-b.xyz;
+        float rr=length(perp)/b.w;
+        float aa=clamp(uSkyPixel*along/b.w*.65,.003,.75);
+        vec3 axis=normalize(b.xyz);
+        vec3 tint=uCelColor[i].rgb;
+        float horizon=smoothstep(-.025,.10,axis.y);
+        float visible=smoothstep(-.014,.005,dir.y);
+        bool major=b.w/length(b.xyz)>.008;
+        float rise=1.-smoothstep(0.,.422618,abs(axis.y));
+        if(rr<2.75){
+          float halo=exp(-max(0.,rr-1.)*3.8)*(1.-smoothstep(1.8,2.75,rr));
+          float upwash=smoothstep(-.045,.032,axis.y)*visible;
+          sky+=tint*halo*(major?.032:.050)*upwash*(.30+.70*uDay.y);
+          // A fine dispersed optical arc, not a bloom or an extra sphere.
+          if(major){
+            float variance=max(.057,aa*.75);
+            float bend=(rr-1.075)/variance;
+            float arc=exp(-bend*bend);
+            float edgeBias=.25+.75*smoothstep(-.65,.8,perp.y/b.w);
+            float darkSky=1.-smoothstep(.22,.60,dot(uHigh,vec3(.299,.587,.114)));
+            vec3 crystal=mix(vec3(.67,.83,1.),tint,.40);
+            sky+=crystal*arc*edgeBias*upwash*(.012+.073*uDay.y*darkSky);
+          }
+        }
+        if(rr>=1.+aa)continue;
+        float mask=(1.-smoothstep(1.-aa,1.+aa,rr))*visible;
+        if(mask<=.001)continue;
+        float hit=along-b.w*sqrt(max(0.,1.-min(rr*rr,1.)));
+        vec3 n=normalize(dir*hit-b.xyz);
+        vec3 right=normalize(cross(vec3(0.,1.,0.),axis)+vec3(.00001,0.,0.));
+        vec3 up=cross(axis,right);
+        float phase=uCelColor[i].w;
+        vec3 light=normalize(-axis*cos(phase)+right*sin(phase)+up*.24);
+        float lambert=dot(n,light);
+        float soft=smoothstep(-.50,.52,lambert);
+        float limb=sqrt(clamp(-dot(dir,n),0.,1.));
+        vec2 surface=vec2(dot(n,right),dot(n,up));
+        float detail=0.;
+        if(major){
+          float mare=noise2(surface*4.2+vec2(6.7,3.1));
+          detail=(mare-.5)*.085+(noise2(surface*11.0+3.4)-.5)*.027;
+        }
+        vec3 shaded=tint*(.82+.19*soft+.05*limb+detail);
+        shaded=mix(shaded,vec3(1.,.97,1.),.11+.06*soft*limb);
+        // The unlit side retains reflected atmospheric color and soft light.
+        shaded=mix(shaded,uMid,.09+.11*(1.-soft)+.13*(1.-horizon));
+        shaded=mix(shaded,sky,.06+.19*(1.-uDay.y)+.16*(1.-horizon));
+        if(major){
+          float rim=pow(1.-limb,1.65);
+          float crystal=.09*rim*(.35+.65*uDay.y)*(.48+.52*smoothstep(-.5,.8,surface.y));
+          shaded=mix(shaded,vec3(.88,.95,1.),crystal);
+          shaded*=1.+.07*rise;
+        }
+        sky=mix(sky,clamp(shaded,0.,1.),mask);
+      }
+      return clamp(sky,0.,1.);
+    }
     float spill(vec2 point,vec2 lamp,vec2 stretch){vec2 d=(point-lamp)*stretch;return 1./(1.+dot(d,d));}
     vec3 opalRamp(float h){return .56+.44*cos(6.2831853*(h+vec3(0.,.333,.667)));}
     // Ride-driven psychedelic swirl around a moon: spiral arms, rainbow rings
@@ -381,6 +465,36 @@ window.Tuesday3D = (() => {
     if(uKind<-.5){if(texel.a<.012)discard;gl_FragColor=vec4(texel.rgb,texel.a*uOpacity);return;}
     vec3 c=color.rgb*texel.rgb;
     float dist=distance(world,uEye);
+    if(uKind>=10.5){
+      float castle=1.-step(11.5,uKind);
+      float layer=max(0.,uKind-12.);
+      vec3 hazeColor=mix(uLow,uHazeTint,.34);
+      float depth=length(world-uEye)/100.;
+      float surge=smoothstep(.8,1.,uDay.z);
+      float fog=1.-exp(-uHorizon.x*pow(max(depth,.001),uHorizon.y)*(1.+.13*layer)*(1.+surge*mix(.64,.18,castle)));
+      fog=clamp(fog,0.,.985);
+      float sat=dot(c,vec3(.299,.587,.114));
+      vec3 body=mix(c,vec3(sat),clamp(fog*.75,0.,.76));
+      body=mix(body,mix(uMid,uSea,.33),(.13+.27*uDay.y)*(1.-color.a*.8));
+      vec3 lit=mix(body,hazeColor,fog);
+      float emissive=castle*smoothstep(.47,.73,color.a)*uHorizon.z*(.20+.80*uDay.y);
+      lit+=c*emissive*(.32+.36*(1.-fog));
+      // Preserve the hue of intense original rose/cyan lamps rather than clipping them to white.
+      lit/=max(1.,max(lit.r,max(lit.g,lit.b)));
+      gl_FragColor=vec4(clamp(lit,0.,1.),1.);return;
+    }
+    if(uKind>8.5){
+      float farBand=step(9.5,uKind);
+      vec3 rock=mix(color.rgb,uSea,.19);
+      float base=.80*(.58+farBand*.23);
+      float surge=smoothstep(.80,1.,uDay.z);
+      float haze=base+surge*(.39-.07*farBand);
+      // The distance layers retain silhouette contrast; denser toward dawn.
+      vec3 ridgeFog=uLow;
+      vec3 rockNight=mix(rock,uSea,.14+.26*uDay.y);
+      vec3 legacy=mix(color.rgb,uFog,clamp((dist-7.)*uDensity,0.,.84)*(1.-.38*min(color.a,1.)));
+      gl_FragColor=vec4(mix(mix(rockNight,ridgeFog,haze),legacy,uDay.x),1.);return;
+    }
     if(uKind>5.5&&uKind<6.5){
       vec3 dir=normalize(world-uEye);float h=dir.y;
       vec3 sky=mix(vec3(.90,.53,.65),vec3(.42,.32,.62),smoothstep(-.015,.16,h));
@@ -389,6 +503,15 @@ window.Tuesday3D = (() => {
       float clouds=noise2(p)*.58+noise2(p*2.2+6.1)*.29+noise2(p*5.6)*.13;
       float layer=smoothstep(.46,.68,clouds)*smoothstep(-.03,.08,h)*(1.-smoothstep(.35,.72,h));
       sky=mix(sky,mix(vec3(.53,.35,.62),vec3(.94,.63,.75),smoothstep(.55,.74,clouds)),layer*.80);
+      if(uDay.w>.5){
+        vec3 gradient=mix(uLow,uMid,smoothstep(-.015,.22,h));
+        gradient=mix(gradient,uHigh,smoothstep(.14,.67,h));
+        gradient=mix(gradient,mix(uMid,uLow,.56),layer*.49);
+        sky=mix(gradient,sky,uDay.x);
+        float sd=length(dir-normalize(uSun));
+        sky+=vec3(1.,.81,.54)*smoothstep(-.05,.09,uSun.y)*(1.-uDay.x)*(.48*exp(-sd*8.)+.87*(1.-smoothstep(.033,.036,sd)));
+
+      }
       // Storm-only luminous clouds; the terrain, ocean and lightning are untouched.
       if(uStorm>.5){
         float veil=noise2(dir.xz*3.8+vec2(uTime*.018,-uTime*.012))*.62+noise2(p*.9+3.4)*.38;
@@ -425,7 +548,11 @@ window.Tuesday3D = (() => {
       vec2 stars=floor(vec2(atan(dir.x,dir.z)*160.,h*340.)),starCell=stars;
       float twinkle=.72+.28*sin(uSkyMood.y*1.7+hash(starCell+7.3)*6.2831);
       float dotStar=smoothstep(.997,1.,hash(stars))*smoothstep(.09,.28,h)*mix(1.,twinkle,clamp(uSkyMood.x+uSkyMood.w,0.,1.));
-      gl_FragColor=vec4(floor((sky+dotStar*.64)*58.+.5)/58.,1.);return;
+      sky=floor((sky+dotStar*.64*(uDay.w>.5?uDay.y*.97:1.))*58.+.5)/58.;
+      // Blend the analytic discs after the world palette quantization so their
+      // gradients remain smooth while the original PS1-style sky is retained.
+      if(uDay.w>.5)sky=celestialDiscs(sky,dir);
+      gl_FragColor=vec4(sky,1.);return;
     }
     if(uKind<6.5){
     if(uOutside>.5){
@@ -440,6 +567,22 @@ window.Tuesday3D = (() => {
         float glint=smoothstep(.64,.995,ripple)*(.20+.80*lane);
         c=mix(vec3(.16,.20,.40),vec3(.32,.42,.64),.36+.33*sin(world.z*.72)+.24*ripple);
         c+=glint*mix(vec3(.24,.33,.52),vec3(.98,.56,.78),lane);
+        if(uDay.w>.5){
+          vec3 ray=normalize(world-uEye);
+          vec3 sea=mix(uSea,uLow,.39*exp(-abs(ray.y)*6.));
+          sea+=.06*(ripple-.45)+.065*sin(world.z*.72)+glint*.28;
+          c=mix(sea,c,uDay.x);
+          c+=uHorizon.w*.83*.67*(.43+.57*uDay.y)*(vec3(1.,.76,.96)*sheen(ray,uMoonA,ripple)+vec3(.62,1.,.93)*sheen(ray,uMoonB,ripple));
+          if(uCastle.w>0. && ray.y<0.){
+            vec2 toCastle=uCastle.xz-uEye.xz;
+            float horiz=length(toCastle),angular=uCastle.w/max(horiz,1.);
+            float lane=length(normalize(ray.xz+vec2(.00001))-normalize(toCastle));
+            float width=.015+angular*.78;
+            float band=exp(-lane*lane/(width*width))*smoothstep(.62,.99,ripple);
+            float fog=exp(-uHorizon.x*pow(max(horiz/100.,.01),uHorizon.y));
+            c+=vec3(.45,.87,.93)*band*uHorizon.w*uHorizon.z*fog*(.035+.18*uDay.y)*exp(-abs(ray.y)*3.6);
+          }
+        }
       }else if(uKind>1.5&&uKind<2.5&&world.y>-.04){
         float jitter=hash(floor(world.xz*vec2(15.,24.)));
         float strip=sin(world.x*5.2+sin(world.z*2.6))*.5+.5;
@@ -480,7 +623,7 @@ window.Tuesday3D = (() => {
         c+=.095*caustic+frame*.29*vec3(.85,.8,1.)+sheen*vec3(.12,.09,.19);
         vec3 reflected=normalize(ray+vec3(.016*wave,.012*sin(q.x),.01*wave));
         vec3 moon=normalize(uMoonA.xyz-uEye);
-        if(uMoonA.w>0.)c+=vec3(1.,.73,.84)*.58*pow(max(0.,dot(reflected,moon)),160.);
+        if(uMoonA.w>0.)c+=vec3(1.,.73,.84)*.30*pow(max(0.,dot(reflected,moon)),max(180.,.55/pow(max(.012,uMoonA.w/max(length(uMoonA.xyz-uEye),.001)),2.)));
       }else{
         float bounce=exp(-1.35*d2-1.18*abs(world.y))*(.16+.19*caustic+.036*wave);
         c+=hue*bounce*uPool.w;
@@ -505,7 +648,7 @@ window.Tuesday3D = (() => {
       if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh;}
     const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fragment));
     gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
-    const loc={}, tex=new Map();for(const n of ["uPool","uModel","uVP","uEye","uFog","uDensity","uTex","uOutside","uKind","uTime","uOpacity","uStorm","uRainbow","uRainbowTex","uNacre","uTint","uSkyMood","uMoonA","uMoonB"])loc[n]=gl.getUniformLocation(prog,n);
+    const loc={}, tex=new Map();for(const n of ["uHorizon","uCastle","uHazeTint","uCelBody[0]","uCelColor[0]","uSkyPixel","uDay","uHigh","uMid","uLow","uSea","uSun","uPhase","uPool","uModel","uVP","uEye","uFog","uDensity","uTex","uOutside","uKind","uTime","uOpacity","uStorm","uRainbow","uRainbowTex","uNacre","uTint","uSkyMood","uMoonA","uMoonB"])loc[n]=gl.getUniformLocation(prog,n);
     const attrs=[["aP",3,0],["aN",3,3],["aC",3,6],["aE",1,9],["aT",2,10]].map(([n,size,offset])=>[gl.getAttribLocation(prog,n),size,offset]);
     attrs.forEach(([i])=>gl.enableVertexAttribArray(i));
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
@@ -523,12 +666,28 @@ window.Tuesday3D = (() => {
     return {
       mode:"WebGL",
       setRoot(root){buffers.forEach(b=>gl.deleteBuffer(b));buffers=[];hasSky=false;view.on=false;view.bounds=new Map();
-        scene=batch(root,(key,data,bound)=>{const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);if(key==="sky")hasSky=true;return {b,t:texture(key),key,bound,neon:key.startsWith("sign|nacre-"),live:key.startsWith("sign|art-")||key.startsWith("floor|"),revision:-1,kind:key.startsWith("sign|nacre-")?-1:key.startsWith("floor|")?7:(({water:1,pavers:2,glass:3,metal:4,tile:5,"nacre-floor":5,sky:6})[key]||0),count:data.length/12};},view.bounds);},
+        scene=batch(root,(key,data,bound)=>{const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);if(key==="sky")hasSky=true;return {b,t:texture(key),key,bound,neon:key.startsWith("sign|nacre-"),live:key.startsWith("sign|art-")||key.startsWith("floor|"),revision:-1,kind:key.startsWith("sign|nacre-")?-1:key.startsWith("floor|")?7:(({lunar:8,ridgeNear:9,ridgeFar:10,horizonCastle:11,horizonRidge0:12,horizonRidge1:13,horizonRidge2:14,horizonRidge3:15,water:1,pavers:2,glass:3,metal:4,tile:5,"nacre-floor":5,sky:6})[key]||0),count:data.length/12};},view.bounds);},
       draw(eye,aim,opt={}) {
         if(!scene||gl.isContextLost())return;
         gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-        const vp=camera(eye,aim,canvas.width/canvas.height,opt.fov||.94,opt.roll||0);gl.uniformMatrix4fv(loc.uVP,false,vp);updateFrustum(view,vp);gl.uniform3fv(loc.uEye,eye);
-        gl.uniform3fv(loc.uFog,rgb(opt.fog||"#675186"));gl.uniform1f(loc.uDensity,opt.density??.014);
+        const hz=opt.horizon===undefined?scene.node.horizon:opt.horizon;
+        const vp=camera(eye,aim,canvas.width/canvas.height,opt.fov||.94,opt.roll||0,hz?3600:360);gl.uniformMatrix4fv(loc.uVP,false,vp);updateFrustum(view,vp);gl.uniform3fv(loc.uEye,eye);
+        const cs=opt.celestial;
+        gl.uniform4f(loc.uHorizon,hz?.density??0,hz?.falloff??1,hz?.illumination??0,hz?.reflection??1);
+        gl.uniform4fv(loc.uCastle,hz?.castle??[0,0,0,0]);
+        gl.uniform3fv(loc.uHazeTint,hz?rgb(hz.hazeColor):[0,0,0]);
+        gl.uniform4f(loc.uDay,cs?.evening??1,cs?.night??1,cs?.mist??.8,cs?1:0);
+        gl.uniform1f(loc.uSkyPixel,2*Math.tan((opt.fov||.94)*.5)/canvas.height);
+        if(cs?.bodies){
+          const ordered=cs.bodies.slice().sort((a,b)=>Math.hypot(...b.center)-Math.hypot(...a.center));
+          gl.uniform4fv(loc["uCelBody[0]"],ordered.flatMap(b=>[...b.center,b.radius]));
+          gl.uniform4fv(loc["uCelColor[0]"],ordered.flatMap(b=>[...b.tint,b.phase]));
+        }
+        if(cs){
+          ["uHigh","uMid","uLow","uSea"].forEach((k,i)=>gl.uniform3fv(loc[k],cs.colors[i]));
+          gl.uniform3fv(loc.uSun,cs.sun);gl.uniform2fv(loc.uPhase,cs.phases);
+        }
+        gl.uniform3fv(loc.uFog,cs?cs.colors[2].map((x,i)=>x*(1-cs.evening)+rgb(opt.fog||"#675186")[i]*cs.evening):rgb(opt.fog||"#675186"));gl.uniform1f(loc.uDensity,opt.density??.014);
         const pool=scene.node.poolRGB;gl.uniform4f(loc.uPool,pool?.[0]||0,pool?.[1]||0,pool?.[2]||0,pool?1.25:0);gl.uniform1f(loc.uNacre,scene.node.nacreSideB?1:0);gl.uniform1f(loc.uOutside,opt.exterior?1:0);gl.uniform1f(loc.uTime,opt.time||0);gl.uniform1f(loc.uStorm,opt.storm?1:0);
         gl.uniform1f(loc.uRainbow,opt.rainbow||0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texture("nacreous-rainbow"));gl.uniform1i(loc.uRainbowTex,1);gl.activeTexture(gl.TEXTURE0);
         const mood=opt.mood||{},moons=opt.moons||[],ma=moons[0]||[0,1,0,0],mb=moons[1]||[0,1,0,0];
@@ -611,6 +770,43 @@ window.Tuesday3D = (() => {
     for(const [at,hue,r,g] of nacreLamps){const d=sub(at,w),len=Math.max(.02,Math.hypot(...d)),f=g*Math.exp(-len*len/(r*r))*(.28+.72*Math.max(0,dot(n,d.map(x=>x/len))));for(let j=0;j<3;j++)cast[j]+=hue[j]*f;}
     return color.map((c,j)=>Math.round(Math.min(255,c+(40.8+c*.68)*cast[j]*(1-.55*Math.min(1,a[i+9])))));
   }
+  // Canvas fallback: a tiny cached gradient sprite per body. The projection
+  // uses only direction and angular radius. Weather/art layers remain intact.
+  const lunarSprites=new Map();
+  function softMoons(ctx,w,h,eye,aim,opt){
+    const cs=opt.celestial;if(!cs?.bodies)return;
+    const f=norm(sub(aim,eye)),base=norm(cross(f,[0,1,0])),up=cross(base,f),roll=opt.roll||0;
+    const right=base.map((x,i)=>x*Math.cos(roll)+up[i]*Math.sin(roll));
+    const top=up.map((x,i)=>x*Math.cos(roll)-base[i]*Math.sin(roll));
+    const focal=h*.5/Math.tan((opt.fov||.94)*.5),sorted=cs.bodies.slice().sort((a,b)=>Math.hypot(...b.center)-Math.hypot(...a.center));
+    for(const b of sorted){
+      const d=norm(b.center),depth=dot(d,f);
+      if(depth<=.05||d[1]<-b.angularRadius)continue;
+      const x=w*.5+dot(d,right)*focal/depth,y=h*.5-dot(d,top)*focal/depth,r=focal*Math.tan(b.angularRadius)/depth;
+      if(x<-r*3||x>w+r*3||y<-r*3||y>h+r*3)continue;
+      const hor=Math.max(0,Math.min(1,(d[1]+.025)/.125)),q=Math.round(b.phase*12)/12, rise=window.AngelSky?.horizonPresence(d[1])??0;
+      const rgbv=b.tint.map(v=>Math.round(255*v)),key=[q,...rgbv,Math.round(cs.night*12),Math.round(hor*12),Math.round(rise*12),...cs.colors[1].map(v=>Math.round(v*10))].join(',');
+      let cv=lunarSprites.get(b.id);
+      if(!cv||cv.key!==key){
+        const N=b.id<2?96:28,c=canvasOf(N,N),g=c.getContext("2d"),im=g.createImageData(N,N),data=im.data;
+        const px=Math.min(1,Math.max(0,hor)),night=Math.max(0,Math.min(1,cs.night));
+        for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+          const X=(i+.5-N/2)/(N/2),Y=(N/2-j-.5)/(N/2),rr=X*X+Y*Y;if(rr>1+3/N)continue;
+          const z=Math.sqrt(Math.max(0,1-rr)),v=z*Math.cos(q)-X*Math.sin(q)+Y*.24;
+          const u=Math.max(0,Math.min(1,(v+.50)/1.02)),soft=u*u*(3-2*u),k=(j*N+i)*4;
+          const detail=b.id<2?.024*Math.sin(X*9.2+Math.sin(Y*5.1))+.012*Math.sin(Y*12.8-X*5.3):0;
+          const air=.09+.11*(1-soft)+.13*(1-px);
+          for(let l=0;l<3;l++){let c=rgbv[l]*(.82+.19*soft+.05*Math.sqrt(z)+detail);c=c*.89+255*.11;c=c*(1-air)+255*cs.colors[1][l]*air;if(b.id<2){const rim=.09*Math.pow(1-Math.sqrt(z),1.65)*(.35+.65*night);c=(c*(1-rim)+255*[.88,.95,1][l]*rim)*(1+.07*rise);}data[k+l]=Math.round(Math.max(0,Math.min(255,c)));}
+          data[k+3]=Math.round(255*Math.max(0,Math.min(1,(1-Math.sqrt(rr))*N/2+.5))*(.72+.28*night)*(.65+.35*px));
+        }
+        g.putImageData(im,0,0);cv={key,c};lunarSprites.set(b.id,cv);
+      }
+      const halo=ctx.createRadialGradient(x,y,r*.7,x,y,r*2.6);halo.addColorStop(0,"rgba("+rgbv.join(",")+",.04)");halo.addColorStop(1,"rgba("+rgbv.join(",")+",0)");
+      ctx.fillStyle=halo;ctx.fillRect(x-r*3,y-r*3,r*6,r*6);
+      if(b.id<2&&cs.night>.05){const dark=1-Math.max(0,Math.min(1,(cs.colors[0][0]*.299+cs.colors[0][1]*.587+cs.colors[0][2]*.114-.22)/.38));const ring=ctx.createRadialGradient(x,y,r*.97,x,y,r*1.22);ring.addColorStop(0,"rgba(185,218,255,0)");ring.addColorStop(.42,"rgba(185,218,255,"+(.064*cs.night*hor*dark)+")");ring.addColorStop(1,"rgba(185,218,255,0)");ctx.fillStyle=ring;ctx.fillRect(x-r*1.3,y-r*1.3,r*2.6,r*2.6);}
+      ctx.drawImage(cv.c,x-r,y-r,2*r,2*r);
+    }
+  }
   function softwareRenderer(canvas) {
     const ctx=canvas.getContext("2d");let scene;
     // Coarse colour grid sampled from the live floor canvas (32x32) for the
@@ -625,7 +821,8 @@ window.Tuesday3D = (() => {
     });},
       draw(eye,aim,opt={}) {
         if(!ctx||!scene)return;
-        const w=canvas.width,h=canvas.height, vp=camera(eye,aim,w/h,opt.fov||.94,opt.roll||0), faces=[];
+        const hz=opt.horizon===undefined?scene.node.horizon:opt.horizon;
+        const w=canvas.width,h=canvas.height, vp=camera(eye,aim,w/h,opt.fov||.94,opt.roll||0,hz?3600:360), faces=[];
         function visit(part,parent,ground,swimming=false){
           swimming=swimming||part.node.swimming;
           if(!part.node.visible)return;
@@ -647,6 +844,17 @@ window.Tuesday3D = (() => {
             for(let k=1;k<clipped.length-1;k++){const tri=[clipped[0],clipped[k],clipped[k+1]],pts=tri.map(q=>[(q[0]/q[2]*.5+.5)*w,(.5-q[1]/q[2]*.5)*h]);
               if(pts.every(p=>p[0]<0)||pts.every(p=>p[0]>w)||pts.every(p=>p[1]<0)||pts.every(p=>p[1]>h))continue;
             const f=Math.min(1,.77+.2*Math.abs(a[i+4])+.22*a[i+9]);let color=[6,7,8].map(j=>Math.round(255*(a[i+j]+a[i+j+12]+a[i+j+24])/3*f));
+            if(opt.celestial){
+              const cs=opt.celestial;
+              if(key.startsWith("ridge")){const far=key==="ridgeFar"?1:0;const a=(.80*(.58+far*.23)+Math.max(0,Math.min(1,(cs.mist-.8)/.2))*(.39-.07*far))*(1-cs.evening);color=color.map((x,j)=>Math.round(x*(1-a)+255*(cs.colors[2][j])*a))}
+              if(key.startsWith("horizon")&&hz){
+                const dist=(tri[0][2]+tri[1][2]+tri[2][2])/300,layer=key==="horizonCastle"?0:Math.max(0,+key.slice(-1)||0);
+                const surge=Math.max(0,Math.min(1,(cs.mist-.8)/.2)),fog=Math.min(.985,1-Math.exp(-hz.density*Math.pow(Math.max(.001,dist),hz.falloff)*(1+.13*layer)*(1+surge*(key==="horizonCastle"?.18:.64))));
+                const haze=rgb(hz.hazeColor).map((v,j)=>(v*.34+cs.colors[2][j]*.66)*255),sat=color[0]*.299+color[1]*.587+color[2]*.114;
+                color=color.map((x,j)=>Math.round((x*(1-fog*.75)+sat*fog*.75)*(1-fog)+haze[j]*fog+(key==="horizonCastle"?x*Math.max(0,a[i+9]-.47)*hz.illumination*(.2+.8*cs.night):0)));
+              }
+              if(key==="water")color=color.map((x,j)=>Math.round(x*cs.evening+255*cs.colors[3][j]*(1-cs.evening)));
+            }
             if(grid){const u=(a[i+10]+a[i+22]+a[i+34])/3,v=(a[i+11]+a[i+23]+a[i+35])/3,gx=((Math.floor(u*grid.n)%grid.n)+grid.n)%grid.n,gy=((Math.floor(v*grid.n)%grid.n)+grid.n)%grid.n,si=(gy*grid.n+gx)*4;color=[0,1,2].map(j=>Math.round(grid.px[si+j]*f*(a[i+6+j]+a[i+18+j]+a[i+30+j])/3));}
             if(part.node.tint)color=color.map((v,j)=>Math.min(255,Math.round(v*part.node.tint[j])));if(scene.node.nacreSideB&&!key.startsWith("sign|nacre-"))color=softwareNacre(color,a,i,model);
             if(scene.node.poolRGB&&opt.coast&&ground!==6){
@@ -667,7 +875,15 @@ window.Tuesday3D = (() => {
           part.joints.forEach(j=>visit(j,model,ground,swimming));
         }
         visit(scene,identity());faces.sort((a,b)=>a.layer-b.layer||b.depth-a.depth);ctx.clearRect(0,0,w,h);
+        if(opt.celestial){
+          const cs=opt.celestial,grad=ctx.createLinearGradient(0,0,0,h);
+          const original=["#30264e","#66529a","#b37fae","#efb4a6","#755d91","#514264"];
+          const dynamic=[cs.colors[0],cs.colors[1],cs.colors[2],cs.colors[2],cs.colors[3],cs.colors[3]];
+          original.forEach((hex,i)=>grad.addColorStop([0,.36,.52,.63,.74,1][i],"rgb("+rgb(hex).map((x,j)=>Math.round(255*(x*cs.evening+dynamic[i][j]*(1-cs.evening)))).join(",")+")"));
+          ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+        }
         paintRainbow(ctx,vp,w,h,opt.rainbow||0);
+        softMoons(ctx,w,h,eye,aim,opt);
         let poolDrawn=false;
         for(const f of faces){
           if(!poolDrawn&&f.layer>6&&scene.node.poolRGB&&opt.coast){

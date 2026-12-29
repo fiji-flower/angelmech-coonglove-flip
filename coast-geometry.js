@@ -473,15 +473,17 @@ window.TuesdayCoast=(()=>{
       beam([x,Y,12],[x,lo,12],.055);
     }
     beam([12,lo,12],[26,lo,12],.08,steel);beam([12,Y+.10,12],[26,Y+.10,12],.07);
+    const editRoof=upperDeck.editRoof=G.group(R);editRoof.dynamic=true;
+    const roofBeam=(a,b,w=.055,c=pearl,o)=>strut(G,editRoof,a,b,w,c,o);
     // Solid full-angle roof. Double-sided quads, defined exactly at 26 degrees.
     for(let x=12;x<26;x+=2){
       let b=Math.min(26,x+2),p=[x-.07,h(1.84)+.10,1.84],q=[b+.07,h(1.84)+.10,1.84],r=[b+.07,h(12.16)+.10,12.16],s=[x-.07,h(12.16)+.10,12.16];
-      quad(G,R,p,q,r,s,x%4===0?"#b8b1c6":"#c4bbcf");
-      quad(G,R,s.map((v,i)=>i===1?v-.075:v),r.map((v,i)=>i===1?v-.075:v),q.map((v,i)=>i===1?v-.075:v),p.map((v,i)=>i===1?v-.075:v),"#e1d5e6",glow(.10));
-      beam([x,h(1.84),1.84],[x,h(12.16),12.16],.068,steel);
+      quad(G,editRoof,p,q,r,s,x%4===0?"#b8b1c6":"#c4bbcf");
+      quad(G,editRoof,s.map((v,i)=>i===1?v-.075:v),r.map((v,i)=>i===1?v-.075:v),q.map((v,i)=>i===1?v-.075:v),p.map((v,i)=>i===1?v-.075:v),"#e1d5e6",glow(.10));
+      roofBeam([x,h(1.84),1.84],[x,h(12.16),12.16],.068,steel);
     }
-    beam([26,h(1.84),1.84],[26,h(12.16),12.16],.068,steel);
-    for(const x of [14.1,23.9])beam([x,h(3)-.14,3],[x,h(10.8)-.14,10.8],.035,"#ffe2c6",glow(.95));
+    roofBeam([26,h(1.84),1.84],[26,h(12.16),12.16],.068,steel);
+    for(const x of [14.1,23.9])roofBeam([x,h(3)-.14,3],[x,h(10.8)-.14,10.8],.035,"#ffe2c6",glow(.95));
     for(const x of [12.15,25.85])beam([x,Y+.08,2],[x,Y+.08,12],.045,"#ead3bf",glow(.35));
     // Balcony and landings: actual glass guarding plus unobstructed access to stair.
     function guard(a,b,base=Y){
@@ -1084,9 +1086,9 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
     const group=G.group(parent);group.dynamic=true;
     buildDeck(G,group);buildLand(G,group);
     const shop=G.group(group);shop.dynamic=true;const b=building(G,shop,inside);
-    let meltMix=0,lastMeltT=null;
+    let meltMix=0,lastMeltT=null,previewLayout=null,cutaway=false;
     const stormNow=s=>{try{return !!(s&&Array.isArray(s.items)&&window.TuesdayExpansion?.stormActive?.(s));}catch{return false;}};
-    return {stormGlass:b.melt,update(t,still,s){const placed=s.coonglove?.firstVisitComplete,settle=placed?(still?1:Math.min(1,(performance.now()-(window.Jelly?.arrival||-5000))/1250)):0;
+    return {stormGlass:b.melt,previewBedroom(rows,cut=false){previewLayout=rows;cutaway=cut;},update(t,still,s){const placed=s.coonglove?.firstVisitComplete,settle=placed?(still?1:Math.min(1,(performance.now()-(window.Jelly?.arrival||-5000))/1250)):0;
       b.cup.r[2]=.21*(1-settle);b.cup.p[0]=12.4+.27*settle;
       group.visible=true;shop.visible=true;group.panelLight.opacity=still?1:(window.Jelly?.cue==="echo"||s.cg001?.stage==="light")?.66+.33*Math.sin(5*t):.78;
       for(const {n,kind,x,y,z,i} of b.live){n.r[1]=still?0:t*(kind==="octopus"?.24:.39)+i;n.p=[x+(still?0:Math.sin(t*.8+i)*.075),y+(still?0:Math.sin(t*1.15+i)*.07),z];}
@@ -1103,9 +1105,11 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       up.tape.visible=!!(deck?.loaded||deck?.phase==="insert");
       up.tape.p[2]=deck?.phase==="eject"||deck?.phase==="insert"?-.68:-.446;
       up.meters.forEach((bar,i)=>{bar.visible=!!deck?.playing;bar.s[1]=still?.6:.2+.75*Math.abs(Math.sin(t*4.2+i*1.3)*Math.cos(t*2+i))});
-      if(b.upperDeck.applied!==layout){
-        b.upperDeck.applied=layout;
-        b.upperDeck.pieces.forEach((n,i)=>{const [x,z,r]=layout[i];n.p[0]=12+x;n.p[2]=2+z;n.r[1]=r*Math.PI/180});
+      const drawLayout=previewLayout||layout;
+      if(up.editRoof)up.editRoof.visible=!cutaway;
+      if(b.upperDeck.applied!==drawLayout){
+        b.upperDeck.applied=drawLayout;
+        b.upperDeck.pieces.forEach((n,i)=>{const [x,z,r]=drawLayout[i];n.p[0]=12+x;n.p[2]=2+z;n.r[1]=r*Math.PI/180});
       }
       b.upperDeck.coastGround=s.room==="coonglove"&&(s.cgSurface==="residence"||s.cgSurface==="balcony")?6:undefined;
       b.upperDeck.fixtures.coastGround=b.upperDeck.coastGround===6?5:undefined;
@@ -1141,6 +1145,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
   // Claw machine plushies (29 Dec 2026): bedroom bed, shelf or floor, and the workshop floor.
   const plushSpots=["bed","shelf","floor","workshop"];
   function plushRead(raw,state){
+    if(window.Inhabiting)return Inhabiting.readPlaces(raw,state);
     const out={},items=state?.items||[];
     if(!raw||typeof raw!=="object"||!P?.plushies)return out;
     for(const id of Object.keys(P.plushies)){
@@ -1156,7 +1161,8 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
     const ids=Object.keys(P?.plushies||{}),placed=ids.filter(k=>state?.plushies?.[k]?.spot===spot&&(state.items||[]).includes(k));
     return Math.max(0,placed.indexOf(id));
   }
-  function plushPosition(id,place,state){
+  function plushPosition(id,place,state,rows){
+    if(window.Inhabiting)return Inhabiting.position(id,place,state,rows||layout);
     if(!place||!P?.plushies?.[id])return null;
     const slot=plushSlot(id,place.spot,state);
     if(place.spot==="bed"){

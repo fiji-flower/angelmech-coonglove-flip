@@ -141,16 +141,85 @@ window.TuesdayModels = (() => {
     for(const [x,tip] of [[-.093,-.099],[-.037,-.061],[.047,.026],[.111,.094]])lock(G,head,[x,.155,-.075],[tip,.057+(x<0?.014:0),-.149],.046,dyes[2],rose);
     const flower=G.group(head,.162,.112,.066);flower.r[1]=.68;hibiscus(G,flower,0,0,0,.133);
     let cycle=0,previous=0,rideTime=0,driveCrouch=0,ballMix=0,backMix=0,luxBackMix=0,flexMix=0,fallMix=0,carryMix=0;
-    return {root,head,arms,eveningPose(kind,amount,t,still){
-      const sit=kind!=="pool",breath=still?0:Math.sin(t*1.35)*.012;
-      torso.r[0]=amount*(sit?-.035:-.075);head.r[0]=amount*(kind==="pool"?-.16:kind==="ocean"?.055:-.025);head.r[2]=amount*(.025+breath);
+    const heldCache={};let heldId=null;
+    // Held plushies reuse the exact claw-machine meshes, parented to the torso so
+    // they follow every breath, hug squeeze and nuzzle sway.
+    function setHeldPlush(id){
+      heldId=id||null;let created=false;
+      for(const [key,node] of Object.entries(heldCache))node.visible=false;
+      if(!heldId)return {held:null,created};
+      if(!heldCache[heldId]){
+        const g=G.group(torso);g.dynamic=true;plushie(G,g,heldId);g.visible=false;g.s=[.84,.84,.84];g.r=[0,0,0];heldCache[heldId]=g;created=true;
+      }
+      heldCache[heldId].visible=true;return {held:heldCache[heldId],created};
+    }
+    // One seated-pose source for eveningPose and the hug entry so start/end never pop.
+    function seated(kind,plan){
+      const sit=kind!=="pool",interior=kind==="bed"&&plan?.edge==="top";
+      return {sit,interior,torso:sit?(interior?-.15:-.035):-.075,head:kind==="pool"?-.16:kind==="ocean"?.055:interior?-.11:-.025,leg:sit?(interior?1.30:1.44):0,knee:sit?(interior?.25:-1.44):0,arm:sit?(interior?.34:.42):.12,armSpread:sit?(interior?.16:.09):.05};
+    }
+    return {root,head,torso,arms,legs,knees,plushPose(t,speed,still){
+      arms[0].r[0]=1.02+(still?0:.035*Math.sin(t*6)*speed);arms[0].r[1]=.08;arms[0].r[2]=.27;
+    },treasurePose(t,kind,still){if(still)return;const k=Math.sin(Math.PI*Math.max(0,Math.min(1,t/.53)));torso.r[0]-=.16*k;arms[0].r[0]+=(kind==="pick"?1.06:1.32)*k;arms[0].r[2]+=.13*k;head.r[0]-=.10*k;},eveningPose(kind,amount,t,still,plan){
+      const P=seated(kind,plan),breath=still?0:Math.sin(t*1.35)*.012;
+      torso.r[0]=amount*P.torso;head.r[0]=amount*P.head;head.r[1]=0;head.r[2]=amount*(.025+breath);
       torso.p[1]=.92+breath*.15;
-      if(sit){legs.forEach(leg=>leg.r[0]=1.44*amount);knees.forEach(k=>k.r[0]=-1.44*amount);arms.forEach((arm,i)=>{arm.r[0]=.42*amount;arm.r[2]=(i?1:-1)*.09*amount});}
-      else{arms.forEach((arm,i)=>{arm.r[0]=.12*amount;arm.r[2]=(i?1:-1)*.05*amount});}
+      if(P.sit){legs.forEach(leg=>{leg.r[0]=P.leg*amount;leg.r[2]=0;});knees.forEach(k=>{k.r[0]=P.knee*amount;k.r[2]=0;});}
+      arms.forEach((arm,i)=>{arm.r[0]=P.arm*amount;arm.r[1]=0;arm.r[2]=(i?1:-1)*P.armSpread*amount;});
       const phase=t%5.2,blink=still?0:Math.max(0,1-Math.abs(phase-2.4)/.11);
       faceEyes.forEach(e=>e.s[1]=1-amount*(.04+.88*blink));brows.forEach((b,i)=>{b.r[2]=(i?1:-1)*.13*(1-amount*.92);b.p[1]=.05+(kind==="ocean"?.004:0)*amount;});mouth.visible=true;smile.visible=false;
-    },clearEvening(){
-      knees.forEach(k=>k.r[0]=0);legs.forEach(l=>l.r[0]=0);arms.forEach(a=>{a.r[0]=0;a.r[2]=0});head.r[0]=head.r[2]=0;torso.r[0]=0;faceEyes.forEach(e=>e.s[1]=1);brows.forEach((b,i)=>{b.r[2]=(i?1:-1)*.13;b.p[1]=.05;});mouth.visible=true;smile.visible=false;
+    },snugglePose(kind,amount,age,still,rock=0,rub=0,flow=null,ctx=null){
+      const hug=kind==="hug";
+      if(hug){
+        // Set the whole hug pose here so the lie-down entry can be staged cleanly:
+        // lean forward first, swing the inner leg then the other, fall back through
+        // a 45-degree V, and settle into the lying hug with the plush.
+        amount=Math.max(0,Math.min(1,amount));
+        const plan=ctx?.plan,P=seated("bed",plan),f=flow||{lean:0,lead:0,follow:0,grip:amount,v:0};
+        const leadLeg=ctx?.leadLeg??0,blend=Math.max(0,Math.min(1,ctx?.k??1));
+        const liftThigh=Math.PI-P.leg-.46,liftKnee=-1.02-P.knee;
+        torso.r[0]=(P.torso*(1-amount)+amount*(-.09-rock*.018)-f.lean*.44+f.v*(.09-P.torso)*.5)*blend;
+        torso.r[1]=0;torso.r[2]=amount*rock*.04*blend;
+        torso.p[1]=.92+(amount*(-.02+rock*.006)-f.lean*.02)*blend;
+        head.r[0]=(P.head*(1-amount)+amount*(-.16-rock*.025)-f.lean*.10)*blend;
+        head.r[1]=amount*(.05+(still?0:Math.sin(age*1.3)*.02))*blend;
+        head.r[2]=(.025*(1-amount)+amount*(.055+rock*.035+(still?0:Math.sin(age*1.1)*.035)))*blend;
+        legs.forEach((leg,i)=>{
+          const sign=i?1:-1,prog=i===leadLeg?f.lead:f.follow,lift=(1-amount)*prog;
+          leg.r[0]=(P.leg*(1-amount)+.46*amount+lift*liftThigh)*blend;
+          leg.r[1]=0;leg.r[2]=sign*(.36*amount+f.v*prog*.14)*blend;
+          knees[i].r[0]=(P.knee*(1-amount)-.86*amount+lift*liftKnee)*blend;
+          knees[i].r[1]=0;knees[i].r[2]=-sign*.08*amount*blend;
+        });
+        const armMix=Math.max(amount,f.grip);
+        arms.forEach((arm,i)=>{
+          const sign=i?1:-1;
+          arm.r[0]=(P.arm*(1-armMix)+(1.05+rock*.045)*armMix)*blend;
+          arm.r[1]=sign*.06*armMix*blend;
+          arm.r[2]=(sign*P.armSpread*(1-armMix)-sign*.52*armMix)*blend;
+        });
+        const g=heldId&&heldCache[heldId];
+        if(g){
+          const hold=flow?Math.max(0,Math.min(1,f.grip)):1;
+          g.p=[.014*hold+.016*(1-hold)+rock*.014,-.055*(1-hold)+(.086-rock*.004)*hold,-.195*(1-hold)-.152*hold];
+          g.r=[.11*(1-hold)+(.045+rock*.03)*hold,Math.PI+hold*(still?0:.03*Math.sin(age*2)),hold*(.025+rock*.045)];
+          const size=.82+.03*hold;g.s=[size,size,size];
+        }
+        const close=.86;
+        faceEyes.forEach(e=>e.s[1]*=1-amount*close);brows.forEach(b=>{b.r[2]*=1-amount*.93;b.p[1]+=amount*.003;});smile.visible=amount>.38;mouth.visible=!smile.visible;
+        return;
+      }
+      if(amount<=0)return;
+      // Seated nuzzle: both arms lift the plush to her cheek and she rocks it gently.
+      torso.r[0]+=amount*(-.03+rub*.009);torso.p[1]+=amount*(still?0:Math.abs(rub)*.004);
+      head.r[0]+=amount*(-.20+rub*.018);head.r[1]+=amount*(.13+rub*.045);head.r[2]+=amount*(.12+rub*.14);
+      arms.forEach((arm,i)=>{const sign=i?1:-1;arm.r[0]+=amount*(1.04-.42+rub*.035);arm.r[1]+=amount*sign*.12;arm.r[2]+=amount*(-sign*.52);});
+      const g=heldId&&heldCache[heldId];if(g){g.p=[.014+rub*.012,.208+Math.abs(rub)*.007,-.19-Math.abs(rub)*.006];g.r=[-.11+rub*.028,.07*(still?0:Math.sin(age*2.1)),.075*rub];g.s=[.82,.82,.82];}
+      const close=.55+.22*Math.max(0,rub);
+      faceEyes.forEach(e=>e.s[1]*=1-amount*close);brows.forEach((b,i)=>{b.r[2]*=1-amount*.93;b.p[1]+=amount*.003;});smile.visible=amount>.38;mouth.visible=!smile.visible;
+    },setHeldPlush,clearEvening(){
+      knees.forEach(k=>{k.r[0]=0;k.r[2]=0});legs.forEach(l=>{l.r[0]=0;l.r[2]=0});arms.forEach(a=>{a.r[0]=0;a.r[1]=0;a.r[2]=0});head.r=[0,0,0];torso.r[0]=0;torso.p[1]=.92;faceEyes.forEach(e=>e.s[1]=1);brows.forEach((b,i)=>{b.r[2]=(i?1:-1)*.13;b.p[1]=.05;});mouth.visible=true;smile.visible=false;
+      if(heldId)setHeldPlush(null);
     },recognitionPose(p,carry=false){
       head.r[0]=p.pitch;head.r[2]=p.tilt;torso.r[0]=p.lean;torso.p[1]+=.004*p.breath;
       faceEyes.forEach(e=>e.s[1]=Math.max(.075,p.eye));brows.forEach(b=>b.p[1]=.05+p.brow);
@@ -227,7 +296,7 @@ window.TuesdayModels = (() => {
       legs.forEach((leg,i)=>leg.r[0]=(i?1:-1)*wave*.55);
       arms.forEach((arm,i)=>{
         if(i){const hold=Math.sin(cycle)*speed*.07;arm.r[0]=(-wave*.31)*(1-carryMix)+(-.06+hold)*carryMix;arm.r[2]=.56*carryMix;}
-        else arm.r[0]=wave*.31;
+        else {arm.r[0]=wave*.31;arm.r[1]=0;arm.r[2]=0;}
       });
     }};
   }

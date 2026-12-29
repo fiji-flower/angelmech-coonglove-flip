@@ -1,6 +1,6 @@
 window.TuesdayMemory = (() => {
   "use strict";
-  const D=window.TuesdayDisc, preview=typeof location!=="undefined"&&new URLSearchParams(location.search).get("cgPreview")==="1", card=preview?(new URLSearchParams(location.search).get("evening")==="1"?"angelmech.cg-mem04.evening.card":new URLSearchParams(location.search).get("beforePark")==="1"?"angelmech.cg-mem01d.before-park.card":"angelmech.cg-bot01.preview.card"):"angelmech.fiji.disc01.card", options=preview?"angelmech.cg-exp01.preview.preferences":"angelmech.fiji.disc01.preferences";
+  const D=window.TuesdayDisc, query=typeof location!=="undefined"?new URLSearchParams(location.search):new URLSearchParams(), preview=query.get("cgPreview")==="1", plushPreview=preview&&query.get("plushies")==="1", card=preview&&query.get("domPreview")==="1"?"angelmech.cg-dom02.preview.card":preview&&query.get("skyPreview")==="1"?"angelmech.cel01.sky.card":preview?(query.get("evening")==="1"?"angelmech.cg-mem04.evening.card":query.get("beforePark")==="1"?"angelmech.cg-mem01d.before-park.card":"angelmech.cg-bot01.preview.card"):"angelmech.fiji.disc01.card", options=preview?"angelmech.cg-exp01.preview.preferences":"angelmech.fiji.disc01.preferences";
   const oldCard="angelmech.ordinary-tuesday.v1", oldOptions="angelmech.ordinary-tuesday.settings.v1";
   const cleanEvening=v=>window.OrdinaryEvening?.clean(v)||{moments:[],closed:false};
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -8,11 +8,12 @@ window.TuesdayMemory = (() => {
   const unique=(v,allowed)=>Array.isArray(v)?[...new Set(v.filter(k=>typeof k==="string" && Object.hasOwn(allowed,k)))]:[];
   function get(key){try{const value=window.localStorage.getItem(key);return value?JSON.parse(value):null;}catch{return null;}}
   function put(key,data){try{localStorage.setItem(key,JSON.stringify(data));return true;}catch{return false;}}
-  function fresh(){const base={...Object.fromEntries(window.TuesdayExpansion.flags.map(k=>[k,false])),friendshipStage:"",puddleDryStartedAt:0,signalBranchesHeard:[],keeperTopicsHeard:[],receiverFrequency:136.8,receiverGain:32,format:2,room:"quay",cgSurface:"ground",x:.18,z:7.55,yaw:0,face:0,credits:127,items:["keepsake"],entries:["arrival"],rooms:["quay"],cup:"",reading:"",note:"",best:0,clawReturned:false,plushies:{},rosewaterRecognition:false,evening:cleanEvening()};const s=window.Jelly?Jelly.init(base):base;return window.TuesdayMobility?TuesdayMobility.init(s):s;}
+  function fresh(){const base={...Object.fromEntries(window.TuesdayExpansion.flags.map(k=>[k,false])),friendshipStage:"",puddleDryStartedAt:0,signalBranchesHeard:[],keeperTopicsHeard:[],receiverFrequency:136.8,receiverGain:32,format:2,room:"quay",cgSurface:"ground",x:.18,z:7.55,yaw:0,face:0,credits:127,items:["keepsake"],entries:["arrival"],rooms:["quay"],cup:"",reading:"",note:"",best:0,clawReturned:false,plushies:{},rosewaterRecognition:false,evening:cleanEvening(),inhabiting:{held:"",charmEquipped:false,box:[]}};const s=window.Jelly?Jelly.init(base):base;return window.TuesdayMobility?TuesdayMobility.init(s):s;}
   function restore(raw){
     if(!raw||raw.format!==2||!Object.hasOwn(D.rooms,raw.room))return null;
     const s=fresh(),room=D.rooms[raw.room],b=room.bounds;
-    s.room=raw.room;s.x=clamp(finite(raw.x,room.start[0]),b[0],b[1]);s.z=clamp(finite(raw.z,room.start[1]),b[2],b[3]);
+    if(Number.isFinite(raw.skyHours)&&raw.skyHours>=0)s.skyHours=raw.skyHours;
+    if(Number.isFinite(raw.rainbowStartHour)&&raw.rainbowStartHour>=0&&Number.isFinite(s.skyHours)&&raw.rainbowStartHour<=s.skyHours)s.rainbowStartHour=raw.rainbowStartHour;s.room=raw.room;s.x=clamp(finite(raw.x,room.start[0]),b[0],b[1]);s.z=clamp(finite(raw.z,room.start[1]),b[2],b[3]);
     window.TuesdayCoast?.domestic?.arrange(raw.bedroomLayout);s.bedroomLayout=window.TuesdayCoast?.domestic?.current();
     if(raw.stereo&&typeof raw.stereo==="object")s.stereo=raw.stereo;
     s.garden=window.TuesdayCoast?.garden?.read(raw.garden);
@@ -25,9 +26,15 @@ window.TuesdayMemory = (() => {
     s.cup=Object.hasOwn(D.ritual,raw.cup)?raw.cup:"";s.reading=Object.hasOwn(D.readings,raw.reading)?raw.reading:"";
     s.note=typeof raw.note==="string"?raw.note.slice(0,1600):"";
     if(["photo","gesture","cabinet"].every(k=>s.entries.includes(k))&&!s.entries.includes("resonance"))s.entries.push("resonance");
-    if(window.Jelly)Jelly.init(s,raw);const restored=window.TuesdayExpansion.restore(s,raw);return window.TuesdayMobility?TuesdayMobility.init(restored,raw):restored;
+    if(window.Jelly)Jelly.init(s,raw);const restored=window.TuesdayExpansion.restore(s,raw);if(window.Inhabiting)restored.inhabiting=Inhabiting.clean(restored,raw.inhabiting);return window.TuesdayMobility?TuesdayMobility.init(restored,raw):restored;
   }
   function readCard(){
+    // Preview helper: ?cgPreview=1&evening=1&plushies=1 starts in the bedroom with every
+    // claw-machine plushie already owned and placed on the bed, next to the plushie row.
+    if(plushPreview){
+      const ids=Object.keys(D.plushies||{});
+      return restore({...fresh(),room:"coonglove",cgSurface:"residence",x:73.10,z:19.69,yaw:Math.PI,face:Math.PI,rooms:["quay","coonglove","freeride"],entries:["arrival","rosewater"],items:["keepsake",...ids],plushies:Object.fromEntries(ids.map(id=>[id,{spot:"bed"}])),evening:{moments:["bed"],closed:false}});
+    }
     const current=restore(get(card));if(current)return current;
     if(preview)return null;const old=get(oldCard);if(!old||old.started!==true)return null;
     const s=fresh(),inside=old.scene==="shop",at=clamp(finite(old.position,0),0,1);
