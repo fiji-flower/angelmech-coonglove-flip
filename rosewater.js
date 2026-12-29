@@ -31,12 +31,23 @@ window.Rosewater=(()=>{
  const location=Object.freeze({x:70.39,z:22.05,y:4.6+1.85+.0475,scale:.278});
  const appeared=s=>!!s&&(s.rooms||[]).includes("freeride");
  const ready=s=>appeared(s)&&s.room==="coonglove"&&s.cgSurface==="residence"&&s.coonglove?.firstVisitComplete;
- const near=s=>ready(s)&&Math.hypot(s.x-location.x,s.z-location.z)<=2.50;
+ // A respectful stand-off from the shelf: never closer than MIN_STAND while
+ // the flower prompt or scene is active, and never farther than MAX_STAND.
+ const MIN_STAND=1.15,MAX_STAND=2.50;
+ // Two small floor corners sit directly against the shelf faces; from there the
+ // shelf is between Fiji and every clear camera, so keep the interaction off them.
+ const inRange=(x,z)=>{
+  const d=Math.hypot(x-location.x,z-location.z);if(d<MIN_STAND||d>MAX_STAND)return false;
+  const northCorner=x<location.x+.31&&z>location.z-1.32&&z<location.z-1.07;
+  const southCorner=x<location.x+.41&&z>location.z+1.07&&z<location.z+1.33;
+  return !northCorner&&!southCorner;
+ };
+ const near=s=>ready(s)&&inRange(s.x,s.z);
  function approach(support){
-  const candidates=[[71.45,22.05]];
+  const preferred=[71.55,22.05],candidates=[preferred];
   for(let x=70.92;x<72.95;x+=.10)for(let z=19.65;z<=24.50;z+=.10)candidates.push([x,z]);
-  const valid=candidates.filter(([x,z])=>Math.hypot(x-location.x,z-location.z)<=2.49&&support(x,z));
-  valid.sort((a,b)=>Math.hypot(a[0]-71.45,a[1]-22.05)-Math.hypot(b[0]-71.45,b[1]-22.05));
+  const valid=candidates.filter(([x,z])=>inRange(x,z)&&support(x,z));
+  valid.sort((a,b)=>Math.hypot(a[0]-preferred[0],a[1]-preferred[1])-Math.hypot(b[0]-preferred[0],b[1]-preferred[1]));
   return valid[0]||null;
  }
  const discovered=s=>(s.entries||[]).includes("rosewater");
@@ -77,5 +88,5 @@ window.Rosewater=(()=>{
    model.petals[i].tint=[1.02+.12*v+.11*hue[0],.97+.20*v+.10*hue[1],1.03+.13*(1-v)+.10*hue[2]];
   }
  }
- return {design,params,location,appeared,ready,near,approach,discovered,make,update}
+ return {design,params,location,appeared,ready,near,approach,discovered,make,update,MIN_STAND,MAX_STAND}
 })();

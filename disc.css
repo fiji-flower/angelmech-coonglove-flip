@@ -42,9 +42,10 @@ button:hover:not(:disabled){color:white}
 .idplate img{width:clamp(34px,3.9vw,61px);aspect-ratio:1;object-fit:cover;image-rendering:pixelated;border:1px solid #b393ae}
 .idplate small,.label,#section-tag,.tile small,.item-info small,.map-top,.loading-ghost+small{font:600 10px/1.5 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--pink)}
 .idplate strong{font:700 clamp(17px,1.7vw,26px)/1.04 var(--mono);display:block}
-#minimap{position:absolute;right:clamp(12px,2.5vw,48px);top:clamp(12px,3.4vh,48px);width:clamp(92px,10vw,152px);padding:3px}
+.hud-rail{position:absolute;right:clamp(12px,2.5vw,48px);top:clamp(12px,3.4vh,48px);z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+#minimap{position:relative;width:clamp(92px,10vw,152px);padding:3px}
 #minimap canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
-#minimap span{display:flex;justify-content:space-between;padding:2px 4px 0;border-top:1px solid #876987;font:10px/1.2 var(--mono);letter-spacing:.10em}
+#minimap>span{display:flex;justify-content:space-between;padding:2px 4px 0;border-top:1px solid #876987;font:10px/1.2 var(--mono);letter-spacing:.10em}
 #minimap b{color:var(--mint)}kbd{font:600 .82em/1.1 var(--mono);background:#e4cadf;color:#35283c;border-radius:3px;display:inline-block;min-width:1.35em;text-align:center;padding:1px 3px}
 .placeplate{position:absolute;left:clamp(12px,2.5vw,48px);bottom:clamp(49px,8vh,100px);padding:7px 12px 8px;border-left:3px solid var(--pink)}
 .placeplate>span{font:10px/1.15 var(--mono);color:#e2bddb;letter-spacing:.11em;text-transform:uppercase}
@@ -325,7 +326,7 @@ textarea{width:100%;min-height:78px;resize:vertical}label.block{display:block;ma
 /* Coonglove return button (28 Dec 2026): under the field map, the same pink / orange
    CRT glass and key chip as the Inventory and Journal buttons. It shows in the Freeride
    Pier and returns to the atelier like the B key. */
-#back-coonglove{position:absolute;right:clamp(12px,2.5vw,48px);top:calc(clamp(12px,3.4vh,48px) + clamp(92px,10vw,152px)*0.65 + 28px);z-index:4;isolation:isolate;overflow:hidden;min-height:28px;padding:4px 8px;color:var(--crt-ink);background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);box-shadow:var(--crt-glow);font:700 9.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;text-shadow:0 1px 0 #ffe9dc99;cursor:pointer;transition:filter .18s,box-shadow .18s,transform .12s}
+#back-coonglove{position:relative;isolation:isolate;overflow:hidden;min-height:28px;padding:4px 8px;color:var(--crt-ink);background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);box-shadow:var(--crt-glow);font:700 9.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;text-shadow:0 1px 0 #ffe9dc99;cursor:pointer;transition:filter .18s,box-shadow .18s,transform .12s}
 #back-coonglove kbd{background:var(--crt-bar);color:var(--crt-edge);border:1px solid #ffe8da59;border-radius:2px;margin-right:4px;text-shadow:none}
 #back-coonglove[hidden]{display:none}
 #back-coonglove:hover,#back-coonglove:focus-visible{color:var(--crt-ink);background:var(--crt-glass);filter:brightness(1.06) saturate(1.06);box-shadow:inset 0 0 0 2px #ffffff99,inset 0 0 18px #a52d6366,0 0 22px #ff86b0aa,0 4px 14px #35102e66}
@@ -363,7 +364,7 @@ textarea{width:100%;min-height:78px;resize:vertical}label.block{display:block;ma
 #minimap:hover,#minimap:focus-visible{background:var(--crt-glass);filter:brightness(1.06) saturate(1.06);box-shadow:inset 0 0 0 2px #ffffff99,inset 0 0 18px #a52d6366,0 0 22px #ff86b0aa,0 4px 14px #35102e66}
 #minimap:focus-visible{outline:2px solid var(--crt-edge);outline-offset:2px}
 #minimap canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--crt-bar);box-shadow:0 0 0 1px #ffe8da33}
-#minimap span{display:flex;justify-content:space-between;align-items:center;padding:3px 3px 1px;border-top:1px solid #5a0f4355;font:700 10px/1.2 var(--mono);letter-spacing:.10em;color:#4a1b3b;text-shadow:0 1px 0 #ffe9dc99}
+#minimap>span{display:flex;justify-content:space-between;align-items:center;padding:3px 3px 1px;border-top:1px solid #5a0f4355;font:700 10px/1.2 var(--mono);letter-spacing:.10em;color:#4a1b3b;text-shadow:0 1px 0 #ffe9dc99}
 #minimap b{color:var(--crt-bar)}
 #minimap kbd{background:var(--crt-bar);color:var(--crt-edge);border:1px solid #ffe8da59}
 
@@ -622,10 +623,25 @@ textarea{width:100%;min-height:78px;resize:vertical}label.block{display:block;ma
 .evening-resting .cg-preview-tools,.evening-resting #pool-switch,.evening-resting #arrange-room{display:none!important}
 @media(max-width:600px){#evening-rest{padding:9px 12px;flex-wrap:wrap}#evening-rest>div{width:100%}#evening-rest button{min-height:44px}}
 
-/* AM-CEL02 • clock beneath the radar, and explicitly controllable preview time. */
-#minimap .map-time{margin-top:4px;border:1px solid #5d9e9a;background:repeating-linear-gradient(0deg,#0f2830 0px,#0f2830 2px,#16333a 3px,#16333a 4px);color:#c4ffeb;display:grid;grid-template-columns:1fr;gap:1px;text-align:center;padding:4px 3px;text-shadow:0 0 5px #6fffdd70;box-shadow:inset 0 0 8px #07151e}
-#minimap .map-time small{font:600 8px/1.05 var(--mono);letter-spacing:.13em;color:#9cceca}
-#sky-clock{font:700 clamp(17px,2.1vw,27px)/1 var(--mono);letter-spacing:.14em;font-variant-numeric:tabular-nums;color:#c9ffeb}
+/* AM-CEL02 • retro neon seven-segment clock beneath the radar; Back to Coonglove sits below it in the rail. */
+#minimap .map-time{margin-top:4px;border:1px solid #58ead4;background:radial-gradient(ellipse at 50% 38%,#123946 0%,#081b24 72%,#050f16 100%);color:#9cffed;display:grid;grid-template-columns:1fr;gap:2px;text-align:center;padding:4px 3px 5px;text-shadow:none;box-shadow:inset 0 0 10px #061218,inset 0 0 0 1px #1c4b50,0 0 8px #45ffe033;position:relative;overflow:hidden}
+#minimap .map-time::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(2,10,14,.28) 0 1px,transparent 1px 3px);pointer-events:none}
+#minimap .map-time small{position:relative;z-index:1;font:700 7px/1.05 var(--mono);letter-spacing:.18em;color:#8be3da;text-shadow:0 0 4px #38ffe688}
+#sky-clock{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:clamp(1px,.28vw,3px);min-height:clamp(18px,2.15vw,30px);padding:2px 0 1px;font:700 clamp(16px,2vw,25px)/1 var(--mono);letter-spacing:0;color:#8dffec;text-shadow:0 0 5px #4fffe0,0 0 12px #16ffd066}
+#sky-clock .digi-digit{position:relative;display:block;flex:0 0 auto;width:clamp(9px,1.1vw,15px);height:clamp(18px,2.15vw,30px);font-style:normal}
+#sky-clock .digi-digit i{position:absolute;display:block;background:#11363a;box-shadow:inset 0 0 2px #0008;opacity:.62;clip-path:polygon(22% 0,78% 0,100% 50%,78% 100%,22% 100%,0 50%)}
+#sky-clock .digi-digit .seg-a,#sky-clock .digi-digit .seg-g,#sky-clock .digi-digit .seg-d{left:17%;width:66%;height:12%}
+#sky-clock .digi-digit .seg-a{top:0}
+#sky-clock .digi-digit .seg-g{top:44%}
+#sky-clock .digi-digit .seg-d{bottom:0}
+#sky-clock .digi-digit .seg-b,#sky-clock .digi-digit .seg-c,#sky-clock .digi-digit .seg-e,#sky-clock .digi-digit .seg-f{width:17%;height:36%;clip-path:polygon(50% 0,100% 12%,100% 88%,50% 100%,0 88%,0 12%)}
+#sky-clock .digi-digit .seg-b{right:0;top:8%}
+#sky-clock .digi-digit .seg-c{right:0;bottom:8%}
+#sky-clock .digi-digit .seg-e{left:0;bottom:8%}
+#sky-clock .digi-digit .seg-f{left:0;top:8%}
+#sky-clock .digi-digit .on{background:#a4fff2;opacity:1;box-shadow:0 0 2px #fff,0 0 5px #5affea,0 0 9px #18ffd0cc}
+#sky-clock .digi-colon{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22%;flex:0 0 auto;width:clamp(4px,.48vw,7px);height:clamp(18px,2.15vw,30px)}
+#sky-clock .digi-colon i{display:block;width:100%;aspect-ratio:1;border-radius:50%;background:#ffb0e6;box-shadow:0 0 3px #fff,0 0 7px #ff8bd8,0 0 12px #ff62c7aa}
 #play #cg-preview-tools.sky-preview{max-width:min(670px,calc(100% - 24px));bottom:12px;left:50%;width:max-content;display:grid;gap:6px;padding:8px 12px;background:#201a32ed;border-color:#c6b5d5;z-index:25}
 #play .sky-preview span{display:block;font:700 10px/1.1 var(--mono);color:#c5f2dc;letter-spacing:.12em;text-align:center}
 .sky-preview-row,.sky-time-controls{display:flex;gap:5px;justify-content:center;align-items:center;flex-wrap:wrap}

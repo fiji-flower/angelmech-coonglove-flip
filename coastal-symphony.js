@@ -103,7 +103,11 @@ window.TuesdayCoastal = (() => {
   // Station identity measured in headless Chrome: 50.15 s, 0.128 RMS, peak 0.867.
   // Gain .56 (.7 * .103 / .128) lands it at the same pre-layer level as the tracks.
   const SKATE_IDENT = { file: "assets/skatepark/pirate-frequency-fm-station-identity-audition-fm-clear-repeat.mp3", title: "Pirate Frequency FM — Station Identity", gain: .56 };
-  const SKATE_GAIN = .7;
+  // .7 is the calibration reference for the per-track gains above. The live
+  // park radio layer uses SKATE_GAIN .88: a 26% (+2 dB) default lift so the
+  // music stays clear of the pier's board and sound effects.
+  const SKATE_BASE = .7;
+  const SKATE_GAIN = .88;
   // EchoDDT station (24 Dec 2026): the ten owner-supplied tracks from the album
   // "EchoDDT - Ultra Zone Skate Plex", copied in album order into
   // assets/echo-ddt/ (01 ... 10). When the player answers YES on the Signalwave
@@ -144,7 +148,7 @@ window.TuesdayCoastal = (() => {
   let nativeMusic=.45,nativeMaster=.65*.40;
   function nativeCanPlay(){return !!ctx&&ctx.state==="running"&&active&&!document.hidden&&listener.room==="freeride"&&skateStation==="echoddt";}
   function nativeVolume(){
-    if(echoMedia&&echoMediaIndex>=0)echoMedia.volume=clamp(ECHO_TRACKS[echoMediaIndex].gain*nativeMusic*MUSIC_GAIN*nativeMaster*(out?.gain?.value??1),0,1);
+    if(echoMedia&&echoMediaIndex>=0)echoMedia.volume=clamp(ECHO_TRACKS[echoMediaIndex].gain*(SKATE_GAIN/SKATE_BASE)*nativeMusic*MUSIC_GAIN*nativeMaster*(out?.gain?.value??1),0,1);
   }
   function stopNativeEcho(reset=false){
     const a=echoMedia;if(!a)return;
@@ -294,7 +298,7 @@ window.TuesdayCoastal = (() => {
     if (!avail.length && !(ident && hasIdent)) { skatePlayingIdent = false; return; }
     if (ident && hasIdent) {
       const src = ctx.createBufferSource(), trackGain = ctx.createGain();
-      trackGain.gain.value = SKATE_IDENT.gain / SKATE_GAIN;
+      trackGain.gain.value = SKATE_IDENT.gain / SKATE_BASE;
       src.buffer = skateIdentBuf; src.loop = false; src.loopStart = 0; src.loopEnd = skateIdentBuf.duration || 50; src.__skate = true;
       src.connect(trackGain); trackGain.connect(skateLayer);
       src.start(ctx.currentTime + .05, 0);
@@ -315,7 +319,7 @@ window.TuesdayCoastal = (() => {
     skateIndex = index; skateNextIndex = avail[(avail.indexOf(index) + 1) % avail.length]; skatePlayingIdent = false;
     const buf = skateBufs[index], entry = SKATE_TRACKS[index], src = ctx.createBufferSource();
     const trackGain = ctx.createGain();
-    trackGain.gain.value = entry.gain / SKATE_GAIN;
+    trackGain.gain.value = entry.gain / SKATE_BASE;
     const only = avail.length === 1 && !hasIdent;
     src.buffer = buf; src.loop = only; src.loopStart = 0; src.loopEnd = buf.duration || 144; src.__skate = true;
     src.connect(trackGain); trackGain.connect(skateLayer);
@@ -397,7 +401,7 @@ window.TuesdayCoastal = (() => {
     if (echoBufIndex !== echoIndex || !echoBuf) { wantEcho(echoIndex); return; }
     echoLast = echoIndex; // the track that really starts: prev for the next shuffle
     const entry = ECHO_TRACKS[echoIndex], buf = echoBuf, src = ctx.createBufferSource(), trackGain = ctx.createGain();
-    trackGain.gain.value = entry.gain / SKATE_GAIN;
+    trackGain.gain.value = entry.gain / SKATE_BASE;
     src.buffer = buf; src.loop = false; src.loopStart = 0; src.loopEnd = buf.duration || 200; src.__echo = true;
     src.connect(trackGain); trackGain.connect(skateLayer);
     src.start(ctx.currentTime + .05, 0);

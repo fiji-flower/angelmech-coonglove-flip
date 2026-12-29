@@ -58,8 +58,10 @@
       <div class="storm-sky" aria-hidden="true"><i></i><b></b><span class="distant-bolt distant-bolt-a"></span><span class="distant-bolt distant-bolt-b"></span><span class="distant-bolt distant-bolt-c"></span></div>
       <div id="hud"><button id="pool-switch" type="button" hidden><i></i><span></span></button>
         <div class="idplate"><img src="assets/ui/fiji.webp" alt="Fiji"><div><small>PLAYER 01</small><strong>Fiji</strong></div></div>
-        <button id="minimap" title="Open field map (M)" aria-label="Open field map"><canvas id="radar" width="156" height="102" aria-hidden="true"></canvas><span><b>N ↑</b> MAP <kbd>M</kbd></span><span class="map-time"><small>LOCAL TIME</small><time id="sky-clock">19:48</time></span></button>
-        <button id="back-coonglove" type="button" hidden title="Return to Coonglove &amp; Glass" aria-label="Return to Coonglove &amp; Glass"><kbd>B</kbd> Back to Coonglove</button>
+        <div class="hud-rail">
+          <button id="minimap" title="Open field map (M)" aria-label="Open field map"><canvas id="radar" width="156" height="102" aria-hidden="true"></canvas><span><b>N ↑</b> MAP <kbd>M</kbd></span><span class="map-time"><small>LOCAL TIME</small><time id="sky-clock" datetime="19:48">19:48</time></span></button>
+          <button id="back-coonglove" type="button" hidden title="Return to Coonglove &amp; Glass" aria-label="Return to Coonglove &amp; Glass"><kbd>B</kbd> Back to Coonglove</button>
+        </div>
         <div class="placeplate"><span id="zone"></span><h2 id="place"></h2></div>
         <div class="menu-tools"><button id="arrange-room" type="button" hidden>Arrange room</button><button id="inventory-btn"><kbd>I</kbd> Inventory</button><button id="journal-btn"><kbd>J</kbd> Journal</button><button id="pause-btn" aria-label="Pause menu">Ⅱ</button></div>
         <div class="move-tip" id="move-tip">W A S D / scroll to walk <span>·</span> drag to look</div>

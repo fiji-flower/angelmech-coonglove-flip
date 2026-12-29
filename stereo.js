@@ -10,8 +10,11 @@ window.LanceDeck=(()=>{
  ];
  const fmt=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
  const clamp=(n,max)=>Number.isFinite(n)?Math.max(0,Math.min(max,n)):0;
+ // Default stereo loudness: slightly above the old .75 so the deck holds its
+ // own against the residence sound effects.
+ const DEFAULT_VOLUME=.9;
  function create({audio=new Audio(),save=()=>{},duck=()=>{},src=k=>"assets/"+k+".mp3"}={}){
-  let id=0,side=0,loaded=false,phase="",pos=Array(6).fill(0),vol=.75,level=1,playing=false,error="",root,timer,tick,token=0,session=0;
+  let id=0,side=0,loaded=false,phase="",pos=Array(6).fill(0),vol=DEFAULT_VOLUME,level=1,playing=false,error="",root,timer,tick,token=0,session=0;
   const track=()=>tapes[id][3+side],slot=()=>id*2+side;
   function volume(){audio.volume=clamp(level*vol*track()[2],1)}
   function record(){if(loaded&&audio.readyState>0&&!audio.ended)pos[slot()]=audio.currentTime}
@@ -29,7 +32,7 @@ window.LanceDeck=(()=>{
   function clear(){session++;audio.onerror=audio.onloadedmetadata=audio.onended=null;audio.removeAttribute("src");audio.load()}
   function restore(v={}){
     clearTimeout(timer);pause();clear();phase="";error="";id=[0,1,2].includes(v.id)?v.id:0;side=v.side===1?1:0;
-    pos=Array.from({length:6},(_,i)=>clamp(v.pos?.[i],3600));vol=Number.isFinite(v.vol)?clamp(v.vol,1):.75;
+    pos=Array.from({length:6},(_,i)=>clamp(v.pos?.[i],3600));vol=Number.isFinite(v.vol)?clamp(v.vol,1):DEFAULT_VOLUME;
     loaded=v.loaded===true;if(loaded)load();show()
   }
   function transition(name,done){

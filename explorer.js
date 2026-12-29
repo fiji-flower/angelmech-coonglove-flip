@@ -300,15 +300,21 @@ window.TuesdayExplorer = (() => {
     }
     // Walking camera pitch: orbit the lens around the aim by the mouse angle.
     // Drag up tilts the view up (the lens lowers around her), drag down tilts
-    // the view down (the lens rises). The aim stays on Fiji, so she stays in
-    // frame at every height; Reverse Y axis mirrors the drag.
-    const PITCH_MIN=-.8,PITCH_MAX=1.15;
+    // the view down (the lens rises). Once the lens reaches the floor, more
+    // upward drag keeps tilting the look point up into the sky above Fiji, so
+    // the celestial architecture stays reachable. Reverse Y axis mirrors the drag.
+    const PITCH_MIN=-1.6,PITCH_MAX=1.15;
     function orbitPitch(eye,aim){
       if(!walkPitch)return [eye,aim];
       const dx=eye[0]-aim[0],dz=eye[2]-aim[2],h=Math.hypot(dx,dz);
       if(h<.001)return [eye,aim];
-      const r=Math.hypot(h,eye[1]-aim[1]),theta=clamp(Math.atan2(eye[1]-aim[1],h)+walkPitch,-.22,1.05),nh=Math.min(h,r*Math.cos(theta)),ex=aim[0]+dx/h*nh,ez=aim[2]+dz/h*nh;
-      return [[ex,Math.max(aim[1]+r*Math.sin(theta),state.room==="coonglove"?floorAt(state.x,state.z)+.30:floorAt(ex,ez)+.30),ez],aim];
+      const r=Math.hypot(h,eye[1]-aim[1]),theta=clamp(Math.atan2(eye[1]-aim[1],h)+walkPitch,-1.25,1.05);
+      const baseX=aim[0]+dx/h*h,baseZ=aim[2]+dz/h*h,minY=(state.room==="coonglove"?floorAt(state.x,state.z):floorAt(baseX,baseZ))+.30;
+      const floorTheta=Math.asin(clamp((minY-aim[1])/r,-1,1)),freeTheta=Math.max(theta,floorTheta),nh=Math.min(h,r*Math.cos(freeTheta)),ex=aim[0]+dx/h*nh,ez=aim[2]+dz/h*nh;
+      if(theta>=floorTheta)return [[ex,Math.max(aim[1]+r*Math.sin(theta),minY),ez],aim];
+      if(nh<.001)return [[ex,minY,ez],aim];
+      const up=Math.min(1.22,Math.atan2(aim[1]-minY,nh)+(floorTheta-theta));
+      return [[ex,minY,ez],[aim[0],minY+nh*Math.tan(up),aim[2]]];
     }
     function cameraPose(){
       const r=state.room,sin=Math.sin(state.yaw),cos=Math.cos(state.yaw);
@@ -597,7 +603,10 @@ window.TuesdayExplorer = (() => {
       canvas.dataset.rainbow=rainbow.toFixed(3);
       const timeReadout=document.getElementById?.("sky-clock");
       const timeText=window.AngelSky?.timeText(state.skyHours);
-      if(timeReadout&&timeText&&timeReadout.textContent!==timeText)timeReadout.textContent=timeText;
+      if(timeReadout&&timeText&&timeReadout.dataset&&timeReadout.dataset.time!==timeText){
+        timeReadout.dataset.time=timeText;timeReadout.setAttribute("aria-label",timeText);timeReadout.setAttribute("datetime",timeText);
+        timeReadout.innerHTML=window.AngelSky.clockMarkup?window.AngelSky.clockMarkup(timeText):timeText;
+      }
       canvas.dataset.skyGrow=(skyLive?skyMood.grow:1).toFixed(3);
       render.draw(eye,look,{fov,roll,coast:coastalView,exterior:outside||state.room==="coonglove",storm:(outside||state.room==="coonglove")&&storm,rainbow,time:reduced()?0:clock,
         fog:outside||state.room==="coonglove"?"#a47dae":"#614760",density:outside||state.room==="coonglove"?.006:.018,mood:skyLive?skyMood:moonMood,moons:skyMoons,celestial});

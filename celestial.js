@@ -18,6 +18,17 @@ window.AngelSky=(()=>{
  const daySeconds=7200,previewSeconds=30;
  const hourOf=hours=>((hours%24)+24)%24;
  function timeText(hours){const m=Math.floor((hourOf(Number.isFinite(hours)?hours:start)*60)+.000001)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}
+ // Seven-segment display markup for the retro neon local-time clock.
+ const clockSegments={0:"abcdef",1:"bc",2:"abdeg",3:"abcdg",4:"bcfg",5:"acdfg",6:"acdefg",7:"abc",8:"abcdefg",9:"abcdfg"};
+ function clockMarkup(text){
+   let html="";
+   for(const ch of String(text)){
+     if(ch===":"){html+='<span class="digi-colon" aria-hidden="true"><i></i><i></i></span>';continue}
+     const lit=clockSegments[ch]||"";
+     html+='<span class="digi-digit" aria-hidden="true">'+"abcdefg".split("").map(s=>'<i class="seg-'+s+(lit.includes(s)?' on':'')+'"></i>').join("")+"</span>";
+   }
+   return html;
+ }
  function beginRainbow(state){if(!state.weatherCleared&& !Number.isFinite(state.rainbowStartHour))state.rainbowStartHour=Number.isFinite(state.skyHours)?state.skyHours:start;}
  // Three in-game hours at most, never across the next midnight. Completed legacy visits remain completed.
  function rainbowAmount(state,still=false){if(!state.weatherCleared||!Number.isFinite(state.rainbowStartHour)||!Number.isFinite(state.skyHours))return 0;const a=state.rainbowStartHour,d=Math.min(3,24-hourOf(a)),t=state.skyHours-a;if(t<0||t>=d||d<=0)return 0;const rise=still?1:smooth(t/.014);const fade=1-smooth((t-Math.max(0,d-1.35))/Math.min(d,1.35));return rise*fade;}
@@ -82,5 +93,5 @@ window.AngelSky=(()=>{
    sky.phases=sky.bodies.slice(0,2).map(b=>b.phase);
    return sky;
  }
- return {build,update,sample,bodiesAt,start,preview,preset,daySeconds,previewSeconds,angularDegrees,horizonPresence,horizonScale,previewDaySeconds:previewSeconds,paused:preview,beginRainbow,rainbowAmount,timeText};
+ return {build,update,sample,bodiesAt,start,preview,preset,daySeconds,previewSeconds,angularDegrees,horizonPresence,horizonScale,previewDaySeconds:previewSeconds,paused:preview,beginRainbow,rainbowAmount,timeText,clockMarkup};
 })();
