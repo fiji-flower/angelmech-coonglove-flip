@@ -17,16 +17,23 @@ window.AngelSky=(()=>{
  const horizonScale=y=>1+.08*horizonPresence(y);
  const daySeconds=7200,previewSeconds=30;
  const hourOf=hours=>((hours%24)+24)%24;
- function timeText(hours){const m=Math.floor((hourOf(Number.isFinite(hours)?hours:start)*60)+.000001)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}
- // Seven-segment display markup for the retro neon local-time clock.
+ // Retro neon local-time clock: 12-hour seven-segment digits, a chamfered
+ // cyan colon, and two small stacked AM/PM lights.
+ function clockMinutes(hours){return Math.floor((hourOf(Number.isFinite(hours)?hours:start)*60)+.000001)%1440;}
+ function timeText(hours){const m=clockMinutes(hours),h=Math.floor(m/60);return String(h%12||12).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}
+ function clock24(hours){const m=clockMinutes(hours);return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}
+ function clockPeriod(hours){return clockMinutes(hours)>=720?"PM":"AM";}
+ function clockLabel(hours){return timeText(hours)+" "+clockPeriod(hours);}
  const clockSegments={0:"abcdef",1:"bc",2:"abdeg",3:"abcdg",4:"bcfg",5:"acdfg",6:"acdefg",7:"abc",8:"abcdefg",9:"abcdfg"};
- function clockMarkup(text){
+ function clockMarkup(hours){
+   const h=Number.isFinite(hours)?hours:start,text=timeText(h),period=clockPeriod(h);
    let html="";
-   for(const ch of String(text)){
+   for(const ch of text){
      if(ch===":"){html+='<span class="digi-colon" aria-hidden="true"><i></i><i></i></span>';continue}
      const lit=clockSegments[ch]||"";
      html+='<span class="digi-digit" aria-hidden="true">'+"abcdefg".split("").map(s=>'<i class="seg-'+s+(lit.includes(s)?' on':'')+'"></i>').join("")+"</span>";
    }
+   html+='<span class="digi-meridiem" aria-hidden="true"><i class="digi-period am'+(period==="AM"?' on':'')+'">AM</i><i class="digi-period pm'+(period==="PM"?' on':'')+'">PM</i></span>';
    return html;
  }
  function beginRainbow(state){if(!state.weatherCleared&& !Number.isFinite(state.rainbowStartHour))state.rainbowStartHour=Number.isFinite(state.skyHours)?state.skyHours:start;}
@@ -93,5 +100,5 @@ window.AngelSky=(()=>{
    sky.phases=sky.bodies.slice(0,2).map(b=>b.phase);
    return sky;
  }
- return {build,update,sample,bodiesAt,start,preview,preset,daySeconds,previewSeconds,angularDegrees,horizonPresence,horizonScale,previewDaySeconds:previewSeconds,paused:preview,beginRainbow,rainbowAmount,timeText,clockMarkup};
+ return {build,update,sample,bodiesAt,start,preview,preset,daySeconds,previewSeconds,angularDegrees,horizonPresence,horizonScale,previewDaySeconds:previewSeconds,paused:preview,beginRainbow,rainbowAmount,timeText,clock24,clockPeriod,clockLabel,clockMarkup};
 })();

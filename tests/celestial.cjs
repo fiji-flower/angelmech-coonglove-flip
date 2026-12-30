@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('nod
 global.window=global;global.location={search:''};global.Image=Image;global.localStorage={getItem:()=>null,setItem(){}};
 global.document={createElement:()=>createCanvas(512,256),hidden:false,addEventListener(){}};
 global.GlassMesh=require('../mesh.js');
-const rootDir=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(rootDir,'celestial.js'),'utf8');
+const rootDir=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(rootDir,'celestial.js'),'utf8'),clockCss=fs.readFileSync(path.join(rootDir,'disc.css'),'utf8');
 for(const f of ['data/disc.js','rosewater.js','evening.js','coast-geometry.js','expansion.js','celestial.js','engine.js','models.js','geography.js','environments.js','jelly.js','memory.js'])vm.runInThisContext(fs.readFileSync(path.join(rootDir,f),'utf8'),{filename:f});
 const G=Tuesday3D,M=TuesdayMemory,s=M.fresh(),root=G.group(),env=TuesdayPlaces.build(G,root,'coonglove'),A=AngelSky;
 s.room='coonglove';s.coonglove.accessUnlocked=true;s.coonglove.firstVisitComplete=true;s.weatherCleared=true;s.cg001.stage='complete';
@@ -46,7 +46,21 @@ event.skyHours=143;near(A.rainbowAmount(event),0);event.skyHours=164;near(A.rain
 M.save(event);assert.equal(M.readCard().rainbowStartHour,140);
 const late=M.fresh();late.skyHours=143.25;A.beginRainbow(late);late.weatherCleared=true;late.skyHours=143.6;assert(A.rainbowAmount(late,true)>0);late.skyHours=144;near(A.rainbowAmount(late),0);late.skyHours=168;near(A.rainbowAmount(late),0);
 assert.equal(A.rainbowAmount({weatherCleared:true,skyHours:141}),0);
-assert.equal(A.timeText(138.6),"18:36");assert.equal(A.timeText(144),"00:00");assert.equal(A.timeText(143.999),"23:59");
+assert.equal(A.timeText(138.6),"06:36");assert.equal(A.timeText(144),"12:00");assert.equal(A.timeText(143.999),"11:59");assert.equal(A.timeText(126.5),"06:30");assert.equal(A.timeText(132),"12:00");
+assert.equal(A.clock24(138.6),"18:36");assert.equal(A.clock24(144),"00:00");
+assert.equal(A.clockPeriod(138.6),"PM");assert.equal(A.clockPeriod(126.5),"AM");assert.equal(A.clockPeriod(132),"PM");assert.equal(A.clockPeriod(144),"AM");assert.equal(A.clockPeriod(143.999),"PM");
+assert.equal(A.clockLabel(138.6),"06:36 PM");assert.equal(A.clockLabel(144),"12:00 AM");
+const pmMarkup=A.clockMarkup(138.6),amMarkup=A.clockMarkup(126.5),noonMarkup=A.clockMarkup(132),midnightMarkup=A.clockMarkup(144);
+assert.equal((pmMarkup.match(/class="digi-digit"/g)||[]).length,4);assert.equal((pmMarkup.match(/class="digi-colon"/g)||[]).length,1);
+assert.match(pmMarkup,/class="digi-period am"/);assert.match(pmMarkup,/class="digi-period pm on"/);
+assert.match(amMarkup,/class="digi-period am on"/);assert.match(amMarkup,/class="digi-period pm"/);
+const sameMinuteAm=A.clockMarkup(126.5),sameMinutePm=A.clockMarkup(138.5);
+assert.equal(A.timeText(126.5),A.timeText(138.5));assert.equal(A.clockPeriod(126.5),"AM");assert.equal(A.clockPeriod(138.5),"PM");
+assert.notEqual(sameMinuteAm,sameMinutePm);assert.match(sameMinuteAm,/digi-period am on/);assert.match(sameMinutePm,/digi-period pm on/);
+assert.match(noonMarkup,/class="digi-period pm on"/);assert.match(midnightMarkup,/class="digi-period am on"/);
+assert.match(clockCss,/#sky-clock \.digi-colon i\{[^}]*background:#a4fff2[^}]*box-shadow:0 0 2px #fff,0 0 5px #5affea,0 0 9px #18ffd0cc[^}]*clip-path:polygon\(22% 0,78% 0,100% 50%,78% 100%,22% 100%,0 50%\)/);
+assert.ok(!/#sky-clock \.digi-colon i\{[^}]*border-radius:50%/.test(clockCss));
+assert.match(clockCss,/#sky-clock \.digi-meridiem\{[^}]*flex-direction:column/);
 global.location.search='?cgPreview=1&skyPreview=1';vm.runInThisContext(source);
 const P=AngelSky;P.paused=true;const before=s.skyHours;P.update(env,s,eye,30,false);near(s.skyHours,before);P.paused=false;P.update(env,s,eye,30,false);near(s.skyHours,before+24);P.previewDaySeconds=120;P.update(env,s,eye,120,false);near(s.skyHours,before+48);
 global.AngelSky=A;
@@ -58,4 +72,4 @@ if(process.argv[2]){
  fs.writeFileSync(path.join(process.argv[2],hour+'.png'),c.toBuffer('image/png'));
  }
 }
-console.log('PASS: exact reference angular radii, no camera parallax, independent periods, three parent-relative satellites, palette/haze, 120-minute clock, preview rates, event-only rainbow, CRT time format and save round trip');
+console.log('PASS: exact reference angular radii, no camera parallax, independent periods, three parent-relative satellites, palette/haze, 120-minute clock, preview rates, event-only rainbow, 12-hour CRT clock with AM/PM lights and save round trip');

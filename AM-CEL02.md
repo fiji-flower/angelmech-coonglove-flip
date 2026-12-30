@@ -7,7 +7,7 @@ Superseded for geography by AM-GEO02.md. The text below describes the preceding 
 - Lavender's apparent diameter is now 4.84° (+12% over AM–CEL01R). Mint retains its 1.32° diameter. Their orbit periods, inclinations and custom tints are unchanged. Improved pastel illumination and softer atmospheric shading retain their rounded, distant appearance.
 - The three satellites remain exclusive to Lavender. Their orbital radii are now 1.27, 1.59 and 1.93 parent radii, so both their relative and absolute angular separation decrease. Their periods are unchanged.
 - The post-transmission rainbow records the actual game hour when the storm clears. It fades over at most 3 game hours and disappears by the next midnight, whichever comes first. Older completed saves without an event time do not unexpectedly replay the rainbow. The original storm-cleared story flags and weather/puddle timing remain intact.
-- A 24-hour mint CRT clock lives underneath the minimap and shows time indoors and outside. The regular day remains 120 real minutes of active play.
+- A 12-hour mint CRT clock lives underneath the minimap and shows time indoors and outside. It uses seven-segment digits, a matching cyan colon with tiny slanted edges, and two small stacked AM/PM lights that glow in their own half of the day. The regular day remains 120 real minutes of active play.
 - **START-HERE.html → Watch the sky** opens the isolated preview. Select a camera and time, scrub continuously, then press **Accelerate time**. Choose 30-second, 2-minute, 10-minute or normal 120-minute days; the preview starts paused. The normal game never receives preview speed changes.
 
 ## AM–GEO01 (provisional only)
