@@ -45,16 +45,21 @@ function bedSeatForApproach(ax,az,C=root.TuesdayCoast,layout){
  if(lz>=1.60)return bedSeat(clamp(lx,-1.45,1.45),1.57,C,layout);
  if(lx>=1.62)return bedSeat(1.72,clamp(lz,-1.05,1.42),C,layout);
  if(lx<=-1.62)return bedSeat(-1.72,clamp(lz,-1.05,1.42),C,layout);
- if(lz<=-1.58)return bedSeat(clamp(lx,-1.20,1.20),-.85,C,layout);
  return bedSeat(lx,lz,C,layout);
 }
-// Walking up to any open side of the bed offers a seat on that side.
+// The fixed wall shelf and the floor around the glass flower stay clear of bed
+// seat prompts and get-up points, including in moved or rotated room layouts.
+function shelfClear(x,z){
+ const f=root.Rosewater?.location||{x:70.39,z:22.05};
+ return !(x<71.78&&z>20.72&&z<23.38)&&Math.hypot(x-f.x,z-f.z)>1.8;
+}
+// Walking up to the foot, left or right side offers a seat. The headboard side
+// stays empty: it sits under the glass-flower shelf, so the flower moments keep priority.
 function bedApproaches(frame,C){
  const out=[];
  for(let u=-1.5;u<=1.51;u+=.5)out.push(bedWorld(frame,u,2.12));
  for(let v=-1.35;v<=1.46;v+=.45){out.push(bedWorld(frame,2.12,v));out.push(bedWorld(frame,-2.12,v));}
- for(let u=-1.0;u<=1.01;u+=.5)out.push(bedWorld(frame,u,-2.12));
- return out.filter(([x,z])=>C.support("residence",x,z)!==null);
+ return out.filter(([x,z])=>C.support("residence",x,z)!==null&&shelfClear(x,z));
 }
 function plans(C,layout=C.domestic.current()){
  const result=[];
@@ -136,9 +141,9 @@ function bedApproachForSeat(lx,lz,C=root.TuesdayCoast,layout){
  C=C||root.TuesdayCoast;const frame=bedFrame(C,layout||C.domestic.current()),loc=bedSeatLocal(lx,lz),[sx,sz]=bedWorld(frame,loc.x,loc.z),opts=[];
  if(loc.area==="foot")opts.push([loc.x,2.12]);
  else if(loc.area==="side")opts.push([loc.x<0?-2.12:2.12,clamp(loc.z,-1.35,1.46)]);
- else opts.push([loc.x,2.12],[-2.12,clamp(loc.z,-1.35,1.46)],[2.12,clamp(loc.z,-1.35,1.46)],[loc.x,-2.12]);
+ else opts.push([loc.x,2.12],[-2.12,clamp(loc.z,-1.35,1.46)],[2.12,clamp(loc.z,-1.35,1.46)]);
  let best=null;
- for(const [u,v] of opts){const [x,z]=bedWorld(frame,u,v);if(C.support("residence",x,z)===null)continue;const d=Math.hypot(x-sx,z-sz);if(!best||d<best.d)best={x,z,d};}
+ for(const [u,v] of opts){const [x,z]=bedWorld(frame,u,v);if(C.support("residence",x,z)===null||!shelfClear(x,z))continue;const d=Math.hypot(x-sx,z-sz);if(!best||d<best.d)best={x,z,d};}
  return best?[best.x,best.z]:null;
 }
 // Lying on her back along the bed, head toward the headboard, feet toward the foot.

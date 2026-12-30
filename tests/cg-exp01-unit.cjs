@@ -156,7 +156,47 @@ for(const p of plans){
 }
 assert(ev.close(es));assert(!ev.close(es));es.entries.push("ordinaryEvening");M.save(es);assert.deepEqual(M.readCard().evening,{moments:ev.IDS,closed:true});
 const old=ev.clean({moments:["bed","garbage","bed"],closed:false});assert.deepEqual(old,{moments:["bed"],closed:false});
-console.log("PASS optional evening anchors, safe state while posing, visit/close persistence, no duplicate, reset");
+// Standing on the right side of the bed still offers the right-edge bed seat.
+{
+ es.cgSurface="residence";const frame=ev.bedFrame(C,C.domestic.current()),a=frame.a;let right=null;
+ for(let v=-1.2;v<=1.3;v+=.2){
+   const x=frame.x+2.08*Math.cos(a)+v*Math.sin(a),z=frame.z-2.08*Math.sin(a)+v*Math.cos(a);
+   if(C.support("residence",x,z)===null)continue;
+   es.x=x;es.z=z;const plan=ev.near(es,C).find(q=>q.id==="bed");
+   if(plan&&plan.edge==="right"){right={x,z,plan};break;}
+ }
+ assert(right,"right side of the bed offers a seat");
+ assert(right.plan.local.x>1.3&&right.plan.edge==="right","seat is on the right edge");
+ const al=ev.bedLocal(frame,right.plan.approach[0],right.plan.approach[1]);assert(al[0]>1.6,"approach point is beside the right edge");
+ assert(Math.hypot(right.plan.approach[0]-right.x,right.plan.approach[1]-right.z)<.9,"approach is close to Fiji");
+ const up=ev.bedApproachForSeat(right.plan.local.x,right.plan.local.z,C);assert(up&&C.support("residence",up[0],up[1])!==null,"getting up from the right seat lands on a standable point");
+}
+// The headboard side under the flower shelf is not a bed seat approach, so the glass-flower beats keep priority.
+{
+ const frame=ev.bedFrame(C,C.domestic.current()),bedPlan=ev.plans(C).find(p=>p.id==="bed");
+ const localApproaches=bedPlan.approaches.map(a=>ev.bedLocal(frame,a[0],a[1]));
+ assert(localApproaches.every(([u,v])=>v>-1.7),"no bed seat approach on the headboard/shelf side");
+ assert(localApproaches.some(([u,v])=>v>1.8),"foot side still offers a seat");
+ assert(localApproaches.some(([u,v])=>u>1.8&&v<1.6)&&localApproaches.some(([u,v])=>u<-1.8&&v<1.6),"left and right sides still offer seats");
+ es.cgSurface="residence";const spot=Rosewater.approach((x,z)=>C.support("residence",x,z)!==null);[es.x,es.z]=spot;
+ assert(!ev.near(es,C).some(p=>p.id==="bed"),"flower approach has no bed prompt");
+ for(const [u,v] of [[0,-2.12],[-1,-2.12],[1,-2.12]]){
+   const a=frame.a,x=frame.x+u*Math.cos(a)+v*Math.sin(a),z=frame.z-u*Math.sin(a)+v*Math.cos(a);es.x=x;es.z=z;
+   assert(!ev.near(es,C).some(p=>p.id==="bed"),"shelf-side floor stays empty of bed prompts");
+ }
+ es.x=spot[0];es.z=spot[1];explorer.setRoom(es);assert(near.some(o=>o.id==="rosewater"),"flower prompt is available at its approach");assert(!near.some(o=>o.id==="evening:bed"),"bed prompt does not overtake the flower");assert.equal(near[0].id,"rosewater","flower prompt is first at its approach");
+ for(const [lx,lz] of [[0,-.6],[0,0],[.8,-.8]]){
+   const up=ev.bedApproachForSeat(lx,lz,C);assert(up&&C.support("residence",up[0],up[1])!==null,"getting up from a top seat lands on a standable point");
+   assert(ev.bedLocal(frame,up[0],up[1])[1]>-1.7,"getting up from a top seat avoids the shelf side");
+ }
+ // A moved and rotated bed still leaves the floor around the fixed flower shelf clear.
+ const shiftedLayout=C.domestic.defaultLayout();shiftedLayout[0]=[2.8,6.09,0];C.domestic.arrange(shiftedLayout);
+ const movedBed=ev.plans(C).find(p=>p.id==="bed");assert(movedBed&&movedBed.approaches.length,"moved bed keeps its open-side seats");
+ assert(movedBed.approaches.every(([x,z])=>!(x<71.78&&z>20.72&&z<23.38)&&Math.hypot(x-70.39,z-22.05)>1.8),"moved bed never offers a seat in the flower-shelf zone");
+ for(const [lx,lz] of [[0,0],[-.8,.6]]){const up=ev.bedApproachForSeat(lx,lz,C);if(up)assert(!(up[0]<71.78&&up[1]>20.72&&up[1]<23.38)&&Math.hypot(up[0]-70.39,up[1]-22.05)>1.8,"moved bed get-up avoids the flower-shelf zone");}
+ C.domestic.arrange(C.domestic.defaultLayout());
+}
+console.log("PASS optional evening anchors, safe state while posing, visit/close persistence, no duplicate, reset, right-side bed seat, three-side bed command and clear flower shelf");
 
 // New unlocked sensors on every sliding threshold and auto portal intent.
 for(const d of C.sliders){

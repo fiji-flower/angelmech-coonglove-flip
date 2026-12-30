@@ -23,6 +23,7 @@ window.TuesdayExplorer = (() => {
     function updatePlushPositions(rows){
       const P=window.TuesdayCoast?.plushies;if(!P)return;
       for(const [id,obj] of plushNodes){const at=P.position(id,state.plushies[id],state,rows);if(!at)continue;obj.p=[at.x,at.y,at.z];obj.r[1]=at.yaw||0;const sc=at.scale||1;obj.s=[sc,sc,sc];}
+      if(boxModel&&window.Inhabiting){const at=Inhabiting.boxAt(rows);boxModel.root.p=[at.x,at.y,at.z];boxModel.root.r[1]=at.yaw||0;}
     }
     function buildPlushies(){
       if(!plushRoot||!state)return;
@@ -146,7 +147,6 @@ window.TuesdayExplorer = (() => {
         const [x,z]=TuesdayCoast.domestic.current()[5];
         if(Math.hypot(state.x-70-x,state.z-15.71-z)<=2.65)near.unshift({id:"lanceStereo",name:"Lance’s stereo",x:x+70,z:z+15.71,y:5.5,cgSurface:"residence"});
       }
-      if(window.Rosewater?.near(state)){const f=Rosewater.location;near.unshift({id:"rosewater",name:Rosewater.discovered(state)?"Inspect Rosewater":"Look at the pink glass flower",x:f.x,z:f.z,y:f.y+.28,cgSurface:"residence"});}
       if(!window.Inhabiting&&state.room==="coonglove"&&state.cgSurface==="residence"&&(state.items||[]).some(id=>id.startsWith("plush"))&&Math.hypot(state.x-71.15,state.z-22.05)<1.9)
         near.unshift({id:"plushies",name:"Arrange plushies",x:70.75,z:22.05,y:TuesdayCoast.height("residence",71.15,22.05)+1.25,cgSurface:"residence"});
       if(state.room==="coonglove"&&["ground","pool"].includes(state.cgSurface)&&Math.hypot(state.x-65.12,state.z-30.53)<1.45)
@@ -160,6 +160,8 @@ window.TuesdayExplorer = (() => {
         near.push({id:"evening:"+plan.id,name:plan.label,x:plan.approach[0],z:plan.approach[1],y:floorAt(...plan.approach)+.8,cgSurface:plan.level});
       }
       if(window.Inhabiting)near.unshift(...Inhabiting.nearby(state));
+      // The glass flower keeps the first prompt while Fiji is in its stand-off range.
+      if(window.Rosewater?.near(state)){const f=Rosewater.location;near.unshift({id:"rosewater",name:Rosewater.discovered(state)?"Inspect Rosewater":"Look at the pink glass flower",x:f.x,z:f.z,y:f.y+.28,cgSurface:"residence"});}
       const next=near.map(o=>o.id+":"+o.name).join("/");
       if(force||next!==keyStr){keyStr=next;hooks.near(near);}
       if(state.room==="quay"&&Math.hypot(state.x-2.83,state.z+4)<4.45&&!state.entries.includes("signal"))hooks.signal();
@@ -236,7 +238,7 @@ window.TuesdayExplorer = (() => {
       actor.root.p=[s.x,floorAt(s.x,s.z),s.z];actor.root.r[1]=s.face;syncBoard();env.door&&(env.door.r[1]=0);
       plushRoot=G.group(root);buildPlushies();buildAccessories();
       flightRoot=G.group(root);flightRoot.dynamic=true;flightRoot.visible=false;
-      if(window.Inhabiting&&s.room==="coonglove"){const at=Inhabiting.boxAt;boxModel=Inhabiting.makeBox(G,root,at.x,at.y,at.z);}
+      if(window.Inhabiting&&s.room==="coonglove"){const at=Inhabiting.boxAt();boxModel=Inhabiting.makeBox(G,root,at.x,at.y,at.z);boxModel.root.r[1]=at.yaw||0;}
       render.setRoot(root);lastCGSurface=s.cgSurface||"ground";last=0;walkSpeed=0;eye=null;look=null;doorTime=null;focus=null;walkPitch=0;clearKeys();if(!restoreRide())defaultPierRide();
       hooks.ride?.(ride?.status()||null);canvas.dataset.friendshipCue="false";canvas.dataset.captureCue="false";canvas.dataset.renderer=render.mode;canvas.dataset.room=s.room;canvas.dataset.cgSurface=s.cgSurface||"ground";findNear(true);resize();frameOnce(0,true);
     }
@@ -602,10 +604,12 @@ window.TuesdayExplorer = (() => {
       const rainbow=(outside||state.room==="coonglove")&&!storm?(window.AngelSky?.rainbowAmount(state,reduced())||0):0;
       canvas.dataset.rainbow=rainbow.toFixed(3);
       const timeReadout=document.getElementById?.("sky-clock");
-      const timeText=window.AngelSky?.timeText(state.skyHours);
-      if(timeReadout&&timeText&&timeReadout.dataset&&timeReadout.dataset.time!==timeText){
-        timeReadout.dataset.time=timeText;timeReadout.setAttribute("aria-label",timeText);timeReadout.setAttribute("datetime",timeText);
-        timeReadout.innerHTML=window.AngelSky.clockMarkup?window.AngelSky.clockMarkup(timeText):timeText;
+      const timeText=window.AngelSky?.timeText(state.skyHours),timePeriod=window.AngelSky?.clockPeriod?.(state.skyHours)||"";
+      if(timeReadout&&timeText&&timeReadout.dataset&&(timeReadout.dataset.time!==timeText||timeReadout.dataset.period!==timePeriod)){
+        const timeLabel=window.AngelSky.clockLabel?.(state.skyHours)||(timeText+" "+timePeriod).trim(),timeISO=window.AngelSky.clock24?.(state.skyHours)||timeText;
+        timeReadout.dataset.time=timeText;timeReadout.dataset.period=timePeriod;
+        timeReadout.setAttribute("aria-label",timeLabel);timeReadout.setAttribute("datetime",timeISO);
+        timeReadout.innerHTML=window.AngelSky.clockMarkup?window.AngelSky.clockMarkup(state.skyHours):timeLabel;
       }
       canvas.dataset.skyGrow=(skyLive?skyMood.grow:1).toFixed(3);
       render.draw(eye,look,{fov,roll,coast:coastalView,exterior:outside||state.room==="coonglove",storm:(outside||state.room==="coonglove")&&storm,rainbow,time:reduced()?0:clock,
@@ -706,7 +710,8 @@ window.TuesdayExplorer = (() => {
       startQuayRide(){return mountBoard();},endQuayRide(){return stepOffBoard();},parkRide,mountBoard,stepOffBoard,pickUpWallBoard,pickUpParked,parkCarried,nearParked,syncBoard,rideStopReady,refreshPlushies,bedroomPreviewStart,bedroomPreview,bedroomPreviewEnd,treasureGesture,keepsakeBox(open,target){
         if(open){
           if(!boxView)boxView={prior:cinematic};boxView.target=target;boxView.ctx=target?.getContext?.("2d");boxOpen=true;
-          cinematic={eye:[71.71,6.63,23.18],look:[70.39,6.02,22.70],fov:.72,hideActor:true};if(actor)actor.root.visible=false;
+          const at=window.Inhabiting?.boxAt?.()||{x:70.62,y:5.196,z:19.11,yaw:0},a=at.yaw||0;
+          cinematic={eye:[at.x+Math.cos(a)*1.32+Math.sin(a)*.48,at.y+.7325,at.z-Math.sin(a)*1.32+Math.cos(a)*.48],look:[at.x,at.y+.1225,at.z],fov:.72,hideActor:true};if(actor)actor.root.visible=false;
           frameOnce(0,true,0);
         }else if(boxView){const old=boxView;boxView=null;boxOpen=false;cinematic=old.prior;if(actor)actor.root.visible=!cinematic?.hideActor;eye=null;look=null;frameOnce(0,true,0);}
       },
