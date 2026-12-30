@@ -549,7 +549,7 @@ const tape=upperDeck.tape=G.group(n,0,.53,-.54);tape.dynamic=true;
 G.box(n,0,.53,-.517,.65,.102,.05,"#281e38");
 G.box(tape,0,0,0,.54,.067,.22,"#f4b6cf");G.box(tape,0,0,-.112,.34,.042,.009,"#fff0d8");
 upperDeck.meters=Array.from({length:9},(_,j)=>{const bar=G.group(n,-.32+j*.08,.94,-.506);bar.dynamic=true;G.box(bar,0,.16,0,.049,.32,.014,j%3?"#b0ffdf":"#ffd4e9",glow(.9));return bar})}
-function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,.25,0,.095,.45,.58,"#8e849f");for(let i=0;i<3;i++){cyl(-.78+i*.23,.69,.02,.1,.17,["#abd5dd","#b8add5","#e6c3d6"][i],10,.13,1,.12)}box(1.06,.64,.06,.32,.11,.29,"#857caa");box(1.06,.715,.06,.24,.04,.21,"#d1c0db")}
+function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,.25,0,.095,.45,.58,"#8e849f");for(let i=0;i<3;i++){cyl(-.78+i*.23,.69,.02,.1,.17,["#abd5dd","#b8add5","#e6c3d6"][i],10,.13,1,.12)}}
 
       const garden=()=>{plant(0,0,-.25,1.7);plant(.3,0,.35,.9)};
       const nightstand=()=>{box(0,.27,0,.8,.54,.75,"#9b90b0");lamp(0,.55,0,1.05)};
@@ -1142,8 +1142,8 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       }
     }};
   }
-  // Claw machine plushies (29 Dec 2026): bedroom bed, shelf or floor, and the workshop floor.
-  const plushSpots=["bed","shelf","floor","workshop"];
+  // Claw machine plushies: bed, movable furniture tops (not the flower shelf or plants), floor and workshop floor.
+  const plushSpots=["bed","vanity","cabinet","sofa","table","crt","shelf","nightstand","floor","workshop"];
   function plushRead(raw,state){
     if(window.Inhabiting)return Inhabiting.readPlaces(raw,state);
     const out={},items=state?.items||[];
@@ -1170,8 +1170,8 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       return {room:"coonglove",surface:"residence",x:70+bx+lx*Math.cos(a)+lz*Math.sin(a),z:15.71+bz-lx*Math.sin(a)+lz*Math.cos(a),y:A.floor+.012+.72,yaw:a,scale:.9};
     }
     if(place.spot==="shelf"){
-      const zs=[-.64,-.32,0,.32,.64];
-      return {room:"coonglove",surface:"residence",x:58+12.42,z:13.71+8.35+zs[Math.min(4,slot)],y:A.floor+.65+.0475+.005,yaw:Math.PI/2,scale:.9};
+      const [bx,bz,deg]=layout[6],a=deg*Math.PI/180,xs=[-.06,.28,.62],lx=xs[Math.min(2,slot)],lz=0;
+      return {room:"coonglove",surface:"residence",x:70+bx+lx*Math.cos(a)+lz*Math.sin(a),z:15.71+bz-lx*Math.sin(a)+lz*Math.cos(a),y:A.floor+.012+.58+.004,yaw:a+Math.PI,scale:.58};
     }
     if(place.spot==="floor"&&Number.isFinite(place.x)&&Number.isFinite(place.z))
       return {room:"coonglove",surface:"residence",x:place.x,z:place.z,y:A.floor,yaw:place.yaw||0,scale:1.15};
