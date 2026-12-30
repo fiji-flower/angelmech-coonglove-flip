@@ -1,0 +1,7 @@
+Site: AngelMech Plushie Bedroom Preview
+siteId: f3c2b1a4-7d6e-4f90-9a1b-2c3d4e5f6a7b
+environment: preview
+url: https://angelmech-plushie-bedroom-preview-76impl-preview.freebuff.site/?cgPreview=1&evening=1&plushies=1
+rebuild: node tools/build-preview-site.cjs
+deploy: sites deploy preview using _preview_site/freebuff-site.json (environment preview), then publish preview
+note: The bundle omits the large local-file packs and EchoDDT radio tracks to keep the preview small; the bedroom, plushies, and ambient audio are included.
