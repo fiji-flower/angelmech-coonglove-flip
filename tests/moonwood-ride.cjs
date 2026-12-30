@@ -1,0 +1,11 @@
+const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('node:assert/strict'),{createCanvas,Image}=require('@napi-rs/canvas');
+global.window=global;global.location={search:''};global.Image=Image;global.localStorage={getItem:()=>null,setItem(){}};global.document={createElement:()=>createCanvas(512,256),hidden:false,addEventListener(){}};
+for(const f of ['data/disc.js','gulf.js','living-shore.js','nacrewood.js','botanica.js','moonwood.js','coast-geometry.js','expansion.js','engine.js','models.js'])vm.runInThisContext(fs.readFileSync(path.resolve(__dirname,'..',f),'utf8'),{filename:f});
+global.HoverboardPhysics=require('../mobility/hoverboard-physics.js');global.RooftopCourse=require('../mobility/rooftop-course.js');global.NacreBoardFoundry=require('../mobility/nacre-board-foundry.js');
+for(const f of ['mobility/sign-art.js','promenade.js','mobility/integration.js','memory.js'])vm.runInThisContext(fs.readFileSync(path.resolve(__dirname,'..',f),'utf8'),{filename:f});
+const st=TuesdayMemory.fresh();st.room='quay';st.x=80;st.z=140;st.face=Math.PI;TuesdayMobility.select(st,'moonmilk');
+const g=Tuesday3D.group(),ride=TuesdayMobility.create(Tuesday3D,g,st,{quay:true}),S=TuesdayMobility.SCALE,L=AngelLivingShore;
+const initial=ride.status().sim.y*S;assert(initial>L.floor(st.x,st.z));assert(initial-L.floor(st.x,st.z)<2);
+for(let i=0;i<180;i++)ride.step(1/120,new Set(['w']), (x,z)=>TuesdayExpansion.walkable(x,z,st),true,null);
+const sim=ride.status().sim;assert(Number.isFinite(sim.y));assert(sim.y*S>=L.floor(st.x,st.z)+.03);
+assert(ride.camera()[0].every(Number.isFinite));console.log('PASS board initializes and rides above new terrain, camera follows elevation');

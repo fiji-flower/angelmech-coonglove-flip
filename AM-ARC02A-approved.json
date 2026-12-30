@@ -1,0 +1,18 @@
+{
+  "study": "AM-ARC02A",
+  "version": 1,
+  "chrome": 0.95,
+  "irid": 0.92,
+  "opacity": 1,
+  "glow": 1,
+  "wing": 0,
+  "bolts": true,
+  "halo": true,
+  "time": 2,
+  "view": "angel",
+  "camera": {
+    "yaw": -0.12799975585937548,
+    "pitch": 0.05333328247070313,
+    "zoom": 1
+  }
+}

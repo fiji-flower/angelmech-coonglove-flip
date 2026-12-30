@@ -1,0 +1,9 @@
+# AM–BOT05 — The Cathedral Canopy
+
+Final forest canopy pass, based on AM–BOT04. Eight mature Imperial Pearl Parasols (11.8–17.6 m tall) and three juvenile specimens occupy inland openings without replacing established trees. The largest canopies are sculptural multi-level crowns with layered scalloped leaves, distinct radial folds, arching branches, fluted trunks and roots anchored into the height field. 459 original six-petalled blossoms hang from the crowns; 299 luminous spores orbit the new specimens.
+
+The bark preserves rich petroleum shadows while traveling chromatic resonance gathers on sculptural ridges at night. Leaf edges and petals respond to the existing sky clock. 506 mineral rocks and trail fragments include 15 boulders, 423 shingle specimens and 68 embedded path chips. Granular mineral reflection is procedural and restricted to the inland forest floor. Large obstacles avoid the trail, wading surfaces and shoreline.
+
+Open START-HERE.html, start the sky-preview New Game, then select Cathedral Canopy, Imperial Parasol or Mineral Trail. Compare Evening, Moonrise and Midnight; select Walk / orbit to walk through the scene. Existing forest, waterfall, terrain, estuaries, private gulf, infinity pool and architecture remain in place; beach town and bridge are not part of this update. No save schema or audio changes.
+
+All 43,128 added triangles are spatially batched, without new image textures or runtime particle allocation. Spore motion, bark and mineral shimmer are procedural optical effects; not a physical light-transport simulation. Geometry and path clearance, new trunk and boulder collision, tributaries and watershed, established forest, coastal movement, celestial timing and hoverboard terrain tests pass. Full live keyboard playthrough is still recommended. Preview images use the game renderer and actual geometry.

@@ -287,10 +287,11 @@ window.TuesdaySound = (() => {
     setScene(value) { if(scene!==value){scene=value;scoreStep=0;stormClock=0;} tune(); },
     setListener(state) {
       if(!state?.room)return;
+      state=window.AngelUnified?.listener(state)||state;
       const changed=listenerState.room!==state.room||listenerState.cgSurface!==state.cgSurface||homeOutside()!==(state.room==="coonglove"&&(["balcony","stair"].includes(state.cgSurface)||state.cgSurface==="pool"&&state.x>84));
       listenerState={room:state.room,x:state.x,z:state.z,cgSurface:state.cgSurface,mobility:{station:state.mobility?.station}};
       if(coastal)coastal.setListener(listenerState);
-      if(changed)tune();
+      if(changed){if(scene==="quay"&&state.room==="freeride"||scene==="freeride"&&state.room==="quay"){scene=state.room;scoreStep=0;stormClock=0;}tune();}
     },
     setStorm(value) {if(storm!==!!value)stormClock=0;storm=!!value;tune();},
     setLevels(value) { levels=value;if(!levels.signalVoice||!levels.volume)stopVoice();if(!levels.volume||levels.dialogueSounds===false||!levels.dialogueVolume)stopDeckBeep();tune(); },

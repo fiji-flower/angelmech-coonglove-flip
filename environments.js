@@ -155,7 +155,7 @@ window.TuesdayPlaces = (() => {
   }
   function ocean(G,p,roof=false) {
     const waterY=roof?-3.4:-1.05;
-    G.box(p,0,19,0,roof?157:254,80,roof?157:212,"#77759e",{texture:"sky"});
+    G.box(p,0,19,0,roof?157:540,80,roof?157:540,"#77759e",{texture:"sky"});
     const sea=G.group(p);sea.dynamic=!roof;sea.coastGround=0;
     G.box(sea,-17,waterY-.055,-15,104,.1,132,C.sea,mat("water",18,24,.12));
     if(!roof&&window.TuesdayCoast){
@@ -165,7 +165,7 @@ window.TuesdayPlaces = (() => {
       const y=waterY-.026;
       G.tri(horizon,[[-420,y,-420],[-420,y,420],[420,y,420],[-420,y,-420],[420,y,420],[420,y,-420]],C.sea,mat("water",1,1,.12));
       // Continuous water; tiled top supports near-camera projection in Software 3D.
-      const vv=[];for(let x=35;x<145;x+=5)for(let z=-105;z<75;z+=5){const b=Math.min(145,x+5),d=Math.min(75,z+5);vv.push([x,waterY-.005,z],[x,waterY-.005,d],[b,waterY-.005,d],[x,waterY-.005,z],[b,waterY-.005,d],[b,waterY-.005,z]);}
+      const vv=[];for(let x=35;x<145;x+=5)for(let z=-105;z<250;z+=5){const b=Math.min(145,x+5),d=Math.min(250,z+5);vv.push([x,waterY-.005,z],[x,waterY-.005,d],[b,waterY-.005,d],[x,waterY-.005,z],[b,waterY-.005,d],[b,waterY-.005,z]);}
       for(let x=-69;x<35;x+=5)for(let z=51;z<65;z+=5){const b=Math.min(35,x+5),d=Math.min(65,z+5);vv.push([x,waterY-.005,z],[x,waterY-.005,d],[b,waterY-.005,d],[x,waterY-.005,z],[b,waterY-.005,d],[b,waterY-.005,z]);}
       G.tri(sea,vv,C.sea,mat("water",2,2,.12));
       const glints=G.group(p);glints.dynamic=true;glints.coastGround=.25;
@@ -483,7 +483,8 @@ window.TuesdayPlaces = (() => {
     G.cylinder(buoy,0,.39,0,.043,.08,.48,6,C.iron);
     G.ball(buoy,0,.64,0,.07,.09,.07,C.amber,6,4,glow(.89));
     const coast=window.TuesdayCoast?.make(G,p,inside);
-    return {coast,door,gate,dumpster,lid,strike,seaBolts,puddles,skyMoons,animate(t,still,storm,wet=0,mood){animateWet(puddles,wet,t,still);seaBolts.forEach(({root,phase})=>{const age=(t+phase)%12.7;root.visible=storm&&!still&&age<.85;});crowns.forEach((c,i)=>{c.r[2]=!still&&storm?.13+Math.sin(t*3.3+i)*.105:0;c.r[0]=!still&&storm?Math.sin(t*2.1+i)*.12:0;});buoy.p[1]=-.75+(still?0:Math.sin(t*1.09)*.075);buoy.r[2]=still?0:Math.sin(t*.82)*.066;poseSkyMoons(skyMoons,t,still,mood);}};
+    const city=window.AngelUnified?.build(G,p);
+    return {coast,door,gate,dumpster,lid,strike,seaBolts,puddles,skyMoons,animate(t,still,storm,wet=0,mood){city?.animate(t,still,storm,wet,mood);animateWet(puddles,wet,t,still);seaBolts.forEach(({root,phase})=>{const age=(t+phase)%12.7;root.visible=storm&&!still&&age<.85;});crowns.forEach((c,i)=>{c.r[2]=!still&&storm?.13+Math.sin(t*3.3+i)*.105:0;c.r[0]=!still&&storm?Math.sin(t*2.1+i)*.12:0;});buoy.p[1]=-.75+(still?0:Math.sin(t*1.09)*.075);buoy.r[2]=still?0:Math.sin(t*.82)*.066;poseSkyMoons(skyMoons,t,still,mood);}};
   }
 
   function room(G,p,w,d,wall,tiles) {

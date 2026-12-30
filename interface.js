@@ -76,7 +76,8 @@
     save();updateMap();explorer?.refresh();return true;
   }
   function updateMap(){if(inGame){Chart.draw($("radar"),state,"visible",true);
-      if(state.room==="quay"&&window.TuesdayCoast){const [name,sub]=TuesdayCoast.area(state.x,state.z);$("place").textContent=name;$("zone").textContent=sub;}
+      if(state.room==="quay"&&window.AngelUnified?.inCity(state.x,state.z)){const [x,z]=AngelUnified.toLocal(state.x,state.z),p=TuesdayPromenade.planOfRoom(x,z),q=TuesdayPromenade.zone(x/Mob.PARK_SCALE,z/Mob.PARK_SCALE);$("place").textContent=p.Y<510?"Nacre Promenade":"Nacre Freeride Pier";$("zone").textContent=q?TuesdayPromenade.promName(p.X,p.Y):"Angel City · Coastal mobility court";}
+      else if(state.room==="quay"&&window.TuesdayCoast){const [name,sub]=TuesdayCoast.area(state.x,state.z);$("place").textContent=name;$("zone").textContent=sub;}
       else if(state.room==="coonglove"){const [name,sub]=TuesdayCoast.levelLabel(state);$("place").textContent=name;$("zone").textContent=sub;}
     }}
   function hideGateHint(){clearTimeout(gateHintTimer);$("gate-control-hint").hidden=true;}
@@ -327,7 +328,8 @@
   }
   $("arrange-room")?.addEventListener("click",roomEditor);
   function moved(dryingStarted=false,oldX,oldZ){
-    roomButton();bedroomMix();
+    roomButton();bedroomMix();syncBackButton();
+    if(state.room==="quay"&&window.AngelUnified){const l=AngelUnified.listener(state);$("place").textContent=l.room==="freeride"?"Nacre Promenade · Freeride Pier":D.rooms.quay.name;S.setListener(state);}
     if(!state.gateControlHintSeen&&state.room==="quay"&&state.serviceGateUnlocked&&oldX<=2.83&&state.x>2.83&&oldZ>=-10.46&&oldZ<=-9.72){
       state.gateControlHintSeen=true;save();
       $("gate-control-hint").hidden=false;clearTimeout(gateHintTimer);gateHintTimer=setTimeout(hideGateHint,8000);
@@ -384,6 +386,7 @@
       const target=D.rooms[id],pos=portalSpawn||target.spawn?.[previous]||target.start;
       state.room=id;state.cgSurface="ground";[state.x,state.z,state.yaw]=pos;state.face=state.yaw;
     }
+    if(window.AngelUnified&&id==="freeride"){AngelUnified.migrate(state);id="quay";if(!loading||!state.mobility.selected){if(!Mob.valid(state.mobility.board))Mob.select(state,"moonmilk");state.mobility.riding=true;state.mobility.parked=null;state.mobility.carrying=false;}}
     if(id!=="quay"&&state.firstSignalEncounterComplete)state.hasLeftSignalEncounterArea=true;
     if(!state.rooms.includes(id))state.rooms.push(id);
     // Board home (28 Dec 2026): when Fiji comes back to Coonglove & Glass, a carried,
@@ -423,10 +426,43 @@
         ["Balcony","coonglove","balcony",77,13.4,[77,7.05,12.85]],
         ["Bedroom","coonglove","residence",77,20.3,[77,7.15,17.0]],
         ["Arcade pier","quay","ground",-2.72,13.8,[-2.8,2.3,13.8]],
-        ["Moonpool","coonglove","pool",87,29.71,[88.8,1.45,29.71]]
+        ["Moonpool","coonglove","pool",87,29.71,[88.8,1.45,29.71]],
+        ["Nacre Gulf","quay","ground",69,96,[69,2.55,96]],
+        ["Living Shore","quay","ground",42,145,[42,2.55,145]],
+        ["Nacrewood","quay","ground",80,141,[80,5.2,141]],
+        ["Tidal Rocks","quay","ground",69,106,[69,3.4,106]],
+        ["Tributaries","quay","ground",88,137,[88,3.75,136]],
+        ["Cascade","quay","ground",89,117,[88.3,2.6,117]],
+        ["Pearl Ford","quay","ground",84.4,139.5,[84.4,4.1,138.6]],
+        ["Fern Ford","quay","ground",79.65,161,[79.5,3.9,159.7]],
+        ["West Falls","quay","ground",56,142,[55,2.4,140.8]],
+        ["Valley Pools","quay","ground",77,187,[76.7,2.6,187]],
+        ["Opal Grove","quay","ground",83.2,151,[83.2,3.65,151]],
+        ["Moonlily Basin","quay","ground",100,151,[100,3.4,151]],
+        ["River Mouth","quay","ground",42,151,[33,3.1,152]],
+        ["Tidal Estuaries","quay","ground",80,108,[80,12.5,102]],
+        ["Moonveil Grove","quay","ground",83,132,[83,4.5,131]],
+        ["Forest from Bedroom","coonglove","residence",77,23.8,[77,7.15,24.0]],
+        ["Cathedral Canopy","quay","ground",83,147,[83,4.5,146]],
+        ["Imperial Parasol","quay","ground",81,157,[81,5,157]],
+        ["Mineral Trail","quay","ground",79,168,[79,3.2,169]],
+        ["Last Shore","quay","ground",104,258,[104,30,227]],
+        ["Tooth Fairy","quay","ground",99,246,[103.7,3.4,244.2]],
+        ["Mineral Memory","quay","ground",113,258,[112,2.8,259]],
+        ["Second Sky","quay","ground",104,262,[104,3.3,259]],
+        ["Pearl courtyard","quay","ground",104,259,[104,6.0,247.3]],
+        ["Lounge alcove","quay","ground",96.8,263,[100,3.2,261]],
+        ["Bridge approach","quay","ground",113,294,[119,7.8,285]],
+        ["Nacre Bridge","quay","ground",AngelBridge.at(.44)[0],AngelBridge.at(.44)[2],[164,59,277]],
+        ["Seraph span","quay","ground",AngelBridge.at(.44)[0],AngelBridge.at(.44)[2],AngelBridge.at(.33,0,3.6)],
+        ["Bridge from Bedroom","coonglove","residence",77,23.8,[77,7.15,24.0]],
+        ["Bridge to Promenade","quay","ground",AngelBridge.at(1.94)[0],AngelBridge.at(1.94)[2],AngelBridge.at(1.88,0,3.7)],
+        ["Unified coastline","quay","ground",AngelBridge.at(1.65)[0],AngelBridge.at(1.65)[2],[263,100,275]],
+        ["Fourth seraph","quay","ground",AngelBridge.at(1.43)[0],AngelBridge.at(1.43)[2],AngelBridge.at(1.43,0,3.4)],
+        ["Promenade arrival","quay","ground",AngelBridge.end[0],AngelBridge.end[1]+8,[AngelBridge.end[0],3.5,AngelBridge.end[1]+8]]
       ];
-      const times=[["Evening",18.6,-.98,.09],["Moonrise",20.25,-.63,.12],["Midnight",1,.86,.31],["Dawn",5.7,1.92,.02]];
-      let view=views[0],period=times[1],castleFocus=false;
+      const times=[["Daylight",12,-.98,.09],["Evening",18.6,-.98,.09],["Moonrise",20.25,-.63,.12],["Midnight",1,.86,.31],["Dawn",5.7,1.92,.02]];
+      let view=views[0],period=times[2],castleFocus=false;
       const control=el("div",null,"sky-time-controls");
       const speed=el("select");speed.setAttribute("aria-label","Preview day length");
       for(const [v,t] of [[30,"30 sec / day (240×)"],[120,"2 min / day (60×)"],[600,"10 min / day (12×)"],[7200,"120 min / day (1×)"]]){const o=el("option",t);o.value=v;speed.append(o);}
@@ -447,19 +483,46 @@
         state.room=room;state.cgSurface=surface;state.x=x;state.z=z;
         changeRoom(room,null,true);
         const castle=window.AngelGeography?.position();
-        const look=castleFocus&&castle?[castle[0],castle[1]+33,castle[2]]:[eye[0]+Math.sin(az),eye[1]+Math.tan(el),eye[2]-Math.cos(az)];
-        explorer.cinematic({eye,look,fov:1.05,hideActor:true});
+        const look=castleFocus&&castle?[castle[0],castle[1]+33,castle[2]]:name==="Nacre Gulf"?[76,4,23]:name==="Living Shore"?[31,-.4,150]:name==="Nacrewood"?[78,5.5,158]:name==="Tidal Rocks"?[61,1.2,104]:name==="Tributaries"?[94,1.3,146]:name==="Cascade"?[93,1.02,124]:name==="Pearl Ford"?[84.0,1.45,145]:name==="Fern Ford"?[78.5,1.05,166]:name==="West Falls"?[60.0,1.05,142.1]:name==="Valley Pools"?[78.4,.25,193]:name==="Opal Grove"?[85.5,2,157]:name==="Moonlily Basin"?[104,1.3,154]:name==="River Mouth"?[40,-.52,147]:name==="Tidal Estuaries"?[80,0.2,118]:name==="Moonveil Grove"?[73,4.5,132]:name==="Forest from Bedroom"?[80,7,150]:name==="Cathedral Canopy"?[71,14,154]:name==="Imperial Parasol"?[70.7,12.2,154.5]:name==="Mineral Trail"?[80,1.5,176]:name==="Last Shore"?[104,2.8,263]:name==="Tooth Fairy"?[91,3.1,249]:name==="Mineral Memory"?[117,2.9,249]:name==="Second Sky"?[104,4.3,274]:name==="Pearl courtyard"?[104,1.8,264]:name==="Lounge alcove"?[93.8,1.15,262.3]:name==="Bridge approach"?AngelBridge.at(.22,0,14):name==="Nacre Bridge"?AngelBridge.at(.52,0,10):name==="Seraph span"?AngelBridge.at(.52,0,12):name==="Bridge from Bedroom"?[160,25,327]:name==="Unified coastline"?[285,3,372]:name==="Fourth seraph"?AngelBridge.at(1.68,0,19):name==="Promenade arrival"?[AngelBridge.end[0],2,AngelBridge.end[1]+70]:name==="Bridge to Promenade"?AngelBridge.at(2.012,0,2):[eye[0]+Math.sin(az),eye[1]+Math.tan(el),eye[2]-Math.cos(az)];
+        explorer.cinematic({eye:room==="freeride"&&window.AngelUnified?AngelUnified.point(eye):eye,look:room==="freeride"&&window.AngelUnified?AngelUnified.point(look):look,fov:1.05,hideActor:true});
       }
       const viewRow=el("div",null,"sky-preview-row"),timeRow=el("div",null,"sky-preview-row");
       for(const pos of views)viewRow.append(btn(pos[0],()=>{view=pos;showSky(false);}));
+      viewRow.append(btn("Ride Nacre Bridge",()=>{
+        if(!inGame||panel.open||speech||transition||eveningRest)return;
+        const p=AngelBridge.at(.035),n=AngelBridge.at(.045);
+        if(!Mob.valid(state.mobility?.board))Mob.select(state,"moonmilk");
+        state.mobility.selected=true;state.mobility.riding=true;state.mobility.carrying=false;state.mobility.parked=null;
+        state.room="quay";state.cgSurface="ground";state.x=p[0];state.z=p[2];state.yaw=state.face=Math.atan2(n[0]-p[0],n[2]-p[2])-Math.PI;
+        changeRoom("quay",null,true);explorer.cinematic(null);world.focus({preventScroll:true});
+      }));
+      viewRow.append(btn("Ride into Promenade",()=>{
+        if(!inGame||panel.open||speech||transition||eveningRest)return;const p=AngelBridge.at(1.88),n=AngelBridge.at(1.89);
+        if(!Mob.valid(state.mobility?.board))Mob.select(state,"moonmilk");state.mobility.selected=true;state.mobility.riding=true;state.mobility.carrying=false;state.mobility.parked=null;
+        state.room="quay";state.cgSurface="ground";state.x=p[0];state.z=p[2];state.yaw=state.face=Math.atan2(n[0]-p[0],n[2]-p[2])-Math.PI;changeRoom("quay",null,true);explorer.cinematic(null);world.focus({preventScroll:true});
+      }));
       for(const entry of times)timeRow.append(btn(entry[0],()=>{period=entry;showSky(true);}));
       const focus=btn("Aim at castle",()=>{castleFocus=!castleFocus;focus.textContent=castleFocus?"Aim at moons":"Aim at castle";focus.setAttribute("aria-pressed",String(castleFocus));showSky(false);});timeRow.append(focus);
+      timeRow.append(btn("Find parent moon",()=>{if(!inGame||panel.open||speech||transition||eveningRest)return;const eye=view[5],moon=AngelSky.bodiesAt(state.skyHours??AngelSky.start)[0];if(moon.center[1]<0){toast("The parent moon is below the horizon.");return;}explorer.cinematic({eye,look:eye.map((v,i)=>v+moon.center[i]),fov:1.05,hideActor:true});}));
       timeRow.append(btn("Walk / orbit",()=>{explorer.cinematic(null);world.focus({preventScroll:true});}));
       control.append(toggleSky,speed,scrub,clock);row.append(viewRow,timeRow,control);
       $("play").append(row);sync();return;
     }
     const poses=[
       ["Cove overview","quay","ground",57.5,12.5,-2.05,{eye:[98,22,2],look:[72,4.2,22],fov:.94,hideActor:true}],
+      ["Nacre Gulf","quay","ground",69,96,0,{eye:[69,2.55,96],look:[76,4,23],fov:1.05,hideActor:true}],
+      ["Living Shore","quay","ground",42,145,Math.PI/2],
+      ["Nacrewood","quay","ground",80,141,Math.PI],
+      ["Tidal Rocks","quay","ground",69,106,Math.PI/2],
+      ["Tributaries","quay","ground",88,137,Math.PI],
+      ["Cascade","quay","ground",89,117,Math.PI],
+      ["Pearl Ford","quay","ground",84.4,139.5,Math.PI],
+      ["Fern Ford","quay","ground",79.65,161,Math.PI],
+      ["West Falls","quay","ground",56,142,Math.PI/2],
+      ["Valley Pools","quay","ground",77,187,Math.PI],
+      ["Opal Grove","quay","ground",83.2,151,Math.PI],
+      ["Moonlily Basin","quay","ground",100,151,Math.PI],
+      ["River Mouth","quay","ground",42,151,Math.PI/2],
       ["Atelier","coonglove","ground",59.4,19.21,-Math.PI/2],
       ["Stair foot","coonglove","ground",81.9,23.5,-Math.PI/2],
       ["Bedroom","coonglove","residence",77,20.3,Math.PI/2],
@@ -1263,8 +1326,8 @@
   }
   // Coonglove return button (28 Dec 2026): a small CRT button under the field map in
   // the Freeride Pier does what the B key does, so the player can click to return.
-  function syncBackButton(){const b=$("back-coonglove");if(b)b.hidden=!(inGame&&state&&state.room==="freeride");}
-  if($("back-coonglove"))$("back-coonglove").onclick=()=>{if(inGame&&state?.room==="freeride")rideToggle();};
+  function syncBackButton(){const b=$("back-coonglove");if(b)b.hidden=!(inGame&&state&&(window.AngelUnified?.listener(state)||state).room==="freeride");}
+  if($("back-coonglove"))$("back-coonglove").onclick=()=>{if(inGame&&state&&(window.AngelUnified?.listener(state)||state).room==="freeride"){const m=Mob.mounts.find(m=>m.id===state.mobility.board)||Mob.mounts[0];visit("coonglove",false,m.approach);}};
   const toggleMobPanel=(name,ev)=>{mobPanel=mobPanel===name?null:name;renderMobPanels(mobInfo);if(ev?.detail>0)world.focus?.({preventScroll:true});};
   if($("mob-hud-toggle")&&$("mobility-hud"))$("mob-hud-toggle").onclick=ev=>toggleMobPanel("hud",ev);
   if($("mob-tip-toggle")&&$("move-tip"))$("mob-tip-toggle").onclick=ev=>toggleMobPanel("tip",ev);
@@ -1384,11 +1447,11 @@
     if(!echoHolo&&window.EchoHolo){echoHolo=window.EchoHolo;echoHolo.setup({onYes:echoYes,onNo:echoNo});}
     return echoHolo;
   }
-  function echoIn(zone){return !!zone&&state.x>=zone.x0&&state.x<=zone.x1&&state.z>=zone.z0&&state.z<=zone.z1;}
+  function echoIn(zone){const s=window.AngelUnified?.listener(state)||state;return !!zone&&s.x>=zone.x0&&s.x<=zone.x1&&s.z>=zone.z0&&s.z<=zone.z1;}
   function echoAuto(cam){
     const h=ensureEchoHolo();if(!h)return;
-    if(!cam||state.room!=="freeride"){echoDismissed=false;h.zone(false);if(h.invite())h.close();Mob?.echoHint?.(0);return;}
-    h.zone(echoIn(h.ZONE),state.x,state.z);
+    if(!cam||(window.AngelUnified?.listener(state)||state).room!=="freeride"){echoDismissed=false;h.zone(false);if(h.invite())h.close();Mob?.echoHint?.(0);return;}
+    const l=window.AngelUnified?.listener(state)||state;h.zone(echoIn(h.ZONE),l.x,l.z);
     const approach=echoIn(h.EARLY),on=state.mobility?.station==="echoddt";
     // The same TV stack prompt works both ways (25 Dec 2026): "Play EchoDDT?"
     // on Asphalt Aquarium FM, "Back to Asphalt Aquarium FM?" on EchoDDT.
@@ -1399,7 +1462,7 @@
     // Audio bleed hint (25 Dec 2026): a quiet EchoDDT riff under the wind while
     // the prompt is open, from the lip over the Moon Basin wall (z 99) into the
     // forecourt; 0 as soon as the prompt is closed, dismissed or off the approach.
-    Mob?.echoHint?.(approach&&h.invite()?(h.hint?.(state.x,state.z)||0):0);
+    Mob?.echoHint?.(approach&&h.invite()?(h.hint?.(l.x,l.z)||0):0);
     h.frame(cam);
   }
   function echoYes(){
@@ -1854,19 +1917,20 @@
     }
     if((k==="k"||k==="l")&&stepOffReady()){if(!e.repeat){e.preventDefault();stepOffKey(k,true);}return;}
     if(Mob&&explorer?.isRiding?.()){
-      if(k==="t"&&!e.repeat&&state.room==="freeride"){e.preventDefault();cycleFloorLook();return;}
-      if(k==="j"&&!e.repeat&&state.room==="freeride"){e.preventDefault();explorer.resetRide($("mob-route").value);save();return;}
+      if(k==="t"&&!e.repeat&&(window.AngelUnified?.listener(state)||state).room==="freeride"){e.preventDefault();cycleFloorLook();return;}
+      if(k==="j"&&!e.repeat&&(window.AngelUnified?.listener(state)||state).room==="freeride"){e.preventDefault();explorer.resetRide($("mob-route").value);save();return;}
       if(rideKeys.has(k)){if(k===" "&&e.target.closest?.("button"))return;e.preventDefault();explorer.key(k,true);return;}
       if(k==="b"&&!e.repeat){e.preventDefault();rideToggle();return;}
     }
     if(Mob&&k==="b"&&!e.repeat&&(state.room==="quay"||state.room==="freeride")){e.preventDefault();rideToggle();return;}
+    if(k===" "&&state.room==="quay"&&state.z>115&&!e.target.closest?.("button")&&!e.repeat){e.preventDefault();explorer.key(k,true);return;}
     if(movement.has(k)){e.preventDefault();explorer.key(k,true);return;}
     if(e.repeat&&!["[","]"].includes(k))return;
     const fn={e:interact," ":()=>{if(deckFocus||nearby[nearIndex]?.id==="receiver")activateDeck();},q:cycle,r:()=>explorer.recenter(),"[":()=>explorer.orbit(.13),"]":()=>explorer.orbit(-.13),i:inventory,j:()=>journal(),m:map,escape:pause}[k];
     if(fn){e.preventDefault();fn();}
     else if(k==="enter"&&(e.target===world||e.target===document.body)){e.preventDefault();interact();}
   });
-  window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(k==="k"||k==="l")stepOffKey(k,false);if(inspectHeld.delete(k)&&!inspectHeld.size)stopInspectRotation();if(movement.has(k)||Mob&&rideKeys.has(k))explorer?.key(k,false);});
+  window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(k==="k"||k==="l")stepOffKey(k,false);if(inspectHeld.delete(k)&&!inspectHeld.size)stopInspectRotation();if(movement.has(k)||k===" "||Mob&&rideKeys.has(k))explorer?.key(k,false);});
   window.addEventListener("blur",()=>{stopInspectRotation();stepOffClear();});
   for(const b of document.querySelectorAll("[data-dir]")){
     b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);explorer?.key(b.dataset.dir,true);});

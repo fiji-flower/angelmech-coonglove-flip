@@ -229,8 +229,8 @@ function register(D){
   if(!D||!D.rooms)return;
   if(window.TuesdayCoast&&window.TuesdayCoast.portals)Object.assign(window.TuesdayCoast.portals,portals);
   const q=D.rooms.quay,fr=D.rooms.freeride;
-  if(q&&q.objects&&!q.objects.some(o=>o.id==='promenadeGate'))q.objects.push({id:'promenadeGate',name:'Step onto the Nacre Promenade',x:GATESPOT.quayGate.x,z:GATESPOT.quayGate.z,y:1.1,reach:2.6});
-  if(fr&&fr.objects&&!fr.objects.some(o=>o.id==='coveGate')){const [x,z]=roomOf(GATESPOT.gate.X,GATESPOT.gate.Y);fr.objects.push({id:'coveGate',name:'Enter Coonglove & Glass · Black Sand Cove',x,z,y:1.1,reach:3.0});}
+  if(!window.AngelUnified&&q&&q.objects&&!q.objects.some(o=>o.id==='promenadeGate'))q.objects.push({id:'promenadeGate',name:'Step onto the Nacre Promenade',x:GATESPOT.quayGate.x,z:GATESPOT.quayGate.z,y:1.1,reach:2.6});
+  if(!window.AngelUnified&&fr&&fr.objects&&!fr.objects.some(o=>o.id==='coveGate')){const [x,z]=roomOf(GATESPOT.gate.X,GATESPOT.gate.Y);fr.objects.push({id:'coveGate',name:'Enter Coonglove & Glass · Black Sand Cove',x,z,y:1.1,reach:3.0});}
 }
 
 // ---- painted boards (registered with NacreSignArt when it is loaded) --------
@@ -529,8 +529,12 @@ function build(G,p){
     halo(cx2,Yc,bh0+boardH+1.7,haloR,{spin:.3,tilt:.07,thick:.15});
     if(wings){for(const s of [-1,1]){const Xr=s<0?px0:px1,dir=s<0?1:-1;for(let k=0;k<5;k++){const a=.14+k*.25,L=1.8+k*.42;bar([Xr,Yc-.33,6.2+k*.12],[Xr+dir*(.35+Math.cos(a)*L),Yc-.33,6.2+k*.12+Math.sin(a)*L],.15,['#fff6e2','#ffd36e','#ff9ed6'][k%3],{glow:.25});}}}
   };
+  if(window.AngelBridge&&!window.AngelUnified){
+    for(const side of [-1,1]){const X=62.5+side*5.9;bar([X,54,0],[X,54,6.5],.44,'#acb3cd',{texture:'shoreChrome'});bar([X,54,6.5],[62.5+side*2.4,54,9.3],.37,'#cbd0e5',{texture:'shoreChrome'});bar([X,54.15,0],[X,54.15,6.5],.08,side<0?'#f6a7dd':'#a5f0e2',{texture:'bridgeFilament',glow:.8});for(let j=0;j<4;j++)bar([X,54,5.0+j*.41],[X+side*(1.5+j*.37),54,5.8+j*.85],.18,['#b1e9e3','#efb1e0','#b6acfa'][j%3],{texture:'shoreGem'});}
+    halo(62.5,54,10.1,3.1,{spin:0,thick:.12,col:'#e5e9fa',col2:'#c5b3fc'});tag(62.5,54,7.6,5.6,.55,'NACRE BRIDGE','#26243d','#d8f5ff','N',{glow:.8});
+  }
   arch(505.5,54.95,69.05,1.3,7.0,6,'promenade-gate',14.2,3.55,7.15,2.5,true,'promenade-pier');
-  arch(41.6,54.75,69.25,1.0,5.0,5,'promenade-cove',13.4,3.35,4.75,2.0,false);
+  arch(41.6,54.75,69.25,1.0,5.0,5,'promenade-cove',13.4,3.35,4.75,2.0,false,window.AngelUnified?'promenade-gate':undefined);
 
   // ---- 5. Nacre Plaza: medallion and the Angelmecha statue -------------------
   ringQ(bt,63,264,7.9,7.2,.03,COL.plum,1,56);ringQ(bt,63,264,7.1,5.3,.031,'#4b3580',1,56);

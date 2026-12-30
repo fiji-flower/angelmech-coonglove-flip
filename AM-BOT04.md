@@ -1,0 +1,10 @@
+# AM–BOT04 — The Moonlit Petroleum Canopy
+
+Built on AM–BOT03, The Nocturnal Botanica. The northern reaches of the two original creeks previously ended against the older gulf land seam. Both now sweep sideways toward separate actual ocean outlets instead of stopping side by side.
+
+- West outlet turns around the western seam rock shoulder; east outlet turns along the opposite shoulder. Their beds descend steadily to sea level, broaden into irregular tidal fans, and alpha-fade into actual ocean shading. Dark wet sediment, small nacre pebbles and salt reeds soften the junctions. The land approach and underlying gulf remain unchanged. No new construction near the residence.
+- Three original tree families: 9 Vesper crowns (layered crystalline fronds), 17 Oilglass magnolias (wide spreading folded leaves), and 16 Moonveil willows (arching branches and hanging ribbons). Heights vary 3.14–9.30 m; trunks are rooted to the actual terrain. Trees fill inland gaps without blocking the existing central path or populating the beach. Existing palms and flower species remain.
+- The custom leaf shader preserves petroleum-dark centers, adds angle-dependent opaline color and gradually brightens selected tips after dusk. 165 additional spores drift in localized micro-orbits around the new canopies; five wisps of colored mist sit near roots. Stylized optical effects, not physical volumetric scattering.
+- Added tree/atmosphere geometry: 31,842 triangles, spatially batched, no new external textures, no new persistence format. The original deterministic botanical placement may shift by a few specimens because it uses terrain queries; no hand-authored flowers removed.
+- START-HERE.html > sky-preview New Game > Tidal Estuaries, Moonveil Grove, or Forest from Bedroom. Compare Evening and Midnight; Walk / orbit returns to the avatar.
+- Tests: old and new creek geometry, shoreline, watershed, continuous trail, tree collisions, botanica, board terrain and celestial timing. Rendered actual game WebGL scene with shader compilation and GL error checks; complete keyboard playthrough not performed. No audio, story, save, architecture or celestial timing files modified.

@@ -164,7 +164,7 @@ function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobili
    // (plan X 107.34..170, plan Y 518.635..612.085) to the Black Sand Cove gate.
    const PR=window.TuesdayPromenade;
    D.rooms.freeride={name:'Nacre Freeride Pier',sub:'Coastal mobility court · Nacre Promenade',bounds:[PR?PR.parkX(612.085)*PARK_SCALE:-C.nacreHeights.play.x1*PARK_SCALE,PR?PR.parkX(36.74)*PARK_SCALE:C.nacreHeights.play.x1*PARK_SCALE,C.bounds.z0*PARK_SCALE,PR?PR.parkZ(170)*PARK_SCALE:C.nacreHeights.play.z1*PARK_SCALE],start:pad('moonmilk','freestyle'),walls:[],objects:[]};
-   if(PR&&PR.register)PR.register(D);
+   if(PR&&PR.register)PR.register(D);window.AngelBridge?.register(D,PR,window.TuesdayCoast);
  }
  register();
  const glow=v=>({glow:v}), hex=c=>'#'+c.map(v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0')).join(''),rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
@@ -2154,7 +2154,7 @@ function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobili
    }
    return {dyn,animate,towers:dyn.towers.length,palms:dyn.palms,murals:dyn.murals.length};
  }
- function buildCourse(G,p){
+ function buildCourse(G,p,{unified=false}={}){
    // Full original HBL domain plus the new south bowl plaza, projected 1.5x larger.
    // The scaled wrapper enlarges every park mesh; the rider, board and camera keep
    // their size, and physics stays in course units with the same metadata.
@@ -2170,7 +2170,7 @@ function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobili
    const waterBox=(x,z,w,d)=>G.box(water,x,-1,z,w,.13,d,'#555680',{texture:'water',repeat:[35,35],glow:.12});
    waterBox(0,(wzc+wNorth)/2,260,wNorth-wzc);waterBox(0,(wSouth+wz0)/2,260,wz0-wSouth);
    for(const sg of [-1,1])waterBox((sg*wx+sg*130)/2,(wz0+wzc)/2,130-wx,wzc-wz0);
-   G.box(p,0,19,(z0+z1)*SCALE/2,340,100,340,'#77759e',{texture:'sky'});
+   if(!unified)G.box(p,0,19,(z0+z1)*SCALE/2,340,100,340,'#77759e',{texture:'sky'});
    const horizon=z1*SCALE+37,bigMoon=G.group(p,-24,19,horizon),smallMoon=G.group(p,-12,25,horizon-4);
    bigMoon.dynamic=true;smallMoon.dynamic=true;
    G.ball(bigMoon,0,0,0,4.6,4.6,4.6,'#ffecd4',20,12,glow(.95));G.ball(smallMoon,0,0,0,1.85,1.85,1.85,'#b7e2e5',16,9,glow(.9));
@@ -2180,7 +2180,7 @@ function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobili
    ];
    // 27 Dec 2026: the twelve dark horizon blocks move north across the water (park
    // z 470..499), because their old row at park z 355 now stands inside Angel City.
-   for(let i=0;i<12;i++){const x=-46+i*8.4,z=(z1+150)*SCALE+8+Math.sin(i*2.3)*4,h=3.8+2.5*(.5+.5*Math.sin(i*1.7));G.box(p,x,h/2-.6,z,2.1,h,2.3,'#60536f');G.box(p,x,h-.5,z,2.3,.16,2.5,i%3===0?'#d7bffa':'#a5e1dc',glow(.55));}
+   if(!unified)for(let i=0;i<12;i++){const x=-46+i*8.4,z=(z1+150)*SCALE+8+Math.sin(i*2.3)*4,h=3.8+2.5*(.5+.5*Math.sin(i*1.7));G.box(p,x,h/2-.6,z,2.1,h,2.3,'#60536f');G.box(p,x,h-.5,z,2.3,.16,2.5,i%3===0?'#d7bffa':'#a5e1dc',glow(.55));}
 
    // Old course slab sits just under the deck. The south plaza is a deep pier block:
    // its floor slab is 0.15 units below the deepest pool floor, with outer skirts.
@@ -2432,7 +2432,8 @@ function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobili
      floorLook=look;floorLast=t;
      G.paintFloor('terrain',plain||still?0:t,plain||still);
    }
-   return {skyMoons,riviera:rivFX,heights:heightFX,dreams:dreamFX,promenade:promFX,animate(t,still,storm,wet,mood){poseSkyMoons(skyMoons,t,still,mood);rivFX.animate(t,still,mood);heightFX.animate(t,still,mood);dreamFX.animate(t,still,mood);if(promFX&&promFX.animate)promFX.animate(t,still);paintScreen(t,still);}};
+   if(unified){bigMoon.visible=false;smallMoon.visible=false;}
+   return {skyMoons,riviera:rivFX,heights:heightFX,dreams:dreamFX,promenade:promFX,animate(t,still,storm,wet,mood){if(!unified)poseSkyMoons(skyMoons,t,still,mood);rivFX.animate(t,still,mood);heightFX.animate(t,still,mood);dreamFX.animate(t,still,mood);if(promFX&&promFX.animate)promFX.animate(t,still);paintScreen(t,still);}};
 }
  // Lido Sunwheel (22 Dec 2026): the spinning wheel on the checkered dance floor at
 // Lido Nacre beach (park x 0, z -460; outer ring radius 4.8). parkTerrain marks the
@@ -2450,8 +2451,16 @@ if(!t.wall&&!t.bowl&&!t.roofId){const dx=x-SUNWHEEL.x,dz=z-SUNWHEEL.z;if(dx*dx+d
 if(t.roofId==='pavilion'){const dx=x-OPALWHEEL.x,dz=z-OPALWHEEL.z;if(dx*dx+dz*dz<OPALWHEEL.r*OPALWHEEL.r){t.wheel=true;t.roofWheel=true;}}
 return t;
 }
-function create(G,root,state,{quay=false}={}){
+function create(G,root,state,{quay=false,unified=false,position=null}={}){
    const S=quay?SCALE:PARK_SCALE;
+   const inCoast=(x,z)=>unified&&AngelUnified.parkTerrain(x,z);
+   const courseTerrain=(x,z)=>inCoast(x,z)?AngelUnified.coastTerrain(x,z):parkTerrain(x,z);
+   const rawTerrain=(x,z)=>inCoast(x,z)?AngelUnified.coastTerrain(x,z):C.terrain(x,z);
+   const quayTerrain=(x,z)=>{const L=window.AngelLivingShore;if(!L||(!L.contains(x*S,z*S)&&!window.AngelBridge?.contains(x*S,z*S)))return P.flat(x,z);
+     const X=x*S,Z=z*S,h=L.floor(X,Z),e=.20;
+     const hx=L.floor(X+e,Z)-L.floor(X-e,Z),hz=L.floor(X,Z+e)-L.floor(X,Z-e);
+     return {...P.flat(),height:h/S,slopeX:hx/(2*e),slopeZ:hz/(2*e),name:window.AngelBridge?.contains(X,Z)?"Nacre Bridge":"Living shore"};
+   };
    const id=valid(state.mobility?.board)?state.mobility.board:'moonmilk',profile=profiles[id],p=params(id);
    let route=state.mobility?.route||profile.route,sim,heading=0,lastDir=1,clock=0,notice='',noticeUntil=0,attached=null,boardTilt=0,boardRoll=0,tiltAt=0;
   const guides=quay?[]:bowlGuides(p.gravity,p.hoverHeight);
@@ -3122,7 +3131,7 @@ function create(G,root,state,{quay=false}={}){
    // angle and path, then gently trim sideways speed toward that line.
    function pickDive(t){
      if(quay||!guides.length||t.wall||t.rail||t.reverse||t.airborne||t.groundSpin)return null;
-     if(t.z>C.coreZ0-1)return null;if(C.terrain(t.x,t.z).height<-1)return null;
+     if(t.z>C.coreZ0-1)return null;if(rawTerrain(t.x,t.z).height<-1)return null;
      const speed=Math.hypot(t.vx,t.vz),fy=Math.sin(t.yaw),fz=Math.cos(t.yaw);let best=null;
      for(const gd of guides){
        if(gd.approach.length<3)continue;
@@ -3190,7 +3199,7 @@ function create(G,root,state,{quay=false}={}){
    }
    function reset(next=route,position=null){
      route=routes.some(([r])=>r===next)?next:profile.route;state.mobility.route=route;
-     const start=position||C.starts[route]||C.starts[profile.route],surface=quay?P.flat(start.x,start.z):C.terrain(start.x,start.z);
+     const start=position||C.starts[route]||C.starts[profile.route],surface=quay?quayTerrain(start.x,start.z):rawTerrain(start.x,start.z);
      sim=P.createState(p,{x:start.x,z:start.z,y:(start.y??surface.height)+p.hoverHeight,yaw:start.yaw??0});
      heading=sim.yaw;lastDir=1;clearFX();tut.id='';tut.until=-100;learn.carve=false;learn.carveUntil=-100;learn.railOn=false;learn.railEver=false;learn.railIdx=0;learn.railUntil=-100;learn.landIdx=0;learn.landNext=-1;learn.cartOn=-1;learn.cartNext=-100;judgeFeed=[];notice='';noticeUntil=0;
      sync();
@@ -3221,9 +3230,9 @@ function create(G,root,state,{quay=false}={}){
       // the real ground surface, never the board tilt or roll). It is much more
       // saturated than before and fades out to translucent at the rim. The old
       // ring around the board and the old rectangular glow column are gone.
-      const bp=[sim.x*S,sim.y*S,sim.z*S],yawB=(sim.wall?sim.wallHeading:sim.yaw)+(sim.groundSpinYaw||0)+(sim.retroYaw||0)+(sim.latchSpinYaw||0)+(sim.wheelYaw||0),clr=quay?0:C.terrain(sim.x,sim.z).height;
+      const bp=[sim.x*S,sim.y*S,sim.z*S],yawB=(sim.wall?sim.wallHeading:sim.yaw)+(sim.groundSpinYaw||0)+(sim.retroYaw||0)+(sim.latchSpinYaw||0)+(sim.wheelYaw||0),clr=quay?quayTerrain(sim.x,sim.z).height:rawTerrain(sim.x,sim.z).height;
       {const pdt=now-poolAt;poolAt=now;if(poolX===null||still){poolX=sim.x;poolZ=sim.z;}else if(pdt>0&&pdt<.3){const kk=1-Math.exp(-pdt/.17);poolX+=(sim.x-poolX)*kk;poolZ+=(sim.z-poolZ)*kk;}}
-      const tp=quay?null:C.terrain(poolX,poolZ),pclr=quay?0:tp.height,pgy=quay?.02:(pclr+.05)*S,ground=[poolX*S,pgy,poolZ*S],gv=toView(ground);
+      const tp=quay?quayTerrain(poolX,poolZ):rawTerrain(poolX,poolZ),pclr=tp.height,pgy=quay?pclr*S+.02:(pclr+.05)*S,ground=[poolX*S,pgy,poolZ*S],gv=toView(ground);
       function boardSilhouette(){
         // Same chain as pose(): base (yaw, lift) -> tilt (wall tilt + board roll) -> pivot
         // (spin, pitch, board tilt; trick yaw, overhead yaw; roll; lift, grab back) -> Vanity
@@ -3283,7 +3292,7 @@ function create(G,root,state,{quay=false}={}){
           // flat ground), so the reflection lies in the ground surface and
           // never tilts or turns with the board.
           const e=2.2,sl=quay?0:Math.hypot(tp.slopeX,tp.slopeZ),spd=Math.hypot(sim.vx,sim.vz),gdx=sl>.02?tp.slopeX/sl:(spd>.2?sim.vx/spd:0),gdz=sl>.02?tp.slopeZ/sl:(spd>.2?sim.vz/spd:1);
-          const gAt=(x,z)=>quay?[x*S,pgy,z*S]:[x*S,(C.terrain(x,z).height+.05)*S,z*S];
+          const gAt=(x,z)=>quay?[x*S,quayTerrain(x,z).height*S+.025,z*S]:[x*S,(rawTerrain(x,z).height+.05)*S,z*S];
           const va=toView(gAt(poolX+gdx*e,poolZ+gdz*e)),vb=toView(gAt(poolX-gdx*e,poolZ-gdz*e)),vc=toView(gAt(poolX-gdz*e,poolZ+gdx*e)),vd=toView(gAt(poolX+gdz*e,poolZ-gdx*e));
           let strA=1,strB=1,ang=0,ux=1,uy=0;
           if(va[2]>near&&vb[2]>near&&vc[2]>near&&vd[2]>near){const sa=toScreen(va),sb=toScreen(vb),sc=toScreen(vc),sd=toScreen(vd),ax=sa[0]-sb[0],ay=sa[1]-sb[1],bx=sc[0]-sd[0],by=sc[1]-sd[1],la=Math.hypot(ax,ay)||1,lb=Math.hypot(bx,by)||1;strA=clamp(la/(2*e*S*ppm),.45,1.95);strB=clamp(lb/(2*e*S*ppm),.45,1.95);ang=Math.atan2(ay,ax);ux=ax/la;uy=ay/la;}
@@ -3364,7 +3373,7 @@ function create(G,root,state,{quay=false}={}){
      // Bowl dive arrows: glowing ground chevrons appear only when her angle and path
      // line up with a guide that returns her into the pool; pastel aqua/violet when
      // searching, warm shooting-star gold when aligned.
-     if(dive.target&&dive.alpha>.04){const gd=dive.target,ia=clamp(dive.alpha,0,1),al=clamp((dive.align-.4)/.46,0,1),hot=clamp((dive.align-.62)/.3,0,1)*clamp(1-dive.lat/3.5,0,1),ix=gd.inward[0],iz=gd.inward[2],ox=gd.out[0],oz=gd.out[2],sx=-iz,sz=ix,pts=gd.approach,nP=pts.length;for(let j=0;j<nP;j++){const a=pts[j],wave=.5+.5*Math.sin(now*5.4-j*.85),fade=ia*clamp(.38+.62*(j+1)/nP,0,1)*(.55+.45*wave),px=a[0]*S,py=(C.terrain(a[0],a[2]).height+.08)*S,pz=a[2]*S,len=(1.9+.3*wave)*S,wid=1.18*S,tx=px+ix*len*.55,ty=py,tz=pz+iz*len*.55,blx=px-ix*len*.55+sx*wid,blz=pz-iz*len*.55+sz*wid,brx=px-ix*len*.55-sx*wid,brz=pz-iz*len*.55-sz*wid;if(fade<.03)continue;line([blx,py,blz],[tx,ty,tz],'hsla(275,100%,82%,'+clamp(fade*.24,0,1)+')',(8*fade+3)*scale);line([brx,py,brz],[tx,ty,tz],'hsla(275,100%,82%,'+clamp(fade*.24,0,1)+')',(8*fade+3)*scale);line([blx,py,blz],[tx,ty,tz],'hsla('+(192+68*al)+',100%,82%,'+clamp(fade*.95,0,1)+')',(2.4*fade+.8)*scale);line([brx,py,brz],[tx,ty,tz],'hsla('+(192+68*al)+',100%,82%,'+clamp(fade*.95,0,1)+')',(2.4*fade+.8)*scale);if(hot>.03){const ga=fade*hot;line([blx,py,blz],[tx,ty,tz],'hsla(46,100%,78%,'+clamp(ga*.5,0,1)+')',(6*fade+2)*scale);line([brx,py,brz],[tx,ty,tz],'hsla(46,100%,78%,'+clamp(ga*.5,0,1)+')',(6*fade+2)*scale);line([blx,py,blz],[tx,ty,tz],'hsla(52,100%,92%,'+clamp(ga,0,1)+')',(2*fade+.7)*scale);line([brx,py,brz],[tx,ty,tz],'hsla(52,100%,92%,'+clamp(ga,0,1)+')',(2*fade+.7)*scale);}}const rp=gd.rim,ry=(C.terrain(rp[0],rp[2]).height+.1)*S,rw=2.4*S,ra=clamp(ia*(.4+.6*hot),0,1);line([(rp[0]+sx*rw)*S,ry,(rp[2]+sz*rw)*S],[(rp[0]-sx*rw)*S,ry,(rp[2]-sz*rw)*S],'hsla(190,100%,82%,'+clamp(ra*.55,0,1)+')',3.5*scale);if(hot>.03)line([(rp[0]+sx*rw)*S,ry,(rp[2]+sz*rw)*S],[(rp[0]-sx*rw)*S,ry,(rp[2]-sz*rw)*S],'hsla(48,100%,90%,'+clamp(ia*hot,0,1)+')',2*scale);}
+     if(dive.target&&dive.alpha>.04){const gd=dive.target,ia=clamp(dive.alpha,0,1),al=clamp((dive.align-.4)/.46,0,1),hot=clamp((dive.align-.62)/.3,0,1)*clamp(1-dive.lat/3.5,0,1),ix=gd.inward[0],iz=gd.inward[2],ox=gd.out[0],oz=gd.out[2],sx=-iz,sz=ix,pts=gd.approach,nP=pts.length;for(let j=0;j<nP;j++){const a=pts[j],wave=.5+.5*Math.sin(now*5.4-j*.85),fade=ia*clamp(.38+.62*(j+1)/nP,0,1)*(.55+.45*wave),px=a[0]*S,py=(rawTerrain(a[0],a[2]).height+.08)*S,pz=a[2]*S,len=(1.9+.3*wave)*S,wid=1.18*S,tx=px+ix*len*.55,ty=py,tz=pz+iz*len*.55,blx=px-ix*len*.55+sx*wid,blz=pz-iz*len*.55+sz*wid,brx=px-ix*len*.55-sx*wid,brz=pz-iz*len*.55-sz*wid;if(fade<.03)continue;line([blx,py,blz],[tx,ty,tz],'hsla(275,100%,82%,'+clamp(fade*.24,0,1)+')',(8*fade+3)*scale);line([brx,py,brz],[tx,ty,tz],'hsla(275,100%,82%,'+clamp(fade*.24,0,1)+')',(8*fade+3)*scale);line([blx,py,blz],[tx,ty,tz],'hsla('+(192+68*al)+',100%,82%,'+clamp(fade*.95,0,1)+')',(2.4*fade+.8)*scale);line([brx,py,brz],[tx,ty,tz],'hsla('+(192+68*al)+',100%,82%,'+clamp(fade*.95,0,1)+')',(2.4*fade+.8)*scale);if(hot>.03){const ga=fade*hot;line([blx,py,blz],[tx,ty,tz],'hsla(46,100%,78%,'+clamp(ga*.5,0,1)+')',(6*fade+2)*scale);line([brx,py,brz],[tx,ty,tz],'hsla(46,100%,78%,'+clamp(ga*.5,0,1)+')',(6*fade+2)*scale);line([blx,py,blz],[tx,ty,tz],'hsla(52,100%,92%,'+clamp(ga,0,1)+')',(2*fade+.7)*scale);line([brx,py,brz],[tx,ty,tz],'hsla(52,100%,92%,'+clamp(ga,0,1)+')',(2*fade+.7)*scale);}}const rp=gd.rim,ry=(rawTerrain(rp[0],rp[2]).height+.1)*S,rw=2.4*S,ra=clamp(ia*(.4+.6*hot),0,1);line([(rp[0]+sx*rw)*S,ry,(rp[2]+sz*rw)*S],[(rp[0]-sx*rw)*S,ry,(rp[2]-sz*rw)*S],'hsla(190,100%,82%,'+clamp(ra*.55,0,1)+')',3.5*scale);if(hot>.03)line([(rp[0]+sx*rw)*S,ry,(rp[2]+sz*rw)*S],[(rp[0]-sx*rw)*S,ry,(rp[2]-sz*rw)*S],'hsla(48,100%,90%,'+clamp(ia*hot,0,1)+')',2*scale);}
      // Wall entry arrows (24 Dec 2026): a short line of flashing blue chevrons on the
      // deck at the foot of the magnetic wall. They appear only while the ground latch
      // is ready (the spot to press E, never in the air) and point diagonally toward
@@ -3374,7 +3383,7 @@ function create(G,root,state,{quay=false}={}){
      // 'screen' for a deep blue glow, the blue stroke, a light blue heart and a tip spark.
      const wg=sim.telemetry&&sim.telemetry.wallGuide;
      if(wg){const gx=wg.dx,gz=wg.dz,px=-gz,pz=gx,n=5,step=.70,half=.46,wid=.40,ch=[];
-       for(let j=0;j<n;j++){const cx=wg.x-gx*j*step,cz=wg.z-gz*j*step,py=(quay?0:C.terrain(cx,cz).height+.07)*S;
+       for(let j=0;j<n;j++){const cx=wg.x-gx*j*step,cz=wg.z-gz*j*step,py=(quay?quayTerrain(cx,cz).height+.02/S:rawTerrain(cx,cz).height+.07)*S;
          ch.push({wave:.5+.5*Math.sin(now*7.4-j*1.05),tip:[(cx+gx*half)*S,py,(cz+gz*half)*S],bl:[(cx-gx*half+px*wid)*S,py,(cz-gz*half+pz*wid)*S],br:[(cx-gx*half-px*wid)*S,py,(cz-gz*half-pz*wid)*S]});}
        ctx.globalCompositeOperation='source-over';
        for(const c of ch){const ua=clamp(.36+.26*c.wave,0,1).toFixed(3);for(const b of [c.bl,c.br])line(b,c.tip,'rgba(3,8,38,'+ua+')',(8*c.wave+3.8)*scale);}
@@ -3409,17 +3418,17 @@ function create(G,root,state,{quay=false}={}){
      let input={};for(const k of keys)input[KEYMAP[k]||k]=true;
      if(input.a&&!input.d)lastDir=-1;else if(input.d&&!input.a)lastDir=1;
      input.spinSteer=lastDir;input.overhead=!!(input.shift&&input.f||input.overhead);
-     const terrain=quay?P.flat:parkTerrain;
+     const terrain=quay?quayTerrain:courseTerrain;
      // Small fixed substeps from the original engine plus host collision guard.
      // The quay remains dry, gate-aware and obstacle-aware; never tunnel even during Q.
      let rem=Math.min(dt,.1),events=[];
      while(rem>1e-7){const h=Math.min(1/120,rem),x=sim.x,z=sim.z;
        P.advance(sim,input,h,p,terrain);events.push(...sim.events);
-       if(quay&&!allowed(sim.x*S,sim.z*S)){
+       if((quay||inCoast(x,z)||inCoast(sim.x,sim.z))&&!allowed(sim.x*S,sim.z*S)){
          if(allowed(x*S,sim.z*S)){sim.x=x;sim.vx=0;}else if(allowed(sim.x*S,z*S)){sim.z=z;sim.vz=0;}else{sim.x=x;sim.z=z;sim.vx=sim.vz=0;}
          sim.speed=Math.hypot(sim.vx,sim.vz);sim.forwardSpeed=sim.vx*Math.sin(sim.yaw)+sim.vz*Math.cos(sim.yaw);
          notice='SHORELINE · FIELD BRAKE';noticeUntil=clock+.7;
-       }else if(!quay){
+       }else if(!quay&&!inCoast(x,z)&&!inCoast(sim.x,sim.z)){
          // The Moon Basin hotel bay (z 170..302) opens west into the lobby interior;
          // hotel walls, pillars and furniture are solid colliders in the course terrain.
          // West of the park bound she must stay inside the bay, so its north and south
@@ -3505,7 +3514,7 @@ function create(G,root,state,{quay=false}={}){
      let wantTilt=0,wantRoll=0,tiltK=6;
      if(!quay&&!sim.wall&&!sim.rail){
        if(sim.grounded&&!sim.airborne){
-         const tr=C.terrain(sim.x,sim.z),fSl=Math.sin(sim.yaw)*tr.slopeX+Math.cos(sim.yaw)*tr.slopeZ,sSl=Math.cos(sim.yaw)*tr.slopeX-Math.sin(sim.yaw)*tr.slopeZ,steep=Math.min(1.4,Math.hypot(tr.slopeX,tr.slopeZ));
+         const tr=rawTerrain(sim.x,sim.z),fSl=Math.sin(sim.yaw)*tr.slopeX+Math.cos(sim.yaw)*tr.slopeZ,sSl=Math.cos(sim.yaw)*tr.slopeX-Math.sin(sim.yaw)*tr.slopeZ,steep=Math.min(1.4,Math.hypot(tr.slopeX,tr.slopeZ));
          wantTilt=Math.atan(clamp(fSl,-1.15,1.15));wantRoll=Math.atan(clamp(sSl,-.62,.62));
          tiltK=7+11*steep+6*(sim.driftBlend||0);
        }else{
@@ -3561,11 +3570,11 @@ function create(G,root,state,{quay=false}={}){
    function camera(){
      const x=state.x,z=state.z,y=sim.y*S,m=CAMERA_MOTION,sin=Math.sin(heading),cos=Math.cos(heading),sp=Math.min(sim.speed/40,1),lean=clamp(sim.lean||0,-.65,.65);
      const far=state.mobility?.camera==='far',away=far?2.1:1,high=far?1.85:1,wide=far?1.55:1;
-     const bowl=!quay&&sim.z<C.coreZ0?C.bowlAt(sim.x,sim.z):null,deep=bowl?clamp(bowl.depth/17.25,0,1):0;
+     const bowl=!quay&&!inCoast(sim.x,sim.z)&&sim.z<C.coreZ0?C.bowlAt(sim.x,sim.z):null,deep=bowl?clamp(bowl.depth/17.25,0,1):0;
      const low=!deep?underDeck():null;
      const lead=1.2+m*Math.min(sim.speed/18,1.3),d=5.6+m*sp*1.25+deep*2.8,side=m*lean*1.6,lift=3.35+m*Math.min(sim.speed/38,1)*.5+deep*1.0;
      const ex=x-sin*(d*away)+cos*(side*wide),ez=z-cos*(d*away)-sin*(side*wide);
-     const deck=quay?0:Math.max(0,C.terrain(ex/S,ez/S).height)*S;
+     const deck=quay?quayTerrain(ex/S,ez/S).height*S:Math.max(0,rawTerrain(ex/S,ez/S).height)*S;
      const floorY=deck+1.6+deep*3.4;
      const lowY=low?Math.min(Math.max(y+1.34+m*sp*.22,deck+.9),low.y):0;
      const eye=[ex,low?lowY:Math.max(y+lift*high,floorY),ez],aim=[x+sin*(lead*(far?1.7:1)),low?lowY-.2:y+1.08+deep*.68,z+cos*(lead*(far?1.7:1))];
@@ -3580,9 +3589,9 @@ function create(G,root,state,{quay=false}={}){
    function status(){return {profile,route,sim,notice:clock<noticeUntil?notice:'',params:p,cue:tutNow(),feed:judgeFeed.filter(e=>clock-e.at<e.ttl).map(e=>({id:e.id,tag:e.tag,text:e.text,detail:e.detail,tone:e.tone,at:e.at,ttl:e.ttl,age:clock-e.at,ms:e.ms,wheel:e.wheel})),live:liveNow(),rideTime:state.mobility?.rideTime||0};}
    function attach(actor){if(attached===actor)return;root.children=root.children.filter(n=>n!==actor.root);tilt.children.push(actor.root);attached=actor;pose(actor,0,true);}
    function dispose(){base.visible=false;clearFX();
-     if(attached){tilt.children=tilt.children.filter(n=>n!==attached.root);root.children.push(attached.root);attached.root.p=[state.x,0,state.z];attached.root.r=[0,state.face,0];attached.resetRidePose?.();attached=null;}
+     if(attached){tilt.children=tilt.children.filter(n=>n!==attached.root);root.children.push(attached.root);attached.root.p=[state.x,quay?quayTerrain(state.x/S,state.z/S).height*S:0,state.z];attached.root.r=[0,state.face,0];attached.resetRidePose?.();attached=null;}
      const discard=new Set([base]);root.children=root.children.filter(n=>!discard.has(n));}
-   reset(route,quay?{x:state.x/S,z:state.z/S,y:0,yaw:state.face+Math.PI}:null);
+   reset(route,position|| (quay?{x:state.x/S,z:state.z/S,y:quayTerrain(state.x/S,state.z/S).height,yaw:state.face+Math.PI}:null));
    return {reset,step,pose,camera,status,remember,attach,dispose,quay,paint,guides};
  }
  // Carried board: the selected hoverboard tucked under Fiji's right arm while she
@@ -3600,7 +3609,7 @@ function create(G,root,state,{quay=false}={}){
  // Parked board (25 Dec 2026): the board stays in the world at the spot where she
  // stepped off, the same low board mesh at the same .47 scale, resting on the room
  // floor (the park terrain surface in the Freeride Pier).
- function parkY(room,x,z){if(room!=='freeride'||!C.terrain)return 0;return C.terrain(x/PARK_SCALE,z/PARK_SCALE).height*PARK_SCALE;}
+ function parkY(room,x,z){if(room==='quay')return window.AngelUnified?.height(x,z)??window.AngelLivingShore?.floor(x,z)??0;if(room!=='freeride'||!C.terrain)return 0;return C.terrain(x/PARK_SCALE,z/PARK_SCALE).height*PARK_SCALE;}
  // On-foot park movement: hills and slopes yes, bowls no, inside the park bounds.
  // On-foot park movement: hills and slopes yes, bowls no, inside the park bounds
  // plus the Nacre Heights bay (x ±111, z 304..431) since Angel City build 1

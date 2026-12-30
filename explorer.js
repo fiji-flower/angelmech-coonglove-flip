@@ -13,7 +13,7 @@ window.TuesdayExplorer = (() => {
     let keeper=null, cups=[],receiver=null,pressAt=-Infinity,strikeAt=-Infinity,pressure=false,captureReady=false,captureAt=0,currentFov=null,alleyManual=false,alleyWas=false;
     let recognition=null,eveningMoment=null;let nullo=null,expression="focus",expressionAt=0,cinematic=null,tideAt=-Infinity,tideCamera=false,petAt=-Infinity;
     const PET_TIME=3.4;
-    let last=0,clock=0,eye=null,look=null,rideRoll=null,walkSpeed=0,travel=0,walkPitch=0,drag=null,frame=0,doorTime=null,doorStart=null;
+    let forestHop=-1e6;let last=0,clock=0,eye=null,look=null,rideRoll=null,walkSpeed=0,travel=0,walkPitch=0,drag=null,frame=0,doorTime=null,doorStart=null;
     let skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false},skyPrev=null;
     const reducedQuery=typeof matchMedia==="function"?matchMedia("(prefers-reduced-motion: reduce)"):null;
     const reduced=()=>prefs.motion==="still"||(prefs.motion==="system"&&!!reducedQuery&&reducedQuery.matches);
@@ -169,7 +169,7 @@ window.TuesdayExplorer = (() => {
     // Board states (25 Dec 2026): carried under her right arm, parked in the world,
     // or ridden. A carried board follows her into every room. A parked board stays
     // in its room at the spot she left it.
-    function floorAt(x,z){return state.room==="coonglove"?TuesdayCoast.height(state.cgSurface,x,z):state.room==="freeride"&&Mob?.parkY?Mob.parkY("freeride",x,z):0;}
+    function floorAt(x,z){return state.room==="coonglove"?TuesdayCoast.height(state.cgSurface,x,z):state.room==="freeride"&&Mob?.parkY?Mob.parkY("freeride",x,z):state.room==="quay"?(window.AngelUnified?.height(x,z)??window.AngelLivingShore?.floor(x,z)??0):0;}
     const cgGround=()=>state.room!=="coonglove"||(state.cgSurface||"ground")==="ground";
     function dropCarry(){if(carry){carry.dispose?.();carry=null;}}
     function dropParked(){if(parkedB){parkedB.dispose?.();parkedB=null;}}
@@ -189,7 +189,7 @@ window.TuesdayExplorer = (() => {
     // saved board state, so a reload while riding puts her back on the board at her spot.
     function beginRide(px,pz,pyaw){
       dropCarry();dropParked();clearKeys();skyPrev=null;
-      ride=state.room==="quay"?Mob.create(G,sceneRoot,state,{quay:true}):Mob.create(G,sceneRoot,state);
+      ride=state.room==="quay"&&window.AngelUnified?AngelUnified.createRide(G,sceneRoot,state):state.room==="quay"?Mob.create(G,sceneRoot,state,{quay:true}):Mob.create(G,sceneRoot,state);
       if(state.room==="freeride")ride.reset(state.mobility.route,{x:px/Mob.PARK_SCALE,z:pz/Mob.PARK_SCALE,yaw:pyaw+Math.PI});
       ride.attach(actor);if(actorShadow)actorShadow.visible=false;if(prefs?.audioEnabled)Mob.unlock?.(prefs);focus=null;cinematic=null;eye=null;look=null;render.setRoot(sceneRoot);findNear(true);rideReportAt=0;hooks.ride?.(ride.status());return true;
     }
@@ -239,7 +239,7 @@ window.TuesdayExplorer = (() => {
       plushRoot=G.group(root);buildPlushies();buildAccessories();
       flightRoot=G.group(root);flightRoot.dynamic=true;flightRoot.visible=false;
       if(window.Inhabiting&&s.room==="coonglove"){const at=Inhabiting.boxAt();boxModel=Inhabiting.makeBox(G,root,at.x,at.y,at.z);boxModel.root.r[1]=at.yaw||0;}
-      render.setRoot(root);lastCGSurface=s.cgSurface||"ground";last=0;walkSpeed=0;eye=null;look=null;doorTime=null;focus=null;walkPitch=0;clearKeys();if(!restoreRide())defaultPierRide();
+      render.setRoot(root);lastCGSurface=s.cgSurface||"ground";last=0;forestHop=-1e6;walkSpeed=0;eye=null;look=null;doorTime=null;focus=null;walkPitch=0;clearKeys();if(!restoreRide())defaultPierRide();
       hooks.ride?.(ride?.status()||null);canvas.dataset.friendshipCue="false";canvas.dataset.captureCue="false";canvas.dataset.renderer=render.mode;canvas.dataset.room=s.room;canvas.dataset.cgSurface=s.cgSurface||"ground";findNear(true);resize();frameOnce(0,true);
     }
     function resize(){
@@ -255,12 +255,13 @@ window.TuesdayExplorer = (() => {
         else if(!blockedAt(x,z)){state.x=x;state.z=z;}}
       for(let i=0;i<n;i++){advance(clamp(state.x+dx/n,b[0],b[1]),state.z);advance(state.x,clamp(state.z+dz/n,b[2],b[3]));}
     }
+    function visitCity(){if(state.room==="quay"&&window.AngelUnified?.inCity(state.x,state.z)){const [x,z]=AngelUnified.toLocal(state.x,state.z),p=TuesdayPromenade.planOfRoom(x,z);if(p.Y>=505&&!state.rooms.includes("freeride"))state.rooms.push("freeride");}}
     function walk(dt) {
       if(ride){
         walkSpeed=0;if(blocked||doorTime!==null)return;
         const a=Mob.audio(prefs,active&&!document.hidden),allowed=(x,z)=>{const b=room.bounds;return x>=b[0]&&x<=b[1]&&z>=b[2]&&z<=b[3]&&!blockedAt(x,z);};
         if(a&&prefs.audioEnabled&&(!a.ctx||a.ctx.state!=="running"))a.unlock?.();
-        ride.step(dt,keys,allowed,reduced(),a);if(clock>=rideReportAt){rideReportAt=clock+.12;hooks.ride?.(ride.status());hooks.moved();}return;
+        const bridgeOldX=state.x,bridgeOldZ=state.z;ride.step(dt,keys,allowed,reduced(),a);visitCity();const bridgeCross=window.AngelBridge?.crossing(state,bridgeOldX,bridgeOldZ);if(bridgeCross&&hooks.portal){hooks.portal(bridgeCross);return;}if(clock>=rideReportAt){rideReportAt=clock+.12;hooks.ride?.(ride.status());hooks.moved();}return;
       }
       if(blocked||doorTime!==null){walkSpeed=0;return;}
       let f=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0);
@@ -269,8 +270,9 @@ window.TuesdayExplorer = (() => {
       const length=Math.hypot(f,h)||1;
       f=f/length*dt*2.85+wheel;const strafe=h/length*dt*2.85;
       const sin=Math.sin(state.yaw),cos=Math.cos(state.yaw),dx=-sin*f+cos*strafe,dz=-cos*f-sin*strafe;
-      const slow=state.room==="coonglove"&&state.cgSurface==="pool"?.61:1;
-      const oldX=state.x,oldZ=state.z;const auto=hooks.portal&&window.TuesdayCoast?.autoPortal?.(state,dx,dz);if(auto){hooks.portal(auto);walkSpeed=0;return;}displace(dx*slow,dz*slow);
+      const hopping=state.room==="quay"&&state.z>115&&clock-forestHop<.55;const slow=state.room==="coonglove"&&state.cgSurface==="pool"?.61:hopping?1.19:1;
+      const oldX=state.x,oldZ=state.z;const auto=hooks.portal&&window.TuesdayCoast?.autoPortal?.(state,dx,dz);if(auto){hooks.portal(auto);walkSpeed=0;return;}displace(dx*slow,dz*slow);visitCity();
+      const bridgeCross=window.AngelBridge?.crossing(state,oldX,oldZ);if(bridgeCross&&hooks.portal){hooks.portal(bridgeCross);walkSpeed=0;return;}
       const dist=Math.hypot(state.x-oldX,state.z-oldZ);
       walkSpeed=dt?Math.min(1,dist/(dt*2.5)):0;
       if(dist>.00001){
@@ -381,7 +383,7 @@ window.TuesdayExplorer = (() => {
         if(f==="balcony"){pose[0][1]=Math.max(pose[0][1],fy+.55);if(pose[0][2]>15.6&&state.x<84){pose[0][2]=15.59;pose[0][1]=Math.max(pose[0][1],fy+2.0);}}
         return pose;
       }
-      if(r==="quay"&&state.x>=24)return orbitPitch([state.x+sin*4.7,2.95,state.z+cos*4.7],[state.x-sin*.26,1.15,state.z-cos*.26]);
+      if(r==="quay"&&(state.x>=24||window.AngelUnified?.inCity(state.x,state.z))){const fy=floorAt(state.x,state.z),ex=state.x+sin*4.7,ez=state.z+cos*4.7;return orbitPitch([ex,Math.max(fy+2.95,floorAt(ex,ez)+1.70),ez],[state.x-sin*.26,fy+1.15,state.z-cos*.26]);}
       if(r==="freeride"){const fy=floorAt(state.x,state.z),dist=4.6;return orbitPitch([state.x+sin*dist,fy+2.72,state.z+cos*dist],[state.x-sin*.42,fy+1.12,state.z-cos*.42]);}
       const aim=[state.x-sin*.58,1.26,state.z-cos*.58];
       let dist=window.innerWidth<560?3.82:3.47;
@@ -401,7 +403,7 @@ window.TuesdayExplorer = (() => {
     // reduced motion holds them calm and static. Coastal Alley, the roof and
     // indoor rooms keep the original static moons with no sky effects.
     function updateSkyMood(dt){
-      const still=reduced(),live=!!state&&state.room==="freeride"&&!still;
+      const still=reduced(),live=!!state&&(state.room==="freeride"||state.room==="quay"&&window.AngelUnified?.inCity(state.x,state.z))&&!still;
       skyMood.live=live;
       if(!live){skyMood.energy=0;skyMood.kick=0;skyMood.swirl=0;skyMood.hue=.45;skyMood.grow=1;skyPrev=null;return;}
       let target=.06,pulse=0;
@@ -468,7 +470,7 @@ window.TuesdayExplorer = (() => {
         state.x=doorStart[0]+(3.12-doorStart[0])*smooth;state.z=doorStart[1]+(-4-doorStart[1])*smooth;walkSpeed=step>0&&step<1?.85:0;
         state.yaw=angle(state.yaw,-Math.PI/2,Math.min(1,dt*8));state.face=angle(state.face,-Math.PI/2,dt*10);
       }
-      if(ride){ride.pose(actor,clock,reduced());}else{actor.root.p=[state.x,floorAt(state.x,state.z),state.z];canvas.dataset.cgSurface=state.cgSurface||"ground";canvas.dataset.floorY=String(actor.root.p[1].toFixed(3));actor.root.r[1]=state.face;actor.animate(clock,walkSpeed,reduced(),!!carry);
+      if(ride){ride.pose(actor,clock,reduced());}else{const hopAge=clock-forestHop,hop=state.room==="quay"&&state.z>115&&hopAge>=0&&hopAge<.55?.46*Math.sin(Math.PI*hopAge/.55):0;actor.root.p=[state.x,floorAt(state.x,state.z)+hop,state.z];if(actorShadow)actorShadow.p[1]=.015-hop;canvas.dataset.cgSurface=state.cgSurface||"ground";canvas.dataset.floorY=String(actor.root.p[1].toFixed(3));actor.root.r[1]=state.face;actor.animate(clock,walkSpeed,reduced(),!!carry);
       if(state.room==="coonglove"){
         const wet=state.cgSurface==="pool";actorShadow.visible=!wet;
         actor.swim?.(clock,walkSpeed,reduced(),wet?Math.min(1,-actor.root.p[1]/1.21):0);
@@ -499,7 +501,7 @@ window.TuesdayExplorer = (() => {
       const storm=window.TuesdayExpansion.stormActive(state),wet=window.TuesdayExpansion.wetness(state);
       const skyLive=skyMood.live===true,moonMood=skyLive?skyMood:{energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};
       env.animate?.(clock,reduced(),(state.room==="quay"||state.room==="roof"||state.room==="coonglove")&&storm,wet,moonMood);
-      env.jelly?.(state,clock,reduced(),actor);env.coast?.update(clock,reduced(),state);
+      env.jelly?.(state,clock,reduced(),actor);env.coast?.update(clock,reduced(),state,!ride&&walkSpeed>.05);
       if(env.tideRings){
         // Preserve the one-shot victory framing; only the cabinet-local effect loops.
         const ongoing=state.best===3&&window.TuesdayExpansion.stormActive(state),fresh=Number.isFinite(tideAt)&&clock-tideAt<4.8;
@@ -598,7 +600,7 @@ window.TuesdayExplorer = (() => {
       if(hooks.film){const corners=receiver?.optical?.visible&&cinematic&&[[-.225,.0725],[.225,.0725],[.225,-.0725],[-.225,-.0725]].map(([x,y])=>G.project([15.15+x,.91+y,-6.025],eye,look,canvas.width/canvas.height,fov));hooks.film(corners&&corners.every(Boolean)?corners.map(([x,y])=>[x*canvas.clientWidth,y*canvas.clientHeight]):null);}
       if(hooks.deck){const pt=receiver&&G.project?.([15.02,.998,-5.82],eye,look,canvas.width/canvas.height,fov);hooks.deck(pt?{x:pt[0]*canvas.clientWidth,y:pt[1]*canvas.clientHeight}:null);}
       
-      const coastalView=state.room==="freeride"||state.room==="coonglove"||(state.room==="quay"&&state.x>=24);
+      const coastalView=state.room==="freeride"||state.room==="coonglove"||(state.room==="quay"&&(state.x>=24||window.AngelUnified?.inCity(state.x,state.z)));
       const celestial=window.AngelSky?.update(env,state,eye,skyDt,reduced()),skyMoons=celestial?.moons||[];
       if(celestial)canvas.dataset.skyHour=celestial.h.toFixed(3);
       const rainbow=(outside||state.room==="coonglove")&&!storm?(window.AngelSky?.rainbowAmount(state,reduced())||0):0;
@@ -613,7 +615,7 @@ window.TuesdayExplorer = (() => {
       }
       canvas.dataset.skyGrow=(skyLive?skyMood.grow:1).toFixed(3);
       render.draw(eye,look,{fov,roll,coast:coastalView,exterior:outside||state.room==="coonglove",storm:(outside||state.room==="coonglove")&&storm,rainbow,time:reduced()?0:clock,
-        fog:outside||state.room==="coonglove"?"#a47dae":"#614760",density:outside||state.room==="coonglove"?.006:.018,mood:skyLive?skyMood:moonMood,moons:skyMoons,celestial});
+        fog:outside||state.room==="coonglove"?"#a47dae":"#614760",density:outside||state.room==="coonglove"?.006:.018,mood:skyLive?skyMood:moonMood,moons:skyMoons,celestial,lux:window.AngelLux?.sample(celestial),bow:window.AngelLux?[AngelLux.defaults.outerBow,AngelLux.defaults.prismRays]:undefined});
       copyBedroomPreview();
       // Chromatic ride wake: 2D layer over the world canvas, aligned with the same camera.
       if(trailCanvas){
@@ -630,7 +632,7 @@ window.TuesdayExplorer = (() => {
       // chase camera so the big plane can be hit-tested while the rider stands
       // under the Signalwave billboards.
       if(hooks.echoHolo&&window.EchoHolo){
-        hooks.echoHolo(state.room==="freeride"?{eye,aim:look,aspect:canvas.width/canvas.height,fov,roll,w:canvas.clientWidth,h:canvas.clientHeight}:null);
+        hooks.echoHolo(state.room==="quay"&&window.AngelUnified?.inCity(state.x,state.z)?{eye:AngelUnified.localPoint(eye),aim:AngelUnified.localPoint(look),aspect:canvas.width/canvas.height,fov,roll,w:canvas.clientWidth,h:canvas.clientHeight}:state.room==="freeride"?{eye,aim:look,aspect:canvas.width/canvas.height,fov,roll,w:canvas.clientWidth,h:canvas.clientHeight}:null);
       }
     }
     const visit=window.TuesdayCoast?.garden?.companion();
@@ -705,7 +707,7 @@ window.TuesdayExplorer = (() => {
     const observer=new ResizeObserver(()=>{resize();if(active&&state&&blocked)frameOnce(0,true);});observer.observe(canvas);
     frame=requestAnimationFrame(tick);
     return {keeperStart(done=false){keeper?.start(clock,done);},keeperCue(v){keeper?.cue(v);},keeperAge(){return keeper?.age(clock)??20;},setRoom,preferences(p){prefs=p;resize();},setActive(v){if(!v){keeper?.clear();Mob?.silence();if(eveningMoment)releaseSnuggle(false);eveningMoment=null;actor?.clearEvening?.();canvas.dataset.eveningMoment="";canvas.dataset.eveningSnuggle="";}active=v;last=0;clearKeys();},setBlocked(v){blocked=v;if(v)Mob?.silence();clearKeys();},
-      key(k,down){if(down&&active&&!blocked){if(ride&&!keys.has(k)){ride.remember(k);if(prefs.audioEnabled)Mob.audio(prefs,true)?.unlock();}keys.add(k);}else keys.delete(k);},
+      key(k,down){if(down&&active&&!blocked){if(!ride&&k===" "&&state?.room==="quay"&&state.z>115&&!keys.has(k)&&clock-forestHop>.57)forestHop=clock;if(ride&&!keys.has(k)){ride.remember(k);if(prefs.audioEnabled)Mob.audio(prefs,true)?.unlock();}keys.add(k);}else keys.delete(k);},
       isRiding(){return !!ride;},isCarrying(){return !!carry;},rideStatus(){return ride?.status()||null;},
       startQuayRide(){return mountBoard();},endQuayRide(){return stepOffBoard();},parkRide,mountBoard,stepOffBoard,pickUpWallBoard,pickUpParked,parkCarried,nearParked,syncBoard,rideStopReady,refreshPlushies,bedroomPreviewStart,bedroomPreview,bedroomPreviewEnd,treasureGesture,keepsakeBox(open,target){
         if(open){

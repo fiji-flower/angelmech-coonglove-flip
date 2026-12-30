@@ -30,7 +30,7 @@ window.TuesdayMemory = (() => {
     s.cup=Object.hasOwn(D.ritual,raw.cup)?raw.cup:"";s.reading=Object.hasOwn(D.readings,raw.reading)?raw.reading:"";
     s.note=typeof raw.note==="string"?raw.note.slice(0,1600):"";
     if(["photo","gesture","cabinet"].every(k=>s.entries.includes(k))&&!s.entries.includes("resonance"))s.entries.push("resonance");
-    if(window.Jelly)Jelly.init(s,raw);const restored=window.TuesdayExpansion.restore(s,raw);if(window.Inhabiting)restored.inhabiting=Inhabiting.clean(restored,raw.inhabiting);return window.TuesdayMobility?TuesdayMobility.init(restored,raw):restored;
+    if(window.Jelly)Jelly.init(s,raw);const restored=window.TuesdayExpansion.restore(s,raw);if(window.Inhabiting)restored.inhabiting=Inhabiting.clean(restored,raw.inhabiting);const out=window.TuesdayMobility?TuesdayMobility.init(restored,raw):restored;return window.AngelUnified?AngelUnified.migrate(out):out;
   }
   function readCard(){
     // Preview helper: ?cgPreview=1&evening=1&plushies=1 starts in the bedroom with every

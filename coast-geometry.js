@@ -75,7 +75,7 @@ window.TuesdayCoast=(()=>{
   const rect=(a,b,c,d)=>[58+a,58+b,13.71+c,13.71+d];
   const contains=(x,z,r)=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3];
   const insidePoly=(x,z,poly)=>{let b=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [a,c]=poly[i],[d,e]=poly[j];if((c>z)!=(e>z)&&x<(d-a)*(z-c)/(e-c)+a)b=!b;}return b;};
-  const dry=(x,z)=>contains(x,z,legacy)||decks.some(r=>contains(x,z,r))||insidePoly(x,z,shore);
+  const dry=(x,z)=>!!window.AngelBridge?.contains(x,z)||contains(x,z,legacy)||decks.some(r=>contains(x,z,r))||insidePoly(x,z,shore)||!!window.AngelGulf?.contains(x,z)||!!window.AngelLivingShore?.contains(x,z);
   const tankSpecs=[
     {x:4.7,z:2.05,w:1.4,d:1.5,kind:"reef",title:"FIFI\nTHE ONE THAT GOT AWAY",tone:"#82c9bf"},
     {x:4.7,z:3.75,w:1.4,d:1.5,kind:"jelly",title:"MOON JELLY",tone:"#a6a2e9"},
@@ -95,7 +95,8 @@ window.TuesdayCoast=(()=>{
   const circles=[{x:66.4,z:19.36,r:.8},{x:68,z:29.71,r:2.5}];
   const exteriorProps=[[54.72,55.03,23.94,24.1],[58.65,59.67,11.0,12.0],[62.3,63.5,9.9,11.1],[73.9,74.85,9.0,10.0],[55.7,56.7,29.05,30.05],[57.2,58.3,34.3,35.4]];
   const inExpanded=(x,z)=>{
-    if(x<25.10||!dry(x,z))return false;
+    if(window.AngelBridge?.walkable(x,z))return !window.AngelLastShore?.blocked(x,z);if(window.AngelBridge?.contains(x,z)&&!window.AngelLivingShore?.contains(x,z))return false;
+    if(x<25.10||!dry(x,z)||window.AngelGulf?.blocked(x,z)||window.AngelLivingShore?.blocked(x,z))return false;
     // Do not slip through the two retained rail wings.
     if(x>25.48&&x<26.30&&(z<12.063||z>15.357))return false;
     if(contains(x,z,[shell[0]-.26,shell[1]+.26,shell[2]-.26,shell[3]+.26]))return false;
@@ -1084,11 +1085,12 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
   }
   function make(G,parent,inside=false){
     const group=G.group(parent);group.dynamic=true;
-    buildDeck(G,group);buildLand(G,group);
+    buildDeck(G,group);buildLand(G,group);const gulf=window.AngelGulf?.build(G,group),livingShore=window.AngelLivingShore?.build(G,group);
+    window.AngelBridge?.build(G,group);
     const shop=G.group(group);shop.dynamic=true;const b=building(G,shop,inside);
     let meltMix=0,lastMeltT=null,previewLayout=null,cutaway=false;
     const stormNow=s=>{try{return !!(s&&Array.isArray(s.items)&&window.TuesdayExpansion?.stormActive?.(s));}catch{return false;}};
-    return {stormGlass:b.melt,previewBedroom(rows,cut=false){previewLayout=rows;cutaway=cut;},update(t,still,s){const placed=s.coonglove?.firstVisitComplete,settle=placed?(still?1:Math.min(1,(performance.now()-(window.Jelly?.arrival||-5000))/1250)):0;
+    return {stormGlass:b.melt,previewBedroom(rows,cut=false){previewLayout=rows;cutaway=cut;},update(t,still,s,walking=false){gulf?.update(t,still,s);livingShore?.update(t,still,s,walking);const placed=s.coonglove?.firstVisitComplete,settle=placed?(still?1:Math.min(1,(performance.now()-(window.Jelly?.arrival||-5000))/1250)):0;
       b.cup.r[2]=.21*(1-settle);b.cup.p[0]=12.4+.27*settle;
       group.visible=true;shop.visible=true;group.panelLight.opacity=still?1:(window.Jelly?.cue==="echo"||s.cg001?.stage==="light")?.66+.33*Math.sin(5*t):.78;
       for(const {n,kind,x,y,z,i} of b.live){n.r[1]=still?0:t*(kind==="octopus"?.24:.39)+i;n.p=[x+(still?0:Math.sin(t*.8+i)*.075),y+(still?0:Math.sin(t*1.15+i)*.07),z];}
