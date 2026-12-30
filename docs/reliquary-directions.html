@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AM–INV01 · The Nacre Reliquary — portrait treatment review</title>
+<style>
+  :root { color-scheme: dark; --bg:#061418; --panel:#0b2227; --line:rgba(192,224,222,.16); --line2:rgba(222,240,237,.32); --text:#edf4f1; --muted:#a6bfbc; --pearl:#f4e9df; --mint:#bfe9df; --pink:#e8c2d5; --violet:#cbbce6; --mono:Consolas,"Cascadia Mono","Courier New",monospace; --sans:"Segoe UI",system-ui,sans-serif; --serif:Georgia,"Times New Roman",serif; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; color:var(--text); font:15px/1.6 var(--sans); background:radial-gradient(ellipse at 16% 0%,rgba(130,188,184,.12),transparent 42%),linear-gradient(158deg,#0b2227 0%,#07161a 68%,#051216 100%); }
+  main { width:min(1080px,92vw); margin:0 auto; padding:42px 0 64px; }
+  header { border-bottom:1px solid var(--line); padding-bottom:22px; margin-bottom:22px; }
+  .eyebrow { margin:0; color:var(--mint); font:600 10px/1.6 var(--mono); letter-spacing:.2em; text-transform:uppercase; }
+  h1 { margin:6px 0 8px; color:var(--pearl); font:400 clamp(30px,4.4vw,50px)/1.05 var(--serif); letter-spacing:-.02em; }
+  header p { margin:0; max-width:66ch; color:var(--muted); }
+  .tabs { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0 18px; }
+  .tabs button { appearance:none; padding:9px 13px; border:1px solid var(--line2); border-radius:2px; background:rgba(15,38,42,.62); color:var(--text); font:600 11px/1.3 var(--mono); letter-spacing:.07em; cursor:pointer; text-align:left; }
+  .tabs button:hover, .tabs button:focus-visible { border-color:rgba(232,244,242,.64); background:rgba(27,56,60,.85); outline:2px solid var(--mint); outline-offset:2px; }
+  .tabs button[aria-pressed="true"] { background:linear-gradient(100deg,rgba(244,233,223,.96),rgba(191,233,223,.94)); border-color:transparent; color:#082024; }
+  .direction { border:1px solid var(--line); border-radius:2px; background:rgba(8,27,31,.5); padding:clamp(16px,2.4vw,26px); }
+  .direction[hidden] { display:none; }
+  .direction-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px 16px; margin-bottom:6px; }
+  .direction h2 { margin:0; color:var(--pearl); font:400 clamp(22px,2.8vw,30px)/1.1 var(--serif); }
+  .locked { color:var(--mint); font:600 9px/1.4 var(--mono); letter-spacing:.18em; text-transform:uppercase; border:1px solid var(--line2); padding:4px 7px; }
+  .direction > p { margin:4px 0 18px; max-width:72ch; color:var(--muted); }
+  .note { margin:16px 0 0; color:var(--muted); font:11px/1.55 var(--mono); }
+  .shelf-title { display:flex; justify-content:space-between; gap:12px; align-items:baseline; margin:0 0 8px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  .shelf-title b { font:600 10px/1.4 var(--mono); letter-spacing:.18em; text-transform:uppercase; color:var(--pearl); }
+  .shelf-title span { font:9px/1.4 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:#7e9a99; }
+
+  /* A — Quiet Cabinet */
+  .dir-a .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+  .dir-a .card { border:1px solid var(--line); background:rgba(9,28,32,.86); padding:10px; }
+  .dir-a .card figure { margin:0; aspect-ratio:1/1; display:grid; place-items:center; background:radial-gradient(ellipse at 50% 44%,rgba(132,190,187,.14),transparent 62%); }
+  .dir-a .card img { width:88%; height:88%; object-fit:contain; }
+  .dir-a .card b { display:block; margin-top:7px; font:500 14px/1.25 var(--sans); color:var(--pearl); }
+  .dir-a .card small { display:block; margin-top:3px; font:10px/1.4 var(--mono); color:#7e9a99; }
+
+  /* B — Nacre Vitrine */
+  .dir-b .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+  .dir-b .card { position:relative; overflow:hidden; border:1px solid var(--line); border-radius:2px; background:linear-gradient(165deg,rgba(20,45,49,.72),rgba(7,22,26,.92)); transition:border-color .18s, box-shadow .18s, transform .18s; }
+  .dir-b .card:hover, .dir-b .card:focus-within, .dir-b .card.selected { border-color:rgba(228,242,239,.46); background:linear-gradient(165deg,rgba(27,56,60,.86),rgba(9,27,31,.96)); box-shadow:inset 0 0 0 1px rgba(244,233,223,.12),0 0 22px rgba(170,220,217,.13); transform:translateY(-1px); }
+  .dir-b .card::after { content:""; position:absolute; inset:0; pointer-events:none; padding:1px; opacity:0; background:linear-gradient(125deg,rgba(232,194,213,.78),rgba(191,233,223,.78) 36%,rgba(203,188,230,.78) 68%,rgba(244,233,223,.82)); -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); mask-composite:exclude; transition:opacity .18s; }
+  .dir-b .card:hover::after, .dir-b .card:focus-within::after, .dir-b .card.selected::after { opacity:.9; }
+  .dir-b .frame { position:relative; aspect-ratio:1/1; display:grid; place-items:center; overflow:hidden; border-bottom:1px solid var(--line); background:radial-gradient(ellipse at 50% 42%,rgba(132,190,187,.18),transparent 58%),linear-gradient(165deg,rgba(22,49,53,.72),rgba(7,22,26,.9)); }
+  .dir-b .frame img { width:92%; height:92%; object-fit:contain; filter:drop-shadow(0 8px 10px rgba(0,10,12,.32)); }
+  .dir-b .badge { position:absolute; top:7px; right:7px; padding:4px 6px; border:1px solid var(--line2); border-radius:1px; background:rgba(5,18,21,.76); color:var(--mint); font:600 8px/1 var(--mono); letter-spacing:.12em; text-transform:uppercase; }
+  .dir-b .badge.home { color:#f0d6c6; border-color:rgba(235,205,190,.34); }
+  .dir-b .copy { padding:10px 11px 11px; }
+  .dir-b .copy strong { display:block; font:500 15px/1.2 var(--sans); color:var(--pearl); }
+  .dir-b .copy small { display:block; margin-top:3px; font:9px/1.35 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:#7e9a99; }
+  .dir-b .copy em { display:flex; gap:5px; align-items:center; margin-top:4px; font:10px/1.4 var(--mono); font-style:normal; color:var(--muted); }
+  .dir-b .copy em::before { content:""; width:4px; height:4px; border-radius:50%; background:currentColor; opacity:.72; }
+  .dir-b .copy em.home { color:#e7cdbd; }
+  .dir-b .inspect-mock { display:grid; grid-template-columns:1.1fr .9fr; gap:16px; margin-top:18px; padding-top:16px; border-top:1px solid var(--line); }
+  .dir-b .stage { aspect-ratio:1.18/1; display:grid; place-items:center; border:1px solid var(--line2); background:radial-gradient(ellipse at 50% 62%,rgba(143,192,188,.24),rgba(36,68,72,.36) 28%,rgba(9,27,31,.9) 62%,#061418 100%); }
+  .dir-b .stage img { width:74%; height:82%; object-fit:contain; filter:drop-shadow(0 10px 12px rgba(0,10,12,.42)); }
+  .dir-b .dossier { padding-left:16px; border-left:1px solid var(--line); }
+  .dir-b .dossier .micro { color:var(--mint); font:600 9px/1.6 var(--mono); letter-spacing:.18em; text-transform:uppercase; }
+  .dir-b .dossier h3 { margin:5px 0 8px; color:var(--pearl); font:400 27px/1.05 var(--serif); }
+  .dir-b .dossier dl { display:grid; grid-template-columns:auto 1fr; margin:10px 0 0; border-top:1px solid var(--line); }
+  .dir-b .dossier dt, .dir-b .dossier dd { margin:0; padding:6px 0; border-bottom:1px solid var(--line); font:10px/1.5 var(--mono); }
+  .dir-b .dossier dt { padding-right:12px; color:#7e9a99; letter-spacing:.12em; text-transform:uppercase; }
+  .dir-b .dossier dd { color:#d7e5e2; }
+
+  /* C — Specimen Plate */
+  .dir-c .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; border-top:1px solid var(--line); border-left:1px solid var(--line); }
+  .dir-c .card { position:relative; padding:12px 12px 14px; border-right:1px solid var(--line); border-bottom:1px solid var(--line); background:linear-gradient(170deg,rgba(11,34,39,.45),rgba(5,18,22,.3)); }
+  .dir-c .num { position:absolute; top:10px; left:11px; color:#7e9a99; font:600 9px/1.4 var(--mono); letter-spacing:.14em; }
+  .dir-c figure { margin:0; aspect-ratio:1/1; display:grid; place-items:center; }
+  .dir-c img { width:82%; height:82%; object-fit:contain; opacity:.94; }
+  .dir-c .rule { height:1px; margin:4px 0 7px; background:var(--line); }
+  .dir-c b { display:block; font:400 17px/1.1 var(--serif); color:var(--pearl); }
+  .dir-c small { display:block; margin-top:3px; font:italic 11px/1.4 var(--serif); color:var(--muted); }
+  .dir-c .place { display:block; margin-top:7px; font:8px/1.4 var(--mono); letter-spacing:.16em; text-transform:uppercase; color:#e7cdbd; }
+
+  .decision { margin-top:22px; padding:20px 22px; border:1px solid var(--line2); border-radius:2px; background:linear-gradient(140deg,rgba(18,45,49,.72),rgba(6,21,25,.84)); }
+  .decision h2 { margin:0 0 8px; color:var(--pearl); font:400 25px/1.15 var(--serif); }
+  .decision p { margin:6px 0; color:var(--muted); max-width:82ch; }
+  .decision b { color:var(--pearl); font-weight:600; }
+  @media (max-width:760px) { .dir-a .grid, .dir-b .grid, .dir-c .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .dir-b .inspect-mock { grid-template-columns:1fr; } .dir-b .dossier { padding:14px 0 0; border-left:0; border-top:1px solid var(--line); } }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">AM–INV01 · The Nacre Reliquary · Portrait treatment review</p>
+    <h1>Three directions for Fiji’s treasures</h1>
+    <p>Every direction uses the same studio portraits rendered from the real 3D models. Open each direction to compare the same four specimens before the final icon treatment.</p>
+  </header>
+
+  <div class="tabs" role="group" aria-label="Choose a visual direction">
+    <button type="button" data-dir="a" aria-pressed="false" aria-controls="dir-a">A · Quiet Cabinet</button>
+    <button type="button" data-dir="b" aria-pressed="true" aria-controls="dir-b">B · Nacre Vitrine · locked</button>
+    <button type="button" data-dir="c" aria-pressed="false" aria-controls="dir-c">C · Specimen Plate</button>
+  </div>
+
+  <section class="direction dir-a" id="dir-a" hidden>
+    <div class="direction-head"><h2>Direction A — Quiet Cabinet</h2><span class="locked">Not locked</span></div>
+    <p>Flat petroleum tiles with the object floating in a clear frame, a hairline border and a small plain caption. This is the quietest option, but carried and at-home plushies depend on the section heading alone, and selected tiles barely answer the keyboard.</p>
+    <div class="grid">
+      <article class="card"><figure><img src="../assets/ui/reliquary/plush-mallowbite.png" alt="Mallowbite studio portrait"></figure><b>Mallowbite</b><small>on the bed</small></article>
+      <article class="card"><figure><img src="../assets/ui/reliquary/plush-dizzi.png" alt="Dizzi studio portrait"></figure><b>Dizzi</b><small>in pocket</small></article>
+      <article class="card"><figure><img src="../assets/ui/reliquary/charm.png" alt="Moté Mini Charm studio portrait"></figure><b>Moté Mini Charm</b><small>in pocket</small></article>
+      <article class="card"><figure><img src="../assets/ui/reliquary/meridian-crystal.png" alt="Meridian crystal studio portrait"></figure><b>Meridian Crystal</b><small>in pocket</small></article>
+    </div>
+    <p class="note">Best for: maximum calm. Trade-off: weak home / carried distinction and almost no selection feedback.</p>
+  </section>
+
+  <section class="direction dir-b" id="dir-b">
+    <div class="direction-head"><h2>Direction B — Nacre Vitrine</h2><span class="locked">Locked for AM–INV01</span></div>
+    <p>Transparent specimen portraits on a soft petroleum bloom, a hairline frame, and one quiet badge for Home, Carried or Held. The pearlescent chromatic rim appears only on hover, keyboard focus or the selected treasure; unfocused cards stay calm. Inspection pairs the single live turntable with a serif specimen dossier and acquisition history.</p>
+    <div class="shelf-title"><b>Displayed in Fiji’s home</b><span>At Coonglove &amp; Glass · not carried</span></div>
+    <div class="grid">
+      <article class="card selected"><div class="frame"><img src="../assets/ui/reliquary/plush-mallowbite.png" alt="Mallowbite studio portrait"><span class="badge home">Home</span></div><div class="copy"><strong>Mallowbite</strong><small>Ghost Claw specimen</small><em class="home">Displayed · On the bed</em></div></article>
+      <article class="card"><div class="frame"><img src="../assets/ui/reliquary/plush-dizzi.png" alt="Dizzi studio portrait"><span class="badge home">Home</span></div><div class="copy"><strong>Dizzi</strong><small>Ghost Claw specimen</small><em class="home">Displayed · On the bed</em></div></article>
+      <article class="card"><div class="frame"><img src="../assets/ui/reliquary/plush-trash-angel.png" alt="Trash Angel studio portrait"><span class="badge home">Home</span></div><div class="copy"><strong>Trash Angel</strong><small>Ghost Claw specimen</small><em class="home">Displayed · On the shelf</em></div></article>
+      <article class="card"><div class="frame"><img src="../assets/ui/reliquary/plush-halo-fang.png" alt="Halo Fang studio portrait"><span class="badge home">Home</span></div><div class="copy"><strong>Halo Fang</strong><small>Ghost Claw specimen</small><em class="home">Displayed · Bedroom floor</em></div></article>
+    </div>
+    <div class="inspect-mock" aria-label="Inspection layout preview">
+      <div class="stage"><img src="../assets/ui/reliquary/plush-mallowbite.png" alt="Mallowbite in the inspection stage"></div>
+      <div class="dossier">
+        <span class="micro">Specimen 01 / 05 · Ghost Claw</span>
+        <h3>Mallowbite</h3>
+        <dl><dt>Location</dt><dd>Fiji’s home · On the bed</dd><dt>Customization</dt><dd>Original atelier finish</dd><dt>History</dt><dd>Won from the Ghost Claw machine</dd></dl>
+      </div>
+    </div>
+    <p class="note">Best for: quiet cards, legible home / carried status, and one clear point of chromatic resonance on selection.</p>
+  </section>
+
+  <section class="direction dir-c" id="dir-c" hidden>
+    <div class="direction-head"><h2>Direction C — Specimen Plate</h2><span class="locked">Not locked</span></div>
+    <p>A museum catalogue plate: ruled grid, catalogue number, larger serif name and italic placement line. It gives the collection a strong editorial voice, but the rules and numeral compete with the object and slow scanning in a compact inventory.</p>
+    <div class="grid">
+      <article class="card"><span class="num">01</span><figure><img src="../assets/ui/reliquary/plush-mallowbite.png" alt="Mallowbite studio portrait"></figure><div class="rule"></div><b>Mallowbite</b><small>Lucid Nursery</small><span class="place">On the bed</span></article>
+      <article class="card"><span class="num">02</span><figure><img src="../assets/ui/reliquary/plush-dizzi.png" alt="Dizzi studio portrait"></figure><div class="rule"></div><b>Dizzi</b><small>Digital Daydream</small><span class="place">In pocket</span></article>
+      <article class="card"><span class="num">03</span><figure><img src="../assets/ui/reliquary/charm.png" alt="Moté Mini Charm studio portrait"></figure><div class="rule"></div><b>Moté Mini Charm</b><small>Pocket ghost</small><span class="place">In pocket</span></article>
+      <article class="card"><span class="num">04</span><figure><img src="../assets/ui/reliquary/meridian-crystal.png" alt="Meridian crystal studio portrait"></figure><div class="rule"></div><b>Meridian Crystal</b><small>Jelly Ghost gift</small><span class="place">In pocket</span></article>
+    </div>
+    <p class="note">Best for: editorial character. Trade-off: denser rules and serif captions compete with the object in a grid.</p>
+  </section>
+
+  <section class="decision" aria-labelledby="decision-title">
+    <h2 id="decision-title">Locked treatment — Direction B, Nacre Vitrine</h2>
+    <p><b>Why B:</b> the portrait stays the focus, while one small badge and the two inventory sections keep “displayed in Fiji’s home” distinct from “carried with Fiji”. Chromatic resonance is reserved for hover, focus and the selected treasure. Portraits are static assets generated from the real models, so no inventory slot runs a live renderer.</p>
+    <p><b>Implemented in:</b> <code>disc.css</code>, <code>interface.js</code>, <code>reliquary.js</code> and <code>assets/ui/reliquary/</code>. Saved Atelier recipes draw their patterns, finishes, halo, bow, ears, fangs, claws, chain and sigil in the portrait and inspection model once and are cached.</p>
+  </section>
+</main>
+<script>
+  const tabs = [...document.querySelectorAll(".tabs button")];
+  function show(dir) {
+    for (const b of tabs) { const on = b.dataset.dir === dir; b.setAttribute("aria-pressed", String(on)); document.getElementById("dir-" + b.dataset.dir).hidden = !on; }
+  }
+  for (const b of tabs) b.addEventListener("click", () => show(b.dataset.dir));
+</script>
+</body>
+</html>

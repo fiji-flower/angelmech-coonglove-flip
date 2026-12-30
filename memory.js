@@ -22,6 +22,10 @@ window.TuesdayMemory = (() => {
     s.yaw=finite(raw.yaw,0)%(2*Math.PI);s.face=finite(raw.face,s.yaw)%(2*Math.PI);
     s.entries=[...new Set(["arrival",...unique(raw.entries,D.entries)])];s.rosewaterRecognition=raw.rosewaterRecognition===true&&s.entries.includes("rosewater");s.evening=cleanEvening(raw.evening);if(!s.entries.includes("rosewater"))s.evening=cleanEvening();
     s.items=[...new Set(["keepsake",...unique(raw.items,D.items)])];s.plushies=window.TuesdayCoast?.plushies?.read?.(raw.plushies,s)||{};s.rooms=[...new Set(["quay",s.room,...unique(raw.rooms,D.rooms)])];
+    // AM–INV01: keep acquisition dates and explicit plushie recipes when a save has them.
+    // Older cards simply have no acquired map and fall back to where each relic came from.
+    if(raw.acquired&&typeof raw.acquired==="object"){s.acquired={};for(const id of s.items){const rec=raw.acquired[id];if(rec&&typeof rec==="object"&&typeof rec.at==="number"&&Number.isFinite(rec.at))s.acquired[id]={at:Math.min(Date.now(),Math.max(0,rec.at)),source:typeof rec.source==="string"?rec.source.slice(0,120):""};}}
+    if(raw.plushieCustom&&typeof raw.plushieCustom==="object"&&!Array.isArray(raw.plushieCustom)){s.plushieCustom={};for(const id of Object.keys(D.plushies||{})){const v=raw.plushieCustom[id];if(v&&typeof v==="object"&&!Array.isArray(v)){try{const copy=JSON.parse(JSON.stringify(v));if(JSON.stringify(copy).length<=8000)s.plushieCustom[id]=copy;}catch(e){}}}}
     s.credits=clamp(Math.round(finite(raw.credits,127)),0,99999);s.best=clamp(Math.round(finite(raw.best,0)),0,3);
     s.cup=Object.hasOwn(D.ritual,raw.cup)?raw.cup:"";s.reading=Object.hasOwn(D.readings,raw.reading)?raw.reading:"";
     s.note=typeof raw.note==="string"?raw.note.slice(0,1600):"";
@@ -33,7 +37,17 @@ window.TuesdayMemory = (() => {
     // claw-machine plushie already owned and placed on the bed, next to the plushie row.
     if(plushPreview){
       const ids=Object.keys(D.plushies||{});
-      return restore({...fresh(),room:"coonglove",cgSurface:"residence",x:73.10,z:19.69,yaw:Math.PI,face:Math.PI,rooms:["quay","coonglove","freeride"],entries:["arrival","rosewater"],items:["keepsake",...ids],plushies:Object.fromEntries(ids.map(id=>[id,{spot:"bed"}])),evening:{moments:["bed"],closed:false}});
+      // Preview-only saved recipes: custom halo + bow + antennae on Dizzi, plus
+      // every pattern, finish, ear style, sigil, fang, claw and chain option.
+      const demo={
+        plushMallowbite:{name:"Preview · Ribbon Bloom",settings:{pattern:"leopard",fabricFinish:"vinyl",halo:true,haloColor:"pink",bow:true,earStyle:"fin",earWide:1.35,earTip:1.3,fangs:true,chain:true,sigil:true,sigilStyle:"thorn",sigilRegion:"chest",sigilScale:.9}},
+        plushDizzi:{name:"Preview · Custom Halo",settings:{pattern:"stars",fabricFinish:"nacre",overlayFinish:"holo",overlayPower:.38,materialPower:.9,halo:true,haloColor:"custom",haloCustom:"#8ff0ff",haloScale:1.15,haloBlend:.85,bow:true,earStyle:"antenna",earWide:1.35,earTip:1.2,fangs:true,claws:true,chain:true,sigil:true,sigilStyle:"butterfly",sigilRegion:"wrap",sigilScale:1.15,sigilBranch:.4,threadFinish:"living"}},
+        plushTrashAngel:{name:"Preview · Signal Lace",settings:{pattern:"stickers",fabricFinish:"original",bow:true,earStyle:"ribbon",earWide:1.25,flop:.85,asym:.2,fangs:true,claws:true,chain:true,sigil:true,sigilStyle:"signal",sigilRegion:"wrap",sigilScale:1.1,threadFinish:"spectral"}},
+        plushHaloFang:{name:"Preview · Chrome Seraph",settings:{pattern:"leopard",fabricFinish:"holo",materialPower:.85,bow:true,earStyle:"horn",earWide:1.1,fangs:true,chain:true,metalFinish:"chrome",sigil:true,sigilStyle:"seraphic",sigilRegion:"forehead",sigilScale:.9,threadFinish:"metallic"}},
+        plushDuck:{name:"Preview · CRT Mycelium",settings:{pattern:"spots",fabricFinish:"crt",halo:true,haloColor:"gold",haloScale:1.1,bow:true,earStyle:"antenna",earWide:1.2,fangs:true,claws:true,chain:true,sigil:true,sigilStyle:"mycelium",sigilRegion:"chest",sigilScale:.95}}
+      };
+      const plushieCustom=Object.fromEntries(ids.filter(id=>demo[id]).map(id=>[id,demo[id]]));
+      return restore({...fresh(),room:"coonglove",cgSurface:"residence",x:73.10,z:19.69,yaw:Math.PI,face:Math.PI,cg001:{stage:"complete"},rooms:["quay","coonglove","freeride"],entries:["arrival","rosewater"],items:["keepsake",...ids],plushies:Object.fromEntries(ids.map(id=>[id,{spot:"bed"}])),plushieCustom,evening:{moments:["bed"],closed:false}});
     }
     const current=restore(get(card));if(current)return current;
     if(preview)return null;const old=get(oldCard);if(!old||old.started!==true)return null;

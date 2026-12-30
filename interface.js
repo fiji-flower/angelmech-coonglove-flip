@@ -2,7 +2,7 @@
    cameras and collision. Only plain story data goes into the memory card. */
 (() => {
   "use strict";
-  const E=window.TuesdayExpansion,D=window.TuesdayDisc,Memory=window.TuesdayMemory,S=window.TuesdaySound,Chart=window.TuesdayChart,Mob=window.TuesdayMobility;
+  const E=window.TuesdayExpansion,D=window.TuesdayDisc,Memory=window.TuesdayMemory,S=window.TuesdaySound,Chart=window.TuesdayChart,Mob=window.TuesdayMobility,Reliquary=window.TuesdayReliquary;
   const $=id=>document.getElementById(id),frame=$("frame"),world=$("world"),panel=$("panel"),body=$("panel-body");
   let state=Memory.fresh(),card=Memory.readCard(),prefs=Memory.readPrefs(),inGame=false,explorer=null,soundOn=false,storeFailed=false;
   let deckPending=false,deckFocus=false,deckTimer=0,lineFrame=0,quietHold=0;
@@ -38,7 +38,7 @@
   function awardPlush(name){
     const key=String(name||"").toLowerCase().replace(/[^a-z]/g,""),id=PLUSH_NAMES[key];
     if(!id||!D.plushies?.[id]||owns(id))return false;
-    state.items.push(id);save();S.chime?.();
+    state.items.push(id);Reliquary?.recordAcquired(state,id,"Won from the Ghost Claw machine · Sticky Ghosts Arcade");save();S.chime?.();
     toast("New plushie · "+D.plushies[id].name+" is in Fiji’s pocket");
     return true;
   }
@@ -437,8 +437,8 @@
       function syncPlay(){toggleSky.textContent=AngelSky.paused?"▶ Accelerate time":"Ⅱ Pause time";toggleSky.setAttribute("aria-pressed",String(!AngelSky.paused));}
       const scrub=el("input");scrub.type="range";scrub.min=0;scrub.max=1439;scrub.step=1;scrub.value=Math.floor(((state.skyHours??AngelSky.start)%24)*60);scrub.setAttribute("aria-label","Set preview game time");
       scrub.addEventListener("input",()=>{AngelSky.paused=true;syncPlay();const hour=+scrub.value/60;state.skyHours=Math.floor((state.skyHours??AngelSky.start)/24)*24+hour;});
-      const clock=el("output",AngelSky.timeText(state.skyHours));clock.className="sky-time-readout";
-      let raf;const sync=()=>{if(!row.isConnected)return;const hour=state?.skyHours??AngelSky.start;if(!scrub.matches(":active"))scrub.value=Math.floor(((hour%24+24)%24)*60);clock.textContent=AngelSky.timeText(hour);raf=requestAnimationFrame(sync);};
+      const clock=el("output",AngelSky.clockLabel?AngelSky.clockLabel(state.skyHours):AngelSky.timeText(state.skyHours));clock.className="sky-time-readout";
+      let raf;const sync=()=>{if(!row.isConnected)return;const hour=state?.skyHours??AngelSky.start;if(!scrub.matches(":active"))scrub.value=Math.floor(((hour%24+24)%24)*60);clock.textContent=AngelSky.clockLabel?AngelSky.clockLabel(hour):AngelSky.timeText(hour);raf=requestAnimationFrame(sync);};
       function showSky(resetTime){
         if(!inGame||panel.open||speech||transition||eveningRest)return;
         const [name,room,surface,x,z,baseEye]=view,[label,h,az,el]=period;
@@ -609,7 +609,7 @@
   }
   let dance=null,losses=0;
   const cg=()=>state.cg001;
-  function stageCG(stage){cg().stage=stage;if(['escort','unlocked','complete'].includes(stage)&&!owns('pinkGlass'))state.items.push('pinkGlass');save();explorer.refresh()}
+  function stageCG(stage){cg().stage=stage;if(['escort','unlocked','complete'].includes(stage)&&!owns('pinkGlass')){state.items.push('pinkGlass');Reliquary?.recordAcquired(state,'pinkGlass',"Entrusted by the Jelly Ghost · Coonglove & Glass");}save();explorer.refresh()}
   function jellySay(lines,end,choices){
     say(lines.map(l=>typeof l==='string'?['Fiji',l]:l),{object:{id:'jelly',x:Jelly.pos[0],z:Jelly.pos[2],y:0},end,choices});
   }
@@ -693,7 +693,7 @@
       if(t-d.last>.22)mark.textContent=delta<=.18?'◆':'◇';
       if(t<16.5){d.frame=requestAnimationFrame(tick);return}
       stopRound();const result=Jelly.score(stats,d.hit.size,d.stray);
-      if(result==='gift'){state.items.push('meridianCrystal');save();return jellySay([['???','this came out of the meridian one day... keep it...',{cue:'peach'}]],receipt)}
+      if(result==='gift'){state.items.push('meridianCrystal');Reliquary?.recordAcquired(state,'meridianCrystal',"Gift from the Jelly Ghost · two dance rounds");save();return jellySay([['???','this came out of the meridian one day... keep it...',{cue:'peach'}]],receipt)}
       save();if(result==='retry')losses++;
       const again=()=>{if(losses>=3)losses=0;round()};
       jellySay([['Chromatic Echo',(result==='retry'?'Try another phrase?':result==='one'?'One more win for a gift.':'Beautifully danced.')+'   '+d.hit.size+'/12 hits · '+d.stray+' stray']],null,[[losses>=3?'Keep dancing':'Dance again',again],['Move on',resumeCG]])
@@ -841,7 +841,7 @@
       const [lx,lz]=OrdinaryEvening.bedLocal(frame,at.x,at.z),name=D.plushies?.[id]?.name||id;bedNames.push(name);
       const marker=btn("",e=>{e.stopPropagation();chooseEveningSeat(lx,lz+0.42);},"bed-plush");
       marker.style.left=((Math.max(-1.82,Math.min(1.82,lx))+1.9)/3.8*100)+"%";marker.style.top=((lz+1.675)/3.35*100)+"%";marker.title="Sit near "+name;marker.setAttribute("aria-label","Sit near "+name);
-      const img=el("img");img.src=icons[id]||"";img.alt="";marker.append(img);board.append(marker);
+      marker.append(iconImg(id));board.append(marker);
     }
     const wrap=el("div",null,"bed-map");wrap.append(board);body.append(wrap);
     const legend=el("div",null,"bed-map-legend"),label=el("span","","bed-seat-label");label.id="bed-seat-label";legend.append(label);
@@ -869,6 +869,7 @@
   $("evening-hug").onclick=()=>startSnuggle("hug");
   $("evening-face").onclick=()=>explorer.eveningFace();
   $("evening-exit").onclick=()=>endEveningRest();
+  $("evening-menu").onclick=()=>pause();
   $("evening-finish").onclick=()=>{
     if(eveningRest?.id!=="bed"||state.evening?.closed)return;
     OrdinaryEvening.close(state);record("ordinaryEvening");save();endEveningRest(false);
@@ -918,7 +919,7 @@
     if(id==="raccoon"){
       if(owns("token")){say([["Coastal Alley","Now it’s polishing a bottle cap. The receipt is still under one paw."]],{object:o});return;}
       say(event.lines,{object:o,choices:[["Pocket the tideglass token",()=>{
-        record("raccoon");if(!owns("token"))state.items.push("token");record("token");save();S.chime();inspect("token",false,null,true);
+        record("raccoon");if(!owns("token")){state.items.push("token");Reliquary?.recordAcquired(state,"token","Gift from the alley raccoon · Coastal Alley");}record("token");save();S.chime();inspect("token",false,null,true);
       }],["Leave it here",()=>{record("raccoon");world.focus();}]]});return;
     }
     say(event.lines,{object:o,end:()=>{
@@ -1479,7 +1480,7 @@
     if(!state.weatherCleared){say([["Little ghost","Is the key working okay? Did you figure out what the noise back there is? I'm scared out of my pants."]],{object:o});return;}
     const event=D.things.ghost;say(event.lines,{object:o,end:()=>record(event.entry)});
   }
-  function keeperKey(o){say([["Little ghost","The lights are flickering again. I do not like that sound."],["Fiji","Oh my god. Is that what's happening outside?"],["Little ghost","Here. The spare key for the service gate."],["Fiji","Thank you!! I'll go see what's going on."]],{object:o,end:()=>{if(owns("serviceKey"))return;state.items.push("serviceKey");record("serviceKey");save();S.setStorm?.(E.stormActive(state));explorer.refresh();S.chime();inspect("serviceKey",false,null,true);}});}
+  function keeperKey(o){say([["Little ghost","The lights are flickering again. I do not like that sound."],["Fiji","Oh my god. Is that what's happening outside?"],["Little ghost","Here. The spare key for the service gate."],["Fiji","Thank you!! I'll go see what's going on."]],{object:o,end:()=>{if(owns("serviceKey"))return;state.items.push("serviceKey");Reliquary?.recordAcquired(state,"serviceKey","Entrusted by the little ghost · Sticky Ghosts Arcade");record("serviceKey");save();S.setStorm?.(E.stormActive(state));explorer.refresh();S.chime();inspect("serviceKey",false,null,true);}});}
   function serviceGate(o){if(state.serviceGateUnlocked){toast("Service gate · Open");return;}if(!owns("serviceKey")){say([["Fiji","I swear there used to be a shortcut through here..."]],{object:o});return;}say([["Fiji","Oh! This must be the gate. The latch sticks unless you lift it a little."]],{object:o,choices:[["Unlock the gate",()=>{state.serviceGateUnlocked=true;record("gate");save();explorer.refresh();storm(E.stormActive(state));toast("Service gate unlocked");}],["Not now",()=>world.focus()]]});}
   function sceneShot(kind){
     const fx=state.x,fz=state.z,midX=(fx+14.45+13.94+15.15)/4,midZ=(fz-5.10-8.10-5.75)/4;
@@ -1531,18 +1532,34 @@
     controls.forEach(([key,label])=>{const row=el("div",null,"row");row.append(el("span",key),el("span",label));body.append(row);});
     p("On touchscreens, hold the directional buttons to walk and drag the world to look around. Touch the nearby action to use it.","muted");
     p("The memory card records your position, items and journal in this browser. You can also save from the pause menu.","small");
+    p("If Fiji gets stuck, open the pause menu and choose Travel to Arcade. It puts her at a safe checkpoint on the arcade floor.","small");
     if(Mob){p("Hoverboards · Take Moonmilk or Thornscript off the wall mount at the two Coonglove & Glass workstations, and Fiji walks with the board under her arm at her side. Hold K for two seconds near a board on its mount or parked on the ground to pick it up and carry it under her arm; hold K for two seconds again to set it down. Hold K + L together for two seconds to mount a parked or carried board outside (the coast and the Freeride Pier), and hold K + L for two seconds at a full stop with polarity lock (W + S) to step off: the board stays in the world at that spot and she walks normally. Indoors she walks with the board under her arm; she does not ride there. K and L have no other binding. In the Freeride Pier, B or the B Back to Coonglove button under the field map returns to the atelier, and the board goes back on its wall mount. Access the pier from either board or the launch sign by the cove, and pick a practice route or press J to restart it in the corner panel. W propels; release W to coast. Tap S while going under 18 km/h to reverse; she brakes to a stop, then reverses at normal speed without holding S. Tap S twice to reverse faster, up to 100 km/h. At or above 18 km/h, tap S for a Moonball carve: a powerslide and quick body spin in place, not a 180, with no brake and no speed loss; she crouches into a ball as a placeholder. Holding S at a stop still reverses, and holding S after a double-tap brakes until she stops, then reverses. W+S locks polarity without reverse. A/D carve. F flips and G grabs, and both arms reach for the board; on G the board tilts forward. Hold a direction for W front / nose, S back / tail, A heel / left rail, D 360 shuvit / right rail, or no direction for Kickflip / Indy. Press F and G together in the air for the Seraph Sling flip grab: she holds the board behind her in a backflip. Shift+F spins the halo overhead when clearance and air time allow; the spin fits the air she has left. For the Moonloop backflip, release W, tap W in the air for a hover burst, then press F within the Moonloop window (0.65 seconds after the burst); she pitches backward through a full inversion and balls up in a tuck. Moonloop and Halo spin show a large chrome gothic trick title with Y2K sparkles and the key combination below it. Q gives a hop, vertical thrust, timed corner boost or a wall/rail vault; hold Q for a stronger jump. In the air, hold Q to turn your momentum upward: the board rises and slows its outward speed, so you get a lot of air without flying far. E is the magnetic latch: hold E for a wall ride or rail grind, and release E to leave. At the top rim of any bowl, press E + R for a Moonwheel: the hover field pins the board magnetically to the rim edge, cancels outward flight, and sweeps her feet up and over her head and back down onto the board; higher entry speed makes the spin much faster, and the clean trick scores 260 points plus a speed bonus. Press E + R a little early or while airborne: Moonwheel arms for half a second or catches from farther away and higher up, then dives nose-down back into the bowl faster than she entered. Shift+A/D powerslides; steer opposite when the countersteer cue lights. Tap or hold A for left and D for right before C (180°) or X (360°); the last press wins, a new ride starts RIGHT, and Space at LOCK NOW earns a perfect spin. Press C/X in the air with Space at LAND NOW to sync the spin onto a perfect landing; the queued spin also works after an air R retrospin or any other trick. While latched on a rail or magnet wall with E, C is a super tight 180 (Seraph Rail Whip or Ophanim Magnet Whip) and X is a tight 360 (Mecha Rail Rotor or Roswell Magnet Rotor); these latch combos only work while latched. R is the Ophanim Retrospin: on the ground she spins twice without losing speed; in the air she fires counterpropulsion thrust against her horizontal speed, lifts a little, and spins so she does not fly out of a bowl. It needs speed, clearance and enough air time. V is the Vanity Split: only in the air just after an air R spin (Ophanim Retrospin), a Halo spin or a Moonloop (a short 0.55-second window). Hold V for the splits with the board held flat behind her back while a timer runs; let go before she gets too close to the ground and the held seconds and milliseconds appear on screen in big chrome Y2K numerals (like the 2000 poster). If she still holds V when she is too close to the ground, she falls and has to get back up before she can ride again. Press 1–6 in the air for themed tricks when the clearance, air time and speed gates pass: 1 Seraph Wingover, 2 Mecha Corkscrew, 3 Vapor Moon Drift, 4 Saucer Tractor Spin, 5 Chrome Sunset Double, 6 Nephilim Skyhook. Press a second number within a fifth of a second to fuse the pair; there are 15 combinations, such as 12 Archangel Overdrive or 56 Chrome Nephilim. Space also hops high and short and braces a landing at LAND NOW. On touch screens use the arrow pad to move and the 21-button ride pad for A, W, S, D, F, G, Hop, Q, Halo, Slide, E, C, X, R, V Splits and 1–6.","small");}
   }
   function archives(from=null){
     page("archive","Disc booklet","World Archive",from);const grid=el("div",null,"cards");body.append(grid);
     for(const [status,t,b] of D.archive){const c=el("article",null,"tile");c.append(el("small",status),el("h3",t),el("p",b));grid.append(c);}
   }
+  // Emergency checkpoint: leave every room, rest, ride or overlay cleanly and put
+  // Fiji back at the safe arcade floor start. A ridden board is parked where she was.
+  function travelToArcade(){
+    if(!inGame||transition)return;
+    if(panel.open)closePanel(false);
+    if(eveningRest)endEveningRest(false);
+    if(clawOpen)closeClaw(false);
+    stopSpeech(false);
+    clearTimeout(deckTimer);deckPending=false;
+    if(explorer?.isRiding?.())explorer.parkRide?.();
+    visit("shop",false,D.rooms.shop.start);
+  }
   function pause(){
     if(!inGame)return;page("pause","Memory card / Disc 01","Tuesday, paused");
     p("Fiji · "+D.rooms[state.room].name+" · "+state.credits+" credits","muted");
     if(storeFailed)p("This browser can keep the memory card for the current tab session.","small");
     const list=el("div",null,"stack");body.append(list);
-    const actions=[["Resume",()=>closePanel()],["Save Memory",()=>{const ok=save();toast(ok?"Memory written · "+D.rooms[state.room].name:"Memory held for this session.");closePanel();}],
+    const resume=btn("Resume",()=>closePanel()),travel=btn("Travel to Arcade",travelToArcade);
+    travel.title="Emergency checkpoint · put Fiji back at Sticky Ghosts Arcade";
+    list.append(resume,travel,el("p","Emergency checkpoint · use this if Fiji gets stuck.","small"));
+    const actions=[["Save Memory",()=>{const ok=save();toast(ok?"Memory written · "+D.rooms[state.room].name:"Memory held for this session.");closePanel();}],
       ["Instruction Manual",()=>manual(pause)],["Settings",()=>settings(pause)],["World Archive",()=>archives(pause)],["Return to title",title]];
     for(const [label,fn] of actions)list.append(btn(label,fn));
   }
@@ -1638,7 +1655,14 @@
   }
   const icons={token:"assets/ui/token.webp",keepsake:"assets/ui/counter.webp",tape:"assets/ui/tape.webp",charm:"assets/ui/charm.webp",plushMallowbite:"assets/ui/plush-mallowbite.svg",plushDizzi:"assets/ui/plush-dizzi.svg",plushTrashAngel:"assets/ui/plush-trash-angel.svg",plushHaloFang:"assets/ui/plush-halo-fang.svg",plushDuck:"assets/ui/plush-duck.svg"};
   const iconsExtra={pinkGlass:"assets/ui/pink-glass.svg"};
-  function itemIcon(id){return id==="meridianCrystal"?"assets/ui/meridian-crystal.svg":iconsExtra[id]||icons[id]||"assets/ui/service-key.svg";}
+  // Custom plushie portraits render off the inventory-open path; finished images swap in place.
+  window.addEventListener("reliquary-portrait",e=>{
+    const d=e.detail||{};if(!d.id||!d.url)return;
+    document.querySelectorAll('img[data-reliquary-id="'+d.id+'"]').forEach(img=>{img.src=d.url;if(d.fallback)img.dataset.portraitFallback="true";});
+  });
+  // Only plushies get the 3D studio portrait icons; other collectibles keep their original icons.
+  function itemIcon(id,s=state){return Reliquary?.isPlush?.(id)?Reliquary.portrait(id,s||state):(id==="meridianCrystal"?"assets/ui/meridian-crystal.svg":iconsExtra[id]||icons[id]||"assets/ui/service-key.svg");}
+  function iconImg(id){const img=el("img");img.src=itemIcon(id,state);img.alt="";if(Reliquary?.isPlush?.(id))img.dataset.reliquaryId=id;return img;}
   function plushOwned(){return Object.keys(D.plushies||{}).filter(owns);}
   function takePlush(id){
     if(!Inhabiting.hold(state,id,false)){toast("Walk up to that plushie to pick it up.");return;}
@@ -1653,9 +1677,9 @@
     page("plushies","Claw machine prizes","Fiji’s plushies",back);
     const owned=plushOwned();
     if(!owned.length){p("Win a plushie in the Ghost Claw machine at Sticky Ghosts Arcade. It will come home in Fiji’s pocket.","muted");actionRow().append(btn("Close",()=>closePanel()));return;}
-    p("Hold a plushie, walk up to the bed or shelves, and press E to place it. Q cycles nearby spots. Walk up to a displayed plushie to pick it up again.","muted");
+    p("Hold a plushie, walk up to furniture, and press E to place it. Q cycles nearby spots. Walk up to a displayed plushie to pick it up again.","muted");
     for(const id of owned){
-      const item=D.plushies[id],card=el("div",null,"treasure-row"),img=el("img");img.src=itemIcon(id);img.alt="";
+      const item=D.plushies[id],card=el("div",null,"treasure-row"),img=iconImg(id);
       const info=el("div");info.append(el("strong",item.name),el("span",Inhabiting.location(state,id),"small"));
       card.append(img,info);const row=actionRow(card);
       if(Inhabiting.state(state).held===id)row.append(btn("Put in pocket",packPlush));
@@ -1669,11 +1693,11 @@
     if(!Inhabiting.nearby({...state,inhabiting:{...Inhabiting.state(state),held:""}}).some(o=>o.id==="treasureBox"))return;
     if(section!=="keepsakeBox")page("keepsakeBox","Coonglove & Glass","The keepsake box");
     else body.replaceChildren();
-    const stage=el("canvas",null,"keepsake-view");stage.setAttribute("aria-label","Open lavender keepsake box in the room");body.append(stage);
+    const stage=el("canvas",null,"keepsake-view");stage.setAttribute("aria-label","Open black cat keepsake box in the room");body.append(stage);
     explorer.keepsakeBox?.(true,stage);
     p("A little place for the things that don’t need to become anything yet.","muted");
     for(const id of Inhabiting.boxItems){
-      const card=el("div",null,"treasure-row"),img=el("img");img.src=itemIcon(id);img.alt="";
+      const card=el("div",null,"treasure-row"),img=iconImg(id);
       const info=el("div");info.append(el("strong",D.items[id]?.name||id),el("span",owns(id)?Inhabiting.location(state,id):"Not collected","small"));card.append(img,info);
       const row=actionRow(card),stored=Inhabiting.state(state).box.includes(id);
       if(owns(id))row.append(btn(stored?"Take out":"Store",()=>{if(Inhabiting.store(state,id,!stored)){save();S.chime?.();keepsakeBoxPage();}},stored?"option-button":"option-button primary"));
@@ -1686,7 +1710,7 @@
     const grid=el("div",null,"gallery treasure-gallery");body.append(grid);
     for(const id of state.items){
       if(!D.items[id])continue;const b=btn("",()=>inspect(id,false,inventory));
-      const img=el("img");img.src=itemIcon(id);img.alt="";b.append(img);
+      const img=iconImg(id);b.append(img);
       b.append(el("strong",D.items[id].name));
       if(D.plushies?.[id]||id==="charm"||Inhabiting.boxItems.includes(id))b.append(el("small",Inhabiting.location(state,id),"treasure-status"));grid.append(b);
     }
@@ -1716,6 +1740,7 @@
     const isPlush=!!D.plushies?.[id];
     const G=window.Tuesday3D,root=G.group(),cy=isPlush?.27:id==="charm"?.16:id==="tape"?.13:0;
     const pivot=G.group(root,0,cy,0);pivot.dynamic=true;const obj=window.TuesdayModels.object(G,pivot,id);obj.p[1]=-cy;
+    Reliquary?.customizeRoot(root,id,state,obj);
     const props={yaw:.26,pitch:.22,zoom:1};modelRenderer.setRoot(root);
     const controls=el("div",null,"turntable-controls");body.append(controls);
     const meter=el("span",null,"small");meter.setAttribute("aria-live","off");
@@ -1750,7 +1775,7 @@
       p(item.cost+" credits  /  Fiji has "+state.credits+" credits","accent");
       const b=btn(owns(id)?"In Fiji’s inventory":"Acquire for "+item.cost+" credits",()=>{
         if(owns(id)||state.credits<item.cost)return;
-        state.credits-=item.cost;state.items.push(id);save();S.chime();
+        state.credits-=item.cost;state.items.push(id);Reliquary?.recordAcquired(state,id,Reliquary.sourceFor(id));save();S.chime();
         inspect(id,true,returnTo);const status=el("p","Item acquired · "+item.name,"accent");status.setAttribute("role","status");body.append(status);
       });
       b.disabled=owns(id)||state.credits<item.cost;
