@@ -3,12 +3,15 @@ window.TuesdayMemory = (() => {
   const D=window.TuesdayDisc, query=typeof location!=="undefined"?new URLSearchParams(location.search):new URLSearchParams(), preview=query.get("cgPreview")==="1", plushPreview=preview&&query.get("plushies")==="1", card=preview&&query.get("domPreview")==="1"?"angelmech.cg-dom02.preview.card":preview&&query.get("skyPreview")==="1"?"angelmech.cel01.sky.card":preview?(query.get("evening")==="1"?"angelmech.cg-mem04.evening.card":query.get("beforePark")==="1"?"angelmech.cg-mem01d.before-park.card":"angelmech.cg-bot01.preview.card"):"angelmech.fiji.disc01.card", options=preview?"angelmech.cg-exp01.preview.preferences":"angelmech.fiji.disc01.preferences";
   const oldCard="angelmech.ordinary-tuesday.v1", oldOptions="angelmech.ordinary-tuesday.settings.v1";
   const cleanEvening=v=>window.OrdinaryEvening?.clean(v)||{moments:[],closed:false};
+  const chalkMoments=["sit","cloth","tank","bowl","garden","bed","door","play"];
+  // Chalk stores only which optional moments happened: no needs, no timers.
+  const cleanChalk=v=>window.AngelChalk?.clean?.(v)||{moments:Array.isArray(v?.moments)?[...new Set(v.moments.filter(id=>chalkMoments.includes(id)))]:[]};
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
   const finite=(n,d)=>typeof n==="number" && Number.isFinite(n)?n:d;
   const unique=(v,allowed)=>Array.isArray(v)?[...new Set(v.filter(k=>typeof k==="string" && Object.hasOwn(allowed,k)))]:[];
   function get(key){try{const value=window.localStorage.getItem(key);return value?JSON.parse(value):null;}catch{return null;}}
   function put(key,data){try{localStorage.setItem(key,JSON.stringify(data));return true;}catch{return false;}}
-  function fresh(){const base={...Object.fromEntries(window.TuesdayExpansion.flags.map(k=>[k,false])),friendshipStage:"",puddleDryStartedAt:0,signalBranchesHeard:[],keeperTopicsHeard:[],receiverFrequency:136.8,receiverGain:32,format:2,room:"quay",cgSurface:"ground",x:.18,z:7.55,yaw:0,face:0,credits:127,items:["keepsake"],entries:["arrival"],rooms:["quay"],cup:"",reading:"",note:"",atlasNotes:{},best:0,clawReturned:false,firstPlushId:"",plushies:{},rosewaterRecognition:false,evening:cleanEvening(),inhabiting:{held:"",charmEquipped:false,box:[]}};const s=window.Jelly?Jelly.init(base):base;return window.TuesdayMobility?TuesdayMobility.init(s):s;}
+  function fresh(){const base={...Object.fromEntries(window.TuesdayExpansion.flags.map(k=>[k,false])),friendshipStage:"",puddleDryStartedAt:0,signalBranchesHeard:[],keeperTopicsHeard:[],receiverFrequency:136.8,receiverGain:32,format:2,room:"quay",cgSurface:"ground",x:.18,z:7.55,yaw:0,face:0,credits:127,items:["keepsake"],entries:["arrival"],rooms:["quay"],cup:"",reading:"",note:"",atlasNotes:{},best:0,clawReturned:false,firstPlushId:"",plushies:{},rosewaterRecognition:false,evening:cleanEvening(),chalk:cleanChalk(),inhabiting:{held:"",charmEquipped:false,box:[]}};const s=window.Jelly?Jelly.init(base):base;return window.TuesdayMobility?TuesdayMobility.init(s):s;}
   function restore(raw){
     if(!raw||raw.format!==2||!Object.hasOwn(D.rooms,raw.room))return null;
     const s=fresh(),room=D.rooms[raw.room],b=room.bounds;
@@ -20,7 +23,7 @@ window.TuesdayMemory = (() => {
     s.poolTone=[0,1,2].includes(raw.poolTone)?raw.poolTone:0;
     s.cgSurface=typeof raw.cgSurface==="string"?raw.cgSurface:"ground";window.TuesdayCoast?.restoreSurface(s);
     s.yaw=finite(raw.yaw,0)%(2*Math.PI);s.face=finite(raw.face,s.yaw)%(2*Math.PI);
-    s.entries=[...new Set(["arrival",...unique(raw.entries,D.entries)])];s.rosewaterRecognition=raw.rosewaterRecognition===true&&s.entries.includes("rosewater");s.evening=cleanEvening(raw.evening);if(!s.entries.includes("rosewater"))s.evening=cleanEvening();
+    s.entries=[...new Set(["arrival",...unique(raw.entries,D.entries)])];s.rosewaterRecognition=raw.rosewaterRecognition===true&&s.entries.includes("rosewater");s.evening=cleanEvening(raw.evening);if(!s.entries.includes("rosewater"))s.evening=cleanEvening();s.chalk=cleanChalk(raw.chalk);
     const seenItems=new Set(["keepsake"]);s.items=["keepsake"];if(Array.isArray(raw.items))for(const id of raw.items){if(typeof id!=="string"||!Object.hasOwn(D.items,id)||(seenItems.has(id)&&!D.plushies?.[id]))continue;if(!D.plushies?.[id])seenItems.add(id);s.items.push(id);}s.plushies=window.TuesdayCoast?.plushies?.read?.(raw.plushies,s)||{};s.rooms=[...new Set(["quay",s.room,...unique(raw.rooms,D.rooms)])];
     // AM–INV01: keep acquisition dates and explicit plushie recipes when a save has them.
     // Older cards simply have no acquired map and fall back to where each relic came from.

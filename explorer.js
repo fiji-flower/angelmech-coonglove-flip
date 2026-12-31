@@ -159,6 +159,8 @@ window.TuesdayExplorer = (() => {
       for(const plan of window.OrdinaryEvening?.near(state,TuesdayCoast)||[]){
         near.push({id:"evening:"+plan.id,name:plan.label,x:plan.approach[0],z:plan.approach[1],y:floorAt(...plan.approach)+.8,cgSurface:plan.level});
       }
+      const chalkSit=window.AngelChalk?.sitNear?.(state,TuesdayCoast);
+      if(chalkSit)near.push({id:"chalk:sit",name:chalkSit.label,x:chalkSit.approach[0],z:chalkSit.approach[1],y:floorAt(...chalkSit.approach)+.8,cgSurface:"ground"});
       if(window.Inhabiting)near.unshift(...Inhabiting.nearby(state));
       // The glass flower keeps the first prompt while Fiji is in its stand-off range.
       if(shellOwned()&&shellBedroom()&&Math.hypot(state.x-Jelly.shelf.x,state.z-Jelly.shelf.z)<2.7)near.push({id:"atlasShelf",name:"Read the Listening Shell",x:Jelly.shelf.x,z:Jelly.shelf.z,y:Jelly.shelf.y,cgSurface:"residence"},{id:"atlasShelfCarry",name:shellHeld?"Return shell to shelf":"Carry the Listening Shell",x:Jelly.shelf.x,z:Jelly.shelf.z,y:Jelly.shelf.y,cgSurface:"residence"});
@@ -264,7 +266,7 @@ window.TuesdayExplorer = (() => {
       shellWorld=Jelly.pearlShell(G,root);shellWorld.root.visible=false;shellWorld.root.s=[.87,.87,.87];
       if(s.room==="coonglove"){const a=Jelly.shelf;shellHome=Jelly.pearlShell(G,root);shellHome.root.p=[a.x,a.y,a.z];shellHome.root.r[1]=a.yaw;shellHome.root.s=[a.scale,a.scale,a.scale];shellHome.pose(.66);shellHome.root.visible=s.items.includes("atlasShell")&&!shellHeld;}
       if(Mob&&["quay","coonglove"].includes(s.room))mountUpdate=Mob.makeMounts(G,root,s.room==="coonglove");
-      if(window.Jelly&&["quay","coonglove"].includes(s.room))env.jelly=Jelly.build(G,root);if(window.Jelly&&s.room==="coonglove")env.pearl=Jelly.buildPearl(G,root);ghost=null;animal=null;charm=null;cups=[];nullo=null;receiver=null;pressAt=-Infinity;strikeAt=-Infinity;pressure=false;captureReady=false;captureAt=0;currentFov=null;alleyManual=false;alleyWas=false;cinematic=null;tideAt=-Infinity;tideCamera=false;expression="focus";petAt=-Infinity;
+      if(window.Jelly&&["quay","coonglove"].includes(s.room))env.jelly=Jelly.build(G,root);if(window.Jelly&&s.room==="coonglove")env.pearl=Jelly.buildPearl(G,root);if(window.AngelChalk&&s.room==="coonglove")window.AngelChalk.build(G,root,s);ghost=null;animal=null;charm=null;cups=[];nullo=null;receiver=null;pressAt=-Infinity;strikeAt=-Infinity;pressure=false;captureReady=false;captureAt=0;currentFov=null;alleyManual=false;alleyWas=false;cinematic=null;tideAt=-Infinity;tideCamera=false;expression="focus";petAt=-Infinity;
       if(s.room==="quay"){animal=place(root,"raccoon",-1.65,.036,2,.88,.16);nullo=place(root,"signalGhost",14.45,1.16,-5.10,1,Math.PI);receiver=place(root,"receiver",15.15,.83,-5.75,1,Math.PI);G.box(root,15.15,.36,-5.75,.50,.72,.43,"#60516d");}
       if(s.room==="shop"){
         ghost=place(root,"ghost",2.46,1.35,-1.62,.66,-.29);
@@ -554,7 +556,7 @@ window.TuesdayExplorer = (() => {
             }
             actor.snugglePose?.(sn.kind,s.amount,sn.age,reduced(),s.rock,s.rub,s.flow,{plan:p,k,leadLeg:OrdinaryEvening.hugLeadLeg(p)});
             if(sn.age>=sn.duration)finishSnuggle();
-          }else actor.eveningPose?.(p.id,k,e.age,reduced(),p);
+          }else{actor.eveningPose?.(p.id,k,e.age,reduced(),p);if(p.id==="chalk")actor.chalkCuddle?.(window.AngelChalk?.cuddle?.(),clock,reduced(),k);}
           if(p.sit)actorShadow.visible=false;
         }
       }carry?.update?.(clock,walkSpeed,reduced());}parkedB?.update?.(clock,reduced());
@@ -568,7 +570,7 @@ window.TuesdayExplorer = (() => {
       const storm=window.TuesdayExpansion.stormActive(state),wet=window.TuesdayExpansion.wetness(state);
       const skyLive=skyMood.live===true,moonMood=skyLive?skyMood:{energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};
       env.animate?.(clock,reduced(),(state.room==="quay"||state.room==="roof"||state.room==="coonglove")&&storm,wet,moonMood);
-      env.pearl?.(state,clock,reduced());env.jelly?.(state,clock,reduced(),actor);updateShell(dt);env.coast?.update(clock,reduced(),state,!ride&&walkSpeed>.05);
+      env.pearl?.(state,clock,reduced());env.jelly?.(state,clock,reduced(),actor);updateShell(dt);env.coast?.update(clock,reduced(),state,!ride&&walkSpeed>.05);if(window.AngelChalk&&state.room==="coonglove"){window.AngelChalk.update(state,clock,reduced());const chalkMoment=window.AngelChalk.takeMoment?.();if(chalkMoment)hooks.chalk?.(chalkMoment);findNear();}
       if(env.tideRings){
         // Preserve the one-shot victory framing; only the cabinet-local effect loops.
         const ongoing=state.best===3&&window.TuesdayExpansion.stormActive(state),fresh=Number.isFinite(tideAt)&&clock-tideAt<4.8;
@@ -795,7 +797,7 @@ window.TuesdayExplorer = (() => {
     frame=requestAnimationFrame(tick);
     return {shellCarry,shellHeld:()=>shellHeld,shellReadStart,shellReadEnd,argentWinCue(cue,o){if(!ghost)return;if(!argentMoment||argentMoment.returning)argentMoment={x:o.x,z:o.z,at:clock,cueAt:clock,cue};argentMoment.cue=cue;argentMoment.cueAt=clock;keeper?.cue(cue==="celebrate"||cue==="laugh"||cue==="introduce");canvas.dataset.argentWin=cue;},
       argentWinEnd(){if(argentMoment&&!argentMoment.returning){argentMoment.returning=true;argentMoment.returnAt=clock;actor?.clearFirstWinPose?.();canvas.dataset.argentWin="return";}},
-      keeperStart(done=false){keeper?.start(clock,done);},keeperCue(v){keeper?.cue(v);},keeperAge(){return keeper?.age(clock)??20;},setRoom,preferences(p){prefs=p;resize();},setActive(v){if(!v){keeper?.clear();Mob?.silence();if(eveningMoment)releaseSnuggle(false);eveningMoment=null;actor?.clearEvening?.();canvas.dataset.eveningMoment="";canvas.dataset.eveningSnuggle="";}active=v;last=0;clearKeys();},setBlocked(v){blocked=v;if(v)Mob?.silence();clearKeys();},
+      keeperStart(done=false){keeper?.start(clock,done);},keeperCue(v){keeper?.cue(v);},keeperAge(){return keeper?.age(clock)??20;},setRoom,preferences(p){prefs=p;resize();},setActive(v){if(!v){keeper?.clear();Mob?.silence();if(eveningMoment){if(eveningMoment.plan.id==="chalk")window.AngelChalk?.endSit?.(state);releaseSnuggle(false);}eveningMoment=null;actor?.clearEvening?.();canvas.dataset.eveningMoment="";canvas.dataset.eveningSnuggle="";}active=v;last=0;clearKeys();},setBlocked(v){blocked=v;if(v)Mob?.silence();clearKeys();},
       key(k,down){if(down&&active&&!blocked){if(!ride&&k===" "&&state?.room==="quay"&&state.z>115&&!keys.has(k)&&clock-forestHop>.57)forestHop=clock;if(ride&&!keys.has(k)){ride.remember(k);if(prefs.audioEnabled)Mob.audio(prefs,true)?.unlock();}keys.add(k);}else keys.delete(k);},
       isRiding(){return !!ride;},isCarrying(){return !!carry;},rideStatus(){return ride?.status()||null;},
       startQuayRide(){return mountBoard();},endQuayRide(){return stepOffBoard();},parkRide,mountBoard,stepOffBoard,pickUpWallBoard,pickUpParked,parkCarried,nearParked,syncBoard,rideStopReady,refreshPlushies,bedroomPreviewStart,bedroomPreview,bedroomPreviewEnd,treasureGesture,keepsakeBox(open,target){
@@ -809,12 +811,16 @@ window.TuesdayExplorer = (() => {
       resetRide(route){if(!ride||ride.quay)return false;clearKeys();skyPrev=null;skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};ride.reset(route);eye=null;look=null;hooks.ride?.(ride.status());return true;},
       refresh(){findNear(true);},optical(v){if(receiver?.optical)receiver.optical.visible=!!v;if(receiver?.monitor)receiver.monitor.visible=!v;if(actor?.root)actor.root.visible=!v;},pressReceiver(){pressAt=clock;},receiverPressure(v){pressure=v;},receiverReady(v){if(v&&!captureReady)captureAt=clock;captureReady=!!v;},discharge(){strikeAt=clock;},tideVictory(){if(state.room!=="shop"||!env.tideRings)return;tideAt=clock;cinematic={eye:[-1.15,2.38,3.5],look:[-3.76,2.13,1.62],fov:.91};tideCamera=true;},expression(v){expression=v;expressionAt=clock;},cinematic(v){tideCamera=false;cinematic=v;if(actor?.root)actor.root.visible=!v?.hideActor&&!receiver?.optical?.visible;},
       eveningMoment(plan){
-        if(!plan||!OrdinaryEvening.eligible(state)||state.cgSurface!==plan.level||ride)return false;
-        if(eveningMoment?.plan.id===plan.id)return true;
+        const chalk=plan?.id==="chalk";
+        if(!plan||!(chalk?state?.room==="coonglove":OrdinaryEvening.eligible(state))||state.cgSurface!==plan.level||ride)return false;
+        if(eveningMoment?.plan.id===plan.id){if(chalk&&!window.AngelChalk?.sitting?.())window.AngelChalk?.sitWith?.(state,eveningMoment.plan);return true;}
+        if(chalk&&!window.AngelChalk?.sitNear?.(state,TuesdayCoast))return false;
         cinematic=null;tideCamera=false;focus=null;clearKeys();travel=0;drag=null;
-        eveningMoment={plan,age:0,camera:OrdinaryEvening.cameraControls(plan,canvas.width/canvas.height,null),snuggle:null,approach:plan.approach?[plan.approach[0],plan.approach[1]]:null};canvas.dataset.eveningMoment=plan.id;canvas.dataset.eveningSnuggle="";return true;
+        eveningMoment={plan,age:0,camera:OrdinaryEvening.cameraControls(plan,canvas.width/canvas.height,null),snuggle:null,approach:plan.approach?[plan.approach[0],plan.approach[1]]:null};canvas.dataset.eveningMoment=plan.id;canvas.dataset.eveningSnuggle="";
+        if(chalk)window.AngelChalk?.sitWith?.(state,plan);
+        return true;
       },
-      clearEveningMoment(){if(!eveningMoment)return;const spot=eveningMoment.approach,faceYaw=eveningMoment.plan.yaw;releaseSnuggle(false);if(spot&&state?.room==="coonglove"){state.x=spot[0];state.z=spot[1];state.cgSurface="residence";if(Number.isFinite(faceYaw))state.face=faceYaw;}eveningMoment=null;canvas.dataset.eveningMoment="";canvas.dataset.eveningSnuggle="";actor?.clearEvening?.();if(actorShadow)actorShadow.visible=state.cgSurface!=="pool";eye=null;look=null;},
+      clearEveningMoment(){if(!eveningMoment)return;const spot=eveningMoment.approach,faceYaw=eveningMoment.plan.yaw,plan=eveningMoment.plan;releaseSnuggle(false);if(plan.id==="chalk")window.AngelChalk?.endSit?.(state);if(spot&&state?.room==="coonglove"){state.x=spot[0];state.z=spot[1];state.cgSurface=plan.level||"ground";if(Number.isFinite(faceYaw))state.face=faceYaw;}eveningMoment=null;canvas.dataset.eveningMoment="";canvas.dataset.eveningSnuggle="";actor?.clearEvening?.();if(actorShadow)actorShadow.visible=state.cgSurface!=="pool";eye=null;look=null;},
       seatBed,eveningPlan(){return eveningMoment?.plan||null;},
       snuggle(id,kind){
         if(!eveningMoment||eveningMoment.plan.id!=="bed"||eveningMoment.snuggle||ride||!OrdinaryEvening.SNUGGLE[kind])return false;

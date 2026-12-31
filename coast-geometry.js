@@ -31,10 +31,13 @@ window.TuesdayCoast=(()=>{
   function sensor(s,d,previous=0){
     if(!s?.coonglove?.accessUnlocked)return false;
     if(s.room!=="coonglove"&&!(d.exterior&&s.room==="quay"))return false;
-    const level=s.cgSurface||"ground";
-    if(d.level==="upper"?!["residence","balcony"].includes(level):level!=="ground")return false;
-    const along=Math.abs(d.axis==="x"?s.x-d.x:s.z-d.z),across=Math.abs(d.axis==="x"?s.z-d.z:s.x-d.x);
-    return along<d.width/2+(previous>0?.62:.42)&&across<(previous>0?3.05:2.65);
+    const level=s.cgSurface||"ground",match=d.level==="upper"?["residence","balcony"].includes(level):level==="ground";
+    if(match){
+      const along=Math.abs(d.axis==="x"?s.x-d.x:s.z-d.z),across=Math.abs(d.axis==="x"?s.z-d.z:s.x-d.x);
+      if(along<d.width/2+(previous>0?.62:.42)&&across<(previous>0?3.05:2.65))return true;
+    }
+    // Chalk's own small paw steps open the interior glass doors while he explores the shop.
+    return s.room==="coonglove"&&!d.exterior&&window.AngelChalk?.atDoor?.(s,d)===true;
   }
   function updateDoors(s,dt,still=false,snap=false){
     if(!s)return {};

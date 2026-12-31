@@ -370,7 +370,7 @@
     },care(e){
       save();
       if(e.changed)toast(e.name+[""," remembers the light."," is reaching toward Fiji."," feels at home."][e.stage]);
-    },ride:rideHUD,covered:()=>panel.open,snuggle(info){eveningSnuggle=info;updateEveningUI();},film(points){const film=$("receiver-film");if(!film)return;const active=speech?.lines[0]?.[1]==="WAIT WAIT WAIT."&&speech.i<6;if(!active||!points){film.hidden=true;return;}const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;if(w<80||h<25){film.hidden=true;return;}film.style.left=x+"px";film.style.top=y+"px";film.style.width=w+"px";film.style.height=h+"px";film.style.clipPath="polygon("+points.map(([a,b])=>`${(a-x)/w*100}% ${(b-y)/h*100}%`).join(",")+")";film.hidden=false;},deck(point){const b=$("deck-target");const allowed=inGame&&state.room==="quay"&&state.receiverInteractionUnlocked&&!state.transmissionCaptured&&!panel.open&&!deckPending&&!transition&&state.x>12.9&&Math.hypot(state.x-15.15,state.z+5.75)<2.6&&(!speech||(speech.choices&&speech.i===speech.lines.length-1));b.hidden=!allowed||!point;if(!b.hidden){b.style.left=point.x+"px";b.style.top=point.y+"px";}},signal(){
+    },chalk(){saveSoon();},ride:rideHUD,covered:()=>panel.open,snuggle(info){eveningSnuggle=info;updateEveningUI();},film(points){const film=$("receiver-film");if(!film)return;const active=speech?.lines[0]?.[1]==="WAIT WAIT WAIT."&&speech.i<6;if(!active||!points){film.hidden=true;return;}const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;if(w<80||h<25){film.hidden=true;return;}film.style.left=x+"px";film.style.top=y+"px";film.style.width=w+"px";film.style.height=h+"px";film.style.clipPath="polygon("+points.map(([a,b])=>`${(a-x)/w*100}% ${(b-y)/h*100}%`).join(",")+")";film.hidden=false;},deck(point){const b=$("deck-target");const allowed=inGame&&state.room==="quay"&&state.receiverInteractionUnlocked&&!state.transmissionCaptured&&!panel.open&&!deckPending&&!transition&&state.x>12.9&&Math.hypot(state.x-15.15,state.z+5.75)<2.6&&(!speech||(speech.choices&&speech.i===speech.lines.length-1));b.hidden=!allowed||!point;if(!b.hidden){b.style.left=point.x+"px";b.style.top=point.y+"px";}},signal(){
       if(record("signal")){S.chime();toast("Warm-up signal · Sticky Ghosts Arcade");}
     },holo(info){clawAuto();clawHolo?.frame(info);},echoHolo(cam){echoAuto(cam);}});
     world.addEventListener("pointerdown",e=>{if(!clawHolo||!clawHolo.invite())return;if(clawHolo.hit(e)){e.preventDefault();e.stopImmediatePropagation();}},true);
@@ -883,6 +883,15 @@
     speech.eveningPlan=p;
     explorer.eveningMoment(p);
   }
+  // Chalk's optional pause: the same seat and camera style as An Ordinary Evening.
+  function openChalkSit(){
+    const p=window.AngelChalk?.sitNear?.(state,TuesdayCoast);
+    if(!p)return;
+    if(AngelChalk.happened(state,"sit")){beginEveningRest(p);return;}
+    say([["Fiji",p.thought,{evening:true}]],{end:()=>beginEveningRest(p)});
+    speech.eveningPlan=p;
+    explorer.eveningMoment(p);
+  }
   let eveningSnuggle=null;
   function eveningPlan(){return explorer?.eveningPlan?.()||eveningRest||null}
   function eveningAreaLabel(plan){
@@ -906,7 +915,9 @@
   }
   function beginEveningRest(p){
     if(!inGame||!explorer.eveningMoment(p))return;
-    OrdinaryEvening.remember(state,p.id);save();eveningRest=p;eveningSnuggle=null;
+    if(OrdinaryEvening.IDS.includes(p.id))OrdinaryEvening.remember(state,p.id);
+    else if(p.id==="chalk")window.AngelChalk?.remember?.(state,"sit");
+    save();eveningRest=p;eveningSnuggle=null;
     $("evening-rest").hidden=false;frame.classList.add("evening-resting");updateEveningUI();syncLock();
     $("evening-exit").focus({preventScroll:true});
   }
@@ -988,6 +999,7 @@
     if(o.id==="atlasShelfCarry")return toggleShell();
     if(o.id==="rosewater")return openRosewater();
     if(o.id.startsWith("evening:"))return openEvening(o.id.slice(8));
+    if(o.id==="chalk:sit")return openChalkSit();
     if(o.id.startsWith("botTray"))return openGarden(Number(o.id.slice(7)));
     if(o.id==="poolSwitch")return cyclePool();
     if(o.id==="lanceStereo")return openStereo();

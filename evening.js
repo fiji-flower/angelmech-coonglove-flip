@@ -175,6 +175,13 @@ function shot(p,aspect=1.6,C=root.TuesdayCoast,action=null){
  C=C||root.TuesdayCoast;
  const floor=p.level==="ground"?0:(C?.A?.floor??4.6),a=p.yaw;
  if(p.id==="ocean")return {eye:[p.pos[0]-1.72,floor+2.15,p.pos[1]+1.10],look:[p.pos[0]+.25,floor+.93,p.pos[1]-1.75],fov:aspect<1.2?1.07:.89};
+ if(p.id==="chalk"){
+   // Side-on, eye-level framing for the sofa cuddle: both faces in soft profile as he snuggles into her neck.
+   const [x,z]=p.pos,a=p.yaw,narrow=aspect<1.2,back=narrow?1.15:.95,side=narrow?2.10:2.00;
+   const [ex,ez]=point(x,z,a,side,-back),[ax,az]=point(x,z,a,.05,-.06);
+   const cx=clamp(ex,58.45,83.55),cz=clamp(ez,14.15,33.25),ceiling=cx<70?3.78+.45*(cz-13.71)/12:4.34;
+   return {eye:[cx,Math.min(floor+(narrow?1.30:1.25),ceiling-.25),cz],look:[ax,floor+1.08,az],fov:narrow?.76:.68};
+ }
  if(p.id==="bed"&&action?.kind==="hug")return hugShot(p,aspect,C);
  if(p.id==="bed"){
    const near=action?.kind==="nuzzle",seat=p.seat||.88,[x,z]=p.pos;
@@ -184,6 +191,11 @@ function shot(p,aspect=1.6,C=root.TuesdayCoast,action=null){
    return {eye:[cx,Math.min(cy,C.roofY(cz)-.24),cz],look:[ax,floor+seat+(near?.60:.58),az],fov:aspect<1.2?1.02:.84};
  }
  const [ex,ez]=point(...p.pos,a,1.55,-2.52*(aspect<1.2?1.16:1)),[ax,az]=point(...p.pos,a,0,-.18);
+ // Ground-floor seats (the Moonpool, or Chalk's sofa) stay inside the atelier, not the residence.
+ if(p.level==="ground"){
+   const cx=clamp(ex,58.45,83.55),cz=clamp(ez,14.15,33.25),ceiling=cx<70?3.78+.45*(cz-13.71)/12:4.34;
+   return {eye:[cx,Math.min(floor+2.13,ceiling-.25),cz],look:[ax,floor+1.04,az],fov:aspect<1.2?1.07:.87};
+ }
  let cx=clamp(ex,70.35,83.65),cz=clamp(ez,15.95,25.38);
  return {eye:[cx,Math.min(floor+2.13,C.roofY(cz)-.24),cz],look:[ax,floor+1.04,az],fov:aspect<1.2?1.07:.87};
 }
@@ -199,6 +211,9 @@ function orbitShot(plan,aspect,controls,C=root.TuesdayCoast,action=null){
  if(plan.level==="residence"){
    eye[0]=clamp(eye[0],70.23,83.77);eye[2]=clamp(eye[2],15.93,25.49);
    eye[1]=Math.min(eye[1],C.roofY(eye[2])-.25);
+ }else if(plan.level==="ground"){
+   eye[0]=clamp(eye[0],58.35,83.65);eye[2]=clamp(eye[2],14.05,33.35);
+   eye[1]=Math.min(eye[1],(eye[0]<70?3.78+.45*(eye[2]-13.71)/12:4.34)-.22);
  }
  eye[1]=Math.max(floor+.45,eye[1]);
  return {eye,look:aim,fov:initial.fov};
