@@ -76,28 +76,50 @@ assert(skateStart.includes('get("skate")!=="1"'), 'skate test start needs ?skate
 assert(skateStart.includes('Mob.select(s,"moonmilk")') && skateStart.includes('s.room="freeride"') && skateStart.includes('Mob.pad("moonmilk","freestyle")'), 'skate test start is in the Freeride Pier on Moonmilk');
 assert(ui.includes('arcadeTestStart()||skateTestStart()'), 'New Game uses both local test starts');
 
-// 4. clawUrl: GitHub Pages loads the published page; other hosts load the bundled copy.
+// 4. clawUrl: every host, GitHub Pages included, loads the bundled Ghost Claw page beside the game.
+//    The old external page (fiji-flower.github.io/heaven-with-a-coin-slot) had the sidebar, engineering
+//    mode and old how-to, so GitHub Pages showed a stale claw machine next to the preview.
 {
-  const sandbox = {
-    CLAW_URL: 'https://fiji-flower.github.io/heaven-with-a-coin-slot/',
-    location: { protocol: 'https:', hostname: 'fiji-flower.github.io', href: 'https://fiji-flower.github.io/angelboard-protolab/AngelMech-Fiji-Build-0.002-RC24/index.html' },
-    URL
-  };
-  vm.runInNewContext(fnSource(ui, 'clawUrl') + '\nresult=clawUrl();', sandbox);
-  assert.equal(sandbox.result, 'https://fiji-flower.github.io/heaven-with-a-coin-slot/');
-  sandbox.location = { protocol: 'http:', hostname: '127.0.0.1', href: 'http://127.0.0.1:8787/coonglove-flip/index.html' };
-  vm.runInNewContext(fnSource(ui, 'clawUrl') + '\nresult=clawUrl();', sandbox);
-  assert.equal(sandbox.result, 'heaven-with-a-coin-slot/index.html');
-  sandbox.location = { protocol: 'file:', hostname: '', href: 'file:///C:/game/index.html' };
-  vm.runInNewContext(fnSource(ui, 'clawUrl') + '\nresult=clawUrl();', sandbox);
-  assert.equal(sandbox.result, 'heaven-with-a-coin-slot/index.html');
+  assert(ui.includes('const CLAW_URL="heaven-with-a-coin-slot/index.html";'), 'the claw page URL is the bundled copy in this repo');
+  assert(!ui.includes('fiji-flower.github.io/heaven-with-a-coin-slot'), 'GitHub Pages no longer loads the old published claw page');
+  assert(clawPage.includes('html.arcade-embed .modebar,html.arcade-embed .labjump,html.arcade-embed #rcPlaytest,html.arcade-embed .releaseFoot,html.arcade-embed .footer,html.arcade-embed aside{display:none!important}'), 'the embedded claw page hides the sidebar');
+  assert(clawPage.includes('function setMode(on){if(arcadeEmbed)on=false;'), 'engineering mode is blocked in the embedded claw page');
+  assert(clawPage.includes("if(arcadeEmbed){document.documentElement.classList.add('arcade-embed');"), 'the arcade=1 parameter turns on the embedded claw layout');
+  for (const loc of [
+    { protocol: 'https:', hostname: 'fiji-flower.github.io', href: 'https://fiji-flower.github.io/angelmech-coonglove-flip/index.html' },
+    { protocol: 'http:', hostname: '127.0.0.1', href: 'http://127.0.0.1:8787/coonglove-flip/index.html' },
+    { protocol: 'file:', hostname: '', href: 'file:///C:/game/index.html' }
+  ]) {
+    const sandbox = { CLAW_URL: 'heaven-with-a-coin-slot/index.html', location: loc, URL };
+    vm.runInNewContext(fnSource(ui, 'clawUrl') + '\nresult=clawUrl();', sandbox);
+    assert.equal(sandbox.result, 'heaven-with-a-coin-slot/index.html', 'clawUrl loads the bundled page on ' + (loc.hostname || 'file'));
+  }
+}
+
+// 4b. The 1 s speech hold: character dialogue holds for 1 s; the arcade entry prompt ("door") is an action and has no hold.
+{
+  const holdM = /const SPEECH_HOLD=(\d+);/.exec(ui);
+  assert(holdM && holdM[1] === '1000', 'speech hold is 1 second');
+  const listM = /const CONVERSATION_OBJECTS=(\[[^\]]*\]);/.exec(ui);
+  assert(listM, 'conversation object list exists');
+  const list = JSON.parse(listM[1]);
+  const fn = /function speechHold\(q\)\{[^}]*\}/.exec(ui);
+  assert(fn, 'speechHold function exists');
+  const sandbox = { CONVERSATION_OBJECTS: list, SPEECH_HOLD: 1000 };
+  vm.runInNewContext(fn[0] + '\nresult=[speechHold({object:{id:"ghost"}}),speechHold({object:{id:"jelly"}}),speechHold({object:{id:"pearlArrival"}}),speechHold({object:{id:"door"}}),speechHold({object:{id:"serviceGate"}}),speechHold({object:{id:"cup"}}),speechHold({object:null}),speechHold(null)];', sandbox);
+  const r = [...sandbox.result];
+  assert.deepEqual(r.slice(0, 3), [1000, 1000, 1000], 'ghost, Jelly Ghost and the Little Jelly pearl arrival hold 1 s');
+  assert.deepEqual(r.slice(3), [0, 0, 0, 0, 0], 'the arcade entry prompt and other actions have no hold');
+  for (const id of ['ghost', 'signalGhost', 'raccoon', 'roofRaccoon', 'jelly', 'pearlArrival']) assert(list.includes(id), 'character dialogue in the hold list: ' + id);
+  assert(ui.includes('["Fiji","Little ghost","???","Nullo","Little Jelly"].includes(speaker)'), 'Little Jelly lines count as character dialogue');
+  assert(ui.includes('object:{id:"pearlArrival"') && ui.includes('["Little Jelly","For you, my lady.",{pearlCue:"give"}]'), 'the pearl arrival talk is the Little Jelly dialogue');
 }
 
 // 5. Drive the real overlay functions from interface.js with a small stub page.
 {
   const names = ['playClaw', 'clawDoc', 'clawProgress', 'checkClaw', 'closeClaw', 'awardPlush'];
   const code = `
-const CLAW_URL="https://fiji-flower.github.io/heaven-with-a-coin-slot/";
+const CLAW_URL="heaven-with-a-coin-slot/index.html";
 const CLAW_FRONT={x:2.81,z:2.09,face:-1.0108};
 const CLAW_RETURN_QUIET=${quietConst[1]};
 let clawOpen=false,clawWatch=0,clawPrizes=0,clawWinSeen=false,clawRevealSeen=false,clawWinAt=0,clawSoundWasOn=false,clawBridgeState=null,clawAwardSeq=0,clawRevealOpen=false,clawAwarded=false;

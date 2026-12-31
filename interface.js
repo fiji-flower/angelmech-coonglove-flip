@@ -10,17 +10,17 @@
   let gateHintTimer=0,noteTimer=0,saveTimer=0,mapTimer=0,loadingTimer=0,loaderFrame=0,gameFrame=0,inspection=null,gameAction=null,clawHolo=null,clawDismissed=false,echoHolo=null,echoDismissed=false;
   let clawOpen=false,clawWatch=0,clawPrizes=0,clawWinSeen=false,clawRevealSeen=false,clawWinAt=0,clawSoundWasOn=false,clawAwardSeq=0,clawRevealOpen=false,clawAwarded=false;
   let inventoryTab="carried";
-  const CLAW_URL="https://fiji-flower.github.io/heaven-with-a-coin-slot/";
+  // The Ghost Claw page ships in this repo under heaven-with-a-coin-slot/. Every host,
+  // GitHub Pages included, loads that bundled copy so the arcade overlay matches the game.
+  const CLAW_URL="heaven-with-a-coin-slot/index.html";
   // The claw machine sits at the dragon wall; Fiji stands right in front of it.
   const CLAW_AT={x:4.15,z:1.25};
   const CLAW_FRONT={x:2.81,z:2.09,face:Math.atan2(2.81-4.15,2.09-1.25)};
   // Wait this long after the prize reveal closes before the first-win return.
   // A double win (two prizes in one grab) can show a second reveal in that time.
   const CLAW_RETURN_QUIET=1500;
-  // In place on the arcade page. GitHub Pages uses the published Ghost Claw
-  // page; local files and other hosts use the bundled copy beside this page.
   function clawUrl(){
-    return location.hostname==="fiji-flower.github.io"?CLAW_URL:"heaven-with-a-coin-slot/index.html";
+    return CLAW_URL;
   }
   let clawBridgeState=null;
   window.addEventListener("message",e=>{
@@ -636,7 +636,7 @@
     return true;
   }
   const SPEECH_HOLD=1000;
-  const CONVERSATION_OBJECTS=["ghost","signalGhost","raccoon","roofRaccoon","jelly"];
+  const CONVERSATION_OBJECTS=["ghost","signalGhost","raccoon","roofRaccoon","jelly","pearlArrival"];
   function speechHold(q){return q&&CONVERSATION_OBJECTS.includes(q.object?.id)?SPEECH_HOLD:0;}
   function speechLocked(){return !!speech&&performance.now()-(speech.shownAt??0)<speechHold(speech);}
   function drawLine(){
@@ -654,7 +654,7 @@
     }if(q.object?.id==="jelly"){Jelly.cue=meta.cue||"watch";if(meta.cue==="nod"&&!cg().firstSpeechSeen){cg().firstSpeechSeen=true;save()}}$("speech").dataset.quiet=String(q.quiet);$("speech").dataset.stillpoint=String(!!meta.hold);if(q.quiet){explorer.keeperCue(q.repeat||!!meta.hold);if(meta.hint&&!state.keeperTuesdayHint){state.keeperTuesdayHint=true;save();}}$("speech").dataset.speaker=speaker==="Fiji"?"fiji":(q.object?.id==="jelly"||q.object?.id==="pearlArrival")?"jelly":speaker==="???"||speaker==="Nullo"?"signal":"other";$("speech").dataset.choices=String(!!q.choices&&q.i===q.lines.length-1);$("dialogue-hint").textContent=q.choices&&q.i===q.lines.length-1?(state.receiverInteractionUnlocked&&q.object?.id==="signalGhost"&&!state.transmissionCaptured?"W / S · A / D · ↑ ↓ SELECT · ENTER · MINT BUTTON: CLICK / FOCUS + E":"W / S · A / D · ↑ ↓ SELECT · ENTER CONFIRM"):"SPACE / ENTER · CONTINUE";if(q.object?.id==="signalGhost"&&q.lines[0]?.[1]==="...hello??"){if(q.i===0)explorer.expression("focus");if(q.i===1)explorer.expression("social");if(q.i===9)explorer.expression("curious");if(q.i===13)explorer.expression("social");}if(speaker==="???"&&text==="Nullo."&&state.familiarAcknowledged&&!state.nulloNameRevealed){state.nulloNameRevealed=true;state.friendshipStage="Trusting";record("nulloName");save();milestone("N U L L O","Signal Ghost","TRUSTING");}$("speaker").textContent=speaker==="Little ghost"&&state.argentNameRevealed?"Argent":speaker;typeLine(text,q.quiet&&!meta.stage);
     if(q.lines[0]?.[1]==="WAIT WAIT WAIT."){if(q.i===0){explorer.optical?.(true);sceneShot("optical");}if(q.i===6){$("receiver-film").hidden=true;sceneShot("wide");explorer.optical?.(false);}if(q.i===7)explorer.expression("excited");if(q.i===11)explorer.expression("social");}
     const optical=$("signal-optical");if(optical){optical.hidden=true;}
-    const conversational=CONVERSATION_OBJECTS.includes(q.object?.id)&&["Fiji","Little ghost","???","Nullo"].includes(speaker);$("speech").dataset.thought=String(!conversational);
+    const conversational=CONVERSATION_OBJECTS.includes(q.object?.id)&&["Fiji","Little ghost","???","Nullo","Little Jelly"].includes(speaker);$("speech").dataset.thought=String(!conversational);
     
     if(q.quiet){if(meta.stage){S.stopVoice();if(/teacup.*chim|teacup chorus/i.test(text))S.porcelainChime?.(.6);}else if(text)S.quietVoice({...meta,speaker},text,Math.max(550,Array.from(text).length*32),explorer.keeperAge());}else if(meta.rosewater||meta.evening)S.stopVoice?.();else S.dialogue?.(speaker,text,{thought:!conversational,object:q.object?.id,stress:speaker==="Little ghost"&&E.stormActive(state),wonder:q.lines[0]?.[1]==="WAIT WAIT WAIT."&&q.i>=7&&q.i<=10});
     if(q.lines[0]?.[1]==="Here. Listen.")S.deckBeep?.(q.i); // continue the existing boot session, never restart per line
