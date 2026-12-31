@@ -62,7 +62,8 @@ window.TuesdayMemory = (() => {
     s.entries.push(...unique(old.entries,D.entries));if(old.token==="kept")s.items.push("token");
     return restore({...s,cup:old.cup,reading:old.reading,note:old.note});
   }
-  const defaults={resolution:480,sensitivity:1,crt:true,frame:"wide",motion:"system",volume:.65,music:.45,environment:.62,notifications:true,dialogueSounds:true,dialogueVolume:.85,signalVoice:true,audioEnabled:true,characterVoices:true,dialogueStyle:"chatter",dialogueFont:"serif",dialogueTypographyVersion:2,cursor:"cursorus",cursorSize:100,cursorTransparency:0,panelOpacity:75,rideTutorial:true,cueRows:2,invertX:false,invertY:false};
+  // New games start at 720 render lines; a saved preference still wins.
+  const defaults={resolution:720,sensitivity:1,crt:true,frame:"wide",motion:"system",volume:.65,music:.45,environment:.62,notifications:true,dialogueSounds:true,dialogueVolume:.85,signalVoice:true,audioEnabled:true,characterVoices:true,dialogueStyle:"chatter",dialogueFont:"serif",dialogueTypographyVersion:2,cursor:"cursorus",cursorSize:100,cursorTransparency:0,panelOpacity:75,rideTutorial:true,cueRows:2,invertX:false,invertY:false};
   function readPrefs(){
     const v=get(options)||{},p={...defaults};
     if([320,480,720].includes(v.resolution))p.resolution=v.resolution;

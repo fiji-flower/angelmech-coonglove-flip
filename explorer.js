@@ -730,7 +730,9 @@ window.TuesdayExplorer = (() => {
     function tick(now){
       frame=requestAnimationFrame(tick);
       if(!active||document.hidden||!state){last=0;if(ride)Mob?.silence();return;}
-      if(last&&now-last<(render.mode==="WebGL"?28:73))return;
+      // WebGL draws on every animation frame (4 ms only drops a double callback in one frame).
+      // The software fallback keeps a ~30 fps cap so a slow machine stays responsive.
+      if(last&&render.mode!=="WebGL"&&now-last<33)return;
       const elapsed=last?Math.max(0,(now-last)/1000):0,dt=Math.min(.12,elapsed);last=now;
       if(blocked&&!focus&&!cinematic&&doorTime===null&&hooks.covered())return;
       if(visit&&!blocked&&!cinematic&&!focus&&!ride&&!recognition&&!eveningMoment){
