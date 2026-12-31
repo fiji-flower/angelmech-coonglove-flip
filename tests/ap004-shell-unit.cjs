@@ -1,0 +1,26 @@
+/* Actual explorer state, physical mesh transforms, shelf reset, and handoff. */
+const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('node:assert/strict'),{createCanvas,Image}=require('@napi-rs/canvas');
+global.window=global;global.Image=Image;global.location={search:''};global.innerWidth=1280;
+let stored={},next,now=1000;global.localStorage={setItem:(k,v)=>stored[k]=v,getItem:k=>stored[k]||null};global.document={createElement:()=>createCanvas(256,128),addEventListener(){},getElementById:()=>null,hidden:false};global.addEventListener=()=>{};global.matchMedia=()=>({matches:false});global.ResizeObserver=class{observe(){}};global.requestAnimationFrame=f=>{next=f;return 1};global.cancelAnimationFrame=()=>{};
+const load=f=>vm.runInThisContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),{filename:f});global.GlassMesh=require('../mesh.js');
+for(const f of ['data/disc.js','data/claw-plushies.js','rosewater.js','recognition.js','evening.js','coast-geometry.js','expansion.js','celestial.js','engine.js','models.js','geography.js','nacre-side-b.js','environments.js','jelly.js','inhabiting.js','memory.js','explorer.js'])load(f);
+const G=Tuesday3D,M=TuesdayMemory;
+let root,draws=0;const realRenderer=G.renderer;G.renderer=()=>({mode:'WebGL',setRoot(r){root=r},draw(eye,aim){assert([...eye,...aim].every(Number.isFinite));draws++}});
+const canvas={clientWidth:1056,clientHeight:688,width:1056,height:688,dataset:{},getContext(){return null},addEventListener(){},setPointerCapture(){}};
+let near=[];const e=TuesdayExplorer.create(canvas,{near(v){near=v},moved(){},covered(){return false},signal(){},ride(){}});
+e.preferences({...M.readPrefs(),audioEnabled:false,motion:'full'});let s=M.fresh();s.room='coonglove';s.cgSurface='residence';s.x=71.65;s.z=22.05;s.yaw=s.face=Math.PI/2;Jelly.init(s,{cg001:{stage:'complete'}});s.entries.push('rosewater');s.rooms.push('freeride','coonglove');
+const beat=(n=1)=>{for(let i=0;i<n;i++)next(now+=100);};
+e.setRoom(s);e.setActive(true);beat();assert.equal(canvas.dataset.atlasShelf,'false');assert(!e.shellCarry(true));assert(!near.some(o=>o.id==='atlasShelf'));
+assert(Jelly.grantPearl(s));e.refresh();beat();assert.equal(canvas.dataset.atlasShelf,'true');assert(near.some(o=>o.id==='atlasShelf'));assert(near.some(o=>o.id==='atlasShelfCarry'));assert(near.some(o=>o.id==='rosewater'));
+const shelf=root.children.find(n=>n.p[0]===Jelly.shelf.x&&n.p[1]===Jelly.shelf.y&&n.p[2]===Jelly.shelf.z);
+assert(shelf&&shelf.visible);assert.equal(Jelly.shelf.y,4.6+1.25+.0475+.112);assert(Jelly.shelf.y<Rosewater.location.y);assert(shelf.children[1].r[0]<-.7);
+assert(e.shellReadStart());e.setBlocked(true);beat(12);assert.equal(canvas.dataset.atlasRead,'opening');assert.equal(canvas.dataset.atlasHeld,'true');assert(!shelf.visible);const held=root.children.find(n=>n!==shelf&&n.s[0]===.87&&n.children.length===4);assert(held?.visible);assert(held.children[1].r[0]<-1.2);
+e.shellReadEnd();e.setBlocked(false);beat();assert(shelf.visible);assert(!e.shellHeld());
+assert(e.shellCarry(true));beat();assert(!shelf.visible&&held.visible);assert(e.shellReadStart());beat(12);e.shellReadEnd();beat();assert(e.shellHeld()&&held.visible);
+s.cgSurface='ground';s.x=64.85;s.z=29.71;beat();assert(e.shellHeld());s.cgSurface='residence';s.x=71.65;s.z=22.05;beat();assert(!e.shellHeld());assert(shelf.visible);
+s.cgSurface='pool';s.x=81.5;s.z=29.71;s.face=s.yaw=-Math.PI/2;s.items=s.items.filter(id=>id!=='atlasShell');e.setRoom(s);beat();
+Jelly.poolMoment={age:3,cue:'receive',reveal:1,x:84.85,z:29.71};assert(Jelly.grantPearl(s));assert(e.shellCarry(true));beat(2);assert.equal(canvas.dataset.atlasHeld,'false');beat(10);assert(Jelly.poolMoment.handed);assert.equal(canvas.dataset.atlasHeld,'true');
+Jelly.poolMoment=null;beat();assert(e.shellHeld());M.save(s);assert(M.readCard().items.includes('atlasShell'));
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),ui=fs.readFileSync(path.join(__dirname,'..','interface.js'),'utf8');
+assert(html.includes('id="atlas-shortcut"'));assert(html.includes('id="atlas-optical"'));assert(ui.includes('u:openAtlas'));assert(ui.includes('if(k==="escape"&&!e.repeat)cancelAtlasTransition()'));assert(ui.includes('explorer?.shellReadEnd?.();save()'));
+assert(draws>30);console.log('PASS actual explorer: locked pre-gift, Rosewater retained, shelf placement, physical opening and carry, bedroom auto-home, animated handoff, ownership persistence, shortcut wiring');

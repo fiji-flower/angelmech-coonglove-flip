@@ -8,7 +8,7 @@
   let deckPending=false,deckFocus=false,deckTimer=0,lineFrame=0,quietHold=0;
   let eveningRest=null;let nearby=[],nearIndex=0,speech=null,section="",back=null,closingFocus=null,layer="visible",transition=null;
   let gateHintTimer=0,noteTimer=0,saveTimer=0,mapTimer=0,loadingTimer=0,loaderFrame=0,gameFrame=0,inspection=null,gameAction=null,clawHolo=null,clawDismissed=false,echoHolo=null,echoDismissed=false;
-  let clawOpen=false,clawWatch=0,clawPrizes=0,clawWinSeen=false,clawRevealSeen=false,clawWinAt=0,clawSoundWasOn=false,clawAwardSeq=0,clawRevealOpen=false;
+  let clawOpen=false,clawWatch=0,clawPrizes=0,clawWinSeen=false,clawRevealSeen=false,clawWinAt=0,clawSoundWasOn=false,clawAwardSeq=0,clawRevealOpen=false,clawAwarded=false;
   let inventoryTab="carried";
   const CLAW_URL="https://fiji-flower.github.io/heaven-with-a-coin-slot/";
   // The claw machine sits at the dragon wall; Fiji stands right in front of it.
@@ -26,7 +26,7 @@
   window.addEventListener("message",e=>{
     const game=$("claw-game"),d=e.data;
     if(!clawOpen||!game||e.source!==game.contentWindow||!d)return;
-    if(d.type==="ghost-claw-exit"){closeClaw(false);return;}
+    if(d.type==="ghost-claw-exit"){closeClaw(!!clawAwarded);return;}
     if(d.type!=="ghost-claw-state")return;
     clawBridgeState={prizesText:String(d.prizesText||""),reveal:d.reveal===true,name:String(d.name||""),seq:Number(d.revealSeq)||0};
   });
@@ -42,7 +42,8 @@
     const key=String(name||"").toLowerCase().replace(/[^a-z]/g,""),id=PLUSH_NAMES[key];
     if(!id||!D.plushies?.[id])return false;
     const copies=state.items.filter(k=>k===id).length+1;
-    state.items.push(id);Reliquary?.recordAcquired(state,id,"Won from the Ghost Claw machine · Sticky Ghosts Arcade");save();S.chime?.();
+    const first=E.firstPlush(state);
+    state.items.push(id);state.firstPlushId=state.firstPlushId||first||id;clawAwarded=true;Reliquary?.recordAcquired(state,id,"Won from the Ghost Claw machine · Sticky Ghosts Arcade");save();S.chime?.();
     toast(copies>1?("Plushie won · "+D.plushies[id].name+" · "+copies+" in Fiji’s pocket"):("New plushie · "+D.plushies[id].name+" is in Fiji’s pocket"));
     return true;
   }
@@ -334,7 +335,7 @@
   }
   $("arrange-room")?.addEventListener("click",roomEditor);
   function moved(dryingStarted=false,oldX,oldZ){
-    roomButton();bedroomMix();syncWalkHint();
+    roomButton();bedroomMix();syncWalkHint();syncAtlasButton();
     if(state.room==="quay"&&window.AngelUnified){const l=AngelUnified.listener(state);$("place").textContent=l.room==="freeride"?"Nacre Promenade · Freeride Pier":D.rooms.quay.name;S.setListener(state);}
     if(!state.gateControlHintSeen&&state.room==="quay"&&state.serviceGateUnlocked&&oldX<=2.83&&state.x>2.83&&oldZ>=-10.46&&oldZ<=-9.72){
       state.gateControlHintSeen=true;save();
@@ -353,12 +354,17 @@
     nearby=list;nearIndex=0;updatePrompt();
   }
   function cycle(){if(!nearby.length)return;nearIndex=(nearIndex+1)%nearby.length;updatePrompt();}
+  let atlasTransition=false,atlasTimer=0;
+  function syncAtlasButton(){
+    const b=$("atlas-shortcut");if(!b)return;
+    b.hidden=!inGame||!state?.items?.includes("atlasShell")||!!explorer?.isRiding?.()||panel.open||!!eveningRest||!!dance||!!speech||!!transition||!!clawOpen||atlasTransition;
+  }
   function syncLock(){
-    const locked=!!eveningRest||!!dance||!!speech||panel.open||!!transition||deckPending||clawOpen;explorer?.setBlocked(locked);$("hud").hidden=!!eveningRest||!!dance||!!speech||!!transition||section==="frequency404";updatePrompt();
+    const locked=atlasTransition||!!eveningRest||!!dance||!!speech||panel.open||!!transition||deckPending||clawOpen;explorer?.setBlocked(locked);$("hud").hidden=!!eveningRest||!!dance||!!speech||!!transition||section==="frequency404"||atlasTransition;syncAtlasButton();updatePrompt();
   }
   function ensureExplorer(){
     if(explorer)return;
-    explorer=window.TuesdayExplorer.create(world,{near:setNearby,moved,portal(id){
+    explorer=window.TuesdayExplorer.create(world,{near:setNearby,moved,pearl:startPearlEncounter,portal(id){
       if(!inGame||panel.open||speech||transition||eveningRest||!state.coonglove.accessUnlocked)return;
       const p=TuesdayCoast.portals[id];if(p)visit(p.room,false,p.spawn);
     },care(e){
@@ -582,6 +588,7 @@
     if(gameFrame){cancelAnimationFrame(gameFrame);gameFrame=0;}gameAction=null;inspection=null;
   }
   function page(id,tag,titleText,onBack=null){
+    if(section==="atlas"){$("atlas-frame")?.remove();explorer?.shellReadEnd?.();save();}
     if(!panel.open){closingFocus=document.activeElement;if(id==="frequency404")panel.show();else panel.showModal();}
     finishActivity();section=id;back=onBack;panel.dataset.view=id;body.replaceChildren();
     $("section-tag").textContent=tag;$("panel-heading").textContent=titleText;
@@ -591,6 +598,7 @@
     if(section==="stereo")stereo?.unmount();
     if(section==="domestic")explorer?.bedroomPreviewEnd?.();
     if(section==="keepsakeBox")explorer?.keepsakeBox?.(false);
+    if(section==="atlas"){$("atlas-frame")?.remove();explorer?.shellReadEnd?.();save();}
     const wasFrequency=section==="frequency404",wasTuner=section==="tuner";finishActivity();panel.close();section="";back=null;if(wasFrequency){S.stopDeckBeep?.();explorer?.cinematic(null);explorer?.expression("social");frame.classList.remove("signal-strike","signal-buildup","signal-cinematic");explorer?.receiverPressure?.(false);}syncLock();
     if(wasTuner&&inGame&&state.room==="shop"&&state.best===3&&!state.tideVictorySeen)showTideVictory();
     if(restore){if(inGame)world.focus({preventScroll:true});else if(closingFocus?.isConnected)closingFocus.focus({preventScroll:true});}
@@ -606,13 +614,26 @@
     function tick(now){const n=Math.min(chars.length,Math.max(1,Math.ceil((now-start)/duration*chars.length)));visible.textContent=chars.slice(0,n).join("");if(n<chars.length)lineFrame=requestAnimationFrame(tick);else{lineFrame=0;line.textContent=text;}}
     lineFrame=requestAnimationFrame(tick);
   }
-  function stopSpeech(focusWorld=true,preserveEvening=false){if(speech?.eveningPlan&&!preserveEvening)explorer?.clearEveningMoment?.();Jelly.cue="";clearTimeout(quietHold);quietHold=0;explorer?.keeperCue(false);cancelAnimationFrame(lineFrame);lineFrame=0;
+  function stopSpeech(focusWorld=true,preserveEvening=false){if(speech?.object?.id==="pearlArrival")Jelly.poolMoment=null;if(speech?.object?.argentWin)explorer?.argentWinEnd?.();if(speech?.eveningPlan&&!preserveEvening)explorer?.clearEveningMoment?.();Jelly.cue="";clearTimeout(quietHold);quietHold=0;explorer?.keeperCue(false);cancelAnimationFrame(lineFrame);lineFrame=0;
     S.stopVoice?.();S.stopDeckBeep?.();$("receiver-film").hidden=true;explorer?.optical?.(false);speech=null;if(clawHolo&&clawHolo.invite()){clawHolo.close();clawDismissed=true;}frame.classList.remove("signal-cinematic");$("speech").hidden=true;if($("signal-optical"))$("signal-optical").hidden=true;explorer?.focus(null);syncLock();
     if(inGame&&focusWorld&&!panel.open&&!transition)world.focus({preventScroll:true});
   }
   function say(lines,{end=null,choices=null,object=null,quiet=false,repeat=false}={}){
     speech={lines,i:0,end,choices,object,quiet,repeat,held:false};if(!$("toast").classList.contains("friendship-toast"))$("toast").hidden=true;$("speech").hidden=false;
     explorer?.focus(object);syncLock();drawLine();
+  }
+  function startPearlEncounter(){
+    if(!inGame||speech||panel.open||transition||eveningRest||dance||clawOpen||!Jelly.pearlReady(state))return false;
+    Jelly.poolMoment={age:0,cue:"approach",x:89.2,z:29.71,reveal:0};
+    say([
+      ["Fiji","Wait... is that a clam?",{pearlCue:"approach"}],
+      ["Fiji","Why is it swimming towards me?!",{pearlCue:"approach"}],
+      ["Fiji","JELLY?! I thought that clam was coming for me!",{pearlCue:"reveal"}],
+      ["Little Jelly","For you, my lady.",{pearlCue:"give"}],
+      ["Fiji","Wait... it has whole little worlds inside it. A ghost guide?!",{pearlCue:"give"}],
+      ["Fiji","Thank you, little Jelly. I'm keeping this.",{pearlCue:"receive",pearlGift:true}]
+    ],{object:{id:"pearlArrival",x:84.85,z:29.71},end:()=>{if(owns("atlasShell")){S.chime();toast("Received · Atlas of Presence");}}});
+    return true;
   }
   const SPEECH_HOLD=1000;
   const CONVERSATION_OBJECTS=["ghost","signalGhost","raccoon","roofRaccoon","jelly"];
@@ -622,10 +643,15 @@
     const q=speech;if(!q)return;
     q.shownAt=performance.now();
     const [speaker,text,meta={}]=q.lines[q.i];
+    if(meta.pearlCue&&Jelly.poolMoment){Jelly.poolMoment.cue=meta.pearlCue;Jelly.cue=meta.pearlCue==="approach"?"watch":meta.pearlCue==="reveal"?"nod":"peach";if(meta.pearlGift&&Jelly.grantPearl(state)){explorer?.shellCarry?.(true);record("atlasGift");save();}}
+    if(meta.argentCue)explorer?.argentWinCue?.(meta.argentCue,q.object);
+    if(meta.argentReveal&&!state.argentNameRevealed&&E.argentReady(state)){
+      state.argentNameRevealed=true;record("argentName");save();milestone("A R G E N T","Arcade shopkeeper","NAME DISCOVERED");
+    }
     $("speech").dataset.rosewater=meta.rosewater||"";
     if(meta.rosewater){
       explorer.recognition(meta.rosewater,meta.rosewater==="notice"?()=>{if(speech===q&&q.i===0)advance()}:null);
-    }if(q.object?.id==="jelly"){Jelly.cue=meta.cue||"watch";if(meta.cue==="nod"&&!cg().firstSpeechSeen){cg().firstSpeechSeen=true;save()}}$("speech").dataset.quiet=String(q.quiet);$("speech").dataset.stillpoint=String(!!meta.hold);if(q.quiet){explorer.keeperCue(q.repeat||!!meta.hold);if(meta.hint&&!state.keeperTuesdayHint){state.keeperTuesdayHint=true;save();}}$("speech").dataset.speaker=speaker==="Fiji"?"fiji":q.object?.id==="jelly"?"jelly":speaker==="???"||speaker==="Nullo"?"signal":"other";$("speech").dataset.choices=String(!!q.choices&&q.i===q.lines.length-1);$("dialogue-hint").textContent=q.choices&&q.i===q.lines.length-1?(state.receiverInteractionUnlocked&&q.object?.id==="signalGhost"&&!state.transmissionCaptured?"W / S · A / D · ↑ ↓ SELECT · ENTER · MINT BUTTON: CLICK / FOCUS + E":"W / S · A / D · ↑ ↓ SELECT · ENTER CONFIRM"):"SPACE / ENTER · CONTINUE";if(q.object?.id==="signalGhost"&&q.lines[0]?.[1]==="...hello??"){if(q.i===0)explorer.expression("focus");if(q.i===1)explorer.expression("social");if(q.i===9)explorer.expression("curious");if(q.i===13)explorer.expression("social");}if(speaker==="???"&&text==="Nullo."&&state.familiarAcknowledged&&!state.nulloNameRevealed){state.nulloNameRevealed=true;state.friendshipStage="Trusting";record("nulloName");save();milestone("N U L L O","Signal Ghost","TRUSTING");}$("speaker").textContent=speaker;typeLine(text,q.quiet&&!meta.stage);
+    }if(q.object?.id==="jelly"){Jelly.cue=meta.cue||"watch";if(meta.cue==="nod"&&!cg().firstSpeechSeen){cg().firstSpeechSeen=true;save()}}$("speech").dataset.quiet=String(q.quiet);$("speech").dataset.stillpoint=String(!!meta.hold);if(q.quiet){explorer.keeperCue(q.repeat||!!meta.hold);if(meta.hint&&!state.keeperTuesdayHint){state.keeperTuesdayHint=true;save();}}$("speech").dataset.speaker=speaker==="Fiji"?"fiji":(q.object?.id==="jelly"||q.object?.id==="pearlArrival")?"jelly":speaker==="???"||speaker==="Nullo"?"signal":"other";$("speech").dataset.choices=String(!!q.choices&&q.i===q.lines.length-1);$("dialogue-hint").textContent=q.choices&&q.i===q.lines.length-1?(state.receiverInteractionUnlocked&&q.object?.id==="signalGhost"&&!state.transmissionCaptured?"W / S · A / D · ↑ ↓ SELECT · ENTER · MINT BUTTON: CLICK / FOCUS + E":"W / S · A / D · ↑ ↓ SELECT · ENTER CONFIRM"):"SPACE / ENTER · CONTINUE";if(q.object?.id==="signalGhost"&&q.lines[0]?.[1]==="...hello??"){if(q.i===0)explorer.expression("focus");if(q.i===1)explorer.expression("social");if(q.i===9)explorer.expression("curious");if(q.i===13)explorer.expression("social");}if(speaker==="???"&&text==="Nullo."&&state.familiarAcknowledged&&!state.nulloNameRevealed){state.nulloNameRevealed=true;state.friendshipStage="Trusting";record("nulloName");save();milestone("N U L L O","Signal Ghost","TRUSTING");}$("speaker").textContent=speaker==="Little ghost"&&state.argentNameRevealed?"Argent":speaker;typeLine(text,q.quiet&&!meta.stage);
     if(q.lines[0]?.[1]==="WAIT WAIT WAIT."){if(q.i===0){explorer.optical?.(true);sceneShot("optical");}if(q.i===6){$("receiver-film").hidden=true;sceneShot("wide");explorer.optical?.(false);}if(q.i===7)explorer.expression("excited");if(q.i===11)explorer.expression("social");}
     const optical=$("signal-optical");if(optical){optical.hidden=true;}
     const conversational=CONVERSATION_OBJECTS.includes(q.object?.id)&&["Fiji","Little ghost","???","Nullo"].includes(speaker);$("speech").dataset.thought=String(!conversational);
@@ -958,6 +984,8 @@
     if(o.id.startsWith("treasurePick:")){const id=o.id.slice(13),at=Inhabiting.position(id,state.plushies?.[id],state);if(Inhabiting.hold(state,id,true)){explorer.refreshPlushies();explorer.treasureGesture("pick",id,at);save();S.chime?.();toast("Holding "+D.plushies[id].name);}return;}
     if(o.id.startsWith("treasurePlace:")){const [,spot,slot]=o.id.split(":");const id=Inhabiting.state(state).held;const at=Inhabiting.place(state,spot,slot===undefined?undefined:+slot);if(at){explorer.refreshPlushies();explorer.treasureGesture("place",id,at);save();S.chime?.();toast(D.plushies[id].name+" · Settled in");}return;}
     if(o.id.startsWith("treasureRotate:")){const id=o.id.slice(15);if(Inhabiting.rotate(state,id,Math.PI/4)){explorer.refreshPlushies();save();S.chime?.();toast(D.plushies[id].name+" · Rotated 45°");}return;}
+    if(o.id==="atlasShelf")return openAtlas();
+    if(o.id==="atlasShelfCarry")return toggleShell();
     if(o.id==="rosewater")return openRosewater();
     if(o.id.startsWith("evening:"))return openEvening(o.id.slice(8));
     if(o.id.startsWith("botTray"))return openGarden(Number(o.id.slice(7)));
@@ -1138,7 +1166,7 @@
     wrap.hidden=!showTut&&!judgeOn;
   }
   function rideHUD(info){
-    if(!Mob||!$("mobility-hud"))return;
+    syncAtlasButton();    if(!Mob||!$("mobility-hud"))return;
     const n=$("mobility-hud"),touch=$("mob-touch"),quay=state.room==="quay";
     // Ride panel open by default (28 Dec 2026): every new ride starts with the side
     // panel open; the three-line toggle closes it and it stays closed until the next ride.
@@ -1388,7 +1416,7 @@
       return;
     }
     clearTimeout(noteTimer);$("toast").hidden=true;clawBridgeState=null;
-    clawPrizes=0;clawWinSeen=false;clawRevealSeen=false;clawWinAt=0;clawAwardSeq=0;clawRevealOpen=false;
+    clawPrizes=0;clawWinSeen=false;clawRevealSeen=false;clawWinAt=0;clawAwardSeq=0;clawRevealOpen=false;clawAwarded=false;
     // The claw game has its own sound; quiet the arcade score while it plays.
     clawSoundWasOn=soundOn;if(soundOn)S.enable(false)?.catch?.(()=>{});
     overlay.hidden=false;clawOpen=true;
@@ -1444,10 +1472,12 @@
     if(clawSoundWasOn){clawSoundWasOn=false;S.enable(true).then(v=>{soundOn=v;}).catch(()=>{soundOn=false;});}
     if(prize&&inGame){
       state.room="shop";state.x=CLAW_FRONT.x;state.z=CLAW_FRONT.z;state.yaw=state.face=CLAW_FRONT.face;
-      clawDismissed=false;save();
+      const intro=clawAwarded&&E.argentReady(state);
+      if(intro){state.clawReturned=true;const id=state.firstPlushId||E.firstPlush(state);if(!state.plushies?.[id])Inhabiting.hold(state,id);}
+      clawDismissed=!!intro;save();
       explorer.setRoom(state);
-      ensureClawHolo()?.open?.();
-      S.chime();toast("Prize recovered · Sticky Ghosts Arcade");
+      if(intro)argentFirstWin();
+      else {ensureClawHolo()?.open?.();S.chime();toast("Prize recovered · Sticky Ghosts Arcade");}
     }
     syncLock();
     if(inGame&&!panel.open&&!transition)world.focus({preventScroll:true});
@@ -1533,7 +1563,7 @@
     const s=Memory.fresh();Mob.select(s,"moonmilk");s.cg001.stage="complete";s.coonglove.accessUnlocked=true;s.room="freeride";s.mobility.route="freestyle";
     const [x,z,yaw]=Mob.pad("moonmilk","freestyle");s.x=x;s.z=z;s.yaw=s.face=yaw;s.rooms=["quay","coonglove","freeride"];return s;
   }
-  $("deck-target").onclick=activateDeck;$("deck-target").onfocus=()=>deckFocus=true;$("deck-target").onblur=()=>deckFocus=false;$("interact").onclick=interact;$("cycle").onclick=cycle;$("claw-return").onclick=()=>closeClaw(false);$("claw-game")?.addEventListener("load",()=>{if(clawOpen){try{$("claw-game").contentWindow?.focus();}catch{}}});
+  $("deck-target").onclick=activateDeck;$("deck-target").onfocus=()=>deckFocus=true;$("deck-target").onblur=()=>deckFocus=false;$("interact").onclick=interact;$("cycle").onclick=cycle;$("claw-return").onclick=()=>closeClaw(!!clawAwarded);$("claw-game")?.addEventListener("load",()=>{if(clawOpen){try{$("claw-game").contentWindow?.focus();}catch{}}});
   // Build 0.002 narrative. The first ghost and original Tide Tuner are untouched.
   const signalAnchor=()=>D.rooms.quay.objects.find(o=>o.id==="signalGhost");
   function storm(on){frame.classList.toggle("signal-storm",on);S.setStorm?.(on);}
@@ -1553,7 +1583,29 @@
     const labels=["Were you worried about me?","Have you ever met the ghost back there?","Do you think he'd like it in here?"];
     say([["Fiji","",{stage:true}]],{object:o,quiet:true,choices:[...labels.map((label,i)=>[label,()=>{const key=String(i+1);say(Q[key].filter(r=>!r[2].hint||!state.keeperTuesdayHint),{object:o,quiet:true,end:()=>{if(!state.keeperTopicsHeard.includes(i))state.keeperTopicsHeard.push(i);if(key==="2")state.keeperAcousticsHeard=true;save();quietHub(o);}});},state.keeperTopicsHeard.includes(i)]),["Leave",()=>say(state.nulloNameRevealed?Q.known:Q.closing,{object:o,quiet:true,end:()=>{state.keeperQuietTalked=true;state.keeperQuietOpened=true;record("quietAfter");if(state.keeperAcousticsHeard)record("ghostAcoustics");save();explorer.refresh();}})]]});
   }
+  function argentFirstWin(){
+    if(!inGame||state.room!=="shop"||!E.argentReady(state)||speech)return false;
+    const id=state.firstPlushId||E.firstPlush(state),plush=D.plushies[id];
+    if(!plush)return false;
+    // Migration / interrupted dialogue: don't remove a displayed relic to replay the scene.
+    if(!state.plushies?.[id]){Inhabiting.hold(state,id);explorer.refreshPlushies();save();}
+    const anchor=D.rooms.shop.objects.find(o=>o.id==="ghost");
+    const atClaw=Math.hypot(state.x-CLAW_FRONT.x,state.z-CLAW_FRONT.z)<.6;
+    const o={...anchor,argentWin:true,argentClaw:atClaw,x:atClaw?state.x-1.15:anchor.x,z:atClaw?state.z-.65:anchor.z};
+    clawDismissed=true;clawHolo?.close();
+    say([
+      ["Little ghost","You did it!!",{argentCue:"celebrate"}],
+      ["Fiji","LOOK!! I actually got "+plush.name+"! ♡",{argentCue:"admire"}],
+      ["Little ghost","I'm not sure if I have introduced myself lately... ha.",{argentCue:"hesitate"}],
+      ["Little ghost","I am Argent.",{argentCue:"introduce",argentReveal:true}],
+      ["Little ghost","That was quite the win. Haven't seen anything like it in... who knows how long.",{argentCue:"warm"}],
+      ["Little ghost","This place is a ghost town!",{argentCue:"laugh"}],
+      ["Fiji","Pahahahaha!! Argent!!",{argentCue:"laugh"}]
+    ],{object:o,end:()=>{explorer.refresh();save();}});
+    return true;
+  }
   function keeperConversation(o){
+    if(argentFirstWin())return;
     if(quietReady()){quietConversation(o);return;}
     if(!E.keeperIntroduced(state)&&!owns("serviceKey")&&!state.serviceGateUnlocked){
       const event=D.things.ghost,stormIntro=E.stormActive(state);
@@ -1714,8 +1766,45 @@
     toggle("crt","CRT scanlines");select("motion","Motion",[["system","Follow device"],["still","Reduced"],["full","Full"]]);
     if(explorer)note("Renderer · "+explorer.renderer);
   }
+  function atlasProgress(s){
+    return {jelly:!!s.cg001&&s.cg001.stage!=="approach",argent:!!(s.keeperHintHeard||s.entries.includes("gesture")||s.argentNameRevealed||s.keeperQuietOpened),win:!!s.argentNameRevealed,signal:!!(s.signalIntroduced||s.firstSignalEncounterComplete||s.nulloNameRevealed),signalName:!!s.nulloNameRevealed};
+  }
+  function atlasAccess(s){return s.items.includes("atlasShell")||Object.values(s.atlasNotes||{}).some(v=>typeof v==="string"&&v.trim());}
+  function showAtlas(){
+    page("atlas","Fiji’s field notes","Atlas of Presence");
+    const atlas=el("iframe");atlas.id="atlas-frame";atlas.title="Atlas of Presence";atlas.src="atlas.html";body.append(atlas);
+  }
+  function toggleShell(){
+    if(!owns("atlasShell")||atlasTransition||speech||transition||clawOpen||eveningRest||dance)return;
+    if(panel.open)closePanel(false);
+    const v=!explorer.shellHeld();if(!explorer.shellCarry(v)){toast("Put your board or plushie away first.");return;}
+    toast(v?"Holding the Listening Shell":"Shell returned to its home");syncAtlasButton();world.focus({preventScroll:true});
+  }
+  function openAtlas(){
+    if(!atlasAccess(state)||atlasTransition)return;
+    if(!inGame||speech||transition||clawOpen||eveningRest||dance||panel.open&&section!=="journal")return;
+    if(explorer?.isRiding?.()){toast("Step off your hoverboard to read the Atlas.");return;}
+    if(panel.open)closePanel(false);
+    if(!owns("atlasShell")||!explorer?.shellReadStart?.()){showAtlas();return;}
+    atlasTransition=true;syncLock();const flash=$("atlas-optical");flash.hidden=false;flash.classList.remove("listening");void flash.offsetWidth;flash.classList.add("listening");
+    const finish=()=>{atlasTimer=0;atlasTransition=false;flash.hidden=true;flash.classList.remove("listening");showAtlas();};
+    atlasTimer=setTimeout(finish,reduced()?20:1250);
+  }
+  function cancelAtlasTransition(){
+    if(!atlasTransition)return;clearTimeout(atlasTimer);atlasTimer=0;atlasTransition=false;$("atlas-optical").hidden=true;$("atlas-optical").classList.remove("listening");explorer?.shellReadEnd?.();syncLock();world.focus({preventScroll:true});
+  }
+  window.addEventListener("message",e=>{
+    const atlas=$("atlas-frame"),d=e.data;
+    if(!panel.open||section!=="atlas"||!atlas||e.source!==atlas.contentWindow||e.origin!==(location.protocol==="file:"?"null":location.origin)||!d)return;
+    if(d.type==="angel-atlas-ready")atlas.contentWindow.postMessage({type:"angel-atlas-state",progress:atlasProgress(state),notes:state.atlasNotes||{},still:reduced()},location.protocol==="file:"?"*":location.origin);
+    if(d.type==="angel-atlas-close"){save();goBack();}
+    if(d.type==="angel-atlas-note"&&["jelly","argent","signal"].includes(d.id)&&atlasProgress(state)[d.id]&&typeof d.note==="string"){
+      (state.atlasNotes||={})[d.id]=d.note.slice(0,1600);saveSoon();
+    }
+  });
   function journal(reflect=false){
     page("journal","Fiji’s field notes","Tuesday journal");
+    if(atlasAccess(state))body.append(btn("Open Atlas of Presence",openAtlas,"primary"));else p("The Atlas has not yet been received.","muted");
     if(has("resonance")){
       const question=el("h3","If something inherits your memories, does a part of you continue to exist within it?","section-title");body.append(question);
       if(state.cup)p(D.ritual[state.cup].note,"muted");
@@ -1747,7 +1836,7 @@
     p("Visited this Tuesday · "+state.rooms.map(id=>D.rooms[id].name).join(" / "),"small");
   }
   const icons={token:"assets/ui/token.webp",keepsake:"assets/ui/counter.webp",tape:"assets/ui/tape.webp",charm:"assets/ui/charm.webp",plushMallowbite:"assets/ui/plush-mallowbite.svg",plushDizzi:"assets/ui/plush-dizzi.svg",plushTrashAngel:"assets/ui/plush-trash-angel.svg",plushHaloFang:"assets/ui/plush-halo-fang.svg",plushDuck:"assets/ui/plush-duck.svg"};
-  const iconsExtra={pinkGlass:"assets/ui/pink-glass.svg"};
+  const iconsExtra={atlasShell:"assets/ui/atlas-shell.png",pinkGlass:"assets/ui/pink-glass.svg"};
   // Custom plushie portraits render off the inventory-open path; finished images swap in place.
   window.addEventListener("reliquary-portrait",e=>{
     const d=e.detail||{};if(!d.id||!d.url)return;
@@ -1881,7 +1970,7 @@
     const draw=()=>{
       if(!stage.isConnected)return;const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
       const height=Math.round(Math.min(420,h*1.3)),width=Math.round(height*w/h);if(modelCanvas.height!==height)modelCanvas.height=height;if(modelCanvas.width!==width)modelCanvas.width=width;
-      const distance=(isPlush?1.3:id==="receiver"?1.85:id==="tape"?1.68:id==="charm"?1.37:1.05)/props.zoom;
+      const distance=(isPlush?1.3:id==="atlasShell"?1.75:id==="receiver"?1.85:id==="tape"?1.68:id==="charm"?1.37:1.05)/props.zoom;
       obj.r[1]=props.yaw;pivot.r[0]=props.pitch-.22;
       modelRenderer.draw([0,cy+Math.sin(.22)*distance,Math.cos(.22)*distance],[0,cy,0],{fov:.82,density:0});
       const degrees=((Math.round(props.yaw*180/Math.PI)%360)+360)%360;
@@ -1902,6 +1991,7 @@
     modelCanvas.onwheel=e=>{e.preventDefault();change(0,-Math.sign(e.deltaY)*.08);};
     p("Hold WASD / arrows · Full rotation  ·  Drag · Turn  ·  + / − · Zoom  ·  R · Reset","small");
     const info=el("div",null,"item-info");info.append(meter,el("p",item.detail));body.append(info);
+    if(id==="atlasShell"&&owns(id)){body.append(btn("Open Atlas of Presence",()=>{closePanel(false);openAtlas();},"primary"),btn(explorer?.shellHeld?.()?"Return shell to shelf":"Carry the Listening Shell",toggleShell));}
     if(isPlush){const row=actionRow();if(Inhabiting.state(state).held===id)row.append(btn("Put in pocket",packPlush));else if(owns(id)&&!state.plushies?.[id])row.append(btn("Hold plushie",()=>takePlush(id),"option-button primary"));else if(state.plushies?.[id]){row.append(btn("Rotate ↻",()=>{if(Inhabiting.rotate(state,id,Math.PI/4)){explorer.refreshPlushies();save();S.chime?.();inspect(id,false,returnTo);}},"option-button"));p("Rotate turns it 45° in place. Walk up to it in the room to pick it up.","small");}row.append(btn("Plushies",()=>plushiesPage(returnTo||inventory)));}
     if(id==="charm"&&owns(id)&&!forSale){const row=actionRow();row.append(btn(Inhabiting.state(state).charmEquipped?"Remove from hip":"Wear on hip",()=>equipMote(!Inhabiting.state(state).charmEquipped)));}
 
@@ -1953,6 +2043,7 @@
   const movement=new Set(["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright"]);
   window.addEventListener("keydown",e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+    if(atlasTransition){e.preventDefault();if(k==="escape"&&!e.repeat)cancelAtlasTransition();return;}
     if(eveningRest){
       if(panel.open){if(k==="escape"&&!e.repeat){e.preventDefault();closePanel();}return;}
       if((k==="1"||k==="2")&&!e.repeat){e.preventDefault();startSnuggle(k==="1"?"nuzzle":"hug");}
@@ -1960,7 +2051,7 @@
       else if(["[","]","r","f"].includes(k)){e.preventDefault();if(k==="r")explorer.recenter();else if(k==="f")explorer.eveningFace();else explorer.orbit(k==="["?.13:-.13);}
       return;
     }
-    if(clawOpen){if(k==="escape"&&!e.repeat){e.preventDefault();closeClaw(false);}return;}
+    if(clawOpen){if(k==="escape"&&!e.repeat){e.preventDefault();closeClaw(!!clawAwarded);}return;}
     if(e.target.matches?.("textarea,input,select")&&!(section==="frequency404"&&k==="escape")&&!(section==="tuner"&&k==="e"))return;
     if(transition){if(["enter","escape","e"," "].includes(k)){e.preventDefault();transition();}return;}
     if(panel.open){
@@ -2000,7 +2091,7 @@
     if(k===" "&&state.room==="quay"&&state.z>115&&!e.target.closest?.("button")&&!e.repeat){e.preventDefault();explorer.key(k,true);return;}
     if(movement.has(k)){e.preventDefault();explorer.key(k,true);return;}
     if(e.repeat&&!["[","]"].includes(k))return;
-    const fn={e:interact," ":()=>{if(deckFocus||nearby[nearIndex]?.id==="receiver")activateDeck();},q:cycle,r:()=>explorer.recenter(),"[":()=>explorer.orbit(.13),"]":()=>explorer.orbit(-.13),i:inventory,j:()=>journal(),m:map,escape:pause}[k];
+    const fn={e:interact," ":()=>{if(deckFocus||nearby[nearIndex]?.id==="receiver")activateDeck();},q:cycle,r:()=>explorer.recenter(),"[":()=>explorer.orbit(.13),"]":()=>explorer.orbit(-.13),i:inventory,j:()=>journal(),u:openAtlas,m:map,escape:pause}[k];
     if(fn){e.preventDefault();fn();}
     else if(k==="enter"&&(e.target===world||e.target===document.body)){e.preventDefault();interact();}
   });
@@ -2031,7 +2122,7 @@
   },true);
   $("new-game").onclick=newGame;$("load-game").disabled=!card;$("load-game").onclick=()=>{if(card)start(structuredClone(card),false);};
   $("manual-title").onclick=()=>manual();$("archive-title").onclick=()=>archives();$("settings-title").onclick=()=>settings();
-  $("inventory-btn").onclick=inventory;$("journal-btn").onclick=()=>journal();$("minimap").onclick=map;$("pause-btn").onclick=pause;
+  $("atlas-shortcut").onclick=openAtlas;$("inventory-btn").onclick=inventory;$("journal-btn").onclick=()=>journal();$("minimap").onclick=map;$("pause-btn").onclick=pause;
   window.addEventListener("resize",()=>inspection?.draw());
   window.addEventListener("pagehide",save);
   document.addEventListener("visibilitychange",()=>{if(document.hidden){stopInspectRotation();save();}});

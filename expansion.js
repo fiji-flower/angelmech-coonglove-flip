@@ -2,10 +2,14 @@
 window.TuesdayExpansion=(()=>{
  const regions=[[-2.79,2.83,-13.75,23.46],[2.79,25.48,10.90,16.52],[2.79,15.50,-10.46,-9.72],[13.71,15.50,-10.46,-4.88]];
  const walls=[[13.33,14.55,-8.95,-7.25]];
- const flags=['gateControlHintSeen','serviceGateUnlocked','firstSignalEncounterComplete','weatherCleared','receiverInteractionUnlocked','transmissionCaptured','hasLeftSignalEncounterArea','familiarAcknowledged','nulloNameRevealed','lightningEventPlayed','signalIntroduced','keeperHintHeard','keeperStormIntro','tideVictorySeen','receiverExamined','receiverIntroPlayed','keeperQuietOpened','keeperQuietTalked','keeperTuesdayHint','keeperAcousticsHeard'];
+ const flags=['gateControlHintSeen','serviceGateUnlocked','firstSignalEncounterComplete','weatherCleared','receiverInteractionUnlocked','transmissionCaptured','hasLeftSignalEncounterArea','familiarAcknowledged','nulloNameRevealed','lightningEventPlayed','signalIntroduced','keeperHintHeard','keeperStormIntro','tideVictorySeen','receiverExamined','receiverIntroPlayed','keeperQuietOpened','keeperQuietTalked','keeperTuesdayHint','keeperAcousticsHeard','argentNameRevealed'];
  const inside=(x,z,r)=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3];
  function walkable(x,z,s){if(window.AngelUnified?.walk(s,x,z))return !!s.coonglove?.accessUnlocked;if(window.TuesdayCoast?.inExpanded(x,z))return true;return regions.some(r=>inside(x,z,r))&&(s.serviceGateUnlocked||x<=2.83||z>=10.90)&&!walls.some(([a,b,c,d])=>x>a-.32&&x<b+.32&&z>c-.32&&z<d+.32);}
  function friendshipReady(s){return s.serviceGateUnlocked&&s.firstSignalEncounterComplete&&s.hasLeftSignalEncounterArea&&!s.nulloNameRevealed;}
+ // The first actual plushie acquisition is the only new prerequisite. Nullo's
+ // story can be completed before or after this independent introduction.
+ function firstPlush(s){return (s.items||[]).find(id=>window.TuesdayDisc?.plushies?.[id])||'';}
+ function argentReady(s){return !s.argentNameRevealed&&!!firstPlush(s);}
  function keeperIntroduced(s){return s.keeperHintHeard&&(s.entries.includes("gesture")||s.keeperStormIntro===true);}
  function keyReady(s){return keeperIntroduced(s)&&s.best===3;}
  function stormActive(s){return !s.weatherCleared&&(s.best===3||s.serviceGateUnlocked||s.items.includes('serviceKey'));}
@@ -33,10 +37,12 @@ window.TuesdayExpansion=(()=>{
    if(typeof raw.puddleDryStartedAt==="number"&&Number.isFinite(raw.puddleDryStartedAt))s.puddleDryStartedAt=Math.min(now,Math.max(0,raw.puddleDryStartedAt));
    else if(outside)s.puddleDryStartedAt=s.weatherClearedAt||Math.max(1,now-45000);
  }
+ s.firstPlushId=typeof raw.firstPlushId==='string'&&s.items.includes(raw.firstPlushId)&&window.TuesdayDisc.plushies?.[raw.firstPlushId]?raw.firstPlushId:firstPlush(s);
+ if(s.argentNameRevealed&&s.firstPlushId){if(!s.entries.includes('argentName'))s.entries.push('argentName');}else {s.argentNameRevealed=false;s.entries=s.entries.filter(id=>id!=='argentName');}
  s.friendshipStage=s.nulloNameRevealed?'Trusting':s.familiarAcknowledged?'Familiar':s.firstSignalEncounterComplete?'Encountered':'';return s;}
  const D=window.TuesdayDisc,q=D.rooms.quay;q.bounds=window.AngelBridge?.bounds||window.AngelLivingShore?.bounds||window.AngelGulf?.bounds|| (window.TuesdayCoast?[-2.79,89.1,-13.75,36.74]:[-2.79,25.48,-13.75,23.46]);q.regions=regions;
  q.objects.push({id:'serviceGate',name:'Inspect the service gate',x:3.40,z:-10.09,y:1.15,reach:1.65},{id:'signalGhost',name:'Talk to the Signal ghost',x:14.45,z:-5.10,y:1.15,reach:1.8},{id:'receiver',name:'Use the signal receiver',x:15.15,z:-5.75,y:.85,reach:1.55});
  Object.assign(D.items,{serviceKey:{name:'Service gate key',kind:'Found object',detail:'A small key entrusted to Fiji by the little ghost. Opens the rear service gate.'},receiver:{name:'Homemade Signal Receiver',kind:'Unknown device 002',detail:'PROPERTY OF: ME / IF FOUND: I WAS PROBABLY USING IT.'}});
  Object.assign(D.entries,{serviceKey:['Someone outside','The little ghost gave me a key to the service gate.'],gate:['Beyond the gate','The little passage behind the arcade is open.'],signalDiscovery:['The Other Side of Ordinary','I met someone behind the arcade today. They built a little machine out of things everybody else threw away. We saw what might have been another world. I keep thinking about that house. What if someone lives there? What do they dream about? What do they do when they’re sad? Do they ever wonder if they’re alone? I think I want to find out.'],familiar:['A Familiar Presence','Went back after the storm. He remembered me!!'],nulloName:['A Field of His Own','He picked his own name. Nullo. Apparently the equipment still belongs to me lolol.']});
- return {regions,walls,flags,walkable,restore,keeperIntroduced,keyReady,stormActive,friendshipReady,startPuddleDrying,wetness};
+ return {regions,walls,flags,walkable,restore,keeperIntroduced,keyReady,stormActive,friendshipReady,firstPlush,argentReady,startPuddleDrying,wetness};
 })();

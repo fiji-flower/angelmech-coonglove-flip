@@ -8,7 +8,7 @@ window.TuesdayMemory = (() => {
   const unique=(v,allowed)=>Array.isArray(v)?[...new Set(v.filter(k=>typeof k==="string" && Object.hasOwn(allowed,k)))]:[];
   function get(key){try{const value=window.localStorage.getItem(key);return value?JSON.parse(value):null;}catch{return null;}}
   function put(key,data){try{localStorage.setItem(key,JSON.stringify(data));return true;}catch{return false;}}
-  function fresh(){const base={...Object.fromEntries(window.TuesdayExpansion.flags.map(k=>[k,false])),friendshipStage:"",puddleDryStartedAt:0,signalBranchesHeard:[],keeperTopicsHeard:[],receiverFrequency:136.8,receiverGain:32,format:2,room:"quay",cgSurface:"ground",x:.18,z:7.55,yaw:0,face:0,credits:127,items:["keepsake"],entries:["arrival"],rooms:["quay"],cup:"",reading:"",note:"",best:0,clawReturned:false,plushies:{},rosewaterRecognition:false,evening:cleanEvening(),inhabiting:{held:"",charmEquipped:false,box:[]}};const s=window.Jelly?Jelly.init(base):base;return window.TuesdayMobility?TuesdayMobility.init(s):s;}
+  function fresh(){const base={...Object.fromEntries(window.TuesdayExpansion.flags.map(k=>[k,false])),friendshipStage:"",puddleDryStartedAt:0,signalBranchesHeard:[],keeperTopicsHeard:[],receiverFrequency:136.8,receiverGain:32,format:2,room:"quay",cgSurface:"ground",x:.18,z:7.55,yaw:0,face:0,credits:127,items:["keepsake"],entries:["arrival"],rooms:["quay"],cup:"",reading:"",note:"",atlasNotes:{},best:0,clawReturned:false,firstPlushId:"",plushies:{},rosewaterRecognition:false,evening:cleanEvening(),inhabiting:{held:"",charmEquipped:false,box:[]}};const s=window.Jelly?Jelly.init(base):base;return window.TuesdayMobility?TuesdayMobility.init(s):s;}
   function restore(raw){
     if(!raw||raw.format!==2||!Object.hasOwn(D.rooms,raw.room))return null;
     const s=fresh(),room=D.rooms[raw.room],b=room.bounds;
@@ -28,7 +28,7 @@ window.TuesdayMemory = (() => {
     if(raw.plushieCustom&&typeof raw.plushieCustom==="object"&&!Array.isArray(raw.plushieCustom)){s.plushieCustom={};for(const id of Object.keys(D.plushies||{})){const v=raw.plushieCustom[id];if(v&&typeof v==="object"&&!Array.isArray(v)){try{const copy=JSON.parse(JSON.stringify(v));if(JSON.stringify(copy).length<=8000)s.plushieCustom[id]=copy;}catch(e){}}}}
     s.credits=clamp(Math.round(finite(raw.credits,127)),0,99999);s.best=clamp(Math.round(finite(raw.best,0)),0,3);
     s.cup=Object.hasOwn(D.ritual,raw.cup)?raw.cup:"";s.reading=Object.hasOwn(D.readings,raw.reading)?raw.reading:"";
-    s.note=typeof raw.note==="string"?raw.note.slice(0,1600):"";
+    s.note=typeof raw.note==="string"?raw.note.slice(0,1600):"";s.atlasNotes={};for(const id of ["jelly","argent","signal"])if(typeof raw.atlasNotes?.[id]==="string")s.atlasNotes[id]=raw.atlasNotes[id].slice(0,1600);
     if(["photo","gesture","cabinet"].every(k=>s.entries.includes(k))&&!s.entries.includes("resonance"))s.entries.push("resonance");
     if(window.Jelly)Jelly.init(s,raw);const restored=window.TuesdayExpansion.restore(s,raw);if(window.Inhabiting)restored.inhabiting=Inhabiting.clean(restored,raw.inhabiting);const out=window.TuesdayMobility?TuesdayMobility.init(restored,raw):restored;return window.AngelUnified?AngelUnified.migrate(out):out;
   }

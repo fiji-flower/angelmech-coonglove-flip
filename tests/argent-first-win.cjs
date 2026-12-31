@@ -1,0 +1,40 @@
+/* AP–ARG01: independent name reveal, chronological prize, save migration and actual scene render. */
+const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('node:assert/strict'),{createCanvas,Image}=require('@napi-rs/canvas');
+global.window=global;global.Image=Image;global.location={search:''};global.innerWidth=1280;
+let stored={},next;global.localStorage={setItem:(k,v)=>stored[k]=v,getItem:k=>stored[k]||null};
+global.document={createElement:()=>createCanvas(256,128),addEventListener(){},getElementById:()=>null,hidden:false};
+global.addEventListener=()=>{};global.matchMedia=()=>({matches:false});global.ResizeObserver=class{observe(){}};
+global.requestAnimationFrame=f=>{next=f;return 1};global.cancelAnimationFrame=()=>{};
+global.GlassMesh=require('../mesh.js');
+for(const f of ['data/disc.js','data/claw-plushies.js','rosewater.js','recognition.js','evening.js','coast-geometry.js','expansion.js','celestial.js','engine.js','models.js','geography.js','nacre-side-b.js','environments.js','jelly.js','inhabiting.js','memory.js','keeper.js','explorer.js'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),{filename:f});
+const E=TuesdayExpansion,M=TuesdayMemory,D=TuesdayDisc,A=Inhabiting;
+for(const afterNullo of [false,true]){
+ const s=M.fresh();s.nulloNameRevealed=afterNullo;
+ assert(!E.argentReady(s),'no plushie means no event, even after Nullo');
+ s.items.push('plushDizzi','plushMallowbite','plushDizzi');s.firstPlushId='plushDizzi';
+ assert(E.argentReady(s),'first win allowed in either story order');
+ assert(A.hold(s,s.firstPlushId));M.save(s);
+ const saved=M.readCard();assert.equal(saved.firstPlushId,'plushDizzi');assert.equal(saved.inhabiting.held,'plushDizzi');assert.equal(saved.nulloNameRevealed,afterNullo);
+ assert.equal(saved.items.filter(i=>i==='plushDizzi').length,2);
+ assert(E.argentReady(saved),'interrupted pre-reveal event can resume');
+ saved.argentNameRevealed=true;saved.entries.push('argentName');M.save(saved);
+ const again=M.readCard();assert(!E.argentReady(again),'name disclosure is once only');
+ assert.equal(again.entries.filter(x=>x==='argentName').length,1);assert.equal(again.nulloNameRevealed,afterNullo);
+}
+const old=M.fresh();old.items.push('plushDuck','plushDizzi');delete old.firstPlushId;delete old.argentNameRevealed;old.clawReturned=true;M.save(old);const migrated=M.readCard();assert.equal(migrated.firstPlushId,'plushDuck');assert(E.argentReady(migrated));assert.equal(migrated.argentNameRevealed,false);
+const game=fs.readFileSync(path.join(__dirname,'..','interface.js'),'utf8');assert(game.includes('"I am Argent.",{argentCue:"introduce",argentReveal:true}'));assert(game.includes('if(argentFirstWin())return;'));assert(game.includes('meta.argentReveal&&!state.argentNameRevealed&&E.argentReady(state)'));assert(game.includes('state.argentNameRevealed?"Argent":speaker'));
+console.log('PASS pre/post-Nullo, first-prize order, duplicate inventory, interruption, name save/reload, old card migration');
+const s=M.fresh();s.room='shop';s.rooms.push('shop');s.x=2.81;s.z=2.09;s.items.push('plushDizzi');s.firstPlushId='plushDizzi';A.hold(s,s.firstPlushId);
+const real=createCanvas(960,640);
+const canvas={clientWidth:960,clientHeight:640,get width(){return real.width;},set width(v){real.width=v;},get height(){return real.height;},set height(v){real.height=v;},dataset:{},getContext(n){return n==='2d'?real.getContext('2d'):null;},addEventListener(){},setPointerCapture(){}};
+const e=TuesdayExplorer.create(canvas,{near(){},moved(){},covered(){return false},signal(){},ride(){}});
+e.preferences({...M.readPrefs(),resolution:640,audioEnabled:false,motion:'full'});e.setRoom(s);e.setActive(true);e.setBlocked(true);
+const o={...D.rooms.shop.objects.find(o=>o.id==='ghost'),x:1.66,z:1.44,argentWin:true,argentClaw:true};
+e.focus(o);e.argentWinCue('celebrate',o);
+let ts=1000;for(let i=0;i<16;i++)next(ts+=100);
+assert.equal(canvas.dataset.argentWin,'celebrate');assert.equal(s.inhabiting.held,'plushDizzi');
+e.argentWinCue('admire',o);for(let i=0;i<8;i++)next(ts+=100);
+assert.equal(canvas.dataset.argentWin,'admire');if(process.argv[2])fs.writeFileSync(process.argv[2],real.toBuffer('image/png'));
+e.argentWinCue('introduce',o);next(ts+=100);assert.equal(canvas.dataset.argentWin,'introduce');
+e.argentWinEnd();e.focus(null);e.setBlocked(false);for(let i=0;i<16;i++)next(ts+=100);
+assert.equal(canvas.dataset.argentWin,'');assert.equal(s.inhabiting.held,'plushDizzi');console.log('PASS actual explorer: holding real prize, celebration/admiration/name cues, return to normal, plush remains held');

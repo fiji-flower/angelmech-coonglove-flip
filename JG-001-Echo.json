@@ -1,0 +1,36 @@
+{
+  "id": "JG-001",
+  "name": null,
+  "spectralClass": "Jelly",
+  "specimen": "J-01 Nacre Droplet",
+  "specimenIndex": 0,
+  "status": "creator-selected morphology; numeric reconstruction pending verification",
+  "source": "Photograph of Morphology Laboratory 001 sliders",
+  "approximate": true,
+  "settings": {
+    "width": 127,
+    "height": 100,
+    "asym": 95,
+    "thick": 91,
+    "zoom": 135,
+    "clear": 37,
+    "iris": 94,
+    "light": 73,
+    "speed": 146,
+    "turb": 94,
+    "bubbles": 67,
+    "intensity": 99,
+    "response": 178,
+    "recovery": 4
+  },
+  "expression": "Hesitation",
+  "environment": "Deep water",
+  "reverseCirculation": false,
+  "glassFragment": false,
+  "meshOverlay": false,
+  "notes": "Checkboxes appear unchecked. Camera orbit and animation phase cannot be recovered. Hesitation is the selected preview expression, not a permanent personality state.",
+  "chromaticEcho": {
+    "innerSizePercent": 95,
+    "yaw": 0.4
+  }
+}

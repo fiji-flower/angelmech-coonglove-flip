@@ -56,10 +56,12 @@
       <canvas id="world" tabindex="0" aria-label="Third-person world. W A S D to walk or ride, drag to orbit, E to interact."></canvas><canvas id="ride-trail" aria-hidden="true"></canvas>
       <canvas id="keeper-aura" aria-hidden="true" hidden></canvas><div class="world-vignette"></div>
       <div class="storm-sky" aria-hidden="true"><i></i><b></b><span class="distant-bolt distant-bolt-a"></span><span class="distant-bolt distant-bolt-b"></span><span class="distant-bolt distant-bolt-c"></span></div>
+      <div id="atlas-optical" hidden aria-hidden="true"><i></i><b></b></div>
       <div id="hud"><button id="pool-switch" type="button" hidden><i></i><span></span></button>
         <div class="idplate"><img src="assets/ui/fiji.webp" alt="Fiji"><div><small>PLAYER 01</small><strong>Fiji</strong></div></div>
         <div class="hud-rail">
           <button id="minimap" title="Open field map (M)" aria-label="Open field map"><canvas id="radar" width="156" height="102" aria-hidden="true"></canvas><span><b>N ↑</b> MAP <kbd>M</kbd></span><span class="map-time"><small>LOCAL TIME</small><time id="sky-clock" datetime="19:48" aria-label="07:48 PM">07:48</time></span></button>
+          <button id="atlas-shortcut" hidden type="button" aria-label="Read Atlas of Presence (U)" title="Read Atlas of Presence (U)"><img src="assets/ui/atlas-shell.png" alt=""><span>ＡＴＬＡＳ<small>存在の記録</small></span><kbd>U</kbd></button>
           <div id="walk-hint" hidden role="status" aria-live="polite">TO WALK hold <kbd>K</kbd>+<kbd>L</kbd> while stopped (holding <kbd>W</kbd>+<kbd>S</kbd>)</div>
         </div>
         <div class="placeplate"><span id="zone"></span><h2 id="place"></h2></div>

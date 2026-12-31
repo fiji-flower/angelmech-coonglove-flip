@@ -160,7 +160,16 @@ window.TuesdayModels = (() => {
     }
     return {root,head,torso,arms,legs,knees,plushPose(t,speed,still){
       arms[0].r[0]=1.02+(still?0:.035*Math.sin(t*6)*speed);arms[0].r[1]=.08;arms[0].r[2]=.27;
-    },treasurePose(t,kind,still){if(still)return;const k=Math.sin(Math.PI*Math.max(0,Math.min(1,t/.53)));torso.r[0]-=.16*k;arms[0].r[0]+=(kind==="pick"?1.06:1.32)*k;arms[0].r[2]+=.13*k;head.r[0]-=.10*k;},eveningPose(kind,amount,t,still,plan){
+    },firstWinPose(cue,t,still){
+      // The prize stays attached to the real hand; her free hand comes up to
+      // support it as she admires the toy, rather than spawning a second copy.
+      const admire=cue==="admire",laugh=cue==="laugh",lift=still?.08:.09*Math.sin(Math.PI*Math.min(1,t/.55));
+      arms[0].r[0]=1.12+(admire?.16:0)+lift;arms[0].r[2]=.25;
+      arms[1].r[0]=admire?1.03:laugh?.54:.58;arms[1].r[2]=admire?-.30:-.15;
+      head.r[0]=admire?-.18:laugh?.05:0;head.r[2]=admire?.09:0;
+      smile.visible=true;mouth.visible=false;faceEyes.forEach(e=>e.s[1]=laugh?.64:1);
+    },clearFirstWinPose(){head.r[0]=0;head.r[2]=0;smile.visible=false;mouth.visible=true;faceEyes.forEach(e=>e.s[1]=1);},
+    treasurePose(t,kind,still){if(still)return;const k=Math.sin(Math.PI*Math.max(0,Math.min(1,t/.53)));torso.r[0]-=.16*k;arms[0].r[0]+=(kind==="pick"?1.06:1.32)*k;arms[0].r[2]+=.13*k;head.r[0]-=.10*k;},eveningPose(kind,amount,t,still,plan){
       const P=seated(kind,plan),breath=still?0:Math.sin(t*1.35)*.012;
       torso.r[0]=amount*P.torso;head.r[0]=amount*P.head;head.r[1]=0;head.r[2]=amount*(.025+breath);
       torso.p[1]=.92+breath*.15;
@@ -341,6 +350,7 @@ window.TuesdayModels = (() => {
     for(const b of cached.list)G.tri(p,b.v,b.color);
   }
   function object(G,parent,id) {
+    if(id==="atlasShell")return Jelly.pearlShell(G,parent,true).root;
     if(id==="pinkGlass"||id==="meridianCrystal")return Jelly.shard(G,parent,id==="pinkGlass");
     const p=G.group(parent);p.dynamic=true;
     if(String(id).startsWith("plush")){plushie(G,p,id);return p;}

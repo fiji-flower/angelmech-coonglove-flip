@@ -704,3 +704,29 @@ textarea{width:100%;min-height:78px;resize:vertical}label.block{display:block;ma
 .bed-plush-key{font-size:11px;color:#cbb6d0;margin-top:1px}
 #panel-body .bed-quick{justify-content:center;margin-top:2px}
 #panel-body .bed-quick button{min-height:34px;padding:5px 11px;font-size:13px}
+
+/* AP–002: approved archive runs in an isolated, full-window overlay. */
+#panel[data-view=atlas]{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none;background:#e9d6ed}
+#panel[data-view=atlas] .panel-wrap{padding:0}
+#panel[data-view=atlas] .panel-head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;margin:0;border:0}
+#panel[data-view=atlas] .panel-wrap:after{display:none}
+#panel[data-view=atlas] #panel-body{overflow:hidden;padding:0;margin:0}
+#atlas-frame{display:block;width:100%;height:100%;border:0;background:#e9d6ed}
+
+/* AP-004A: a single nacre pocket shortcut, matching the actual shell pigments. */
+#atlas-shortcut{pointer-events:auto;display:flex;align-items:center;gap:6px;min-height:45px;padding:3px 9px 3px 3px;border-radius:24px 9px 20px 12px;border:1px solid #f5edf4da;background:radial-gradient(ellipse at 18% 0%,#fae3d7bf,transparent 52%),linear-gradient(125deg,#f0c2d2e8,#d3bde5e8 44%,#b5ddd6d9 76%,#aed4e5e9);box-shadow:inset 0 1px 2px #fff9,0 3px 15px #b7c0eb55;color:#5b416d;font:600 10px var(--mono);white-space:nowrap;text-align:left;position:relative;overflow:hidden}
+#atlas-shortcut[hidden],#atlas-optical[hidden]{display:none!important}
+#atlas-shortcut img{width:43px;height:38px;object-fit:contain;filter:drop-shadow(0 0 4px #f5edf4)}
+#atlas-shortcut small{display:block;margin-top:2px;font:10px var(--mono);letter-spacing:.12em;color:#71577b}
+#atlas-shortcut kbd{border:1px solid #947bb67a;border-radius:5px;background:#f5edf4a0;font-size:10px;padding:2px 4px}
+#atlas-shortcut:hover,#atlas-shortcut:focus-visible{filter:brightness(1.09);box-shadow:0 0 18px #f5edf4bb}
+#atlas-optical{position:absolute;inset:0;pointer-events:none;z-index:12;overflow:hidden;isolation:isolate}
+#atlas-optical.listening{animation:atlas-veil 1.28s ease-in-out both;background:radial-gradient(ellipse at 50% 53%,#f5edf4 0%,#fae3d7c9 12%,#d3bde58c 26%,#b5ddd640 47%,transparent 78%)}
+#atlas-optical i,#atlas-optical b{position:absolute;left:50%;top:53%;width:140%;height:7px;transform-origin:center;background:linear-gradient(90deg,transparent,#aed4e569,#f5edf4,#f0c2d2a0,transparent);box-shadow:0 0 32px 10px #f5edf4a8;mix-blend-mode:screen;animation:atlas-ray 1.28s ease-in-out both;pointer-events:none}
+#atlas-optical b{width:100%;background:linear-gradient(90deg,transparent,#d3bde5,#f5edf4,#b5ddd6,transparent);animation-name:atlas-ray-vertical}
+@keyframes atlas-veil{0%,21%{opacity:0}50%{opacity:.35}85%,100%{opacity:1}}
+@keyframes atlas-ray{0%,20%{opacity:0;transform:translate(-50%,-50%) scale(.025,.1)}66%{opacity:1;transform:translate(-50%,-50%) scale(1,.75)}100%{opacity:.9;transform:translate(-50%,-50%) scale(1.5,5)}}
+@keyframes atlas-ray-vertical{0%,20%{opacity:0;transform:translate(-50%,-50%) rotate(90deg) scale(.025,.1)}66%{opacity:1;transform:translate(-50%,-50%) rotate(90deg) scale(.85,.5)}100%{opacity:.9;transform:translate(-50%,-50%) rotate(90deg) scale(1.3,3)}}
+@media (max-width:620px){#atlas-shortcut{padding:2px 6px 2px 2px;min-height:35px;gap:3px}#atlas-shortcut img{width:31px;height:28px}#atlas-shortcut span{font-size:9px}#atlas-shortcut small{display:none}}
+.still #atlas-optical,.still #atlas-optical *{animation:none!important;opacity:0!important}
+@media(prefers-reduced-motion:reduce){#atlas-optical,#atlas-optical *{animation:none!important;opacity:0!important}}

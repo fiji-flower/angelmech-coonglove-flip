@@ -41,6 +41,8 @@ window.TuesdayDisc = (() => {
     view:{entry:"view",lines:[["Ocean Rooftop","One moon lays a white road across the water. The smaller green one puts a kink in it. Fiji lets a whole song go by downstairs."]]}
   };
   const entries={
+    argentName:["A Ghost Town!!","I won my first plushie at Sticky Ghosts Arcade!! The little ghost floated over to congratulate me and finally introduced himself. Argent. Said he hadn't seen a win like that in who knows how long. Then he called the arcade a ghost town. LMAOOO. I think I’m going to carry my little prize around for a while."],
+
     quietAfter:["The Quiet After", "the keeper was holding ALL the teacups.\n\nhis exact words: \"riding out the storm with the good porcelain.\"\n\n“This whole city ran on love and things it wasn't supposed to have;”\n\nlove that for us. love that for this town.\n\nsecond visits are the ones that count. going back out."],
     ghostAcoustics:["Ghost Acoustics", "keeper's heard him for YEARS. through the wall. ghosts hear ghosts.\n\nso why could i hear him?\n\nnobody's EVER asked me why i can hear ghosts, actually. adding that to the pile."],
     arrival:["Tuesday again","Skipped the loose tile. The arcade’s warm-up chime is still half a note flat."],

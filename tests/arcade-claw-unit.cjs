@@ -100,11 +100,14 @@ assert(ui.includes('arcadeTestStart()||skateTestStart()'), 'New Game uses both l
 const CLAW_URL="https://fiji-flower.github.io/heaven-with-a-coin-slot/";
 const CLAW_FRONT={x:2.81,z:2.09,face:-1.0108};
 const CLAW_RETURN_QUIET=${quietConst[1]};
-let clawOpen=false,clawWatch=0,clawPrizes=0,clawWinSeen=false,clawRevealSeen=false,clawWinAt=0,clawSoundWasOn=false,clawBridgeState=null,clawAwardSeq=0,clawRevealOpen=false;
+let clawOpen=false,clawWatch=0,clawPrizes=0,clawWinSeen=false,clawRevealSeen=false,clawWinAt=0,clawSoundWasOn=false,clawBridgeState=null,clawAwardSeq=0,clawRevealOpen=false,clawAwarded=false;
 let clawDismissed=false,soundOn=true,inGame=true,noteTimer=0;
 const state={room:"shop",x:0,z:0,yaw:0,face:0,items:[]};
 const PLUSH_NAMES={mallowbite:"plushMallowbite",duck:"plushDuck"};
 const D={plushies:{plushMallowbite:{name:"Mallowbite"},plushDuck:{name:"Duck"}}};
+const E={firstPlush:s=>s.items.find(id=>D.plushies[id])||"",argentReady:s=>!s.argentNameRevealed&&!!E.firstPlush(s)};
+const Inhabiting={hold(s,id){s.inhabiting={...s.inhabiting,held:id};return true;}};
+function argentFirstWin(){events.push("argent.introduction");state.argentNameRevealed=true;}
 const Reliquary={recordAcquired(){}};
 const panel={open:false},transition=null;
 const events=[];
@@ -250,8 +253,12 @@ nodes["claw-game"].contentDocument={getElementById:id=>id==="counter"?cH:id==="p
 tickH();cH.textContent="ATTEMPTS 02 / PRIZES 01";rH.hidden=false;rH.dataset.revealSeq="1";nH.textContent="Mallowbite";
 for(let i=0;i<6;i++)tickH();
 assert.deepEqual(state.items,["plushMallowbite"],"one open reveal stores one copy across repeated ticks, got "+JSON.stringify(state.items));
+assert.equal(state.firstPlushId,"plushMallowbite","first exact prize recorded");
 rH.hidden=true;clearEvents();tickH();clock+=1600;tickH();
 assert.equal(nodes["claw-overlay"].hidden,true,"single prize returns after the quiet wait");
+assert(events.includes("argent.introduction"),"first confirmed prize triggers introduction");
+assert.equal(state.inhabiting.held,"plushMallowbite","first prize equipped before room rebuild");
+assert.equal(state.argentNameRevealed,true,"sample introduction revealed name");
 
 // I. A two-in-one win that shows the same plushie in two reveals stores exactly two copies.
 state.clawReturned=false;state.items.length=0;playClaw();
@@ -269,6 +276,7 @@ rI.hidden=true;clearEvents();tickI();
 assert.equal(nodes["claw-overlay"].hidden,false,"double win waits out the quiet time after both reveals");
 clock+=1600;tickI();
 assert.equal(nodes["claw-overlay"].hidden,true,"double win with duplicate plushies returns to the arcade");
+assert(!events.includes("argent.introduction"),"later prize never restarts Argent's introduction");
 
 console.log("PASS arcade claw: in-place overlay, muted arcade score, prize reveal kept, quiet wait, every win returns to the claw machine, double win shows both reveals, held plushie kept, fallback return, local-file bridge");
 `;
@@ -279,7 +287,7 @@ console.log("PASS arcade claw: in-place overlay, muted arcade score, prize revea
 
 // 6. Winning the same plushie twice stores both copies in Fiji's pocket.
 {
-  const sandbox={assert,console,state:{items:[]},D:{plushies:{plushMallowbite:{name:"Mallowbite"},plushDuck:{name:"Duck"}}},PLUSH_NAMES:{mallowbite:"plushMallowbite",duck:"plushDuck"},toasts:[],toast(t){sandbox.toasts.push(t);},save(){},S:{chime(){}},Reliquary:{recordAcquired(){}}};
+  const sandbox={assert,console,state:{items:[]},clawAwarded:false,E:{firstPlush:s=>s.items[0]||""},D:{plushies:{plushMallowbite:{name:"Mallowbite"},plushDuck:{name:"Duck"}}},PLUSH_NAMES:{mallowbite:"plushMallowbite",duck:"plushDuck"},toasts:[],toast(t){sandbox.toasts.push(t);},save(){},S:{chime(){}},Reliquary:{recordAcquired(){}}};
   vm.runInNewContext(fnSource(ui,'awardPlush')+'\nassert.equal(awardPlush("Mallowbite"),true);assert.equal(awardPlush("Duck"),true);assert.equal(awardPlush("Mallowbite"),true);',sandbox);
   assert.deepEqual(sandbox.state.items,["plushMallowbite","plushDuck","plushMallowbite"],"a plushie won twice is stored twice");
   assert.equal(sandbox.toasts.length,3,"each win shows a toast");

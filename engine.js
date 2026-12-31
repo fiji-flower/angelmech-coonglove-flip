@@ -548,6 +548,27 @@ window.Tuesday3D = (() => {
       vec3 l=base+sky*(.11+.21*f)+light*(.64+.72*f)*streak+grain*(.035+.065*uDay.y)*vec3(.8,.95,1.);
       gl_FragColor=vec4(mix(l,uFog,clamp((distance(world,uEye)-12.)*uDensity,0.,.68)),uOpacity);return;
     }
+    // JG-001 only: view-dependent translucent opal membrane. The seven
+    // embedded currents remain visible; the thick pearlescent edge catches light.
+    if(uKind>.5255&&uKind<.5265){
+      vec3 N=normalize(vNacreNormal),V=normalize(uEye-world);
+      float facing=dot(N,V);
+      if(facing<0.)discard;
+      float fr=pow(1.-clamp(facing,0.,1.),1.65);
+      float edge=smoothstep(.30,.89,fr);
+      vec3 R=reflect(-V,N);
+      vec3 film=.5+.5*cos(vec3(0.,2.094,4.189)+5.*fr+2.4*R.y+1.6*R.x+uTime*.48);
+      vec3 rim=mix(vec3(.27,1.,.88),vec3(1.,.73,.89),smoothstep(-.62,.57,N.y));
+      vec3 base=color.rgb*.67+film*.10+vec3(.035,.02,.055);
+      vec3 h=normalize(V+normalize(vec3(-.52,.83,.48)));
+      float sheen=pow(max(0.,dot(N,h)),24.);
+      float glint=pow(max(0.,dot(N,h)),95.);
+      vec3 lit=mix(base,rim+film*.15,fr*.64+edge*.34);
+      lit+=vec3(1.,.96,.87)*(sheen*.35+glint*.85);
+      float opacity=clamp(uOpacity*(.36+.35*fr)+edge*.56+sheen*.22,0.,.98);
+      float fog=clamp((distance(world,uEye)-7.)*uDensity,0.,.75);
+      gl_FragColor=vec4(mix(clamp(lit,0.,1.),uFog,fog*.65),opacity);return;
+    }
     // AM-SET01: reserved material IDs only, incorporating the live sky palette.
     // Procedural reflection of broad sky bands and chrome strips; no extra textures.
     if(uKind>.5105&&uKind<.5165){
@@ -994,7 +1015,7 @@ window.Tuesday3D = (() => {
     return {
       mode:"WebGL",
       setRoot(root){buffers.forEach(b=>gl.deleteBuffer(b));buffers=[];hasSky=false;view.on=false;view.bounds=new Map();
-        scene=batch(root,(key,data,bound)=>{const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);if(key==="sky")hasSky=true;return {b,t:texture(key),key,bound,neon:key.startsWith("sign|nacre-"),live:key.startsWith("sign|art-")||key.startsWith("floor|"),revision:-1,kind:key.startsWith("sign|nacre-")?-1:key.startsWith("floor|")?7:(({lunar:8,ridgeNear:9,ridgeFar:10,horizonCastle:11,horizonRidge0:12,horizonRidge1:13,horizonRidge2:14,horizonRidge3:15,livingSand:.25,pondWater:.075,riverMouth:.085,branchWater:.095,fallWater:.105,foamWater:.115,mineralVein:.065,creekWater:.15,creekMouth:.155,creekStone:.18,nacreBotanic:.35,cathedralBark:.491,cathedralLeaf:.494,cathedralFlower:.497,cathedralStone:.488,cathedralSpore:.298,moonwoodLeaf:.305,moonwoodBark:.301,botanicaPetal:.385,botanicaLeaf:.375,botanicaSpore:.29,moonwoodSpore:.296,botanicaMist:.397,botanicaSpray:.402,botanicaDrift:.406,nacreStone:.45,shoreDark:.511,shoreChrome:.512,shoreEnamel:.513,shoreMembrane:.514,shoreEmission:.515,shoreGem:.516,courtPaving:.517,courtFilament:.518,bridgeDeck:.519,bridgeFilament:.520,water:1,pavers:2,glass:3,metal:4,tile:5,"nacre-floor":5,sky:6})[key]||0),count:data.length/12};},view.bounds);},
+        scene=batch(root,(key,data,bound)=>{const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);if(key==="sky")hasSky=true;return {b,t:texture(key),key,bound,neon:key.startsWith("sign|nacre-"),live:key.startsWith("sign|art-")||key.startsWith("floor|"),revision:-1,kind:key.startsWith("sign|nacre-")?-1:key.startsWith("floor|")?7:(({lunar:8,ridgeNear:9,ridgeFar:10,horizonCastle:11,horizonRidge0:12,horizonRidge1:13,horizonRidge2:14,horizonRidge3:15,livingSand:.25,pondWater:.075,riverMouth:.085,branchWater:.095,fallWater:.105,foamWater:.115,mineralVein:.065,creekWater:.15,creekMouth:.155,creekStone:.18,nacreBotanic:.35,cathedralBark:.491,cathedralLeaf:.494,cathedralFlower:.497,cathedralStone:.488,cathedralSpore:.298,moonwoodLeaf:.305,moonwoodBark:.301,botanicaPetal:.385,botanicaLeaf:.375,botanicaSpore:.29,moonwoodSpore:.296,botanicaMist:.397,botanicaSpray:.402,botanicaDrift:.406,nacreStone:.45,shoreDark:.511,shoreChrome:.512,shoreEnamel:.513,shoreMembrane:.514,shoreEmission:.515,shoreGem:.516,courtPaving:.517,courtFilament:.518,bridgeDeck:.519,bridgeFilament:.520,jellyMembrane:.526,water:1,pavers:2,glass:3,metal:4,tile:5,"nacre-floor":5,sky:6})[key]||0),count:data.length/12};},view.bounds);},
       draw(eye,aim,opt={}) {
         if(!scene||gl.isContextLost())return;
         gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -1203,6 +1224,17 @@ window.Tuesday3D = (() => {
               }
               if(key==="water")color=color.map((x,j)=>Math.round(x*cs.evening+255*cs.colors[3][j]*(1-cs.evening)));
             }
+            let faceOpacity=part.node.opacity??1;
+            if(key==="jellyMembrane"){
+              const P=point(model,[a[i],a[i+1],a[i+2]]),N=norm(sub(point(model,[a[i]+a[i+3],a[i+1]+a[i+4],a[i+2]+a[i+5]]),P)),V=norm(sub(eye,P));
+              const facing=dot(N,V);if(facing<0)continue;
+              const fr=Math.pow(1-Math.max(0,Math.min(1,facing)),1.65),x=Math.max(0,Math.min(1,(fr-.30)/.59)),edge=x*x*(3-2*x);
+              const h=norm(V.map((v,j)=>v+[-.52,.83,.48][j])),shine=Math.max(0,dot(N,h)),sheen=shine**24,glint=shine**95;
+              const y=Math.max(0,Math.min(1,(N[1]+.62)/1.19)),rim=[.27+.73*y,1-.27*y,.88+.01*y],weight=fr*.64+edge*.34;
+              const film=[0,2.094,4.189].map(q=>.5+.5*Math.cos(q+fr*5+N[0]*2+N[1]*2.4+(opt.time||0)*.48));
+              color=color.map((c,j)=>Math.min(255,Math.round((c*.67+255*(film[j]*.10+[.035,.02,.055][j]))*(1-weight)+255*(rim[j]+film[j]*.15)*weight+255*[1,.96,.87][j]*(sheen*.35+glint*.85))));
+              faceOpacity=Math.min(.98,faceOpacity*(.36+.35*fr)+edge*.56+sheen*.22);
+            }
             if(key.startsWith("shore")){
               const n=norm(sub(point(model,[a[i]+a[i+3],a[i+1]+a[i+4],a[i+2]+a[i+5]]),point(model,[a[i],a[i+1],a[i+2]]))),p=point(model,[a[i],a[i+1],a[i+2]]),v=norm(sub(eye,p)),f=Math.abs(dot(n,v)),r=sub(v,n.map(q=>2*dot(n,v)*q)),b=.5+.5*Math.sin(r[1]*15.0+r[0]*3.2);
               const film=[0,2.094,4.189].map(q=>.5+.5*Math.cos(q+(1-f)*4+p[1]*.49+r[0]*2.));color=color.map((c,j)=>Math.min(255,Math.round(key==="shoreChrome"?60+125*b+film[j]*65:key==="shoreDark"?c*.85:key==="shoreEmission"?c*1.3+film[j]*25:c*.82+film[j]*64+20)));
@@ -1226,7 +1258,7 @@ window.Tuesday3D = (() => {
             }
             const sign=key.startsWith("sign|")?textures.get(key):null;
               const depth=tri.reduce((n,q)=>n+q[2],0),texCoords=sign?tri.map(q=>[q[3]*sign.width,q[4]*sign.height]):null;
-              faces.push({pts,depth,layer:opt.coast?(ground??10):10,opacity:part.node.opacity??1,color:"rgb("+color.join(",")+")",sign,texCoords,optical:key==="sign|optical-discovery-rc9"||key==="sign|nacre-wall",neon:key.startsWith("sign|nacre-")});
+              faces.push({pts,depth,layer:opt.coast?(ground??10):10,opacity:faceOpacity,color:"rgb("+color.join(",")+")",sign,texCoords,optical:key==="sign|optical-discovery-rc9"||key==="sign|nacre-wall",neon:key.startsWith("sign|nacre-")});
             }
           }}
           part.joints.forEach(j=>visit(j,model,ground,swimming));
