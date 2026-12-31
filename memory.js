@@ -3,7 +3,7 @@ window.TuesdayMemory = (() => {
   const D=window.TuesdayDisc, query=typeof location!=="undefined"?new URLSearchParams(location.search):new URLSearchParams(), preview=query.get("cgPreview")==="1", plushPreview=preview&&query.get("plushies")==="1", card=preview&&query.get("domPreview")==="1"?"angelmech.cg-dom02.preview.card":preview&&query.get("skyPreview")==="1"?"angelmech.cel01.sky.card":preview?(query.get("evening")==="1"?"angelmech.cg-mem04.evening.card":query.get("beforePark")==="1"?"angelmech.cg-mem01d.before-park.card":"angelmech.cg-bot01.preview.card"):"angelmech.fiji.disc01.card", options=preview?"angelmech.cg-exp01.preview.preferences":"angelmech.fiji.disc01.preferences";
   const oldCard="angelmech.ordinary-tuesday.v1", oldOptions="angelmech.ordinary-tuesday.settings.v1";
   const cleanEvening=v=>window.OrdinaryEvening?.clean(v)||{moments:[],closed:false};
-  const chalkMoments=["sit","cloth","tank","bowl","garden","bed","door","play"];
+  const chalkMoments=["sit","cloth","tank","bowl","garden","litter","bed","door","floor","play","clean"];
   // Chalk stores only which optional moments happened: no needs, no timers.
   const cleanChalk=v=>window.AngelChalk?.clean?.(v)||{moments:Array.isArray(v?.moments)?[...new Set(v.moments.filter(id=>chalkMoments.includes(id)))]:[]};
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));

@@ -6,8 +6,14 @@
    (variant 0, Seafoam eyes, Eye size 124) stays saved as data.
    Poses: rest (loaf), sit, walk, pounce, plus private climb, hop, landing and lap motion.
    Idle motion: breathing, slow blink, ear flicks and tail sway. Reduced motion turns extra movement off.
-   Favorite spots: the cloth on the atelier sofa, the fish tanks, the bowl, the greenhouse sun patch,
-   and two bedroom spots that unlock once Chalk knows Fiji is back home.
+   Favorite spots: the cloth on the atelier sofa, the fish tanks, the bowl, the greenhouse deck,
+   the litter box beside it, and two bedroom spots that unlock once Chalk knows Fiji is back home.
+   The litter box sits in the greenhouse: Chalk uses it (sits on the litter and rakes it) and it is a
+   favorite spot. The pale puddle by the pool lane is his accident: Fiji gets a "Clean up Chalk's
+   puddle" prompt beside it, mops it away once, and it stays gone (saved moment "clean").
+   Legs are pinned to body sockets: every leg top stays buried at the same body-local point as in the
+   lap pose of the Fiji embrace, and the paws swing under him by rotation, fold and small body-local
+   offsets only, so no leg can pull loose while he walks, climbs, hops or snuggles.
    The loose routine follows the in-game 120-minute day. It is a list of favorite spots, not a fixed schedule.
    He walks the exterior stair tread by tread, hops on and off the sofa and bed, and catches every landing.
    "Sit with Chalk": he pats Fiji's arm, nuzzles her, hops onto her lap, puts his paws on her chest and
@@ -37,13 +43,16 @@ const CLOTH=Object.freeze({w:.95,d:.72,top:CLOTH_TOP,yaw:0});
 const SOFA=Object.freeze({x0:66.0,x1:68.5,z0:23.975,z1:25.205,top:SOFA_TOP,armIn:1.0,backFront:24.775});
 const SCALE=.92;
 const BOWL=Object.freeze({x:65.9,z:22.71,yaw:.3});
-const SUN=Object.freeze({x:73.5,z:27.95,rx:.78,rz:.5,yaw:-.3});
+// The puddle lies where the old sun patch was drawn in the greenhouse; the litter box is in the
+// clear nook east of the potted plant, south of the shelf and north of the moon pool lane.
+const PUDDLE=Object.freeze({x:73.5,z:27.95,rx:.60,rz:.40,yaw:-.3,y:.011});
+const LITTER=Object.freeze({x:75.45,z:27.7,yaw:-.10,w:.70,d:.50,rim:.13,sand:.088});
 const SEAT=Object.freeze({x:66.5,z:24.48,yaw:-.3,seat:.58});
 const SIT_APPROACHES=Object.freeze([[67.25,23.70],[67.9,23.72],[66.62,23.68]]);
 const BED_LOCAL=Object.freeze({u:.78,v:.82,y:.732}),BED_HALF_U=1.9,BED_HALF_V=1.675;
 const LAP_U=.035,LAP_V=-.335,LAP_LIFT=.095,LAP_TURN=.42;
 const POSES=Object.freeze(["rest","sit","walk","pounce"]);
-const MOMENTS=Object.freeze(["sit","cloth","tank","bowl","garden","bed","door","floor","play"]);
+const MOMENTS=Object.freeze(["sit","cloth","tank","bowl","garden","litter","bed","door","floor","play","clean"]);
 // Movement tuning. Hop arcs are high enough that paws clear the sofa face and the bed edge.
 const WALK_SPEED=.9, STAIR_SPEED=.72, HOP_SPEED=1.25, PLAY_TIME=2.8;
 const HOP_LIFT=.40, HOP_STEP=.18, HOP_DOWN=.36, CUD_HOP=.23, CUD_HOP_TIME=1.2;
@@ -57,7 +66,8 @@ const C=Object.freeze({
   iris:DESIGN.Iris,irisDeep:"#2c93bf",irisLight:"#8af0ea",irisShade:"#3aa3cf",pupil:"#14101f",rim:"#2c2340",lid:"#3a2c4c",catch:"#ffffff",
   whisker:"#fff5ff",clothBase:"#8f75a3",clothMid:"#ad97bf",clothTop:"#c7b4d5",stitch:"#e7d6ee",
   bowl:"#e9c9d6",bowlRim:"#f6e3ec",water:"#84dbe8",biscuit:"#ffd9a0",
-  sun:"#ffe6a8",sunCore:"#fff1c9",sunRay:"#ffd68a",mote:"#fff8de",mat:"#b9a4cf"
+  puddle:"#f2d27a",puddleLight:"#fbe9ae",puddleShine:"#fffdf0",mat:"#b9a4cf",
+  litterBase:"#b9a8da",litterRim:"#d3c6ec",litterSand:"#f0e3c4",litterGrain:"#dcc9a2",litterClump:"#c9b28e",scoop:"#e9c9d6"
 });
 const N=Object.freeze({
   head:DESIGN.Head/110,headW:DESIGN["Head width"]/105,cheek:DESIGN["Cheek fluff"]/76,
@@ -66,7 +76,7 @@ const N=Object.freeze({
   eye:DESIGN["Eye size"]/110,spacing:DESIGN.Spacing/106,breath:DESIGN.Breathing/66,
   tailLen:DESIGN.Length/150,tailFull:DESIGN.Fullness/61,wave:DESIGN.Wave/50
 });
-let G3=null, root=null, rig=null, clothNode=null, bowlNode=null, sunNode=null, currentPose="rest", lastT=null, base=null;
+let G3=null, root=null, rig=null, clothNode=null, bowlNode=null, puddleNode=null, litterNode=null, currentPose="rest", lastT=null, base=null;
 let pounceOffset=0, levelFloor=4.6;
 const cp=a=>a.slice();
 function buildCloth(G,parent){
@@ -96,27 +106,40 @@ function buildBowl(G,parent){
   }
   b.water=water;return b;
 }
-// A patch of sun on the greenhouse floor, with soft dust motes.
-function buildSun(G,parent){
-  const g=G.group(parent,SUN.x,.014,SUN.z);g.r[1]=SUN.yaw;g.chalkSun=true;
-  const N0=14,ring=[];
-  for(let i=0;i<N0;i++){const a=i*TAU/N0,r=1+.07*Math.sin(i*2.3);ring.push([Math.cos(a)*SUN.rx*r,0,Math.sin(a)*SUN.rz*r]);}
+// Chalk's accident: a pale amber low-poly puddle on the greenhouse deck (it used to be drawn as
+// a glowing sun patch). Fiji can mop it up; once she has, it stays gone (saved moment "clean").
+function buildPuddle(G,parent){
+  const g=G.group(parent,PUDDLE.x,PUDDLE.y,PUDDLE.z);g.r[1]=PUDDLE.yaw;g.chalkPuddle=true;
+  const N0=12,ring=[];
+  for(let i=0;i<N0;i++){const a=i*TAU/N0,r=1+.14*Math.sin(i*2.7+.6)+.06*Math.cos(i*1.9);ring.push([Math.cos(a)*PUDDLE.rx*r,0,Math.sin(a)*PUDDLE.rz*r]);}
   const outer=[],inner=[];
-  for(let i=0;i<N0;i++){
-    const a=ring[i],b=ring[(i+1)%N0];
-    outer.push([0,0,0],a,b);
-    inner.push([0,.002,0],[a[0]*.6,.002,a[2]*.6],[b[0]*.6,.002,b[2]*.6]);
-  }
-  G.tri(g,outer,C.sun,{glow:.46}).chalkSunGlow=true;
-  G.tri(g,inner,C.sunCore,{glow:.62}).chalkSunGlow=true;
-  G.box(g,.08,.004,.52,1.5,.003,.12,C.sunRay,{glow:.28});
-  const motes=[];
-  for(let i=0;i<5;i++){
-    const hx=(i-2)*.21,hy=.15+.045*i,hz=(i%2?-.15:.13);
-    const m=G.ball(g,hx,hy,hz,.012,.012,.012,C.mote,6,3,{glow:.95});
-    m.chalkMote=true;m.chalkMoteHome=[hx,hy,hz];m.chalkMotePhase=i*1.7;motes.push(m);
-  }
-  g.motes=motes;return g;
+  for(let i=0;i<N0;i++){const a=ring[i],b=ring[(i+1)%N0];outer.push([0,0,0],a,b);inner.push([0,.002,0],[a[0]*.62,.002,a[2]*.62],[b[0]*.62,.002,b[2]*.62]);}
+  const parts=[];
+  const body=G.tri(g,outer,C.puddle,{glow:.30});body.chalkPuddleBlob=true;parts.push(body);
+  const core=G.tri(g,inner,C.puddleLight,{glow:.40});core.chalkPuddleBlob=true;parts.push(core);
+  const shine=G.box(g,-.14,.004,.02,.19,.002,.06,C.puddleShine,{glow:.62});shine.chalkPuddleShine=true;parts.push(shine);
+  const drops=[];
+  [[.74,-.34,.085,.045],[-.62,-.42,.06,.036],[.46,.44,.05,.03]].forEach(([dx,dz,rx,rz])=>{const d=G.cylinder(g,dx,.003,dz,rx,rz,.004,8,C.puddle,{glow:.32});d.chalkPuddleDrop=true;parts.push(d);drops.push(d);});
+  g.parts=parts;g.shine=shine;g.drops=drops;return g;
+}
+// Chalk's litter box in the greenhouse: an open low-poly tray with a high back wall, pale litter,
+// a few clumps and a little scoop on the front rim. Chalk sits inside it on the litter surface.
+function buildLitter(G,parent){
+  const L=LITTER,b=G.group(parent,L.x,0,L.z);b.r[1]=L.yaw;b.chalkLitter=true;
+  const tray=[],sand=[];
+  tray.push(G.box(b,0,.024,0,L.w,.048,L.d,C.litterBase,{glow:.08}));
+  for(const sz of [-1,1])tray.push(G.box(b,0,.086,sz*(L.d/2-.012),L.w+.04,L.rim,.042,C.litterRim,{glow:.12}));
+  for(const sx of [-1,1])tray.push(G.box(b,sx*(L.w/2-.012),.086,0,.042,L.rim,L.d+.04,C.litterRim,{glow:.12}));
+  tray.push(G.box(b,0,.146,-(L.d/2-.004),L.w+.04,.22,.036,C.litterBase,{glow:.10}));
+  tray.push(G.box(b,0,.262,-(L.d/2-.004),L.w+.05,.026,.05,C.litterRim,{glow:.14}));
+  tray.forEach(m=>{m.chalkLitterTray=true;});
+  const fill=G.box(b,0,.072,0,L.w-.09,.032,L.d-.09,C.litterSand,{glow:.08});fill.chalkLitterSand=true;sand.push(fill);
+  [[-.16,.03,.018],[-.05,-.08,.014],[.12,.05,.02],[.20,-.06,.013],[-.20,-.07,.012]].forEach(([x,z,r])=>{const c=G.ball(b,x,.090,z,r*1.5,r*.7,r,C.litterClump,6,3,{glow:.06});c.chalkLitterGrain=true;sand.push(c);});
+  for(let i=0;i<8;i++){const a=i*2.3+.4,x=Math.cos(a)*(.22-.024*i),z=Math.sin(a*1.7)*(.13-.008*i);const n=G.box(b,x,.0885,z,.022,.004,.016,i%2?C.litterGrain:C.litterSand,{glow:.05});n.chalkLitterGrain=true;sand.push(n);}
+  const sc=G.group(b,L.w*.24,.152,L.d/2-.006);sc.r[2]=.25;
+  const pan=G.box(sc,0,0,0,.10,.018,.075,C.scoop,{glow:.14});pan.chalkLitterScoop=true;
+  const hd=G.box(sc,.085,.012,0,.07,.022,.024,C.scoop,{glow:.14});hd.chalkLitterScoop=true;
+  b.tray=tray;b.sand=sand;b.scoop=sc;return b;
 }
 // Flexible neck: length of the neck mesh, its base anchor in the body, its tip anchor in the head,
 // and how far past the head anchor the fitted neck reaches up inside the skull.
@@ -227,7 +250,7 @@ function buildRig(G,rootNode){
 
   // ---- Front legs: start inside the chest, run straight down to white paws with toe marks.
   const mkFront=(side,tag)=>{
-    const g=G.group(cat);g.dynamic=true;g.chalkPart="leg"+tag;
+    const g=G.group(cat);g.dynamic=true;g.chalkPart="leg"+tag;g.chalkOff=[0,0,0];
     vLoft(g,[
       {y:.034,rx:.023,rz:.027,z:.000,cap:.010},
       {y:.000,rx:.028,rz:.032,z:.002},
@@ -245,7 +268,7 @@ function buildRig(G,rootNode){
   };
   // ---- Hind legs: faceted haunch bulges with white hind paws peeking forward.
   const mkHind=(side,tag)=>{
-    const g=G.group(cat);g.dynamic=true;g.chalkPart="leg"+tag;
+    const g=G.group(cat);g.dynamic=true;g.chalkPart="leg"+tag;g.chalkOff=[0,0,0];
     vLoft(g,[
       {y:.054,rx:.030,rz:.050,x:side*.004,z:.000,cap:.012},
       {y:.020,rx:.040,rz:.066,x:side*.014,z:-.002},
@@ -365,7 +388,7 @@ function poseData(name){
       body:P([0,.200,0],[.05,0,0],[1,1,1]),
       head:P([0,.365,.024],[-.05,0,0]),
       legs:{
-        FL:P([-.034,.224,.040],[-.35,0,.04]),FR:P([.034,.222,.030],[.30,0,-.04]),
+        FL:P([-.034,.224,.036],[-.35,0,.04]),FR:P([.034,.222,.020],[.26,0,-.04]),
         HL:P([-.066,.142,-.004],[.26,0,-.05]),HR:P([.066,.142,-.004],[-.24,0,.05])
       },
       ears:{L:[-.04,0,.05],R:[-.04,0,-.05]},
@@ -402,7 +425,7 @@ function poseData(name){
       body:P([0,.185,.002],[.06,0,0],[1.02,.955,1.03]),
       head:P([0,.343,.036],[.17,.06,.03]),
       legs:{
-        FL:P([-.036,.208,.036],[.50,0,.03]),FR:P([.036,.208,.036],[.50,0,-.03]),
+        FL:P([-.036,.208,.028],[.44,0,.03]),FR:P([.036,.208,.028],[.44,0,-.03]),
         HL:P([-.066,.129,-.056],[-.40,0,-.05]),HR:P([.066,.129,-.056],[-.40,0,.05])
       },
       ears:{L:[.05,0,.06],R:[.05,0,-.06]},
@@ -471,6 +494,31 @@ function fitNeck(){
   n.s=[1,clamp((L+NECK.reach)/NECK.len,NECK.min,NECK.max),1];
 }
 // ---------------------------------------------------------------------------
+// Leg sockets: every leg is pinned to one point inside the body (a shoulder in the chest or
+// a hip in the lower back). captureLegs() records those points for the current pose in the
+// body's own frame (like the neck anchors above); fitLegs() puts each leg back on its point
+// after the body bobs, turns, squashes or breathes, so the leg tops stay joined at the same
+// place at all times. Leg motion adds rotation, a small body-local offset (chalkOff) or a
+// gentle fold/stretch along the leg; it never pulls the leg off its point.
+// ---------------------------------------------------------------------------
+const LEGS=["FL","FR","HL","HR"];
+const SOCKET={FL:[0,0,0],FR:[0,0,0],HL:[0,0,0],HR:[0,0,0]};
+function rigLocal(g,w){
+  const [ax,ay,az]=g.r,[sx,sy,sz]=g.s||[1,1,1],a=Math.cos(ax),b=Math.sin(ax),c=Math.cos(ay),d=Math.sin(ay),e=Math.cos(az),f=Math.sin(az),x=w[0]-g.p[0],y=w[1]-g.p[1],z=w[2]-g.p[2];
+  return [(c*e*x+(a*f+b*d*e)*y+(b*f-a*d*e)*z)/sx,(-c*f*x+(a*e-b*d*f)*y+(b*e+a*d*f)*z)/sy,(d*x-b*c*y+a*c*z)/sz];
+}
+function captureLegs(){
+  if(!rig)return;
+  for(const k of LEGS){const g=rig.legs[k],S=rigLocal(rig.body,g.p);SOCKET[k][0]=S[0];SOCKET[k][1]=S[1];SOCKET[k][2]=S[2];if(!g.chalkOff)g.chalkOff=[0,0,0];g.chalkOff[0]=g.chalkOff[1]=g.chalkOff[2]=0;}
+}
+function fitLegs(){
+  if(!rig)return;
+  for(const k of LEGS){const g=rig.legs[k],S=SOCKET[k],o=g.chalkOff||[0,0,0],q=rigPoint(rig.body,[S[0]+o[0],S[1]+o[1],S[2]+o[2]]);g.p[0]=q[0];g.p[1]=q[1];g.p[2]=q[2];}
+}
+// Vertical leg length that moves a paw by dy metres without moving the leg top.
+const LEG_LEN=.22;
+function foldLeg(g,dy){g.s[1]*=clamp(1+dy/LEG_LEN,.55,1.45);}
+// ---------------------------------------------------------------------------
 // Movement overlays: walk cycle, stair climb, hops, landing catch, play and spot idles.
 // ---------------------------------------------------------------------------
 // "Sit with Chalk" cuddle timeline (seconds): greet, paw pats, nuzzle, hop into her lap, settle, hold.
@@ -494,7 +542,9 @@ function cuddleCurve(t){
 function applyWalkOverlay(w){
   const ph=R.gait*TAU/STRIDE,defs=[["FL",0],["HR",1],["FR",2],["HL",3]];
   for(const [key,off] of defs){const g=rig.legs[key],a=ph+off*Math.PI/2,lift=Math.max(0,Math.sin(a));
-    g.r[0]+=w*.50*Math.cos(a);g.p[1]+=w*.042*lift;g.p[2]+=w*.022*lift;g.r[2]+=w*((key==="FL"||key==="HL"?-1:1)*.03*lift);}
+    g.r[0]+=w*.42*Math.cos(a);g.r[2]+=w*((key==="FL"||key==="HL"?-1:1)*.03*lift);
+    // The paw lifts by folding the leg a little about its fixed socket, so the leg top stays in the body.
+    foldLeg(g,-w*.040*lift);}
   rig.body.r[0]+=w*(-.025);rig.body.p[1]+=w*(-.006+.012*Math.sin(2*ph));rig.body.r[2]+=w*.030*Math.sin(ph);
   rig.head.r[0]+=w*(-.03+.035*Math.sin(2*ph+.6));rig.head.r[2]-=w*.022*Math.sin(ph);rig.head.p[1]+=w*.008*Math.sin(2*ph+.6);
   rig.tail[0].r[0]+=w*.20;
@@ -509,7 +559,7 @@ function applyStairOverlay(w){
     const u=((f-off)%1+1)%1,L=u<.34?Math.sin(Math.PI*u/.34):0,g=rig.legs[key],front=key[0]==="F";
     g.r[0]+=w*(front?-.60:.24);
     g.r[0]+=w*(dir>0?-1:1)*(front?.62:.46)*L;
-    g.p[1]+=w*(.030*L+(front?.018:0));g.p[2]+=w*.022*L;
+    foldLeg(g,-w*(.030*L+(front?.018:0)));g.chalkOff[2]+=w*.022*L;
     g.r[2]+=w*((key==="FL"||key==="HL"?-1:1)*.05);
   }
   rig.body.r[0]+=w*(dir>0?-.30:.20);
@@ -530,11 +580,11 @@ function applyHopPose(p,kind,w,scale){
   rig.body.s[1]*=1+k*(-.08*crouch+.06*arc-.05*land);rig.body.s[2]*=1+k*(.05*arc);
   rig.head.r[0]+=k*(.16*crouch-.18*arc+.10*land);rig.head.p[1]+=k*(-.02*crouch+.02*arc);
   for(const key of ["FL","FR"]){const g=rig.legs[key];
-    g.r[0]+=k*(.25*crouch-1.05*arc+.55*land);g.r[2]+=k*((key==="FL"?-1:1)*.10*arc);
-    g.p[1]+=k*(-.025*crouch+.03*arc);g.p[2]+=k*.035*arc;}
+    g.r[0]+=k*(.25*crouch-1.05*arc+.40*land);g.r[2]+=k*((key==="FL"?-1:1)*.10*arc);
+    foldLeg(g,k*.036*crouch);g.chalkOff[1]+=k*.015*arc;g.chalkOff[2]+=k*.030*arc;}
   for(const key of ["HL","HR"]){const g=rig.legs[key];
     g.r[0]+=k*(.22*crouch+.85*arc-.35*land);g.r[2]+=k*((key==="HL"?-1:1)*.12*arc);
-    g.p[1]+=k*(-.025*crouch+.015*arc);}
+    foldLeg(g,k*.036*crouch);g.chalkOff[1]+=k*.008*arc;}
   rig.ears.L.r[0]+=k*(-.20*arc+.08*crouch);rig.ears.R.r[0]+=k*(-.20*arc+.08*crouch);
   rig.tail[0].r[0]+=k*(.30*crouch+.22*arc-.12*land);
   for(let i=1;i<rig.tail.length;i++)rig.tail[i].r[0]+=k*.10*arc*(1-i*.07);
@@ -548,8 +598,9 @@ function applyLandOverlay(u,A){
   rig.body.p[1]+=A*(-.058*c+.010*osc);rig.body.s[1]*=1+A*(-.15*c+.02*osc);
   rig.body.s[0]*=1+A*.06*c;rig.body.s[2]*=1+A*.05*c;
   rig.head.p[1]+=A*(-.050*c+.018*osc);rig.head.r[0]+=A*(.26*c-.10*osc);
-  for(const key of ["FL","FR"]){const g=rig.legs[key];g.r[0]+=A*(-.20*c-.06*osc);g.p[1]+=A*(-.018*c);g.r[2]+=A*((key==="FL"?-1:1)*.10*c);}
-  for(const key of ["HL","HR"]){const g=rig.legs[key];g.r[0]+=A*(.26*c+.08*osc);g.p[1]+=A*(-.022*c);g.r[2]+=A*((key==="HL"?-1:1)*.05*c);}
+  // The legs follow the squashing body down and stretch to keep the paws on the ground.
+  for(const key of ["FL","FR"]){const g=rig.legs[key];g.r[0]+=A*(-.20*c-.06*osc);foldLeg(g,A*(.060*c-.009*osc));g.r[2]+=A*((key==="FL"?-1:1)*.10*c);}
+  for(const key of ["HL","HR"]){const g=rig.legs[key];g.r[0]+=A*(.26*c+.08*osc);foldLeg(g,A*(.060*c-.009*osc));g.r[2]+=A*((key==="HL"?-1:1)*.05*c);}
   rig.ears.L.r[0]+=A*(-.22*c+.12*osc);rig.ears.R.r[0]+=A*(-.22*c+.12*osc);
   rig.tail[0].r[0]+=A*(.38*c+.22*osc);
   for(let i=1;i<rig.tail.length;i++)rig.tail[i].r[0]+=A*(.10*c+.08*osc)*(1-i*.08);
@@ -581,18 +632,27 @@ function applySpotIdle(t,still){
     if(!still){rig.head.r[1]+=.34*Math.sin(t*.42);rig.head.r[0]+=.06*Math.sin(t*.63);rig.head.p[0]+=.02*Math.sin(t*.42);}
   }else if(id==="garden"){
     if(!still&&t-R.settledAt>3){const a=(t-R.settledAt)%7.5,k=pulseWin(a,2.0,3.2);rig.head.p[1]+=.035*k;rig.head.r[1]+=.22*Math.sin(a*.9)*k;rig.head.r[0]-=.10*k;rig.ears.L.r[2]+=.10*k*Math.sin(a*3);}
+  }else if(id==="litter"){
+    // Using the litter box: he sits in the tray and rakes the litter with a front paw, then looks up.
+    const a=(t-R.settledAt)%5.2,rak=pulseWin(a,1.0,1.9);
+    if(rak>0){const sw=still?0:Math.sin((a-1.0)*TAU*2.2)*rak;
+      rig.legs.FL.r[0]+=rak*(-.46+.22*sw);rig.legs.FL.r[2]-=rak*.10;rig.legs.FL.chalkOff[1]+=rak*.006;
+      rig.body.r[0]+=rak*.08;rig.body.r[2]+=rak*.04*sw;rig.head.r[0]+=rak*.18;rig.head.p[1]-=rak*.012;
+      rig.head.r[1]+=rak*.16*sw;rig.tail[0].r[0]+=rak*.16;rig.ears.L.r[2]+=.08*sw;}
+    if(!still){rig.tail[0].r[1]+=.10*Math.sin(t*.9);rig.tail[1].r[1]+=.06*Math.sin(t*1.7);}
   }
 }
 // "Sit with Chalk" overlay. The sit base pose melts into the lap pose as hold rises.
 function applyCuddleOverlay(t,w,still){
   if(!w)return;
   const hold=w.hold||0;
-  if(hold>0)mixRigTo(poseData("lap"),hold);
+  if(hold>0){mixRigTo(poseData("lap"),hold);captureLegs();}
   if(w.phase==="settle"||w.phase==="hold"){const u=(t-CUD_CLIMB1)/.52;if(u>=0&&u<1)applyLandOverlay(u,.55);}
   const pet=w.pet||0;
   if(pet>0){
+    // The petting paw swings up from the shoulder to meet her hand and pats three times.
     const g=rig.legs.FL,lift=w.pat||0;
-    g.p[1]+=pet*(.062+.028*lift);g.p[2]+=pet*.03;g.r[0]+=pet*(-1.18-.34*lift);g.r[2]+=pet*(.16+.05*lift);
+    g.r[0]+=pet*(-1.45-.50*lift);g.r[2]+=pet*(.16+.05*lift);
     rig.body.r[0]+=pet*(-.08);rig.body.r[2]+=pet*(.07+(still?0:.02*Math.sin(t*4)));rig.body.p[1]+=pet*.01;
     rig.head.r[0]+=pet*(.15+.04*lift);rig.head.r[1]+=pet*.12;rig.head.r[2]+=pet*(.12+(still?0:.05*Math.sin(t*2.2)));
     rig.ears.L.r[0]+=pet*(-.05);rig.ears.R.r[0]+=pet*(-.05);rig.tail[0].r[0]+=pet*.16;
@@ -603,7 +663,7 @@ function applyCuddleOverlay(t,w,still){
     rig.body.p[2]+=nuz*.016;rig.body.r[0]+=nuz*(-.16+.02*rub);rig.body.r[2]+=nuz*.06*rub;
     rig.head.p[2]+=nuz*(.050+.008*Math.abs(rub));rig.head.p[1]+=nuz*(.020+.006*Math.abs(rub));
     rig.head.r[0]+=nuz*(.20+.05*rub);rig.head.r[1]+=nuz*(.24*rub);rig.head.r[2]+=nuz*(.20*rub);
-    const g=rig.legs.FL;g.r[0]+=nuz*(-1.30);g.r[2]+=nuz*.22;g.p[1]+=nuz*.06;g.p[2]+=nuz*.035;rig.legs.FR.r[0]+=nuz*(-.25);
+    const g=rig.legs.FL;g.r[0]+=nuz*(-1.58);g.r[2]+=nuz*.22;rig.legs.FR.r[0]+=nuz*(-.25);
     rig.tail[0].r[0]+=nuz*(.18+.05*rub);
     if(!still)for(let i=1;i<rig.tail.length;i++)rig.tail[i].r[1]+=nuz*.16*Math.sin(t*5.5-i*.5);
     rig.ears.L.r[0]+=nuz*(-.12);rig.ears.R.r[0]+=nuz*(-.12);
@@ -611,7 +671,7 @@ function applyCuddleOverlay(t,w,still){
   if(w.phase==="climb")applyHopPose(w.climb,"hopUp",1,.9);
   if(hold>0&&!still){
     const k=hold,th=t,k1=Math.max(0,Math.sin(th*3.4)),k2=Math.max(0,Math.sin(th*3.4+Math.PI));
-    rig.legs.FL.r[0]+=k*.15*k1;rig.legs.FR.r[0]+=k*.15*k2;rig.legs.FL.p[2]+=k*.010*k1;rig.legs.FR.p[2]+=k*.010*k2;
+    rig.legs.FL.r[0]+=k*.15*k1;rig.legs.FR.r[0]+=k*.15*k2;rig.legs.FL.chalkOff[2]+=k*.010*k1;rig.legs.FR.chalkOff[2]+=k*.010*k2;
     rig.head.p[0]+=k*.012*Math.sin(th*1.25);rig.head.p[1]+=k*.006*Math.sin(th*2.1);
     rig.head.r[1]+=k*.13*Math.sin(th*.8);rig.head.r[2]+=k*(.08*Math.sin(th*1.5)+.05*Math.sin(th*.6));rig.head.r[0]+=k*.05*Math.sin(th*.9);
     rig.body.r[2]+=k*.045*Math.sin(th*1.1);rig.body.p[1]+=k*.004*Math.sin(th*2.2);
@@ -659,14 +719,15 @@ function applyIdle(t,still){
   rig.ears.R.r[2]-=.22*fr;rig.ears.R.r[0]+=-.12*fr;
 }
 function animateProps(t,still){
-  if(sunNode?.motes)for(const m of sunNode.motes){
-    const h=m.chalkMoteHome,ph=m.chalkMotePhase;
-    m.p[0]=h[0]+(still?0:.05*Math.sin(t*.5+ph));
-    m.p[1]=h[1]+(still?0:.04*Math.sin(t*.7+ph*1.3));
-    m.p[2]=h[2]+(still?0:.04*Math.cos(t*.6+ph*.7));
-    m.opacity=still?.8:.55+.35*Math.sin(t*1.1+ph);
-  }
   if(bowlNode?.water)bowlNode.water.opacity=still?.9:.78+.14*Math.sin(t*1.4);
+  if(puddleNode){
+    // The puddle glistens while it is there; when Fiji cleans it, it shrinks away and stays hidden.
+    const k=clamp(R.cleanAnim||0,0,1),gone=R.cleaned&&k>=1;
+    puddleNode.visible=!gone;
+    const sc=(1-.18*k)*(1+(gone||still?0:.012*Math.sin(t*1.6)));
+    puddleNode.s[0]=sc;puddleNode.s[2]=sc;
+    for(const m of puddleNode.parts){const base=m.chalkPuddleShine?(still?.7:.5+.35*Math.sin(t*1.9)):m.chalkPuddleDrop?(still?.85:.62+.28*Math.sin(t*2.3+(m.p?.[0]||0)*9)):1;m.opacity=base*(1-k);}
+  }
 }
 // ---------------------------------------------------------------------------
 // Favorite spots, stair profile and the loose, clock-tied routine.
@@ -712,17 +773,19 @@ function bedRoute(){
   if(!best)best={side:at(u0,BED_HALF_V+.62),entry:at(u0,1.30)};
   return {side:best.side,entry:best.entry,y:fl+BED_LOCAL.y,floor:fl};
 }
-const SPOT_IDS=Object.freeze(["cloth","tank","bowl","garden","bed","door","floor"]);
+const SPOT_IDS=Object.freeze(["cloth","tank","bowl","garden","litter","bed","door","floor"]);
 const SPOT_DEFS=Object.freeze({
   cloth:{id:"cloth",level:"ground",x:SPOT.x,y:CLOTH.top,z:SPOT.z,yaw:SPOT.yaw,pose:"rest",node:"sofa",hop:true,moment:"cloth",label:"rest on the cloth",title:"Chalk's cloth"},
   tank:{id:"tank",level:"ground",x:63.95,y:0,z:23.46,yaw:Math.PI/2,pose:"sit",node:"tank",moment:"tank",label:"watch the fish",title:"The fish tanks"},
   bowl:{id:"bowl",level:"ground",x:66.25,y:0,z:23.03,yaw:.83,pose:"sit",node:"bowl",moment:"bowl",label:"sit by the bowl",title:"The bowl spot"},
-  garden:{id:"garden",level:"ground",x:73.6,y:0,z:27.95,yaw:2.75,pose:"rest",node:"garden",moment:"garden",label:"nap in the sun patch",title:"The greenhouse sun patch"},
+  garden:{id:"garden",level:"ground",x:72.6,y:0,z:27.25,yaw:2.75,pose:"rest",node:"garden",moment:"garden",label:"nap in the greenhouse",title:"The overwater greenhouse"},
+  // The litter box in the greenhouse: he sits inside the tray on the litter surface.
+  litter:{id:"litter",level:"ground",x:LITTER.x,y:LITTER.sand,z:LITTER.z,yaw:LITTER.yaw+Math.PI,pose:"sit",node:"litter",moment:"litter",label:"use the litter box",title:"Chalk's litter box"},
   door:{id:"door",level:"residence",x:77.0,y:4.6,z:18.6,yaw:Math.PI,pose:"sit",node:"doorSpot",moment:"door",label:"watch from the bedroom door",title:"The bedroom doorway"},
   // Middle of the bedroom floor, turned away from the door to face the ocean glass.
   floor:{id:"floor",level:"residence",x:77.0,y:4.6,z:20.4,yaw:Math.PI,pose:"sit",node:"roomMid",moment:"floor",label:"sit in the middle of the floor",title:"The middle of the floor"}
 });
-function spotIds(state){return SPOT_IDS.filter(id=>id==="cloth"||id==="tank"||id==="bowl"||id==="garden"||knowsHome(state));}
+function spotIds(state){return SPOT_IDS.filter(id=>id==="cloth"||id==="tank"||id==="bowl"||id==="garden"||id==="litter"||knowsHome(state));}
 function spotInfo(id,state){
   if(id==="bed")return knowsHome(state)?bedSpot(state):null;
   const d=SPOT_DEFS[id];if(!d)return null;
@@ -741,7 +804,8 @@ const NODE=Object.freeze({
   doorW:{x:72.2,z:25.7,level:"ground"},
   doorOut:{x:72.2,z:26.75,level:"ground"},
   gEdge:{x:72.45,z:27.95,level:"ground"},
-  garden:{x:73.6,z:27.95,level:"ground"},
+  garden:{x:72.6,z:27.25,level:"ground"},
+  litter:{x:75.45,z:27.7,level:"ground"},
   w1:{x:74.6,z:24.1,level:"ground"},
   w2:{x:78.0,z:23.85,level:"ground"},
   w3:{x:81.6,z:23.55,level:"ground"},
@@ -757,7 +821,7 @@ const NODE=Object.freeze({
   roomMid:{x:77.0,z:20.4,level:"residence"}
 });
 const EDGES=Object.freeze([
-  ["tank","bowl"],["bowl","sofa"],["sofa","hall"],["hall","doorIn"],["doorIn","doorW"],["doorW","doorOut"],["doorOut","gEdge"],["gEdge","garden"],
+  ["tank","bowl"],["bowl","sofa"],["sofa","hall"],["hall","doorIn"],["doorIn","doorW"],["doorW","doorOut"],["doorOut","gEdge"],["gEdge","garden"],["garden","litter"],
   ["hall","w1"],["w1","w2"],["w2","w3"],["w3","stairBase"],["stairBase","stairLow"],["stairLow","stairHigh"],["stairHigh","balc1"],
   ["balc1","balc2"],["balc2","balcDoorOut"],["balcDoorOut","balcDoor"],["balcDoor","roomDoor"],["roomDoor","doorSpot"],["doorSpot","roomMid"]
 ]);
@@ -793,13 +857,14 @@ function habit(id,h){
     case "tank":return h>=8&&h<12?2.7:(h>=13&&h<18?2.2:.45);
     case "bowl":return ((h>=6.5&&h<9)||(h>=17&&h<19.5))?3.5:.55;
     case "garden":return sunAt(h)*3.8;
+    case "litter":return ((h>=6.5&&h<9)||(h>=17&&h<19.5))?2.2:.85;
     case "bed":return h>=20||h<6?2.5:(h>=12&&h<16?1.6:.8);
     case "door":return (h>=6&&h<10)?1.9:(h>=16.5&&h<21?1.9:.55);
     case "floor":return (h>=9&&h<12?1.4:(h>=14&&h<19?1.6:.7));
   }
   return 0;
 }
-const SEED=Object.freeze({cloth:11,tank:23,bowl:37,garden:41,bed:53,door:67,floor:79});
+const SEED=Object.freeze({cloth:11,tank:23,bowl:37,garden:41,litter:83,bed:53,door:67,floor:79});
 function hash(a,b,c){
   let x=(Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,1442695041))|0;
   x=Math.imul(x^(x>>>13),1274126177);
@@ -829,7 +894,8 @@ const R={
   clock:0,settledAt:0,playing:false,playKey:null,playEndKey:null,playStart:0,hold:false,sitYaw:0,state:null,
   realBase:null,realClock0:null,
   gait:0,mode:"idle",hopP:0,hopKind:"hopUp",stairDir:1,anim:{walk:0,stair:0,hop:0},
-  landT:-1,landDur:LAND_TIME,landAmp:0,cuddleT:0,cuddleW:null,cuddlePlan:null,cuddleStill:false
+  landT:-1,landDur:LAND_TIME,landAmp:0,cuddleT:0,cuddleW:null,cuddlePlan:null,cuddleStill:false,
+  cleaned:false,cleanAnim:0
 };
 const ANIM_KEYS=["walk","stair","hop"];
 function resetAnim(){
@@ -901,6 +967,9 @@ function planRoute(state,toId){
     startNode=R.nextNode||R.lastNode||nearestNode(root.p[0],root.p[2],R.level);
     const cur=R.path?.[R.leg];
     if(cur)legs.push(Object.assign({},cur));else pushNode(startNode);
+  }else if(R.spot?.id==="litter"){
+    startNode="litter";
+    const n=NODE.litter;legs.push({x:n.x,y:0,z:n.z,level:"ground",node:"litter",kind:"stepDown",hop:true,lift:HOP_DOWN*.42});
   }else if(R.spot?.id==="cloth"){
     startNode="sofa";
     const n=NODE.sofa;legs.push({x:n.x,y:0,z:n.z,level:"ground",node:"sofa",kind:"hopDown",hop:true,lift:HOP_DOWN});
@@ -923,6 +992,9 @@ function planRoute(state,toId){
     pushPoint(br.side[0],br.floor,br.side[1],"residence");
     pushPoint(br.entry[0],br.y,br.entry[1],"residence",{kind:"hopUp",hop:true,lift:HOP_LIFT});
     pushPoint(to.x,to.y,to.z,"residence");
+  }else if(toId==="litter"){
+    if(!pushPath(startNode,"litter"))return null;
+    pushPoint(to.x,to.y,to.z,"ground",{kind:"stepUp",hop:true,lift:HOP_STEP});
   }else{
     const endNode=spotNode(toId);
     if(!pushPath(startNode,endNode))return null;
@@ -1024,18 +1096,20 @@ function build(G,parent,state){
   G3=G;
   clothNode=buildCloth(G,parent);
   bowlNode=buildBowl(G,parent);
-  sunNode=buildSun(G,parent);
+  puddleNode=buildPuddle(G,parent);
+  litterNode=buildLitter(G,parent);
   root=G.group(parent,SPOT.x,CLOTH.top,SPOT.z);
   root.r[1]=SPOT.yaw;root.s=[SCALE,SCALE,SCALE];root.dynamic=true;root.chalkRoot=true;
-  rig=buildRig(G,root);rig.cloth=clothNode;rig.bowl=bowlNode;rig.sun=sunNode;rig.root=root;root.chalkRig=rig;
+  rig=buildRig(G,root);rig.cloth=clothNode;rig.bowl=bowlNode;rig.puddle=puddleNode;rig.litter=litterNode;rig.root=root;root.chalkRig=rig;
   base=clonePose(poseData("rest"));currentPose="rest";lastT=null;pounceOffset=0;lastMoment=null;resetRoutine();
+  R.cleaned=!!(state&&happened(state,"clean"));R.cleanAnim=R.cleaned?1:0;
   levelFloor=floorOf();
   if(state&&state.room==="coonglove"){
     R.state=state;R.clock=0;
     const hours=clockHours(state,0),h=((hours%24)+24)%24,day=Math.floor(hours/24),slot=Math.floor(h*SLOTS_PER_HOUR);
     snapAt(state,chooseSpot(state,h,day,slot));R.day=day;R.slot=slot;
   }
-  applyBase(base);applyIdle(0,true);fitNeck();animateProps(0,true);
+  applyBase(base);captureLegs();applyIdle(0,true);fitLegs();fitNeck();animateProps(0,true);
   return root;
 }
 function update(a,b,c){
@@ -1047,6 +1121,9 @@ function update(a,b,c){
   const inWorld=!!(state&&state.room==="coonglove"&&G3);
   if(inWorld){
     R.clock=t;R.state=state;R.still=still;
+    // Once Fiji has cleaned the puddle (saved moment "clean") it fades out for good.
+    if(!R.cleaned&&happened(state,"clean"))R.cleaned=true;
+    if(R.cleaned&&R.cleanAnim<1)R.cleanAnim=still?1:Math.min(1,R.cleanAnim+dt/0.9);
     const hours=clockHours(state,t),h=((hours%24)+24)%24,day=Math.floor(hours/24),slot=Math.floor(h*SLOTS_PER_HOUR);
     if(R.hold){
       // Seated with Fiji on the sofa: follow the cuddle timeline (greet, paw pats, nuzzle, hop to lap, snuggle).
@@ -1080,7 +1157,7 @@ function update(a,b,c){
       }
       if(!R.moving&&R.spot&&!R.hold){
         const sub=Math.floor(h*PLAY_SLOTS_PER_HOUR),key=day+"-"+sub,id=R.spot.id;
-        if(!still&&!R.playing&&id!=="tank"&&R.playKey!==key&&R.playEndKey!==key&&t-(R.settledAt??t)>1.4&&hash(day,sub,4242+SEED[id])<.17){
+        if(!still&&!R.playing&&id!=="tank"&&id!=="litter"&&R.playKey!==key&&R.playEndKey!==key&&t-(R.settledAt??t)>1.4&&hash(day,sub,4242+SEED[id])<.17){
           R.playKey=key;R.playing=true;R.playStart=t;pounceOffset=t;currentPose="pounce";
         }
         if(R.playing){
@@ -1105,13 +1182,13 @@ function update(a,b,c){
   }
   if(R.hold&&still&&R.cuddlePlan){base=clonePose(poseData("lap"));}
   else{const k=still?1:Math.min(1,dt*(R.hold?9:10));if(k>0)blendBase(poseData(currentPose),k);}
-  applyBase(base);applyMotion(t,still);applyIdle(t,still);fitNeck();animateProps(t,still);
+  applyBase(base);captureLegs();applyMotion(t,still);applyIdle(t,still);fitLegs();fitNeck();animateProps(t,still);
   return true;
 }
 function setPose(name,snap=false){
   if(!POSES.includes(name))return false;
   currentPose=name;
-  if(rig&&snap){base=clonePose(poseData(name));applyBase(base);fitNeck();lastT=null;}
+  if(rig&&snap){base=clonePose(poseData(name));applyBase(base);captureLegs();fitLegs();fitNeck();lastT=null;}
   if(name!=="pounce"||!R.playing){pounceOffset=0;R.displayPounce=false;}
   return true;
 }
@@ -1174,13 +1251,27 @@ function atDoor(state,d){
   const p=root.p,along=Math.abs(d.axis==="x"?p[0]-d.x:p[2]-d.z),across=Math.abs(d.axis==="x"?p[2]-d.z:p[0]-d.x);
   return along<d.width/2+.62&&across<3.05;
 }
+// Chalk's accident: Fiji's clean-up prompt beside the puddle, and the one-time clean-up itself.
+function cleanNear(state){
+  if(!rig||!state||state.room!=="coonglove"||(state.cgSurface||"ground")!=="ground")return null;
+  if(R.cleaned||happened(state,"clean"))return null;
+  if(Math.hypot(state.x-PUDDLE.x,state.z-PUDDLE.z)>1.6)return null;
+  return {x:PUDDLE.x,z:PUDDLE.z,label:"Clean up Chalk's puddle",title:"Chalk's accident"};
+}
+function cleanPuddle(state){
+  if(!state||state.room!=="coonglove")return false;
+  if(happened(state,"clean"))return false;
+  if(!remember(state,"clean"))return false;
+  if(rig)R.cleaned=true;
+  return true;
+}
 return {
   build,update,setPose,ready:()=>!!rig,rig:()=>rig,pose:()=>currentPose,poses:POSES,design:DESIGN,lab:LAB,spot:SPOT,cloth:CLOTH,scale:SCALE,sofa:SOFA,
   blinkAt,earFlick,staticPose:name=>POSES.includes(name)?clonePose(poseData(name)):null,
   MOMENTS,clean,remember,happened,moments,takeMoment,
   SPOTS:SPOT_IDS,spots,spotInfo,favoriteIds:spotIds,favorites,chooseSpot,habit,hourOf,
   NODES:NODE,sitNear,sitWith,endSit,sitting:()=>R.hold,atDoor,
-  seat:SEAT,bowl:BOWL,sun:SUN,sofaTop:SOFA_TOP,clothTop:CLOTH_TOP,
+  seat:SEAT,bowl:BOWL,puddle:PUDDLE,litter:LITTER,sofaTop:SOFA_TOP,clothTop:CLOTH_TOP,cleanNear,cleanPuddle,cleaned:()=>({cleaned:!!R.cleaned,anim:R.cleanAnim}),
   position:()=>root?[root.p[0],root.p[1],root.p[2]]:null,moving:()=>R.moving,route:()=>R.path?R.path.map(l=>({x:l.x,y:l.y,z:l.z,level:l.level,node:l.node,kind:l.kind,hop:!!l.hop,stair:l.stair||0})):null,
   stairTop,stairGlide,stairY:stairGlide,mode:()=>R.mode,gait:()=>R.gait,hop:()=>({p:R.hopP,kind:R.hopKind}),landing:()=>({t:R.landT,dur:R.landDur,amp:R.landAmp}),
   cuddle:()=>R.hold&&R.cuddleW?Object.assign({active:true,still:!!R.cuddleStill},R.cuddleW):{active:!!R.hold,t:0,phase:"none",greet:0,pet:0,pat:0,nuzzle:0,climb:0,open:0,hold:0,settle:0,look:0,eyeClose:0,still:false},

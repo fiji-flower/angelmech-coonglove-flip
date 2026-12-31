@@ -883,6 +883,13 @@
     speech.eveningPlan=p;
     explorer.eveningMoment(p);
   }
+  // Chalk's accident in the greenhouse: Fiji mops up the puddle once; it stays gone.
+  function cleanChalkPuddle(){
+    if(!window.AngelChalk?.cleanPuddle?.(state))return;
+    explorer.refresh();save();S.chime?.();
+    toast("Puddle cleaned up.");
+    say([["Fiji","Eww. Okay, Chalk. This is exactly why you have a litter box now."]]);
+  }
   // Chalk's optional pause: the same seat and camera style as An Ordinary Evening.
   function openChalkSit(){
     const p=window.AngelChalk?.sitNear?.(state,TuesdayCoast);
@@ -1000,6 +1007,7 @@
     if(o.id==="rosewater")return openRosewater();
     if(o.id.startsWith("evening:"))return openEvening(o.id.slice(8));
     if(o.id==="chalk:sit")return openChalkSit();
+    if(o.id==="chalk:clean")return cleanChalkPuddle();
     if(o.id.startsWith("botTray"))return openGarden(Number(o.id.slice(7)));
     if(o.id==="poolSwitch")return cyclePool();
     if(o.id==="lanceStereo")return openStereo();

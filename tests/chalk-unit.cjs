@@ -4,8 +4,10 @@
    with pink inners, pink nose, smile, whisker dots, cheek tufts, seafoam eyes and a pointed chest ruff.
    Movement: stair climb on the real treads, sofa and bed hops, landing catch, play bursts.
    "Sit with Chalk": greet, paw pats, nuzzle, hop to lap, paws on chest, neck snuggle, Fiji hugs back.
-   World: favorite spots, home-gated bedroom spots, bowl and sun patch, clock-tied loose routine,
-   seat plan and camera, interior doors, saved moments, explorer/evening integration. */
+   World: favorite spots, home-gated bedroom spots, bowl, greenhouse deck, litter box and puddle,
+   clock-tied loose routine, seat plan and camera, interior doors, saved moments, explorer/evening
+   integration. Legs are pinned to body sockets at the same points as the lap embrace, Chalk uses and
+   rakes the litter box, and Fiji's one-time clean-up removes the puddle for good. */
 const fs=require("fs"),vm=require("vm"),path=require("path"),assert=require("node:assert/strict");
 const rootDir=path.join(__dirname,"..");
 global.window=global;global.innerWidth=1280;global.addEventListener=()=>{};
@@ -24,7 +26,7 @@ const C=window.AngelChalk,G=window.Tuesday3D,K=window.TuesdayCoast,E=window.Ordi
 assert.ok(C&&G&&K&&E&&M&&window.TuesdayExplorer,"modules load");
 for(const key of ["build","update","setPose","poses","design","spot","cloth","staticPose","ready","rig","pose","scale",
   "MOMENTS","clean","remember","happened","moments","takeMoment","SPOTS","spots","spotInfo","favoriteIds","favorites","chooseSpot","habit","hourOf",
-  "NODES","sitNear","sitWith","endSit","sitting","atDoor","seat","bowl","sun","sofaTop","position","moving","route",
+  "NODES","sitNear","sitWith","endSit","sitting","atDoor","seat","bowl","puddle","litter","cleanNear","cleanPuddle","cleaned","sofaTop","position","moving","route",
   "cuddle","CUD","lap","sofa","stairGlide","stairTop","landing","hop","mode","gait","blinkAt","earFlick"])assert.ok(key in C,"export: "+key);
 const all=(n,out=[])=>{out.push(n);for(const ch of n.children||[])all(ch,out);return out;};
 const meshes=n=>all(n).filter(x=>x.vertices);
@@ -46,7 +48,7 @@ assert.equal(C.spot.x,67.25);assert.equal(C.spot.z,24.41);assert.equal(C.spot.y,
 assert.equal(C.cloth.top,C.sofaTop+.07);assert.equal(C.cloth.yaw,0);
 assert.deepEqual(root.p,[C.spot.x,C.cloth.top,C.spot.z]);assert.equal(root.r[1],C.spot.yaw);assert.equal(root.s[0],C.scale);
 const rig=C.rig();
-assert.ok(rig&&rig.root===root&&rig.cloth&&rig.bowl&&rig.sun,"rig, cloth, bowl and sun references exist");
+assert.ok(rig&&rig.root===root&&rig.cloth&&rig.bowl&&rig.puddle&&rig.litter,"rig, cloth, bowl, puddle and litter references exist");
 assert.deepEqual(rig.cloth.p,[C.spot.x,C.sofaTop,C.spot.z]);assert.equal(rig.cloth.r[1],C.cloth.yaw);
 const cL=C.spot.x-58,cZ=C.spot.z-13.71;
 assert.ok(near(cL,9.25)&&near(cZ,10.70),"cloth centre is on the sofa seat");
@@ -185,19 +187,35 @@ const pounceStill=rig.cat.p[1];C.update({},2.2,true);assert.equal(rig.cat.p[1],p
 assert.deepEqual(rig.bowl.p,[C.bowl.x,0,C.bowl.z]);assert.equal(K.support("ground",C.bowl.x,C.bowl.z),0,"bowl sits on the ground floor");
 const bowlNodes=all(rig.bowl);
 assert.ok(bowlNodes.some(n=>n.chalkBowlWater)&&meshes(rig.bowl).length>=8,"bowl has water, mat and biscuits");
-assert.deepEqual(rig.sun.p,[C.sun.x,.014,C.sun.z]);assert.equal(K.support("ground",C.sun.x,C.sun.z),0,"sun patch sits on the greenhouse floor");
-const sunNodes=all(rig.sun);
-assert.ok(sunNodes.some(n=>n.chalkSunGlow)&&rig.sun.motes.length===5&&rig.sun.motes.every(m=>m.chalkMote),"sun patch has a glowing fan and dust motes");
-assert.ok(near(C.sun.x,73.5)&&near(C.sun.z,27.95),"sun patch lies in the greenhouse");
-assert.deepEqual([...C.SPOTS],["cloth","tank","bowl","garden","bed","door","floor"]);
+// The pale puddle by the pool lane: Chalk's accident, in the greenhouse where the old sun patch was.
+assert.deepEqual(rig.puddle.p,[C.puddle.x,C.puddle.y,C.puddle.z]);assert.equal(K.support("ground",C.puddle.x,C.puddle.z),0,"puddle lies on the greenhouse deck");
+const puddleNodes=all(rig.puddle);
+assert.ok(puddleNodes.filter(n=>n.chalkPuddleBlob).length>=2&&puddleNodes.some(n=>n.chalkPuddleShine)&&puddleNodes.filter(n=>n.chalkPuddleDrop).length===3,"puddle has a blobby body, a shine and droplets");
+assert.ok(near(C.puddle.x,73.5)&&near(C.puddle.z,27.95),"puddle lies in the greenhouse");
+assert.equal(rig.puddle.visible,true,"the puddle shows until Fiji cleans it");
+// The litter box in the greenhouse: open tray, sand, clumps and a scoop on clear deck.
+assert.deepEqual(rig.litter.p,[C.litter.x,0,C.litter.z]);assert.equal(rig.litter.r[1],C.litter.yaw);
+assert.equal(K.support("ground",C.litter.x,C.litter.z),0,"litter box stands on clear greenhouse floor");
+const litterNodes=all(rig.litter);
+assert.ok(litterNodes.filter(n=>n.chalkLitterTray).length>=7&&litterNodes.some(n=>n.chalkLitterSand)&&litterNodes.filter(n=>n.chalkLitterGrain).length>=10&&litterNodes.some(n=>n.chalkLitterScoop),"litter box has a tray, litter, clumps and a scoop");
+assert.ok(C.litter.z>25.71&&C.litter.z+C.litter.d/2<28.44-.2,"litter box sits in the greenhouse north of the moon pool lane");
+assert.ok(C.litter.x+C.litter.w/2<76.2-.2&&C.litter.x-C.litter.w/2>74.4+.5,"litter box sits between the potted plant and the shelf");
+assert.deepEqual([...C.SPOTS],["cloth","tank","bowl","garden","litter","bed","door","floor"]);
 const homeST={room:"coonglove",coonglove:{firstVisitComplete:true}},awayST={room:"coonglove",coonglove:{}};
-assert.deepEqual(C.spots(awayST).map(s=>s.id),["cloth","tank","bowl","garden"],"bedroom spots stay locked until Chalk knows Fiji is home");
-assert.deepEqual(C.spots(homeST).map(s=>s.id),["cloth","tank","bowl","garden","bed","door","floor"]);
+assert.deepEqual(C.spots(awayST).map(s=>s.id),["cloth","tank","bowl","garden","litter"],"bedroom spots stay locked until Chalk knows Fiji is home; the litter box is always open");
+assert.deepEqual(C.spots(homeST).map(s=>s.id),["cloth","tank","bowl","garden","litter","bed","door","floor"]);
 assert.equal(C.spotInfo("bed",awayST),null);assert.equal(C.spotInfo("door",awayST),null);assert.equal(C.spotInfo("floor",awayST),null);
 assert.equal(C.spotInfo("bed",{}),null,"no coonglove record means home is not known yet");
-for(const id of ["tank","bowl","garden"])assert.ok(K.support("ground",C.spotInfo(id,homeST).x,C.spotInfo(id,homeST).z)===0,"ground favorite spot is on the floor: "+id);
+for(const id of ["tank","bowl","garden","litter"])assert.ok(K.support("ground",C.spotInfo(id,homeST).x,C.spotInfo(id,homeST).z)===0,"ground favorite spot is on the floor: "+id);
 assert.equal(K.support("ground",C.spotInfo("cloth",homeST).x,C.spotInfo("cloth",homeST).z),null,"cloth spot is on the sofa");
-assert.equal(C.spotInfo("tank",homeST).pose,"sit");assert.equal(C.spotInfo("bowl",homeST).pose,"sit");
+assert.equal(C.spotInfo("tank",homeST).pose,"sit");assert.equal(C.spotInfo("bowl",homeST).pose,"sit");assert.equal(C.spotInfo("litter",homeST).pose,"sit");
+const litterSpot=C.spotInfo("litter",homeST);
+assert.ok(near(litterSpot.x,C.litter.x,1e-6)&&near(litterSpot.z,C.litter.z,1e-6)&&near(litterSpot.y,C.litter.sand,1e-6),"Chalk sits inside the tray on the litter surface");
+assert.equal(litterSpot.moment,"litter");assert.equal(litterSpot.label,"use the litter box");assert.equal(litterSpot.title,"Chalk's litter box");
+assert.equal(C.NODES.litter.x,C.litter.x);assert.equal(C.NODES.litter.z,C.litter.z);assert.equal(C.NODES.litter.level,"ground");
+const gardenSpotInfo=C.spotInfo("garden",homeST);
+assert.ok(Math.hypot(gardenSpotInfo.x-C.puddle.x,gardenSpotInfo.z-C.puddle.z)>C.puddle.rx+.2,"the greenhouse nap spot lies beside the puddle, not in it");
+assert.ok(gardenSpotInfo.label.includes("greenhouse")&&gardenSpotInfo.title.includes("greenhouse"));
 assert.equal(C.spotInfo("cloth",homeST).pose,"rest");assert.equal(C.spotInfo("garden",homeST).pose,"rest");
 assert.equal(C.spotInfo("door",homeST).pose,"sit");assert.equal(C.spotInfo("bed",homeST).pose,"rest");
 assert.equal(C.spotInfo("floor",homeST).pose,"sit");assert.equal(C.spotInfo("floor",homeST).level,"residence");
@@ -214,7 +232,8 @@ assert.ok(C.NODES.roomMid.x===floorSpot.x&&C.NODES.roomMid.z===floorSpot.z,"floo
 assert.ok(Math.abs(floorSpot.yaw-Math.PI)<1e-9&&-Math.cos(floorSpot.yaw)>.99,"he sits turned away from the bedroom door");
 assert.equal(K.support("residence",floorSpot.x,floorSpot.z),K.A.floor,"floor spot stands on clear bedroom floor");
 // Only optional moments are saved: no needs or timers ever survive.
-assert.deepEqual([...C.MOMENTS],["sit","cloth","tank","bowl","garden","bed","door","floor","play"]);
+assert.deepEqual([...C.MOMENTS],["sit","cloth","tank","bowl","garden","litter","bed","door","floor","play","clean"]);
+assert.deepEqual(C.clean({moments:["clean","litter","bogus","clean"]}),{moments:["clean","litter"]},"litter and clean are valid saved moments");
 assert.deepEqual(C.clean({moments:["sit","bogus","sit","garden"],needs:{hunger:5},timers:{last:123},fedAt:9}),{moments:["sit","garden"]});
 assert.deepEqual(C.clean(null),{moments:[]});
 const ms={};assert.equal(C.remember(ms,"sit"),true);assert.equal(C.remember(ms,"sit"),false,"a moment is stored once");assert.equal(C.remember(ms,"nope"),false);
@@ -231,7 +250,8 @@ assert.equal(restored.coonglove.firstVisitComplete,true,"restored save remembers
 
 // ---- Clock-tied loose routine. ----
 assert.equal(C.hourOf({skyHours:10*24+7.75}),7.75);assert.equal(C.hourOf({skyHours:-6}),18);
-assert.equal(C.habit("garden",2),0,"no sun patch at night");assert.equal(C.habit("garden",13)>1,true,"sun patch is a favorite at midday");
+assert.equal(C.habit("garden",2),0,"no greenhouse nap at night");assert.equal(C.habit("garden",13)>1,true,"the greenhouse deck is a favorite at midday");
+assert.ok(C.habit("litter",7)>1&&C.habit("litter",18)>1&&C.habit("litter",3)<1,"litter visits cluster after meals");
 assert.equal(C.habit("tank",9)>C.habit("tank",3),true);assert.equal(C.habit("bed",22)>C.habit("bed",13),true);
 assert.equal(C.favoriteIds(awayST,23).includes("bed"),false);assert.equal(C.favoriteIds(homeST,23).includes("bed"),true);
 assert.equal(C.chooseSpot(homeST,3,4,6,null),C.chooseSpot(homeST,3,4,6,null),"routine pick is deterministic for a slot");
@@ -241,7 +261,7 @@ for(let d=0;d<8;d++)for(let sl=0;sl<SL;sl++){
   if(id==="garden"&&(h<6.4||h>=18.8))gardenNight++;
   if(sl===26)noonPicks.add(id);
 }
-for(const id of ["cloth","tank","bowl","garden","bed","door","floor"])assert.ok(count[id]>0,"favorite spot is used over the day: "+id);
+for(const id of ["cloth","tank","bowl","garden","litter","bed","door","floor"])assert.ok(count[id]>0,"favorite spot is used over the day: "+id);
 assert.equal(gardenNight,0,"garden is never chosen at night");
 assert.ok(noonPicks.size>=2,"noon pick changes from day to day: a loose routine, not a fixed schedule");
 for(let d=0;d<6;d++)for(let sl=0;sl<SL;sl++){const id=C.chooseSpot(awayST,hOf(sl),d,sl,null);assert.ok(id!=="bed"&&id!=="door"&&id!=="floor","no bedroom spots before home: "+id);}
@@ -277,8 +297,8 @@ function findSlot(spotId,current=null,fromD=0){
 const wscene=G.group();
 const clip={stairFrames:0,stairMinOver:1,stairMaxYaw:0,groundFrames:0,bedHopUpMin:Infinity,bedHopDownMin:Infinity,sofaUpMin:Infinity,sofaDownMin:Infinity,hopPeak:0,landingSeen:0};
 let walkStart=null;
-for(const from of ["cloth","tank","bowl","garden","bed","door","floor"]){
-  for(const to of ["cloth","tank","bowl","garden","bed","door","floor"]){
+for(const from of ["cloth","tank","bowl","garden","litter","bed","door","floor"]){
+  for(const to of ["cloth","tank","bowl","garden","litter","bed","door","floor"]){
     if(from===to)continue;
     const f=findSlot(from),st=mkWalk(f.d,f.h);
     C.build(G,wscene,st);C.update(st,0,true);clearMoment();
@@ -401,18 +421,18 @@ assert.ok(clip.landingSeen>20,"landing catches run on every hop");
   assert.notEqual(C.pose(),"pounce","the burst ends in a few seconds");assert.equal(guard*0.05<4,true,"play burst stays short");
   assert.equal(C.happened(found.st,"play"),true);assert.equal(C.takeMoment(),"play");
 }
-// No play bursts while watching the fish tank.
+// No play bursts while watching the fish tank or while using the litter box.
 {
-  let tested=0;
+  let tested=0,tanks=0,litters=0;
   for(let d=0;d<50&&tested<6;d++)for(let sl=0;sl<SL&&tested<6;sl++)for(let k=0;k<4&&tested<6;k++){
-    const h=(sl*4+k+.5)/12,slot=Math.floor(h*2);
-    if(C.chooseSpot(homeST,h,d,slot,null)!=="tank")continue;
+    const h=(sl*4+k+.5)/12,slot=Math.floor(h*2),spid=C.chooseSpot(homeST,h,d,slot,null);
+    if(!["tank","litter"].includes(spid))continue;
     const st=mkWalk(d,h),sc=G.group();C.build(G,sc,st);C.update(st,0,true);clearMoment();
-    const p=C.position();if(!near(p[0],C.spotInfo("tank",homeST).x)||!near(p[2],C.spotInfo("tank",homeST).z))continue;
-    tested++;let t=0;for(let i=0;i<100;i++){t+=.05;C.update(st,t,false);assert.notEqual(C.pose(),"pounce","no play burst at the fish tank");}
+    const sp=C.spotInfo(spid,homeST),p=C.position();if(!near(p[0],sp.x)||!near(p[2],sp.z))continue;
+    tested++;if(spid==="tank")tanks++;else litters++;let t=0;for(let i=0;i<100;i++){t+=.05;C.update(st,t,false);assert.notEqual(C.pose(),"pounce","no play burst at the fish tank or in the litter box");}
     assert.equal(C.happened(st,"play"),false);
   }
-  assert.ok(tested>=1,"tank slots were tested");
+  assert.ok(tested>=1,"tank and litter slots were tested");
 }
 // The routine follows state.skyHours (the 120-minute in-game day) and stays put while the clock is still.
 {
@@ -440,6 +460,41 @@ assert.ok(clip.landingSeen>20,"landing catches run on every hop");
   const want=C.spotInfo(previewCase.next,homeST),p=C.position();
   assert.ok(near(p[0],want.x)&&near(p[2],want.z)&&near(p[1],want.y),"Chalk settles at the next slot's pick on the 120-minute day");
   delete window.AngelSky;
+}
+
+// ---- Leg sockets: every leg top stays pinned to one body-local point and buried in the torso. ----
+{
+  // Same torso ring table as buildRig's body loft (body-local), so "inside" means inside the chest or hip mesh.
+  const bw=C.design["Body width"]/111,ful=.94+.10*(C.design.Fullness/61);
+  const rings=[[-.186,.100*bw*ful,.090*ful,-.004],[-.132,.110*bw*ful,.098*ful,-.006],[-.070,.092*bw*ful,.084*ful,-.006],[-.014,.076*bw,.072,-.004],[.046,.060*bw,.060,.002],[.100,.050*bw,.050,.004],[.150,.044*bw,.044,.002]];
+  const prof=y=>{if(y<rings[0][0]||y>rings[rings.length-1][0])return null;for(let i=0;i<rings.length-1;i++){const a=rings[i],b=rings[i+1];if(y>=a[0]&&y<=b[0]){const k=(y-a[0])/(b[0]-a[0]);return [a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,a[3]+(b[3]-a[3])*k];}}return null;};
+  const apex={FL:[0,.044,0],FR:[0,.044,0],HL:[-.004,.066,0],HR:[.004,.066,0]};
+  // margin > 0 means the leg's top cap sits inside the torso ring at that height (measured in the body frame).
+  const topMargin=(r,k)=>{const L=axL(r.body,axCat(r.legs[k],apex[k])),p=prof(L[1]);if(!p)return -9;return 1-Math.sqrt((L[0]/p[0])**2+((L[2]-p[2])/p[1])**2);};
+  const pivotLocal=(r,k)=>axL(r.body,r.legs[k].p);
+  const sc=G.group();C.build(G,sc);
+  for(const name of ["rest","sit","pounce"]){
+    C.setPose(name,true);C.update({},0,true);const r=C.rig();
+    for(const k of ["FL","FR"])assert.ok(topMargin(r,k)>0,"front leg top stays inside the chest: "+name+" "+k+" ("+topMargin(r,k).toFixed(3)+")");
+  }
+  // Walking: the legs swing, yet every pivot stays at its socket point and the front leg tops stay inside the chest.
+  C.setPose("walk",true);C.update({},0,true);const wr=C.rig();
+  const pin={};for(const k of ["FL","FR","HL","HR"])pin[k]=pivotLocal(wr,k);
+  let minFront=9,drift=0;
+  for(let i=0;i<=80;i++){C.update({},i*.05,false);
+    for(const k of ["FL","FR","HL","HR"]){const hp=pivotLocal(wr,k),d=Math.hypot(hp[0]-pin[k][0],hp[1]-pin[k][1],hp[2]-pin[k][2]);drift=Math.max(drift,d);}
+    for(const k of ["FL","FR"])minFront=Math.min(minFront,topMargin(wr,k));
+  }
+  assert.ok(drift<.006,"walking never pulls a leg off its body socket ("+drift.toFixed(4)+")");
+  assert.ok(minFront>0,"front leg tops stay buried in the chest through the whole walk ("+minFront.toFixed(3)+")");
+  // The Fiji embrace: through pats, nuzzle, hop to the lap and snuggle the front leg tops stay inside the chest.
+  const cf=findSlot("cloth"),cst=mkWalk(cf.d,cf.h);cst.x=67.25;cst.z=23.7;cst.yaw=0;cst.face=0;
+  C.build(G,G.group(),cst);C.update(cst,0,true);
+  C.sitWith(cst,C.sitNear(cst,K));
+  let cuddleFront=9,cr2=C.rig();
+  for(let i=1;i<=420;i++){C.update(cst,i*.05,false);cr2=C.rig();for(const k of ["FL","FR"])cuddleFront=Math.min(cuddleFront,topMargin(cr2,k));}
+  assert.ok(cuddleFront>0,"front leg tops stay buried in the chest through the whole cuddle ("+cuddleFront.toFixed(3)+")");
+  C.endSit(cst);
 }
 
 // ---- "Sit with Chalk": the cuddle with Fiji. ----
@@ -622,6 +677,72 @@ assert.ok(clip.landingSeen>20,"landing catches run on every hop");
   assert.equal(C.atDoor(atBed,gE),false);assert.equal(C.atDoor(atBed,balc),false,"balcony door is closed again when Chalk rests on the bed");
 }
 
+// ---- Phase 2: the greenhouse litter box, Chalk's puddle and Fiji's clean-up. ----
+{
+  const L=C.litter;
+  // Clean prompt: only on the greenhouse floor, only near the puddle, only while it is dirty.
+  const cleanState=mkWalk(0,12,{x:C.puddle.x-.6,z:C.puddle.z-.5,yaw:0,face:0});
+  C.build(G,wscene,cleanState);C.update(cleanState,0,true);clearMoment();
+  assert.equal(C.cleaned().cleaned,false);
+  const cn=C.cleanNear(cleanState);
+  assert.ok(cn&&cn.label==="Clean up Chalk's puddle"&&cn.title==="Chalk's accident"&&near(cn.x,C.puddle.x)&&near(cn.z,C.puddle.z),"clean prompt appears beside the puddle");
+  assert.equal(C.cleanNear({...cleanState,x:C.puddle.x-3}),null,"no clean prompt far from the puddle");
+  assert.equal(C.cleanNear({...cleanState,room:"quay"}),null,"no clean prompt outside Coonglove");
+  assert.equal(C.cleanNear({...cleanState,cgSurface:"residence"}),null,"no clean prompt on the upper floor");
+  assert.equal(C.cleanNear({...cleanState,chalk:{moments:["clean"]}}),null,"no clean prompt after cleaning");
+  // Cleaning: one-time, saved as the moment "clean", and the puddle shrinks away for good.
+  assert.equal(C.cleanPuddle({...cleanState,room:"quay"}),false,"only cleaned inside Coonglove");
+  assert.equal(C.cleanPuddle(cleanState),true);
+  assert.equal(C.takeMoment(),"clean");
+  assert.deepEqual(C.moments(cleanState),["clean"]);
+  assert.equal(C.cleanPuddle(cleanState),false,"cleaning happens once");
+  assert.equal(C.cleaned().cleaned,true);
+  assert.equal(C.cleanNear(cleanState),null);
+  for(let i=0;i<24;i++)C.update(cleanState,i*.05,false);
+  assert.equal(C.cleaned().anim,1,"the clean-up fade finishes in under a second");
+  assert.equal(C.rig().puddle.visible,false,"the puddle is gone after cleaning");
+  assert.ok(all(C.rig().puddle).filter(n=>n.chalkPuddleBlob).every(n=>n.opacity===0),"every puddle facet has faded out");
+  // A save that already has the moment starts clean; an old save without it still has the puddle.
+  const saved1=mkWalk(0,12,{chalk:{moments:["clean"]},x:72.7,z:27.6});
+  C.build(G,wscene,saved1);C.update(saved1,0,true);
+  assert.equal(C.rig().puddle.visible,false,"a cleaned save loads without the puddle");
+  assert.equal(C.cleanNear(saved1),null);
+  const oldSave=mkWalk(0,12,{chalk:{moments:["garden"]},x:72.7,z:27.6});
+  C.build(G,wscene,oldSave);C.update(oldSave,0,true);
+  assert.equal(C.rig().puddle.visible,true,"an old save still shows the puddle for Fiji to clean");
+  assert.equal(C.cleaned().cleaned,false);
+  assert.ok(C.cleanNear(oldSave),"an old save still gets the clean prompt");
+  // The cat uses the litter box: he settles on the litter and rakes it with a front paw.
+  const lf=findSlot("litter"),lst=mkWalk(lf.d,lf.h);
+  C.build(G,wscene,lst);C.update(lst,0,true);clearMoment();
+  assert.equal(C.pose(),"sit");
+  assert.ok(near(C.position()[0],L.x)&&near(C.position()[2],L.z)&&near(C.position()[1],L.sand),"Chalk settles inside the tray on the litter");
+  assert.ok(C.position()[1]>0&&C.position()[1]<L.rim,"he sits down inside the tray, between the deck and the rim");
+  let rakeMin=1,rakeMax=-1;
+  for(let i=0;i<110;i++){C.update(lst,i*.05,false);rakeMin=Math.min(rakeMin,C.rig().legs.FL.r[0]);rakeMax=Math.max(rakeMax,C.rig().legs.FL.r[0]);}
+  assert.ok(rakeMax-rakeMin>.25,"he rakes the litter with a front paw while he uses the box ("+(rakeMax-rakeMin).toFixed(2)+")");
+  assert.equal(C.takeMoment(),null,"sitting in the litter box during build records no stray moment");
+  // Leaving the tray: a small step down, then a walk to the greenhouse nap spot.
+  const lgo=findSlot("garden","litter",lf.d);
+  C.build(G,wscene,lst);C.update(lst,0,true);clearMoment();
+  lst.skyHours=lgo.d*24+lgo.h;C.update(lst,0,false);
+  assert.equal(C.moving(),true,"Chalk leaves the litter box when the routine moves on");
+  const lr=C.route();assert.equal(lr[0].kind,"stepDown","he steps out of the tray instead of leaping");
+  let lt=0,lguard=0;while(C.moving()&&lguard++<4000){lt+=.05;C.update(lst,lt,false);}
+  assert.equal(C.moving(),false);
+  assert.ok(near(C.position()[0],C.spotInfo("garden",homeST).x)&&near(C.position()[2],C.spotInfo("garden",homeST).z)&&near(C.position()[1],0),"he walks from the litter box to the greenhouse nap spot");
+  assert.equal(C.pose(),"rest");
+  // From the tray back to the sofa cloth: the last leg is the usual hop up onto the cloth.
+  let back=null;
+  for(let d=lf.d;d<lf.d+40&&!back;d++)for(let sl=0;sl<SL;sl++){const h=hOf(sl);if(d===lf.d&&sl===lf.sl)continue;if(C.chooseSpot(homeST,h,d,sl,"litter")==="cloth"){back={d,sl,h};break;}}
+  assert.ok(back,"some slot sends Chalk from the litter box back to the sofa cloth");
+  C.build(G,wscene,lst);C.update(lst,0,true);lst.skyHours=back.d*24+back.h;C.update(lst,0,false);
+  const br=C.route(),lastLeg=br[br.length-1];
+  assert.equal(lastLeg.kind,"hopUp");assert.ok(lastLeg.hop&&near(lastLeg.y,C.cloth.top),"the long route from the litter box ends with the hop onto the cloth");
+  let bt=0,bguard=0;while(C.moving()&&bguard++<8000){bt+=.05;C.update(lst,bt,false);}
+  assert.ok(near(C.position()[0],C.spot.x)&&near(C.position()[2],C.spot.z)&&near(C.position()[1],C.cloth.top),"Chalk travels from the litter box back to the cloth");
+}
+
 // ---- Explorer + evening integration: prompt, moment, camera, cuddle, clear, active off. ----
 {
   let root3=null,draws=0,lastCamera=null;
@@ -711,4 +832,34 @@ assert.ok(clip.landingSeen>20,"landing catches run on every hop");
   assert.equal(canvas.dataset.eveningMoment,"");
   assert.ok(movedCount>=0);
 }
-console.log("PASS Chalk Phase 2 refined: low-poly faceted kitten, lab design kept, loaf rest, stair climb, sofa/bed hops, landing catch, Sit with Chalk cuddle, Fiji hug-back, camera/moment, doors, saved moments, explorer integration");
+// ---- Explorer: Fiji's clean-up prompt appears beside the puddle, is first, and goes away after cleaning. ----
+{
+  let root4=null;
+  window.Tuesday3D.renderer=()=>({mode:"WebGL",setRoot(r){root4=r;},draw(){}});
+  const input={},canvas=fakeCanvas();canvas.clientWidth=1280;canvas.clientHeight=820;
+  canvas.addEventListener=(n,fn)=>{input[n]=fn;};canvas.getBoundingClientRect=()=>({left:0,top:0,width:1280,height:820});
+  let nearList=[];
+  const explorer=window.TuesdayExplorer.create(canvas,{near(v){nearList=v;},moved(){},signal(){},ride(){},covered(){return false;},chalk(){}});
+  explorer.preferences({...M.readPrefs(),motion:"full",resolution:480,audioEnabled:false,sensitivity:1,invertX:false,invertY:false});
+  let now=1000;const tick=()=>{now+=32;rafNext(now);};
+  const s=M.fresh();s.room="coonglove";s.cgSurface="ground";s.cg001={stage:"complete"};s.coonglove={accessUnlocked:true,firstVisitComplete:true};s.weatherCleared=true;
+  const gs=findSlot("garden");s.skyHours=gs.d*24+gs.h;s.x=C.puddle.x;s.z=C.puddle.z-.62;s.yaw=0;s.face=0;
+  explorer.setRoom(s);explorer.setActive(true);for(let i=0;i<8;i++)tick();
+  assert.ok(root4,"the greenhouse scene is built for the explorer");
+  assert.ok(nearList.length&&nearList[0].id==="chalk:clean"&&nearList[0].name==="Clean up Chalk's puddle","the clean-up prompt is the first prompt beside the puddle");
+  assert.equal(window.AngelChalk.cleaned().cleaned,false);
+  // The same call the interact key makes: clean up, refresh the prompts, and the puddle fades away.
+  assert.equal(window.AngelChalk.cleanPuddle(s),true);
+  explorer.refresh();for(let i=0;i<34;i++)tick();
+  assert.equal(nearList.some(o=>o.id==="chalk:clean"),false,"the clean-up prompt goes away once the puddle is cleaned");
+  assert.equal(window.AngelChalk.cleaned().cleaned,true);
+  assert.equal(C.rig().puddle.visible,false,"the puddle fades out in the live greenhouse scene");
+  assert.ok(s.chalk.moments.includes("clean"),"the clean-up is recorded on the save state");
+  explorer.setActive(false);
+  // Source wiring: the interact key handles the prompt, the explorer asks Chalk for it, and the save fallback knows the moments.
+  const readW=f=>fs.readFileSync(path.join(rootDir,f),"utf8");
+  assert.ok(readW("interface.js").includes('if(o.id==="chalk:clean")return cleanChalkPuddle();'),"the interact key handles the clean-up prompt");
+  assert.ok(readW("explorer.js").includes("window.AngelChalk?.cleanNear?.(state)"),"the explorer asks Chalk for the clean-up prompt");
+  assert.ok(readW("memory.js").includes('"litter"')&&readW("memory.js").includes('"clean"'),"the save fallback knows the litter and clean moments");
+}
+console.log("PASS Chalk Phase 2 refined: low-poly faceted kitten, lab design kept, loaf rest, stair climb, sofa/bed hops, landing catch, leg sockets pinned, Sit with Chalk cuddle, Fiji hug-back, camera/moment, doors, saved moments, greenhouse litter box, puddle clean-up, explorer integration");

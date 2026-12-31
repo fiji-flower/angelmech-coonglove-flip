@@ -162,6 +162,8 @@ window.TuesdayExplorer = (() => {
       const chalkSit=window.AngelChalk?.sitNear?.(state,TuesdayCoast);
       if(chalkSit)near.push({id:"chalk:sit",name:chalkSit.label,x:chalkSit.approach[0],z:chalkSit.approach[1],y:floorAt(...chalkSit.approach)+.8,cgSurface:"ground"});
       if(window.Inhabiting)near.unshift(...Inhabiting.nearby(state));
+      const chalkClean=window.AngelChalk?.cleanNear?.(state);
+      if(chalkClean)near.unshift({id:"chalk:clean",name:chalkClean.label,x:chalkClean.x,z:chalkClean.z,y:.95,cgSurface:"ground"});
       // The glass flower keeps the first prompt while Fiji is in its stand-off range.
       if(shellOwned()&&shellBedroom()&&Math.hypot(state.x-Jelly.shelf.x,state.z-Jelly.shelf.z)<2.7)near.push({id:"atlasShelf",name:"Read the Listening Shell",x:Jelly.shelf.x,z:Jelly.shelf.z,y:Jelly.shelf.y,cgSurface:"residence"},{id:"atlasShelfCarry",name:shellHeld?"Return shell to shelf":"Carry the Listening Shell",x:Jelly.shelf.x,z:Jelly.shelf.z,y:Jelly.shelf.y,cgSurface:"residence"});
       if(window.Rosewater?.near(state)){const f=Rosewater.location;near.unshift({id:"rosewater",name:Rosewater.discovered(state)?"Inspect Rosewater":"Look at the pink glass flower",x:f.x,z:f.z,y:f.y+.28,cgSurface:"residence"});}
