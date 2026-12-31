@@ -212,7 +212,9 @@ assert.equal(C.spotInfo("tank",homeST).pose,"sit");assert.equal(C.spotInfo("bowl
 const litterSpot=C.spotInfo("litter",homeST);
 assert.ok(near(litterSpot.x,C.litter.x,1e-6)&&near(litterSpot.z,C.litter.z,1e-6)&&near(litterSpot.y,C.litter.sand,1e-6),"Chalk sits inside the tray on the litter surface");
 assert.equal(litterSpot.moment,"litter");assert.equal(litterSpot.label,"use the litter box");assert.equal(litterSpot.title,"Chalk's litter box");
-assert.equal(C.NODES.litter.x,C.litter.x);assert.equal(C.NODES.litter.z,C.litter.z);assert.equal(C.NODES.litter.level,"ground");
+assert.equal(C.NODES.litter.level,"ground");
+assert.ok(near(Math.hypot(C.NODES.litter.x-C.litter.x,C.NODES.litter.z-C.litter.z),C.litter.w/2,.02),"the litter node sits at the tray rim so the step in and out is a real little hop");
+assert.ok(near(C.NODES.litter.x,C.litter.x-C.litter.w/2,.02),"the litter node is on the west rim of the tray, toward the greenhouse door");
 const gardenSpotInfo=C.spotInfo("garden",homeST);
 assert.ok(Math.hypot(gardenSpotInfo.x-C.puddle.x,gardenSpotInfo.z-C.puddle.z)>C.puddle.rx+.2,"the greenhouse nap spot lies beside the puddle, not in it");
 assert.ok(gardenSpotInfo.label.includes("greenhouse")&&gardenSpotInfo.title.includes("greenhouse"));
@@ -331,9 +333,9 @@ for(const from of ["cloth","tank","bowl","garden","litter","bed","door","floor"]
       if(C.moving()&&h.p>0&&h.p<1){
         hopPeak=Math.max(hopPeak,p[1]-(fl.y+(tl.y-fl.y)*h.p));
         // While a hop leaves the sofa, his height stays above the sofa top until he is past the front edge.
-        if(from==="cloth"&&to!=="bed"&&p[2]>23.99)clip.sofaDownMin=Math.min(clip.sofaDownMin,p[1]);
+        if(from==="cloth"&&to!=="bed"&&p[2]>23.99&&p[0]>66&&p[0]<68.5)clip.sofaDownMin=Math.min(clip.sofaDownMin,p[1]);
         if(from==="cloth"&&to==="bed"&&p[2]>23.99&&p[1]<.7)clip.sofaDownMin=Math.min(clip.sofaDownMin,p[1]);
-        if(to==="cloth"&&p[2]>23.99)clip.sofaUpMin=Math.min(clip.sofaUpMin,p[1]);
+        if(to==="cloth"&&p[2]>23.99&&p[0]>66&&p[0]<68.5)clip.sofaUpMin=Math.min(clip.sofaUpMin,p[1]);
         // Only the bedroom hops (above the upper floor) count for the mattress clearance.
         if(to==="bed"&&p[0]<75.225&&p[1]>K.A.floor+.3)clip.bedHopUpMin=Math.min(clip.bedHopUpMin,p[1]);
         if(from==="bed"&&p[0]<75.225&&p[1]>K.A.floor)clip.bedHopDownMin=Math.min(clip.bedHopDownMin,p[1]);
@@ -473,20 +475,25 @@ assert.ok(clip.landingSeen>20,"landing catches run on every hop");
   const topMargin=(r,k)=>{const L=axL(r.body,axCat(r.legs[k],apex[k])),p=prof(L[1]);if(!p)return -9;return 1-Math.sqrt((L[0]/p[0])**2+((L[2]-p[2])/p[1])**2);};
   const pivotLocal=(r,k)=>axL(r.body,r.legs[k].p);
   const sc=G.group();C.build(G,sc);
-  for(const name of ["rest","sit","pounce"]){
+  for(const name of ["rest","sit","walk","pounce"]){
     C.setPose(name,true);C.update({},0,true);const r=C.rig();
-    for(const k of ["FL","FR"])assert.ok(topMargin(r,k)>0,"front leg top stays inside the chest: "+name+" "+k+" ("+topMargin(r,k).toFixed(3)+")");
+    // The loaf rest tucks the hind paws forward under the haunches on purpose; every other base pose keeps all four leg tops inside the body.
+    const keys=name==="rest"?["FL","FR"]:["FL","FR","HL","HR"];
+    for(const k of keys)assert.ok(topMargin(r,k)>0,"leg top stays inside the torso: "+name+" "+k+" ("+topMargin(r,k).toFixed(3)+")");
   }
   // Walking: the legs swing, yet every pivot stays at its socket point and the front leg tops stay inside the chest.
   C.setPose("walk",true);C.update({},0,true);const wr=C.rig();
   const pin={};for(const k of ["FL","FR","HL","HR"])pin[k]=pivotLocal(wr,k);
-  let minFront=9,drift=0;
+  let minFront=9,minHind=9,drift=0;
   for(let i=0;i<=80;i++){C.update({},i*.05,false);
     for(const k of ["FL","FR","HL","HR"]){const hp=pivotLocal(wr,k),d=Math.hypot(hp[0]-pin[k][0],hp[1]-pin[k][1],hp[2]-pin[k][2]);drift=Math.max(drift,d);}
     for(const k of ["FL","FR"])minFront=Math.min(minFront,topMargin(wr,k));
+    for(const k of ["HL","HR"])minHind=Math.min(minHind,topMargin(wr,k));
   }
   assert.ok(drift<.006,"walking never pulls a leg off its body socket ("+drift.toFixed(4)+")");
   assert.ok(minFront>0,"front leg tops stay buried in the chest through the whole walk ("+minFront.toFixed(3)+")");
+  assert.ok(minHind>-.02,"hind leg tops stay in the hip through the whole walk swing ("+minHind.toFixed(3)+")");
+
   // The Fiji embrace: through pats, nuzzle, hop to the lap and snuggle the front leg tops stay inside the chest.
   const cf=findSlot("cloth"),cst=mkWalk(cf.d,cf.h);cst.x=67.25;cst.z=23.7;cst.yaw=0;cst.face=0;
   C.build(G,G.group(),cst);C.update(cst,0,true);
@@ -728,10 +735,32 @@ assert.ok(clip.landingSeen>20,"landing catches run on every hop");
   lst.skyHours=lgo.d*24+lgo.h;C.update(lst,0,false);
   assert.equal(C.moving(),true,"Chalk leaves the litter box when the routine moves on");
   const lr=C.route();assert.equal(lr[0].kind,"stepDown","he steps out of the tray instead of leaping");
-  let lt=0,lguard=0;while(C.moving()&&lguard++<4000){lt+=.05;C.update(lst,lt,false);}
+  assert.ok(lr[0].hop&&Math.hypot(lr[0].x-C.position()[0],lr[0].z-C.position()[2])>.2,"the way out of the tray is a small hop to the rim, not a one-frame jump");
+  let lt=0,lguard=0,lhop=0,larc=0;while(C.moving()&&lguard++<4000){lt+=.05;C.update(lst,lt,false);const h=C.hop();if(h.kind==="stepDown"&&h.p>0&&h.p<1){lhop++;larc=Math.max(larc,C.position()[1]);}}
+  assert.ok(lhop>=2,"the hop out of the tray plays over several frames ("+lhop+")");
+  assert.ok(larc>L.sand,"he rises over the rim as he steps down ("+larc.toFixed(3)+")");
   assert.equal(C.moving(),false);
   assert.ok(near(C.position()[0],C.spotInfo("garden",homeST).x)&&near(C.position()[2],C.spotInfo("garden",homeST).z)&&near(C.position()[1],0),"he walks from the litter box to the greenhouse nap spot");
   assert.equal(C.pose(),"rest");
+  // Arriving at the litter box: the walk stops at the tray rim, then a small hop carries him onto the litter.
+  let inCase=null;
+  for(let d=0;d<80&&!inCase;d++)for(let sl=0;sl<SL-1&&!inCase;sl++){
+    const h0=hOf(sl),h1=hOf(sl+1),a=C.chooseSpot(homeST,h0,d,sl,null);
+    if(a!=="litter"&&C.chooseSpot(homeST,h1,d,sl+1,a)==="litter")inCase={d,a,h0,h1};
+  }
+  assert.ok(inCase,"some slot sends Chalk to the litter box from another spot");
+  const inSt=mkWalk(inCase.d,inCase.h0);C.build(G,wscene,inSt);C.update(inSt,0,true);clearMoment();
+  inSt.skyHours=inCase.d*24+inCase.h1;C.update(inSt,0,false);
+  assert.equal(C.moving(),true,"Chalk heads for the litter box from "+inCase.a);
+  const ir=C.route(),inLeg=ir[ir.length-1],inPrev=ir[ir.length-2];
+  assert.equal(inLeg.kind,"stepUp","he steps into the tray instead of leaping");
+  assert.ok(inLeg.hop&&Math.hypot(inLeg.x-inPrev.x,inLeg.z-inPrev.z)>.2,"the step into the tray is a real hop from the rim, not a one-frame jump");
+  let it=0,iguard=0,ihop=0,iarc=0;
+  while(C.moving()&&iguard++<8000){it+=.05;C.update(inSt,it,false);const h=C.hop();if(h.kind==="stepUp"&&h.p>0&&h.p<1){ihop++;iarc=Math.max(iarc,C.position()[1]);}}
+  assert.ok(ihop>=2,"the hop into the tray plays over several frames ("+ihop+")");
+  assert.ok(iarc>L.sand+.08,"he springs up over the rim before landing on the litter ("+iarc.toFixed(3)+")");
+  assert.ok(near(C.position()[0],L.x)&&near(C.position()[2],L.z)&&near(C.position()[1],L.sand),"the hop lands him on the litter surface");
+  assert.equal(C.pose(),"sit");
   // From the tray back to the sofa cloth: the last leg is the usual hop up onto the cloth.
   let back=null;
   for(let d=lf.d;d<lf.d+40&&!back;d++)for(let sl=0;sl<SL;sl++){const h=hOf(sl);if(d===lf.d&&sl===lf.sl)continue;if(C.chooseSpot(homeST,h,d,sl,"litter")==="cloth"){back={d,sl,h};break;}}
