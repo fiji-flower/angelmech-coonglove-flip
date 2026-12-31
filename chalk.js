@@ -7,8 +7,9 @@
    Poses: rest (loaf), sit, walk, pounce, plus private climb, hop, landing and lap motion.
    Idle motion: breathing, slow blink, ear flicks and tail sway. Reduced motion turns extra movement off.
    Favorite spots: the cloth on the atelier sofa, the fish tanks, the bowl, the greenhouse deck,
-   the litter box beside it, and two bedroom spots that unlock once Chalk knows Fiji is back home.
-   The litter box sits in the greenhouse: Chalk uses it (sits on the litter and rakes it) and it is a
+   the litter box by the south-east trees, and two bedroom spots that unlock once Chalk knows Fiji is back home.
+   The litter box sits on the south-east side of the greenhouse, between the big greenhouse tree and
+   the potted palm. Chalk uses it (sits on the litter and rakes it) and it is a
    favorite spot. The pale puddle by the pool lane is his accident: Fiji gets a "Clean up Chalk's
    puddle" prompt beside it, mops it away once, and it stays gone (saved moment "clean").
    Legs are pinned to body sockets: every leg top stays buried at the same body-local point as in the
@@ -43,10 +44,11 @@ const CLOTH=Object.freeze({w:.95,d:.72,top:CLOTH_TOP,yaw:0});
 const SOFA=Object.freeze({x0:66.0,x1:68.5,z0:23.975,z1:25.205,top:SOFA_TOP,armIn:1.0,backFront:24.775});
 const SCALE=.92;
 const BOWL=Object.freeze({x:65.9,z:22.71,yaw:.3});
-// The puddle lies where the old sun patch was drawn in the greenhouse; the litter box is in the
-// clear nook east of the potted plant, south of the shelf and north of the moon pool lane.
+// The puddle lies where the old sun patch was drawn in the greenhouse, on the north deck by the
+// pool lane. The litter box sits on the east side of the greenhouse, in the clear nook between
+// the big greenhouse tree and the potted palm beside the south bench.
 const PUDDLE=Object.freeze({x:73.5,z:27.95,rx:.60,rz:.40,yaw:-.3,y:.011});
-const LITTER=Object.freeze({x:75.45,z:27.7,yaw:-.10,w:.70,d:.50,rim:.13,sand:.088});
+const LITTER=Object.freeze({x:73.55,z:32.86,yaw:Math.PI-.10,w:.70,d:.50,rim:.13,sand:.088});
 const SEAT=Object.freeze({x:66.5,z:24.48,yaw:-.3,seat:.58});
 const SIT_APPROACHES=Object.freeze([[67.25,23.70],[67.9,23.72],[66.62,23.68]]);
 const BED_LOCAL=Object.freeze({u:.78,v:.82,y:.732}),BED_HALF_U=1.9,BED_HALF_V=1.675;
@@ -109,18 +111,17 @@ function buildBowl(G,parent){
 // Chalk's accident: a pale amber low-poly puddle on the greenhouse deck (it used to be drawn as
 // a glowing sun patch). Fiji can mop it up; once she has, it stays gone (saved moment "clean").
 function buildPuddle(G,parent){
-  const g=G.group(parent,PUDDLE.x,PUDDLE.y,PUDDLE.z);g.r[1]=PUDDLE.yaw;g.chalkPuddle=true;
+  // A live joint: the shrink and fade when Fiji cleans it update without a room reload.
+  const g=G.group(parent,PUDDLE.x,PUDDLE.y,PUDDLE.z);g.dynamic=true;g.r[1]=PUDDLE.yaw;g.chalkPuddle=true;
   const N0=12,ring=[];
   for(let i=0;i<N0;i++){const a=i*TAU/N0,r=1+.14*Math.sin(i*2.7+.6)+.06*Math.cos(i*1.9);ring.push([Math.cos(a)*PUDDLE.rx*r,0,Math.sin(a)*PUDDLE.rz*r]);}
   const outer=[],inner=[];
   for(let i=0;i<N0;i++){const a=ring[i],b=ring[(i+1)%N0];outer.push([0,0,0],a,b);inner.push([0,.002,0],[a[0]*.62,.002,a[2]*.62],[b[0]*.62,.002,b[2]*.62]);}
-  const parts=[];
-  const body=G.tri(g,outer,C.puddle,{glow:.30});body.chalkPuddleBlob=true;parts.push(body);
-  const core=G.tri(g,inner,C.puddleLight,{glow:.40});core.chalkPuddleBlob=true;parts.push(core);
-  const shine=G.box(g,-.14,.004,.02,.19,.002,.06,C.puddleShine,{glow:.62});shine.chalkPuddleShine=true;parts.push(shine);
-  const drops=[];
-  [[.74,-.34,.085,.045],[-.62,-.42,.06,.036],[.46,.44,.05,.03]].forEach(([dx,dz,rx,rz])=>{const d=G.cylinder(g,dx,.003,dz,rx,rz,.004,8,C.puddle,{glow:.32});d.chalkPuddleDrop=true;parts.push(d);drops.push(d);});
-  g.parts=parts;g.shine=shine;g.drops=drops;return g;
+  const body=G.tri(g,outer,C.puddle,{glow:.30});body.chalkPuddleBlob=true;
+  const core=G.tri(g,inner,C.puddleLight,{glow:.40});core.chalkPuddleBlob=true;
+  const shine=G.box(g,-.14,.004,.02,.19,.002,.06,C.puddleShine,{glow:.62});shine.chalkPuddleShine=true;
+  [[.74,-.34,.085,.045],[-.62,-.42,.06,.036],[.46,.44,.05,.03]].forEach(([dx,dz,rx,rz])=>{const d=G.cylinder(g,dx,.003,dz,rx,rz,.004,8,C.puddle,{glow:.32});d.chalkPuddleDrop=true;});
+  return g;
 }
 // Chalk's litter box in the greenhouse: an open low-poly tray with a high back wall, pale litter,
 // a few clumps and a little scoop on the front rim. Chalk sits inside it on the litter surface.
@@ -142,8 +143,26 @@ function buildLitter(G,parent){
   b.tray=tray;b.sand=sand;b.scoop=sc;return b;
 }
 // Flexible neck: length of the neck mesh, its base anchor in the body, its tip anchor in the head,
-// and how far past the head anchor the fitted neck reaches up inside the skull.
-const NECK=Object.freeze({len:.125,base:[0,.092,.006],head:[0,-.044,-.014],reach:.052,min:.4,max:2.6});
+// how far past the head anchor the fitted neck reaches up inside the skull, and the bent-segment fit.
+// The neck mesh is a chain of short rigid lofts; fitNeck() places them along a quadratic curve
+// whose control point sits between the back and the skull, so the neck arcs when the head turns
+// or tucks instead of stretching as one straight loft.
+const NECK=Object.freeze({len:.125,base:[0,.092,.006],head:[0,-.044,-.014],reach:.052,segs:4,overlap:.020,cap:.006,bend:.8,bendMax:.5});
+// Ring profile of the neck mesh: y is the mesh length, rx/rz the half widths at each ring.
+const NECK_RINGS=Object.freeze([
+  {y:-.040,rx:.070,rz:.064},
+  {y:-.008,rx:.062,rz:.058},
+  {y:.026,rx:.052,rz:.050},
+  {y:.062,rx:.045,rz:.044},
+  {y:.096,rx:.040,rz:.040},
+  {y:.125,rx:.036,rz:.036}
+]);
+function neckSize(y){
+  const R=NECK_RINGS;
+  if(y<=R[0].y)return [R[0].rx,R[0].rz];
+  for(let i=0;i<R.length-1;i++){const a=R[i],b=R[i+1];if(y<=b.y){const k=(y-a.y)/(b.y-a.y);return [lerp(a.rx,b.rx,k),lerp(a.rz,b.rz,k)];}}
+  const z=R[R.length-1];return [z.rx,z.rz];
+}
 function buildRig(G,rootNode){
   // Low-poly faceted kitten, built from the reference art: a big faceted head with pointed ears and
   // pink inner ears, wide cheek tufts, a white faceted muzzle with a pink nose, dark almond eyes with
@@ -236,17 +255,20 @@ function buildRig(G,rootNode){
   lock(0,.090,-.006,.019,.066,.017,PAL.muzzle);
 
   // ---- Neck and scruff: a flexible faceted bridge from the top of the back up into the skull.
-  // fitNeck() re-solves its place and bend every frame from the body and the head, so the top of
-  // the spine curves with the head and the head stays joined to the shoulders in every animation.
+  // The neck is a chain of short rigid lofts. fitNeck() bends the chain along a curve with a
+  // control point between the back and the skull, so the spine arcs when the head turns or tucks
+  // and the head stays joined to the shoulders in every animation.
   const neck=G.group(cat);neck.dynamic=true;neck.chalkPart="neck";
-  vLoft(neck,[
-    {y:-.040,rx:.070,rz:.064,z:.008,cap:.006},
-    {y:-.008,rx:.062,rz:.058,z:.004},
-    {y:.026,rx:.052,rz:.050,z:.000},
-    {y:.062,rx:.045,rz:.044,z:-.004},
-    {y:.096,rx:.040,rz:.040,z:-.008},
-    {y:NECK.len,rx:.036,rz:.036,z:-.012,cap:.006}
-  ],8,[0,.035,.002],PAL.coat,{glow:.12});
+  const nSegs=Math.max(2,NECK.segs|0),nY0=NECK_RINGS[0].y,nY1=NECK_RINGS[NECK_RINGS.length-1].y;
+  neck.segs=[];
+  for(let s=0;s<nSegs;s++){
+    const g=G.group(neck);g.dynamic=true;g.chalkPart="neckSeg";
+    const ya=lerp(nY0,nY1,s/nSegs),yb=lerp(nY0,nY1,(s+1)/nSegs);g.chalkSeg=[ya,yb];
+    const rings=[];
+    for(let j=0;j<=2;j++){const u=j/2,y=lerp(ya,yb,u),[rx,rz]=neckSize(y);rings.push({y:u,rx,rz,cap:NECK.cap});}
+    vLoft(g,rings,8,[0,.5,0],PAL.coat,{glow:.12});
+    neck.segs.push(g);
+  }
 
   // ---- Front legs: start inside the chest, run straight down to white paws with toe marks.
   const mkFront=(side,tag)=>{
@@ -467,31 +489,63 @@ function applyBase(st){
 }
 // ---------------------------------------------------------------------------
 // Flexible spine: the neck is re-fitted every frame between the upper back and the skull.
-// Its base stays buried in the body, its tip stays buried in the head, and its bend is shared
-// between the two, so the top of the back curves with the head and the head cannot detach.
+// The chain runs along a quadratic curve: base anchor in the back, control point in between from
+// the body and head frames, head anchor in the skull, and a short reach up inside the head. When
+// the head turns or tucks away from the back line the control point leaves the chord, so the neck
+// bends into an arc like a stretching cat instead of one straight loft. Base and tip stay buried.
 // ---------------------------------------------------------------------------
 function rigPoint(g,v){const [ax,ay,az]=g.r,s=g.s||[1,1,1],a=Math.cos(ax),b=Math.sin(ax),c=Math.cos(ay),d=Math.sin(ay),e=Math.cos(az),f=Math.sin(az),x=v[0]*s[0],y=v[1]*s[1],z=v[2]*s[2];
   return [g.p[0]+c*e*x-c*f*y+d*z,g.p[1]+(a*f+b*d*e)*x+(a*e-b*d*f)*y-b*c*z,g.p[2]+(b*f-a*d*e)*x+(b*e+a*d*f)*y+a*c*z];}
 function rigAxisZ(g){const [ax,ay,az]=g.r,a=Math.cos(ax),b=Math.sin(ax),c=Math.cos(ay),d=Math.sin(ay),e=Math.cos(az),f=Math.sin(az);return [d,-b*c,a*c];}
+// The group's own +Y axis in its parent space (the way a segment of the neck points).
+function rigAxisY(g){const [ax,ay,az]=g.r,a=Math.cos(ax),b=Math.sin(ax),c=Math.cos(ay),d=Math.sin(ay),e=Math.cos(az),f=Math.sin(az);return [-c*f,a*e-b*d*f,b*e+a*d*f];}
+const NECKFIT={base:[0,0,0],ctrl:[0,0,0],mid:[0,0,0],tip:[0,0,0]};
 function fitNeck(){
-  const n=rig?.neck;if(!n)return;
+  const n=rig?.neck;if(!n||!n.segs)return;
   const B=rigPoint(rig.body,NECK.base),H=rigPoint(rig.head,NECK.head);
   let dx=H[0]-B[0],dy=H[1]-B[1],dz=H[2]-B[2],L=Math.hypot(dx,dy,dz);
   if(L<1e-4){dx=0;dy=1;dz=0;L=1;}
-  const uy=[dx/L,dy/L,dz/L];
-  // The neck's front follows the average of the body's and the head's forward axes, so it twists
-  // smoothly with the head instead of snapping sideways.
-  const fb=rigAxisZ(rig.body),fh=rigAxisZ(rig.head);
-  let zx=fb[0]+fh[0],zy=fb[1]+fh[1],zz=fb[2]+fh[2];
-  const dot=zx*uy[0]+zy*uy[1]+zz*uy[2];zx-=uy[0]*dot;zy-=uy[1]*dot;zz-=uy[2]*dot;
-  let zl=Math.hypot(zx,zy,zz);
-  if(zl<.15){zx=uy[1];zy=-uy[0];zz=0;zl=Math.hypot(zx,zy,zz)||1;}
-  zx/=zl;zy/=zl;zz/=zl;
-  // X = Y x Z keeps the frame right-handed (the renderer rotates groups in the same convention).
-  const xx=uy[1]*zz-uy[2]*zy;
-  n.p=cp(B);
-  n.r=[Math.atan2(-zy,zz),Math.asin(clamp(zx,-1,1)),Math.atan2(-uy[0],xx)];
-  n.s=[1,clamp((L+NECK.reach)/NECK.len,NECK.min,NECK.max),1];
+  const ub=rigAxisY(rig.body),uh=rigAxisY(rig.head),fb=rigAxisZ(rig.body),fh=rigAxisZ(rig.head);
+  // Control point: the chord midpoint pushed along the difference between the body frame and the
+  // head frame (up + forward). Aligned head and back give no push, so the neck is straight; a
+  // turned or tucked head pushes the control point off the chord and the neck arcs.
+  let ox=(ub[0]+fb[0]-uh[0]-fh[0])*NECK.bend*L;
+  let oy=(ub[1]+fb[1]-uh[1]-fh[1])*NECK.bend*L;
+  let oz=(ub[2]+fb[2]-uh[2]-fh[2])*NECK.bend*L;
+  const om=Math.hypot(ox,oy,oz),lim=NECK.bendMax*L;
+  if(om>lim){const k=lim/om;ox*=k;oy*=k;oz*=k;}
+  const P=[(B[0]+H[0])/2+ox,(B[1]+H[1])/2+oy,(B[2]+H[2])/2+oz];
+  const norm3=(x,y,z)=>{const l=Math.hypot(x,y,z)||1;return [x/l,y/l,z/l];};
+  const tb=norm3(P[0]-B[0],P[1]-B[1],P[2]-B[2]),th=norm3(H[0]-P[0],H[1]-P[1],H[2]-P[2]);
+  // Mesh y runs from the bottom ring to NECK.len. y=0 is the back anchor, y=yH the head anchor,
+  // and the remaining length reaches on inside the skull along the head direction.
+  const S=(L+NECK.reach)/NECK.len,yH=NECK.len*L/(L+NECK.reach);
+  const at=y=>{
+    if(y<=0)return [B[0]+tb[0]*y*S,B[1]+tb[1]*y*S,B[2]+tb[2]*y*S];
+    if(y>=yH)return [H[0]+th[0]*(y-yH)*S,H[1]+th[1]*(y-yH)*S,H[2]+th[2]*(y-yH)*S];
+    const u=1-y/yH,t=y/yH;
+    return [u*u*B[0]+2*t*u*P[0]+t*t*H[0],u*u*B[1]+2*t*u*P[1]+t*t*H[1],u*u*B[2]+2*t*u*P[2]+t*t*H[2]];
+  };
+  for(const g of n.segs){
+    const [ya,yb]=g.chalkSeg,A=at(ya),E=at(yb);
+    let cx=E[0]-A[0],cy=E[1]-A[1],cz=E[2]-A[2],len=Math.hypot(cx,cy,cz);
+    if(len<1e-5){cx=0;cy=1;cz=0;len=1;}
+    const uy=[cx/len,cy/len,cz/len];
+    // Twist follows the neck: body forward at the back, head forward at the skull.
+    const kf=clamp((ya+yb)*.5/NECK.len,0,1);
+    let zx=fb[0]*(1-kf)+fh[0]*kf,zy=fb[1]*(1-kf)+fh[1]*kf,zz=fb[2]*(1-kf)+fh[2]*kf;
+    const dot=zx*uy[0]+zy*uy[1]+zz*uy[2];zx-=uy[0]*dot;zy-=uy[1]*dot;zz-=uy[2]*dot;
+    let zl=Math.hypot(zx,zy,zz);
+    if(zl<.15){zx=uy[1];zy=-uy[0];zz=0;zl=Math.hypot(zx,zy,zz)||1;}
+    zx/=zl;zy/=zl;zz/=zl;
+    // X = Y x Z keeps the frame right-handed (the renderer rotates groups in the same convention).
+    const xx=uy[1]*zz-uy[2]*zy,ov=NECK.overlap;
+    g.p=[A[0]-uy[0]*ov,A[1]-uy[1]*ov,A[2]-uy[2]*ov];
+    g.r=[Math.atan2(-zy,zz),Math.asin(clamp(zx,-1,1)),Math.atan2(-uy[0],xx)];
+    g.s=[1,len+ov*2,1];
+  }
+  const m=at(yH*.5);
+  NECKFIT.base=cp(B);NECKFIT.ctrl=cp(P);NECKFIT.mid=m;NECKFIT.tip=at(NECK.len);
 }
 // ---------------------------------------------------------------------------
 // Leg sockets: every leg is pinned to one point inside the body (a shoulder in the chest or
@@ -721,12 +775,13 @@ function applyIdle(t,still){
 function animateProps(t,still){
   if(bowlNode?.water)bowlNode.water.opacity=still?.9:.78+.14*Math.sin(t*1.4);
   if(puddleNode){
-    // The puddle glistens while it is there; when Fiji cleans it, it shrinks away and stays hidden.
+    // The puddle glistens while it is there; when Fiji cleans it, it shrinks, fades out through the
+    // joint opacity and stays hidden. The puddle is a dynamic joint, so the engine redraws it live.
     const k=clamp(R.cleanAnim||0,0,1),gone=R.cleaned&&k>=1;
     puddleNode.visible=!gone;
+    puddleNode.opacity=1-k;
     const sc=(1-.18*k)*(1+(gone||still?0:.012*Math.sin(t*1.6)));
     puddleNode.s[0]=sc;puddleNode.s[2]=sc;
-    for(const m of puddleNode.parts){const base=m.chalkPuddleShine?(still?.7:.5+.35*Math.sin(t*1.9)):m.chalkPuddleDrop?(still?.85:.62+.28*Math.sin(t*2.3+(m.p?.[0]||0)*9)):1;m.opacity=base*(1-k);}
   }
 }
 // ---------------------------------------------------------------------------
@@ -806,7 +861,15 @@ const NODE=Object.freeze({
   gEdge:{x:72.45,z:27.95,level:"ground"},
   garden:{x:72.6,z:27.25,level:"ground"},
   // The west rim of the litter tray: the walk stops at the rim and a small hop carries him onto the litter.
-  litter:{x:75.10,z:27.665,level:"ground"},
+  litter:{x:73.20,z:32.825,level:"ground"},
+  // The moon pool lane and pool block the direct way south, so the walk goes west around the pool
+  // and comes into the south-east nook from the north.
+  corrN:{x:65.3,z:26.4,level:"ground"},
+  poolW:{x:65.0,z:29.71,level:"ground"},
+  southW:{x:65.3,z:32.8,level:"ground"},
+  southSW:{x:70.5,z:32.7,level:"ground"},
+  southN:{x:70.5,z:31.6,level:"ground"},
+  eastN:{x:73.0,z:31.6,level:"ground"},
   w1:{x:74.6,z:24.1,level:"ground"},
   w2:{x:78.0,z:23.85,level:"ground"},
   w3:{x:81.6,z:23.55,level:"ground"},
@@ -822,7 +885,8 @@ const NODE=Object.freeze({
   roomMid:{x:77.0,z:20.4,level:"residence"}
 });
 const EDGES=Object.freeze([
-  ["tank","bowl"],["bowl","sofa"],["sofa","hall"],["hall","doorIn"],["doorIn","doorW"],["doorW","doorOut"],["doorOut","gEdge"],["gEdge","garden"],["garden","litter"],
+  ["tank","bowl"],["bowl","sofa"],["sofa","hall"],["hall","doorIn"],["doorIn","doorW"],["doorW","doorOut"],["doorOut","gEdge"],["gEdge","garden"],
+  ["garden","corrN"],["corrN","poolW"],["poolW","southW"],["southW","southSW"],["southSW","southN"],["southN","eastN"],["eastN","litter"],
   ["hall","w1"],["w1","w2"],["w2","w3"],["w3","stairBase"],["stairBase","stairLow"],["stairLow","stairHigh"],["stairHigh","balc1"],
   ["balc1","balc2"],["balc2","balcDoorOut"],["balcDoorOut","balcDoor"],["balcDoor","roomDoor"],["roomDoor","doorSpot"],["doorSpot","roomMid"]
 ]);
@@ -1124,7 +1188,8 @@ function update(a,b,c){
     R.clock=t;R.state=state;R.still=still;
     // Once Fiji has cleaned the puddle (saved moment "clean") it fades out for good.
     if(!R.cleaned&&happened(state,"clean"))R.cleaned=true;
-    if(R.cleaned&&R.cleanAnim<1)R.cleanAnim=still?1:Math.min(1,R.cleanAnim+dt/0.9);
+    // The fade always runs on the clock, also with reduced motion; a save that is already clean loads hidden.
+    if(R.cleaned&&R.cleanAnim<1)R.cleanAnim=Math.min(1,R.cleanAnim+dt/0.9);
     const hours=clockHours(state,t),h=((hours%24)+24)%24,day=Math.floor(hours/24),slot=Math.floor(h*SLOTS_PER_HOUR);
     if(R.hold){
       // Seated with Fiji on the sofa: follow the cuddle timeline (greet, paw pats, nuzzle, hop to lap, snuggle).
@@ -1271,7 +1336,7 @@ return {
   blinkAt,earFlick,staticPose:name=>POSES.includes(name)?clonePose(poseData(name)):null,
   MOMENTS,clean,remember,happened,moments,takeMoment,
   SPOTS:SPOT_IDS,spots,spotInfo,favoriteIds:spotIds,favorites,chooseSpot,habit,hourOf,
-  NODES:NODE,sitNear,sitWith,endSit,sitting:()=>R.hold,atDoor,
+  NODES:NODE,sitNear,sitWith,endSit,sitting:()=>R.hold,atDoor,neckCurve:()=>({base:cp(NECKFIT.base),ctrl:cp(NECKFIT.ctrl),mid:cp(NECKFIT.mid),tip:cp(NECKFIT.tip)}),
   seat:SEAT,bowl:BOWL,puddle:PUDDLE,litter:LITTER,sofaTop:SOFA_TOP,clothTop:CLOTH_TOP,cleanNear,cleanPuddle,cleaned:()=>({cleaned:!!R.cleaned,anim:R.cleanAnim}),
   position:()=>root?[root.p[0],root.p[1],root.p[2]]:null,moving:()=>R.moving,route:()=>R.path?R.path.map(l=>({x:l.x,y:l.y,z:l.z,level:l.level,node:l.node,kind:l.kind,hop:!!l.hop,stair:l.stair||0})):null,
   stairTop,stairGlide,stairY:stairGlide,mode:()=>R.mode,gait:()=>R.gait,hop:()=>({p:R.hopP,kind:R.hopKind}),landing:()=>({t:R.landT,dur:R.landDur,amp:R.landAmp}),

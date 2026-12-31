@@ -116,14 +116,25 @@ assert.ok(rig.tail[0].p[2]>bodyBack+.02&&rig.tail[0].p[1]<rig.body.p[1]+.02,"tai
 const axR=(n,v)=>{const [ax,ay,az]=n.r,[sx,sy,sz]=n.s||[1,1,1],a=Math.cos(ax),b=Math.sin(ax),c=Math.cos(ay),d=Math.sin(ay),e=Math.cos(az),f=Math.sin(az),x=v[0]*sx,y=v[1]*sy,z=v[2]*sz;return [c*e*x-c*f*y+d*z,(a*f+b*d*e)*x+(a*e-b*d*f)*y-b*c*z,(b*f-a*d*e)*x+(b*e+a*d*f)*y+a*c*z];};
 const axL=(n,w)=>{const [ax,ay,az]=n.r,[sx,sy,sz]=n.s||[1,1,1],a=Math.cos(ax),b=Math.sin(ax),c=Math.cos(ay),d=Math.sin(ay),e=Math.cos(az),f=Math.sin(az),x=w[0]-n.p[0],y=w[1]-n.p[1],z=w[2]-n.p[2];return [(c*e*x+(a*f+b*d*e)*y+(b*f-a*d*e)*z)/sx,(-c*f*x+(a*e-b*d*f)*y+(b*e+a*d*f)*z)/sy,(d*x-b*c*y+a*c*z)/sz];};
 const axCat=(n,v)=>{const w=axR(n,v);return [w[0]+n.p[0],w[1]+n.p[1],w[2]+n.p[2]];};
-const neckAudit=()=>{const r=C.rig();return {tip:axL(r.head,axCat(r.neck,[0,.125,0])),base:axL(r.body,r.neck.p)};};
+const neckAudit=()=>{const r=C.rig(),nc=C.neckCurve();return {tip:axL(r.head,nc.tip),base:axL(r.body,nc.base),ctrl:nc.ctrl,mid:nc.mid,baseCat:nc.base,tipCat:nc.tip};};
+// Perpendicular distance of the neck curve midpoint from the straight base-tip chord: the bend.
+const neckBend=()=>{const nc=C.neckCurve(),a=nc.base,b=nc.tip,m=nc.mid,ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],am=[m[0]-a[0],m[1]-a[1],m[2]-a[2]],t=(am[0]*ab[0]+am[1]*ab[1]+am[2]*ab[2])/(ab[0]*ab[0]+ab[1]*ab[1]+ab[2]*ab[2]||1);
+  return {off:Math.hypot(am[0]-ab[0]*t,am[1]-ab[1]*t,am[2]-ab[2]*t),t,ctrl:Math.hypot(nc.ctrl[0]-a[0]-ab[0]*t,nc.ctrl[1]-a[1]-ab[1]*t,nc.ctrl[2]-a[2]-ab[2]*t)};};
+// The bent neck segments overlap at every joint so no gap opens on the outside of the arc.
+const neckJoints=()=>{const r=C.rig(),segs=r.neck.segs,out=[];
+  const endOf=g=>rigPointT(g,[0,1,0],r);
+  for(let i=0;i<segs.length-1;i++){const g=segs[i],h=segs[i+1],e=endOf(g),s=[h.p[0],h.p[1],h.p[2]];out.push(Math.hypot(e[0]-s[0],e[1]-s[1],e[2]-s[2]));}
+  return out;};
+const rigPointT=(g,v,r)=>{const [ax,ay,az]=g.r,s=g.s||[1,1,1],a=Math.cos(ax),b=Math.sin(ax),c=Math.cos(ay),d=Math.sin(ay),e=Math.cos(az),f=Math.sin(az),x=v[0]*s[0],y=v[1]*s[1],z=v[2]*s[2];return [g.p[0]+c*e*x-c*f*y+d*z,g.p[1]+(a*f+b*d*e)*x+(a*e-b*d*f)*y-b*c*z,g.p[2]+(b*f-a*d*e)*x+(b*e+a*d*f)*y+a*c*z];};
 // The head sits a little higher and further back over the neck than in the first build.
 const sitPose=C.staticPose("sit");assert.ok(sitPose.head.p[1]>=.36&&sitPose.head.p[2]<=.03,"head is lifted and set back over the neck");
 for(const name of ["rest","sit","walk","pounce"]){
   C.setPose(name,true);C.update({},0,true);const na=neckAudit();
   assert.ok(na.tip[1]>-.09&&na.tip[1]<.07&&Math.hypot(na.tip[0],na.tip[2])<.09,"neck tip stays inside the head: "+name+" ("+na.tip.map(v=>v.toFixed(3))+")");
   assert.ok(Math.abs(na.base[1]-.092)<.02&&Math.hypot(na.base[0],na.base[2]-.006)<.02,"neck base stays buried in the upper back: "+name);
-  assert.ok(rig.neck.r.every(Number.isFinite)&&rig.neck.s[1]>=.4,"fitted neck has a valid bend: "+name);
+  assert.ok(rig.neck.segs&&rig.neck.segs.length===4&&rig.neck.segs.every(g=>g.r.every(Number.isFinite)&&g.p.every(Number.isFinite)&&g.s.every(Number.isFinite)&&g.s[1]>0),"fitted neck is a chain of valid bent segments: "+name);
+  for(const gap of neckJoints())assert.ok(gap<.045,"neck segments overlap at the joint: "+name+" ("+gap.toFixed(3)+")");
+  const nb=neckBend();assert.ok(nb.off>=0&&nb.off<.06&&nb.t>.1&&nb.t<.9,"the neck curve midpoint sits between the back and the head with a real bend: "+name+" ("+nb.off.toFixed(3)+")");
   for(const k of ["HL","HR"]){const hp=axL(rig.body,rig.legs[k].p);assert.ok(hp[1]>-.12&&hp[1]<.02&&Math.abs(hp[2])<.07,"hind leg hangs from the hip, not behind the tail: "+name+" "+k+" ("+hp.map(v=>v.toFixed(3))+")");}
   const tr=axL(rig.body,rig.tail[0].p);assert.ok(tr[2]>-.11&&tr[1]<-.08,"tail root stays at the lower back: "+name+" ("+tr.map(v=>v.toFixed(3))+")");
 }
@@ -193,13 +204,25 @@ const puddleNodes=all(rig.puddle);
 assert.ok(puddleNodes.filter(n=>n.chalkPuddleBlob).length>=2&&puddleNodes.some(n=>n.chalkPuddleShine)&&puddleNodes.filter(n=>n.chalkPuddleDrop).length===3,"puddle has a blobby body, a shine and droplets");
 assert.ok(near(C.puddle.x,73.5)&&near(C.puddle.z,27.95),"puddle lies in the greenhouse");
 assert.equal(rig.puddle.visible,true,"the puddle shows until Fiji cleans it");
+assert.equal(rig.puddle.dynamic,true,"the puddle is a live joint so its fade shows in the batched renderer without a room reload");
 // The litter box in the greenhouse: open tray, sand, clumps and a scoop on clear deck.
 assert.deepEqual(rig.litter.p,[C.litter.x,0,C.litter.z]);assert.equal(rig.litter.r[1],C.litter.yaw);
 assert.equal(K.support("ground",C.litter.x,C.litter.z),0,"litter box stands on clear greenhouse floor");
 const litterNodes=all(rig.litter);
 assert.ok(litterNodes.filter(n=>n.chalkLitterTray).length>=7&&litterNodes.some(n=>n.chalkLitterSand)&&litterNodes.filter(n=>n.chalkLitterGrain).length>=10&&litterNodes.some(n=>n.chalkLitterScoop),"litter box has a tray, litter, clumps and a scoop");
-assert.ok(C.litter.z>25.71&&C.litter.z+C.litter.d/2<28.44-.2,"litter box sits in the greenhouse north of the moon pool lane");
-assert.ok(C.litter.x+C.litter.w/2<76.2-.2&&C.litter.x-C.litter.w/2>74.4+.5,"litter box sits between the potted plant and the shelf");
+// Moved to the east side of the greenhouse: between the big greenhouse tree and the potted palm.
+const treeTrunk=[72.06,32.71],palmPot=[75,33.01];
+assert.ok(C.litter.x>treeTrunk[0]&&C.litter.x<palmPot[0]&&C.litter.z>32&&C.litter.z<33.3,"litter box sits between the big greenhouse tree and the potted palm on the east side");
+assert.ok(C.litter.z-C.litter.d/2>30.98+.1&&C.litter.z+C.litter.d/2<33.51-.1,"litter box sits in the south-east nook, south of the moon pool lane and clear of the south glass");
+assert.ok(C.litter.x-C.litter.w/2>72.8+.2,"litter box clears the tree bed");
+assert.ok(C.litter.x+C.litter.w/2<palmPot[0]-.3-.2,"litter box clears the potted palm");
+const la=C.litter.yaw,lc=Math.cos(la),ls=Math.sin(la);
+for(const [dx,dz] of [[-C.litter.w/2-.02,-C.litter.d/2-.02],[C.litter.w/2+.02,-C.litter.d/2-.02],[-C.litter.w/2-.02,C.litter.d/2+.02],[C.litter.w/2+.02,C.litter.d/2+.02]])assert.equal(K.support("ground",C.litter.x+dx*lc-dz*ls,C.litter.z+dx*ls+dz*lc),0,"litter box footprint stays on clear deck");
+// The moon pool lane blocks the direct way south, so every leg of the new way around the pool stays on the deck.
+for(const [a,b] of [["garden","corrN"],["corrN","poolW"],["poolW","southW"],["southW","southSW"],["southSW","southN"],["southN","eastN"],["eastN","litter"]]){
+  const A=C.NODES[a],B=C.NODES[b],n=Math.ceil(Math.hypot(B.x-A.x,B.z-A.z)/.05);
+  for(let i=0;i<=n;i++){const x=A.x+(B.x-A.x)*i/n,z=A.z+(B.z-A.z)*i/n;assert.equal(K.support("ground",x,z),0,"walk leg "+a+" to "+b+" stays on the greenhouse deck near "+x.toFixed(2)+","+z.toFixed(2));}
+}
 assert.deepEqual([...C.SPOTS],["cloth","tank","bowl","garden","litter","bed","door","floor"]);
 const homeST={room:"coonglove",coonglove:{firstVisitComplete:true}},awayST={room:"coonglove",coonglove:{}};
 assert.deepEqual(C.spots(awayST).map(s=>s.id),["cloth","tank","bowl","garden","litter"],"bedroom spots stay locked until Chalk knows Fiji is home; the litter box is always open");
@@ -214,7 +237,7 @@ assert.ok(near(litterSpot.x,C.litter.x,1e-6)&&near(litterSpot.z,C.litter.z,1e-6)
 assert.equal(litterSpot.moment,"litter");assert.equal(litterSpot.label,"use the litter box");assert.equal(litterSpot.title,"Chalk's litter box");
 assert.equal(C.NODES.litter.level,"ground");
 assert.ok(near(Math.hypot(C.NODES.litter.x-C.litter.x,C.NODES.litter.z-C.litter.z),C.litter.w/2,.02),"the litter node sits at the tray rim so the step in and out is a real little hop");
-assert.ok(near(C.NODES.litter.x,C.litter.x-C.litter.w/2,.02),"the litter node is on the west rim of the tray, toward the greenhouse door");
+assert.ok(near(C.NODES.litter.x,C.litter.x-C.litter.w/2,.02),"the litter node is on the west rim of the tray, on the open deck side");
 const gardenSpotInfo=C.spotInfo("garden",homeST);
 assert.ok(Math.hypot(gardenSpotInfo.x-C.puddle.x,gardenSpotInfo.z-C.puddle.z)>C.puddle.rx+.2,"the greenhouse nap spot lies beside the puddle, not in it");
 assert.ok(gardenSpotInfo.label.includes("greenhouse")&&gardenSpotInfo.title.includes("greenhouse"));
@@ -705,10 +728,13 @@ assert.ok(clip.landingSeen>20,"landing catches run on every hop");
   assert.equal(C.cleanPuddle(cleanState),false,"cleaning happens once");
   assert.equal(C.cleaned().cleaned,true);
   assert.equal(C.cleanNear(cleanState),null);
-  for(let i=0;i<24;i++)C.update(cleanState,i*.05,false);
+  for(let i=0;i<3;i++)C.update(cleanState,i*.05,false);
+  assert.ok(C.cleaned().anim>0&&C.cleaned().anim<1&&C.rig().puddle.opacity>0&&C.rig().puddle.opacity<1,"the puddle joint fades while it shrinks");
+  for(let i=3;i<24;i++)C.update(cleanState,i*.05,false);
   assert.equal(C.cleaned().anim,1,"the clean-up fade finishes in under a second");
   assert.equal(C.rig().puddle.visible,false,"the puddle is gone after cleaning");
-  assert.ok(all(C.rig().puddle).filter(n=>n.chalkPuddleBlob).every(n=>n.opacity===0),"every puddle facet has faded out");
+  assert.equal(C.rig().puddle.opacity,0,"the puddle joint fades to zero opacity");
+  assert.equal(C.rig().puddle.dynamic,true,"the puddle is drawn as a live joint so the fade reaches the screen");
   // A save that already has the moment starts clean; an old save without it still has the puddle.
   const saved1=mkWalk(0,12,{chalk:{moments:["clean"]},x:72.7,z:27.6});
   C.build(G,wscene,saved1);C.update(saved1,0,true);
@@ -719,6 +745,14 @@ assert.ok(clip.landingSeen>20,"landing catches run on every hop");
   assert.equal(C.rig().puddle.visible,true,"an old save still shows the puddle for Fiji to clean");
   assert.equal(C.cleaned().cleaned,false);
   assert.ok(C.cleanNear(oldSave),"an old save still gets the clean prompt");
+  // Reduced motion still fades the puddle on the clock instead of popping it out in one frame.
+  const rmState=mkWalk(0,12,{x:72.7,z:27.6});
+  C.build(G,wscene,rmState);C.update(rmState,0,true);clearMoment();
+  assert.equal(C.cleanPuddle(rmState),true);
+  for(let i=1;i<=10;i++)C.update(rmState,i*.032,true);
+  assert.ok(C.cleaned().anim>0&&C.cleaned().anim<1&&C.rig().puddle.opacity>0&&C.rig().puddle.opacity<1,"the puddle fades on the clock with reduced motion on");
+  for(let i=11;i<=40;i++)C.update(rmState,i*.032,true);
+  assert.equal(C.cleaned().anim,1);assert.equal(C.rig().puddle.visible,false,"the puddle is gone after the reduced-motion fade");
   // The cat uses the litter box: he settles on the litter and rakes it with a front paw.
   const lf=findSlot("litter"),lst=mkWalk(lf.d,lf.h);
   C.build(G,wscene,lst);C.update(lst,0,true);clearMoment();
@@ -828,6 +862,10 @@ assert.ok(clip.landingSeen>20,"landing catches run on every hop");
   assert.equal(cud.phase,"hold","the whole cuddle plays while the explorer runs");
   assert.ok(near(pp[0],lapP.x,.03)&&near(pp[2],lapP.z,.03)&&near(pp[1],lapP.y,.03),"Chalk ends up on Fiji's lap in the live scene");
   assert.equal(C.sitting(),true);
+  // Hug view: the head is turned toward Fiji, so the neck arcs between the back and the skull.
+  {const nb=neckBend();assert.ok(nb.off>.012,"the neck arcs in the hug when the head is turned ("+nb.off.toFixed(3)+")");
+   for(const gap of neckJoints())assert.ok(gap<.045,"neck segments stay joined in the hug ("+gap.toFixed(3)+")");
+   const na=neckAudit();assert.ok(na.tip[1]>-.1&&na.tip[1]<.08&&Math.hypot(na.tip[0],na.tip[2])<.1,"neck tip stays inside the head in the hug");}
   explorer.clearEveningMoment();explorer.setBlocked(false);
   for(let i=0;i<3;i++)tick();
   assert.equal(canvas.dataset.eveningMoment,"");assert.equal(C.sitting(),false);assert.equal(C.pose(),"rest");
@@ -879,10 +917,20 @@ assert.ok(clip.landingSeen>20,"landing catches run on every hop");
   assert.equal(window.AngelChalk.cleaned().cleaned,false);
   // The same call the interact key makes: clean up, refresh the prompts, and the puddle fades away.
   assert.equal(window.AngelChalk.cleanPuddle(s),true);
-  explorer.refresh();for(let i=0;i<34;i++)tick();
+  explorer.refresh();
+  const puddleNode=C.rig().puddle;
+  for(let i=0;i<8;i++)tick();
+  // Halfway through the fade the live puddle joint is still visible and part-opaque, shrinking as it goes.
+  const kMid=C.cleaned().anim;
+  assert.ok(kMid>.05&&kMid<1,"the puddle fade runs over time after Fiji cleans it");
+  assert.equal(puddleNode.visible,true,"the puddle is still drawn during the fade");
+  assert.ok(puddleNode.opacity>0&&puddleNode.opacity<1,"the puddle joint opacity drops during the fade");
+  assert.ok(puddleNode.s[0]<1,"the puddle shrinks during the fade");
+  for(let i=0;i<34;i++)tick();
   assert.equal(nearList.some(o=>o.id==="chalk:clean"),false,"the clean-up prompt goes away once the puddle is cleaned");
   assert.equal(window.AngelChalk.cleaned().cleaned,true);
-  assert.equal(C.rig().puddle.visible,false,"the puddle fades out in the live greenhouse scene");
+  assert.equal(puddleNode.opacity,0,"the puddle joint fades to zero opacity");
+  assert.equal(puddleNode.visible,false,"the puddle fades out in the live greenhouse scene");
   assert.ok(s.chalk.moments.includes("clean"),"the clean-up is recorded on the save state");
   explorer.setActive(false);
   // Source wiring: the interact key handles the prompt, the explorer asks Chalk for it, and the save fallback knows the moments.
