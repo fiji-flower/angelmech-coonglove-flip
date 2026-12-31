@@ -70,7 +70,7 @@ function build(G,p){
  G.neonPlane(root,0,4.26,.86,1.68,.42,'marquee',get('marquee',512,128).canvas);
  // NHI-P01 host: the hologram plane lives in scene space so Fiji occludes it.
  const hc=window.ClawHolo?.texture?.();
- if(hc){holoPlane=G.neonPlane(root,0,3.14,1.13,2.72,1.55,'claw-holo',hc);holoPlane.visible=false;}else holoPlane=null;
+ if(hc){holoPlane=G.neonPlane(root,0,3.14,1.13,3.264,1.86,'claw-holo',hc);holoPlane.visible=false;}else holoPlane=null;
  return {animate};
 }
 let holoPlane=null;

@@ -210,7 +210,7 @@ window.TuesdayCoast=(()=>{
   function levelLabel(s){const f=s.cgSurface||"ground";if(f==="pool")return ["Moon Pool",s.x>84?"Infinity edge · Black Sand Cove":"Swim east · Return west to the steps"];if(f==="stair")return ["Coonglove & Glass","Exterior stair · Ocean air"];
     if(f==="balcony")return ["Ocean balcony","Residence · Black Sand Cove"];if(f==="residence")return ["Fiji & Lance","Residence · Architecture of Intimacy"];
     return s.z>=25.71?["Conservatory","Moon Pool · Glasshouse"]:s.x>=74?["Coonglove & Glass","Lance’s workshop"]:["Coonglove & Glass","Atelier · Black Sand Cove"];}
-  function objectReach(s,o){if(o.id==="quayGate")return !gateBusy();return s.room!=="coonglove"||(s.cgSurface||"ground")===(o.cgSurface||"ground");}
+  function objectReach(s,o){if(o.id==="quayGate")return !!s?.coonglove?.accessUnlocked&&!gateBusy();return s.room!=="coonglove"||(s.cgSurface||"ground")===(o.cgSurface||"ground");}
   
   const portals={
     coastWest:{room:"coonglove",spawn:[59,19.21,-Math.PI/2]},

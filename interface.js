@@ -614,7 +614,10 @@
     speech={lines,i:0,end,choices,object,quiet,repeat,held:false};if(!$("toast").classList.contains("friendship-toast"))$("toast").hidden=true;$("speech").hidden=false;
     explorer?.focus(object);syncLock();drawLine();
   }
-  function speechLocked(){return !!speech&&performance.now()-(speech.shownAt??0)<1500;}
+  const SPEECH_HOLD=1000;
+  const CONVERSATION_OBJECTS=["ghost","signalGhost","raccoon","roofRaccoon","jelly"];
+  function speechHold(q){return q&&CONVERSATION_OBJECTS.includes(q.object?.id)?SPEECH_HOLD:0;}
+  function speechLocked(){return !!speech&&performance.now()-(speech.shownAt??0)<speechHold(speech);}
   function drawLine(){
     const q=speech;if(!q)return;
     q.shownAt=performance.now();
@@ -625,19 +628,19 @@
     }if(q.object?.id==="jelly"){Jelly.cue=meta.cue||"watch";if(meta.cue==="nod"&&!cg().firstSpeechSeen){cg().firstSpeechSeen=true;save()}}$("speech").dataset.quiet=String(q.quiet);$("speech").dataset.stillpoint=String(!!meta.hold);if(q.quiet){explorer.keeperCue(q.repeat||!!meta.hold);if(meta.hint&&!state.keeperTuesdayHint){state.keeperTuesdayHint=true;save();}}$("speech").dataset.speaker=speaker==="Fiji"?"fiji":q.object?.id==="jelly"?"jelly":speaker==="???"||speaker==="Nullo"?"signal":"other";$("speech").dataset.choices=String(!!q.choices&&q.i===q.lines.length-1);$("dialogue-hint").textContent=q.choices&&q.i===q.lines.length-1?(state.receiverInteractionUnlocked&&q.object?.id==="signalGhost"&&!state.transmissionCaptured?"W / S · A / D · ↑ ↓ SELECT · ENTER · MINT BUTTON: CLICK / FOCUS + E":"W / S · A / D · ↑ ↓ SELECT · ENTER CONFIRM"):"SPACE / ENTER · CONTINUE";if(q.object?.id==="signalGhost"&&q.lines[0]?.[1]==="...hello??"){if(q.i===0)explorer.expression("focus");if(q.i===1)explorer.expression("social");if(q.i===9)explorer.expression("curious");if(q.i===13)explorer.expression("social");}if(speaker==="???"&&text==="Nullo."&&state.familiarAcknowledged&&!state.nulloNameRevealed){state.nulloNameRevealed=true;state.friendshipStage="Trusting";record("nulloName");save();milestone("N U L L O","Signal Ghost","TRUSTING");}$("speaker").textContent=speaker;typeLine(text,q.quiet&&!meta.stage);
     if(q.lines[0]?.[1]==="WAIT WAIT WAIT."){if(q.i===0){explorer.optical?.(true);sceneShot("optical");}if(q.i===6){$("receiver-film").hidden=true;sceneShot("wide");explorer.optical?.(false);}if(q.i===7)explorer.expression("excited");if(q.i===11)explorer.expression("social");}
     const optical=$("signal-optical");if(optical){optical.hidden=true;}
-    const conversational=["ghost","signalGhost","raccoon","roofRaccoon","jelly"].includes(q.object?.id)&&["Fiji","Little ghost","???","Nullo"].includes(speaker);$("speech").dataset.thought=String(!conversational);
+    const conversational=CONVERSATION_OBJECTS.includes(q.object?.id)&&["Fiji","Little ghost","???","Nullo"].includes(speaker);$("speech").dataset.thought=String(!conversational);
     
     if(q.quiet){if(meta.stage){S.stopVoice();if(/teacup.*chim|teacup chorus/i.test(text))S.porcelainChime?.(.6);}else if(text)S.quietVoice({...meta,speaker},text,Math.max(550,Array.from(text).length*32),explorer.keeperAge());}else if(meta.rosewater||meta.evening)S.stopVoice?.();else S.dialogue?.(speaker,text,{thought:!conversational,object:q.object?.id,stress:speaker==="Little ghost"&&E.stormActive(state),wonder:q.lines[0]?.[1]==="WAIT WAIT WAIT."&&q.i>=7&&q.i<=10});
     if(q.lines[0]?.[1]==="Here. Listen.")S.deckBeep?.(q.i); // continue the existing boot session, never restart per line
     const row=$("responses");row.replaceChildren();
     if(q.i===q.lines.length-1&&q.choices){
-      for(const [label,fn,completed] of q.choices){const button=btn(label+(completed?" ✓":""),()=>{if(performance.now()-(q.shownAt??0)<1500)return;stopSpeech(false);fn();});if(completed){button.classList.add("dialogue-completed");button.setAttribute("aria-label",label+" — explored");}row.append(button);}
+      for(const [label,fn,completed] of q.choices){const button=btn(label+(completed?" ✓":""),()=>{if(performance.now()-(q.shownAt??0)<speechHold(q))return;stopSpeech(false);fn();});if(completed){button.classList.add("dialogue-completed");button.setAttribute("aria-label",label+" — explored");}row.append(button);}
     }else row.append(btn(q.i===q.lines.length-1?"Continue":"Next  ›",advance,"primary"));
     if(q.quiet&&meta.hold){q.held=true;const b=row.firstElementChild;b.disabled=true;$("dialogue-hint").textContent="";quietHold=setTimeout(()=>{if(speech===q){q.held=false;b.disabled=false;b.focus({preventScroll:true});}},meta.hold*1000);}
     else row.firstElementChild?.focus({preventScroll:true});
   }
   function advance(){
-    const q=speech;if(!q||q.held||performance.now()-(q.shownAt??0)<1500)return;
+    const q=speech;if(!q||q.held||performance.now()-(q.shownAt??0)<speechHold(q))return;
     if(q.quiet&&lineFrame){cancelAnimationFrame(lineFrame);lineFrame=0;$("line").textContent=q.lines[q.i][1];S.stopVoice();return;}
     if(q.i<q.lines.length-1){q.i++;drawLine();return;}
     if(q.choices){$("responses").querySelector("button")?.click();return;}
@@ -981,7 +984,7 @@
     }
     if(id==="ghost"){keeperConversation(o);return;}
     if(id==="keeperMemory"){const event=D.things.ghost;say(event.lines,{object:{...o,id:"ghost"},end:()=>record(event.entry)});return;}
-    if(id==="quayGate"){if(window.TuesdayCoast?.openQuayGate?.(state.z)){S.chime?.();toast("Gulf gate · open");}return;}
+    if(id==="quayGate"){if(!state.coonglove?.accessUnlocked)return;if(window.TuesdayCoast?.openQuayGate?.(state.z)){S.chime?.();toast("Gulf gate · open");}return;}
     if(id==="serviceGate"){serviceGate(o);return;}
     if(id==="signalGhost"){signalGhost(o);return;}
     if(id==="receiver"){activateDeck();return;}
@@ -1368,8 +1371,8 @@
     if(clawOpen)return;
     if(!inGame||state.room!=="shop"){clawDismissed=false;if(clawHolo&&clawHolo.invite())clawHolo.close();return;}
     const d=clawNear();
-    if(d>1.6){clawDismissed=false;if(clawHolo&&clawHolo.invite())clawHolo.close();}
-    if(d<1.15&&!clawDismissed&&!speech&&!transition&&!panel.open){
+    if(d>1.75){clawDismissed=false;if(clawHolo&&clawHolo.invite())clawHolo.close();}
+    if(d<1.4&&!clawDismissed&&!speech&&!transition&&!panel.open){
       const h=ensureClawHolo();if(h&&!h.invite())h.open();
     }
   }

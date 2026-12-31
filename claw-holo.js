@@ -13,10 +13,10 @@ let texCanvas=null,off=null,octx=null,nhi=null,depth=null,last=-1e9,force=false,
 let playCb=null,dismissCb=null,worldCanvas=null;
 
 // Cabinet placement mirrors NacreSideB.build() (nacre-side-b.js) and the
-// NHI-P01 parameters (center y 3.14, z 1.13, width 2.72, height 1.55).
+// NHI-P01 parameters (center y 3.14, z 1.13, width 3.264, height 1.86; 1.2x larger).
 const CAB={x:4.15,z:1.25,yaw:-58*Math.PI/180,height:2.32};
 const S=CAB.height/5.0511;
-const PLANE={y:3.14,z:1.13,w:2.72,h:1.55};
+const PLANE={y:3.14,z:1.13,w:3.264,h:1.86};
 
 function toWorld(lx,ly,lz){
   const x=lx*S,z=lz*S,c=Math.cos(CAB.yaw),s=Math.sin(CAB.yaw);
