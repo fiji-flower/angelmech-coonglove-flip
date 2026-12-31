@@ -111,7 +111,17 @@ assert(ui.includes('arcadeTestStart()||skateTestStart()'), 'New Game uses both l
   assert.deepEqual(r.slice(0, 3), [1000, 1000, 1000], 'ghost, Jelly Ghost and the Little Jelly pearl arrival hold 1 s');
   assert.deepEqual(r.slice(3), [0, 0, 0, 0, 0], 'the arcade entry prompt and other actions have no hold');
   for (const id of ['ghost', 'signalGhost', 'raccoon', 'roofRaccoon', 'jelly', 'pearlArrival']) assert(list.includes(id), 'character dialogue in the hold list: ' + id);
-  assert(ui.includes('["Fiji","Little ghost","???","Nullo","Little Jelly"].includes(speaker)'), 'Little Jelly lines count as character dialogue');
+  const spM = /const CONVERSATION_SPEAKERS=(\[[^\]]*\]);/.exec(ui);
+  assert(spM, 'conversation speaker list exists');
+  const speakers = JSON.parse(spM[1]);
+  assert(speakers.includes('Little Jelly') && speakers.includes('Fiji'), 'Little Jelly lines count as character dialogue');
+  assert(ui.includes('CONVERSATION_OBJECTS.includes(q.object?.id)&&CONVERSATION_SPEAKERS.includes(speaker)'), 'the thought/speech style uses the same character lists as the hold');
+  const lockFn = /function speechLocked\(\)\{[^}]*\}/.exec(ui);
+  assert(lockFn, 'speechLocked function exists');
+  const lockBox = { CONVERSATION_OBJECTS: list, SPEECH_HOLD: 1000, clock: 1000, speech: { shownAt: 1000, object: { id: 'pearlArrival' } } };
+  lockBox.performance = { now: () => lockBox.clock };
+  vm.runInNewContext(fn[0] + '\n' + lockFn[0] + '\nconst out=[];clock=1500;out.push(speechLocked());clock=1999;out.push(speechLocked());clock=2000;out.push(speechLocked());speech={shownAt:1000,object:{id:"door"}};clock=1001;out.push(speechLocked());result=out;', lockBox);
+  assert.deepEqual([...lockBox.result], [true, true, false, false], 'character dialogue locks for 1 s and the arcade entry prompt responds at once');
   assert(ui.includes('object:{id:"pearlArrival"') && ui.includes('["Little Jelly","For you, my lady.",{pearlCue:"give"}]'), 'the pearl arrival talk is the Little Jelly dialogue');
 }
 

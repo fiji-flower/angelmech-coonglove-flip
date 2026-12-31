@@ -77,10 +77,10 @@ touch pad layout and audible mixing were not checked in a browser.
   Heaven with a Coin Slot; `#claw-return` or Esc closes it. The arcade score is
   quiet (`S.enable(false)`) while the claw game plays and restored when it closes
   if sound was on. `syncLock` and the key handler block walking and other game
-  keys while it is open. The public host loads
-  `https://fiji-flower.github.io/heaven-with-a-coin-slot/` on
-  `fiji-flower.github.io`. Local files, local servers and other hosts load the
-  bundled `heaven-with-a-coin-slot/index.html` copy beside the game. That copy
+  keys while it is open. Every host, GitHub Pages included, loads the bundled
+  `heaven-with-a-coin-slot/index.html` copy beside the game (GitHub Pages serves
+  it from this repo; the older external heaven-with-a-coin-slot project is no
+  longer used). That copy
   has a small `postMessage` bridge (`ghost-claw-state`) which updates
   `clawBridgeState`; `clawProgress()` reads it when the iframe is cross-origin
   (as on `file://`), so first-win return also works from disk. `nhi-p01.js` and

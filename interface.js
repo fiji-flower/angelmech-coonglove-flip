@@ -636,7 +636,9 @@
     return true;
   }
   const SPEECH_HOLD=1000;
+  // Character dialogue: these object ids hold their speech boxes for 1 s, and these speakers are drawn as speech, not thought.
   const CONVERSATION_OBJECTS=["ghost","signalGhost","raccoon","roofRaccoon","jelly","pearlArrival"];
+  const CONVERSATION_SPEAKERS=["Fiji","Little ghost","???","Nullo","Little Jelly"];
   function speechHold(q){return q&&CONVERSATION_OBJECTS.includes(q.object?.id)?SPEECH_HOLD:0;}
   function speechLocked(){return !!speech&&performance.now()-(speech.shownAt??0)<speechHold(speech);}
   function drawLine(){
@@ -654,7 +656,7 @@
     }if(q.object?.id==="jelly"){Jelly.cue=meta.cue||"watch";if(meta.cue==="nod"&&!cg().firstSpeechSeen){cg().firstSpeechSeen=true;save()}}$("speech").dataset.quiet=String(q.quiet);$("speech").dataset.stillpoint=String(!!meta.hold);if(q.quiet){explorer.keeperCue(q.repeat||!!meta.hold);if(meta.hint&&!state.keeperTuesdayHint){state.keeperTuesdayHint=true;save();}}$("speech").dataset.speaker=speaker==="Fiji"?"fiji":(q.object?.id==="jelly"||q.object?.id==="pearlArrival")?"jelly":speaker==="???"||speaker==="Nullo"?"signal":"other";$("speech").dataset.choices=String(!!q.choices&&q.i===q.lines.length-1);$("dialogue-hint").textContent=q.choices&&q.i===q.lines.length-1?(state.receiverInteractionUnlocked&&q.object?.id==="signalGhost"&&!state.transmissionCaptured?"W / S · A / D · ↑ ↓ SELECT · ENTER · MINT BUTTON: CLICK / FOCUS + E":"W / S · A / D · ↑ ↓ SELECT · ENTER CONFIRM"):"SPACE / ENTER · CONTINUE";if(q.object?.id==="signalGhost"&&q.lines[0]?.[1]==="...hello??"){if(q.i===0)explorer.expression("focus");if(q.i===1)explorer.expression("social");if(q.i===9)explorer.expression("curious");if(q.i===13)explorer.expression("social");}if(speaker==="???"&&text==="Nullo."&&state.familiarAcknowledged&&!state.nulloNameRevealed){state.nulloNameRevealed=true;state.friendshipStage="Trusting";record("nulloName");save();milestone("N U L L O","Signal Ghost","TRUSTING");}$("speaker").textContent=speaker==="Little ghost"&&state.argentNameRevealed?"Argent":speaker;typeLine(text,q.quiet&&!meta.stage);
     if(q.lines[0]?.[1]==="WAIT WAIT WAIT."){if(q.i===0){explorer.optical?.(true);sceneShot("optical");}if(q.i===6){$("receiver-film").hidden=true;sceneShot("wide");explorer.optical?.(false);}if(q.i===7)explorer.expression("excited");if(q.i===11)explorer.expression("social");}
     const optical=$("signal-optical");if(optical){optical.hidden=true;}
-    const conversational=CONVERSATION_OBJECTS.includes(q.object?.id)&&["Fiji","Little ghost","???","Nullo","Little Jelly"].includes(speaker);$("speech").dataset.thought=String(!conversational);
+    const conversational=CONVERSATION_OBJECTS.includes(q.object?.id)&&CONVERSATION_SPEAKERS.includes(speaker);$("speech").dataset.thought=String(!conversational);
     
     if(q.quiet){if(meta.stage){S.stopVoice();if(/teacup.*chim|teacup chorus/i.test(text))S.porcelainChime?.(.6);}else if(text)S.quietVoice({...meta,speaker},text,Math.max(550,Array.from(text).length*32),explorer.keeperAge());}else if(meta.rosewater||meta.evening)S.stopVoice?.();else S.dialogue?.(speaker,text,{thought:!conversational,object:q.object?.id,stress:speaker==="Little ghost"&&E.stormActive(state),wonder:q.lines[0]?.[1]==="WAIT WAIT WAIT."&&q.i>=7&&q.i<=10});
     if(q.lines[0]?.[1]==="Here. Listen.")S.deckBeep?.(q.i); // continue the existing boot session, never restart per line
