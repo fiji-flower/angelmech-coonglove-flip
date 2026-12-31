@@ -1002,6 +1002,8 @@ window.Tuesday3D = (() => {
     attrs.forEach(([i])=>gl.enableVertexAttribArray(i));
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
     let scene=null,buffers=[],hasSky=false,whiteTint=[1,1,1],skyBuf=gl.createBuffer();const view=makeView();liveViews.push(view);
+    // Per-frame GL state cache: the draw pass sends a uniform, texture or buffer only when it changes.
+    let lastTex=null,lastKind=NaN,lastTR=NaN,lastTG=NaN,lastTB=NaN,lastOpacity=NaN,lastBuf=null,lastModel=null,lastModelGen=-1,genSeq=0;
     const skyModel=new Float32Array([100,0,0,0, 0,100,0,0, 0,0,100,0, 0,0,0,1]);
     const matA=new Float32Array(16),matB=new Float32Array(16),matC=new Float32Array(16);
     gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);gl.bufferData(gl.ARRAY_BUFFER,skyCube(),gl.STATIC_DRAW);
@@ -1015,6 +1017,7 @@ window.Tuesday3D = (() => {
     return {
       mode:"WebGL",
       setRoot(root){buffers.forEach(b=>gl.deleteBuffer(b));buffers=[];hasSky=false;view.on=false;view.bounds=new Map();
+        lastTex=null;lastKind=NaN;lastTR=NaN;lastTG=NaN;lastTB=NaN;lastOpacity=NaN;lastBuf=null;lastModel=null;lastModelGen=-1;
         scene=batch(root,(key,data,bound)=>{const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);if(key==="sky")hasSky=true;return {b,t:texture(key),key,bound,neon:key.startsWith("sign|nacre-"),live:key.startsWith("sign|art-")||key.startsWith("floor|"),revision:-1,kind:key.startsWith("sign|nacre-")?-1:key.startsWith("floor|")?7:(({lunar:8,ridgeNear:9,ridgeFar:10,horizonCastle:11,horizonRidge0:12,horizonRidge1:13,horizonRidge2:14,horizonRidge3:15,livingSand:.25,pondWater:.075,riverMouth:.085,branchWater:.095,fallWater:.105,foamWater:.115,mineralVein:.065,creekWater:.15,creekMouth:.155,creekStone:.18,nacreBotanic:.35,cathedralBark:.491,cathedralLeaf:.494,cathedralFlower:.497,cathedralStone:.488,cathedralSpore:.298,moonwoodLeaf:.305,moonwoodBark:.301,botanicaPetal:.385,botanicaLeaf:.375,botanicaSpore:.29,moonwoodSpore:.296,botanicaMist:.397,botanicaSpray:.402,botanicaDrift:.406,nacreStone:.45,shoreDark:.511,shoreChrome:.512,shoreEnamel:.513,shoreMembrane:.514,shoreEmission:.515,shoreGem:.516,courtPaving:.517,courtFilament:.518,bridgeDeck:.519,bridgeFilament:.520,jellyMembrane:.526,water:1,pavers:2,glass:3,metal:4,tile:5,"nacre-floor":5,sky:6})[key]||0),count:data.length/12};},view.bounds);},
       draw(eye,aim,opt={}) {
         if(!scene||gl.isContextLost())return;
@@ -1043,7 +1046,7 @@ window.Tuesday3D = (() => {
         const mood=opt.mood||{},moons=opt.moons||[],ma=moons[0]||[0,1,0,0],mb=moons[1]||[0,1,0,0];
         gl.uniform4f(loc.uSkyMood,mood.energy||0,mood.swirl||0,mood.hue||0,mood.kick||0);
         gl.uniform4f(loc.uMoonA,ma[0]||0,ma[1]||0,ma[2]||0,ma[3]||0);gl.uniform4f(loc.uMoonB,mb[0]||0,mb[1]||0,mb[2]||0,mb[3]||0);
-        gl.uniform3f(loc.uTint,1,1,1);
+        gl.uniform3f(loc.uTint,1,1,1);lastTR=1;lastTG=1;lastTB=1;
         // Draw the procedural sky first as a full background layer, centred on
         // the camera and without depth. It can no longer be clipped by the far
         // plane or pop in and out as the camera moves around the park.
@@ -1051,27 +1054,46 @@ window.Tuesday3D = (() => {
           gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
           skyModel[12]=eye[0];skyModel[13]=eye[1];skyModel[14]=eye[2];
           gl.uniformMatrix4fv(loc.uModel,false,skyModel);
-          gl.uniform1f(loc.uKind,6);gl.uniform1f(loc.uOpacity,1);
-          gl.bindTexture(gl.TEXTURE_2D,texture("sky"));gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);
+          gl.uniform1f(loc.uKind,6);gl.uniform1f(loc.uOpacity,1);lastKind=6;lastOpacity=1;
+          const skyTex=texture("sky");gl.bindTexture(gl.TEXTURE_2D,skyTex);gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);lastTex=skyTex;lastBuf=skyBuf;lastModel=null;lastModelGen=-1;
           for(const [i,size,offset] of attrs)gl.vertexAttribPointer(i,size,gl.FLOAT,false,48,offset*4);
           gl.drawArrays(gl.TRIANGLES,0,36);
           gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
         }
         const transparent=[];
-        function paint(part,parent,pass=false){
+        // A joint and its pre-transform give its world matrix. The matrix is rebuilt and uploaded only
+        // when the joint transform or the parent world changed, so still joints cost one compare per frame.
+        function worldOf(part,parent,parentGen){
+          const n=part.node,p=n.p,r=n.r,s=n.s;let t=part.wt;
+          let model=part.world;
+          if(model&&part.wParent===parent&&part.wPGen===parentGen&&t&&t[0]===p[0]&&t[1]===p[1]&&t[2]===p[2]&&t[3]===r[0]&&t[4]===r[1]&&t[5]===r[2]&&t[6]===s[0]&&t[7]===s[1]&&t[8]===s[2])return model;
+          model=model||(part.world=new Float32Array(16));
+          multiplyInto(matA,parent,part.pre);multiplyInto(model,matA,localInto(matC,n));
+          part.wParent=parent;part.wPGen=parentGen;part.wGen=++genSeq;
+          if(!t)part.wt=t=[0,0,0,0,0,0,0,0,0];t[0]=p[0];t[1]=p[1];t[2]=p[2];t[3]=r[0];t[4]=r[1];t[5]=r[2];t[6]=s[0];t[7]=s[1];t[8]=s[2];
+          return model;
+        }
+        function paint(part,parent,parentGen,pass=false){
           if(!part.node.visible)return;
           const ns=part.node.s;if(ns&&ns[0]===0&&ns[1]===0&&ns[2]===0)return;
-          const opacity=part.node.opacity??1;if(opacity<1&&!pass){transparent.push([part,parent]);return;}gl.uniform1f(loc.uOpacity,opacity);const tint=part.node.tint||whiteTint;gl.uniform3f(loc.uTint,tint[0],tint[1],tint[2]);
-          const model=part.world||(part.world=new Float32Array(16));multiplyInto(matA,parent,part.pre);multiplyInto(model,matA,localInto(matC,part.node));gl.uniformMatrix4fv(loc.uModel,false,model);
-          for(const g of part.groups){if(g.kind===6)continue;if(g.bound&&groupCulled(view,g.bound,model))continue;gl.uniform1f(loc.uKind,g.kind);gl.bindTexture(gl.TEXTURE_2D,g.t);
+          const model=worldOf(part,parent,parentGen),opacity=part.node.opacity??1;
+          if(opacity<1&&!pass){transparent.push([part,parent,parentGen]);return;}
+          // Empty joints only pass their world to children, so GL state is set on the first drawn group.
+          let tint=null;
+          for(const g of part.groups){if(g.kind===6)continue;if(g.bound&&groupCulled(view,g.bound,model))continue;
+            if(opacity!==lastOpacity){gl.uniform1f(loc.uOpacity,opacity);lastOpacity=opacity;}
+            if(!tint){tint=part.node.tint||whiteTint;if(tint[0]!==lastTR||tint[1]!==lastTG||tint[2]!==lastTB){gl.uniform3f(loc.uTint,tint[0],tint[1],tint[2]);lastTR=tint[0];lastTG=tint[1];lastTB=tint[2];}}
+            if(lastModel!==part||lastModelGen!==part.wGen){gl.uniformMatrix4fv(loc.uModel,false,model);lastModel=part;lastModelGen=part.wGen;}
+            if(g.kind!==lastKind){gl.uniform1f(loc.uKind,g.kind);lastKind=g.kind;}
+            if(g.t!==lastTex){gl.bindTexture(gl.TEXTURE_2D,g.t);lastTex=g.t;}
             if(g.neon||g.live){const cv=pattern(g.key),rev=cv._nacreRevision||0;if(g.revision!==rev){try{gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,cv);}catch(e){}g.revision=rev;}}
-            gl.bindBuffer(gl.ARRAY_BUFFER,g.b);
-            for(const [i,size,offset] of attrs)gl.vertexAttribPointer(i,size,gl.FLOAT,false,48,offset*4);
+            if(g.b!==lastBuf){gl.bindBuffer(gl.ARRAY_BUFFER,g.b);lastBuf=g.b;for(const [i,size,offset] of attrs)gl.vertexAttribPointer(i,size,gl.FLOAT,false,48,offset*4);}
             gl.drawArrays(gl.TRIANGLES,0,g.count);}
-          for(const j of part.joints)paint(j,model);
-        } paint(scene,IDENT);
-        if(opt.coast&&transparent.length>1){const dir=norm(sub(aim,eye));const depth=([part,parent])=>{multiplyInto(matA,parent,part.pre);multiplyInto(matB,matA,localInto(matC,part.node));return (matB[12]-eye[0])*dir[0]+(matB[13]-eye[1])*dir[1]+(matB[14]-eye[2])*dir[2];};transparent.sort((a,b)=>depth(b)-depth(a));}
-        if(transparent.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(const [part,parent] of transparent)paint(part,parent,true);gl.depthMask(true);gl.disable(gl.BLEND);}
+          for(const j of part.joints)paint(j,model,part.wGen,pass);
+        } paint(scene,IDENT,0);
+        // The first pass already built each transparent joint's world matrix, so the depth sort reads it.
+        if(opt.coast&&transparent.length>1){const dir=norm(sub(aim,eye));const depth=([part])=>{const m=part.world;return (m[12]-eye[0])*dir[0]+(m[13]-eye[1])*dir[1]+(m[14]-eye[2])*dir[2];};transparent.sort((a,b)=>depth(b)-depth(a));}
+        if(transparent.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(const t of transparent)paint(t[0],t[1],t[2],true);gl.depthMask(true);gl.disable(gl.BLEND);}
       }
     };
   }
@@ -1192,12 +1214,19 @@ window.Tuesday3D = (() => {
         if(!ctx||!scene)return;
         const hz=opt.horizon===undefined?scene.node.horizon:opt.horizon;
         const w=canvas.width,h=canvas.height, vp=camera(eye,aim,w/h,opt.fov||.94,opt.roll||0,hz?3600:360), faces=[];
-        function visit(part,parent,ground,swimming=false){
+        function visit(part,parent,parentGen,ground,swimming=false){
           swimming=swimming||part.node.swimming;
           if(!part.node.visible)return;
           const ns=part.node.s;if(ns&&ns[0]===0&&ns[1]===0&&ns[2]===0)return;
           ground=part.node.coastGround??ground;
-          const model=multiply(multiply(parent,part.pre),local(part.node)),m=multiply(vp,model);
+          // World matrix cache: rebuild only when this joint or its parent world moved.
+          const n=part.node,p=n.p,r=n.r,s=n.s;let t=part.swt;
+          let model=part.world;
+          if(!model||part.sParent!==parent||part.sPGen!==parentGen||!t||t[0]!==p[0]||t[1]!==p[1]||t[2]!==p[2]||t[3]!==r[0]||t[4]!==r[1]||t[5]!==r[2]||t[6]!==s[0]||t[7]!==s[1]||t[8]!==s[2]){
+            model=multiply(multiply(parent,part.pre),local(n));part.world=model;part.sParent=parent;part.sPGen=parentGen;part.sGen=(part.sGen||0)+1;
+            if(!t)part.swt=t=[0,0,0,0,0,0,0,0,0];t[0]=p[0];t[1]=p[1];t[2]=p[2];t[3]=r[0];t[4]=r[1];t[5]=r[2];t[6]=s[0];t[7]=s[1];t[8]=s[2];
+          }
+          const m=multiply(vp,model);
           for(const {key,data:a,bounds} of part.groups){if(key==="sky")continue;
           const floorTex=key.startsWith("floor|")?textures.get(key):null,grid=floorTex?floorGrid(key,floorTex):null;
           const box=bounds.map(([x,y,z])=>{const q=point(m,[x,y,z]),d=m[3]*x+m[7]*y+m[11]*z+m[15];return [q[0],q[1],d];});
@@ -1261,9 +1290,9 @@ window.Tuesday3D = (() => {
               faces.push({pts,depth,layer:opt.coast?(ground??10):10,opacity:faceOpacity,color:"rgb("+color.join(",")+")",sign,texCoords,optical:key==="sign|optical-discovery-rc9"||key==="sign|nacre-wall",neon:key.startsWith("sign|nacre-")});
             }
           }}
-          part.joints.forEach(j=>visit(j,model,ground,swimming));
+          part.joints.forEach(j=>visit(j,model,part.sGen,ground,swimming));
         }
-        visit(scene,identity());faces.sort((a,b)=>a.layer-b.layer||b.depth-a.depth);ctx.clearRect(0,0,w,h);
+        visit(scene,IDENT,0);faces.sort((a,b)=>a.layer-b.layer||b.depth-a.depth);ctx.clearRect(0,0,w,h);
         if(opt.celestial){
           const cs=opt.celestial,grad=ctx.createLinearGradient(0,0,0,h);
           const original=["#30264e","#66529a","#b37fae","#efb4a6","#755d91","#514264"];
