@@ -140,7 +140,7 @@ window.TuesdayExplorer = (() => {
     }
     function findNear(force=false){
       if(!state)return;
-      if(ride){near=[];keyStr="";hooks.near(near);return;}
+      if(ride){const gate=room.objects.find(o=>o.id==="quayGate");near=gate&&(!window.TuesdayCoast||TuesdayCoast.objectReach(state,gate))&&(!Mob||Mob.available(state,gate.id))&&distance(state,gate)<=gate.reach?[gate]:[];const next=near.map(o=>o.id+":"+o.name).join("/");if(force||next!==keyStr){keyStr=next;hooks.near(near);}return;}
       near=room.objects.filter(o=>(!window.TuesdayCoast||TuesdayCoast.objectReach(state,o))&&(!Mob||Mob.available(state,o.id))&&(!window.Jelly||Jelly.available(state,o.id))&&distance(state,o)<=o.reach&&(o.id!=="receiver"||state.receiverInteractionUnlocked)&&(o.id!=="signalGhost"&&o.id!=="receiver"||state.serviceGateUnlocked&&state.x>12.9)).map(o=>o.id==="signalGhost"?(state.nulloNameRevealed?{...o,name:"Talk to Nullo"}:window.TuesdayExpansion.friendshipReady(state)?{...o,name:"Talk to the Signal ghost · New conversation"}:o):o).sort((a,b)=>{if(window.TuesdayExpansion.friendshipReady(state)){if(a.id==="signalGhost")return -1;if(b.id==="signalGhost")return 1;}return distance(state,a)-distance(state,b);});
       if(state.room==="shop"&&state.weatherCleared&&state.firstSignalEncounterComplete){const o=near.find(x=>x.id==="ghost");if(o)near.push({...o,id:"keeperMemory",name:"Remember the second cup"});}
       if(state.room==="coonglove"&&state.cgSurface==="residence"&&window.LanceDeck){
@@ -261,7 +261,7 @@ window.TuesdayExplorer = (() => {
         walkSpeed=0;if(blocked||doorTime!==null)return;
         const a=Mob.audio(prefs,active&&!document.hidden),allowed=(x,z)=>{const b=room.bounds;return x>=b[0]&&x<=b[1]&&z>=b[2]&&z<=b[3]&&!blockedAt(x,z);};
         if(a&&prefs.audioEnabled&&(!a.ctx||a.ctx.state!=="running"))a.unlock?.();
-        const bridgeOldX=state.x,bridgeOldZ=state.z;ride.step(dt,keys,allowed,reduced(),a);visitCity();const bridgeCross=window.AngelBridge?.crossing(state,bridgeOldX,bridgeOldZ);if(bridgeCross&&hooks.portal){hooks.portal(bridgeCross);return;}if(clock>=rideReportAt){rideReportAt=clock+.12;hooks.ride?.(ride.status());hooks.moved();}return;
+        const bridgeOldX=state.x,bridgeOldZ=state.z;ride.step(dt,keys,allowed,reduced(),a);visitCity();const bridgeCross=window.AngelBridge?.crossing(state,bridgeOldX,bridgeOldZ);if(bridgeCross&&hooks.portal){hooks.portal(bridgeCross);return;}if(clock>=rideReportAt){rideReportAt=clock+.12;hooks.ride?.(ride.status());findNear();hooks.moved();}return;
       }
       if(blocked||doorTime!==null){walkSpeed=0;return;}
       let f=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0);

@@ -37,6 +37,8 @@ window.TuesdayMemory = (() => {
     // claw-machine plushie already owned and placed on the bed, next to the plushie row.
     if(plushPreview){
       const ids=Object.keys(D.plushies||{});
+      const saved=restore(get(card));
+      if(saved&&ids.every(id=>(saved.items||[]).includes(id)&&saved.plushies?.[id]))return saved;
       // Preview-only saved recipes: custom halo + bow + antennae on Dizzi, plus
       // every pattern, finish, ear style, sigil, fang, claw and chain option.
       const demo={

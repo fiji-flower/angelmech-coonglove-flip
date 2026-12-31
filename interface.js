@@ -345,7 +345,7 @@
     shoreStep();saveSoon();if(!mapTimer)mapTimer=setTimeout(()=>{mapTimer=0;updateMap();},55);
   }
   function updatePrompt(){
-    const r=$("interact-row");r.classList.toggle("deck-prompt",nearby[nearIndex]?.id==="receiver");r.hidden=!!eveningRest||!!dance||!inGame||!!speech||panel.open||!!transition||!nearby.length||!!explorer?.isRiding?.();
+    const r=$("interact-row");r.classList.toggle("deck-prompt",nearby[nearIndex]?.id==="receiver");r.hidden=!!eveningRest||!!dance||!inGame||!!speech||panel.open||!!transition||!nearby.length||(!!explorer?.isRiding?.()&&!nearby.some(o=>o.id==="quayGate"));
     $("interact").querySelector("span").textContent=nearby[nearIndex]?.id==="receiver"?(state.transmissionCaptured?"Check the recorded transmission":"SPACE · Activate illuminated control"): nearby[nearIndex]?.name||"Interact";$("cycle").hidden=nearby.length<2;
     $("cycle").title=nearby.length>1?"Next nearby interaction ("+(nearIndex+1)+"/"+nearby.length+") · Q":"";
   }
@@ -614,8 +614,10 @@
     speech={lines,i:0,end,choices,object,quiet,repeat,held:false};if(!$("toast").classList.contains("friendship-toast"))$("toast").hidden=true;$("speech").hidden=false;
     explorer?.focus(object);syncLock();drawLine();
   }
+  function speechLocked(){return !!speech&&performance.now()-(speech.shownAt??0)<1500;}
   function drawLine(){
     const q=speech;if(!q)return;
+    q.shownAt=performance.now();
     const [speaker,text,meta={}]=q.lines[q.i];
     $("speech").dataset.rosewater=meta.rosewater||"";
     if(meta.rosewater){
@@ -629,19 +631,19 @@
     if(q.lines[0]?.[1]==="Here. Listen.")S.deckBeep?.(q.i); // continue the existing boot session, never restart per line
     const row=$("responses");row.replaceChildren();
     if(q.i===q.lines.length-1&&q.choices){
-      for(const [label,fn,completed] of q.choices){const button=btn(label+(completed?" ✓":""),()=>{stopSpeech(false);fn();});if(completed){button.classList.add("dialogue-completed");button.setAttribute("aria-label",label+" — explored");}row.append(button);}
+      for(const [label,fn,completed] of q.choices){const button=btn(label+(completed?" ✓":""),()=>{if(performance.now()-(q.shownAt??0)<1500)return;stopSpeech(false);fn();});if(completed){button.classList.add("dialogue-completed");button.setAttribute("aria-label",label+" — explored");}row.append(button);}
     }else row.append(btn(q.i===q.lines.length-1?"Continue":"Next  ›",advance,"primary"));
     if(q.quiet&&meta.hold){q.held=true;const b=row.firstElementChild;b.disabled=true;$("dialogue-hint").textContent="";quietHold=setTimeout(()=>{if(speech===q){q.held=false;b.disabled=false;b.focus({preventScroll:true});}},meta.hold*1000);}
     else row.firstElementChild?.focus({preventScroll:true});
   }
   function advance(){
-    const q=speech;if(!q||q.held)return;
+    const q=speech;if(!q||q.held||performance.now()-(q.shownAt??0)<1500)return;
     if(q.quiet&&lineFrame){cancelAnimationFrame(lineFrame);lineFrame=0;$("line").textContent=q.lines[q.i][1];S.stopVoice();return;}
     if(q.i<q.lines.length-1){q.i++;drawLine();return;}
     if(q.choices){$("responses").querySelector("button")?.click();return;}
     stopSpeech(true,!!q.eveningPlan);q.end?.();
   }
-  $("end-speech").onclick=()=>stopSpeech();
+  $("end-speech").onclick=()=>{if(speechLocked())return;stopSpeech();};
   function visit(id,door=false,portalSpawn=null){
     if(clawOpen)closeClaw(false);
     stopSpeech(false);const previous=state.room;
@@ -1987,6 +1989,7 @@
     }
     if((k==="k"||k==="l")&&stepOffReady()){if(!e.repeat){e.preventDefault();stepOffKey(k,true);}return;}
     if(Mob&&explorer?.isRiding?.()){
+      if((k==="e"||k==="enter")&&nearby[nearIndex]?.id==="quayGate"){if(e.repeat)return;e.preventDefault();interact();return;}
       if(k==="t"&&!e.repeat&&(window.AngelUnified?.listener(state)||state).room==="freeride"){e.preventDefault();cycleFloorLook();return;}
       if(k==="j"&&!e.repeat&&(window.AngelUnified?.listener(state)||state).room==="freeride"){e.preventDefault();explorer.resetRide($("mob-route").value);save();return;}
       if(rideKeys.has(k)){if(k===" "&&e.target.closest?.("button"))return;e.preventDefault();explorer.key(k,true);return;}
