@@ -41,7 +41,7 @@ window.TuesdayExplorer = (() => {
     function syncHeld(){
       if(!heldNode||!window.Inhabiting)return;
       heldNode.children.length=0;const id=Inhabiting.state(state).held;if(!id)return;
-      const obj=M.object(G,heldNode,id);obj.p=[0,0,0];obj.s=[.73,.73,.73];obj.r[1]=Math.PI;
+      const obj=M.object(G,heldNode,id),hs=.98*(window.TuesdayModels?.plushScale?.(id)||1);obj.p=[0,0,0];obj.s=[hs,hs,hs];obj.r[1]=Math.PI;
     }
     function buildAccessories(){
       if(!window.Inhabiting||!actor.torso)return;
@@ -178,7 +178,8 @@ window.TuesdayExplorer = (() => {
     function syncBoard(){dropCarry();dropParked();if(state?.mobility&&!ride){if(state.mobility.carrying)liftCarry();else if(state.mobility.parked&&state.mobility.parked.room===state.room)liftParked();}if(sceneRoot)render.setRoot(sceneRoot);}
     const nearParked=()=>{const p=state.mobility?.parked;return !!(cgGround()&&p&&p.room===state.room&&Math.hypot(state.x-p.x,state.z-p.z)<=1.8);};
     function pickUpWallBoard(){if(ride||state.room!=="coonglove"||!cgGround()||state.mobility.carrying)return false;
-      const m=(Mob?.mounts||[]).filter(v=>Math.hypot(state.x-v.approach[0],state.z-v.approach[1])<=2.4).sort((a,b)=>Math.hypot(state.x-a.approach[0],state.z-a.approach[1])-Math.hypot(state.x-b.approach[0],state.z-b.approach[1]))[0];
+      const md=v=>Math.min(Math.hypot(state.x-v.approach[0],state.z-v.approach[1]),v.side?Math.hypot(state.x-v.side[0],state.z-v.side[1]):Infinity);
+      const m=(Mob?.mounts||[]).filter(v=>md(v)<=2.4).sort((a,b)=>md(a)-md(b))[0];
       if(!m)return false;if(state.mobility.board!==m.id)Mob.select(state,m.id);state.mobility.carrying=true;state.mobility.parked=null;syncBoard();return true;}
     function pickUpParked(){if(ride||!state.mobility||state.mobility.carrying||!nearParked())return false;state.mobility.parked=null;state.mobility.carrying=true;syncBoard();return true;}
     function parkCarried(){if(ride||!state.mobility?.carrying||!cgGround())return false;
@@ -220,7 +221,6 @@ window.TuesdayExplorer = (() => {
       keeper?.clear();keeper=null;ride?.dispose();ride=null;dropCarry();dropParked();plushRoot=null;plushNodes.clear();heldNode=hipNode=hipModel=flightRoot=boxModel=null;bedroomEdit=null;boxOpen=false;boxView=null;gesture=null;hipMotion={};lastHipFace=s.face;Mob?.silence();mountUpdate=null;dockModel=null;skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};skyPrev=null;state=s;room=D.rooms[s.room];if(s.mobility&&s.room!=="quay"&&s.room!=="freeride")s.mobility.riding=false;relocateIfNecessary();const root=sceneRoot=G.group();
       env=window.TuesdayPlaces.build(G,root,s.room);window.AngelSky?.build(G,root,env);actor=M.fiji(G,root);
       if(Mob&&["quay","coonglove"].includes(s.room))mountUpdate=Mob.makeMounts(G,root,s.room==="coonglove");
-      if(Mob&&s.room==="quay"&&Mob.available(s,Mob.dock.id))dockModel=Mob.makeDock(G,root);
       if(window.Jelly&&["quay","coonglove"].includes(s.room))env.jelly=Jelly.build(G,root);ghost=null;animal=null;charm=null;cups=[];nullo=null;receiver=null;pressAt=-Infinity;strikeAt=-Infinity;pressure=false;captureReady=false;captureAt=0;currentFov=null;alleyManual=false;alleyWas=false;cinematic=null;tideAt=-Infinity;tideCamera=false;expression="focus";petAt=-Infinity;
       if(s.room==="quay"){animal=place(root,"raccoon",-1.65,.036,2,.88,.16);nullo=place(root,"signalGhost",14.45,1.16,-5.10,1,Math.PI);receiver=place(root,"receiver",15.15,.83,-5.75,1,Math.PI);G.box(root,15.15,.36,-5.75,.50,.72,.43,"#60516d");}
       if(s.room==="shop"){

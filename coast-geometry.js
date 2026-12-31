@@ -94,8 +94,17 @@ window.TuesdayCoast=(()=>{
   const walls=[...partition,...fixtures];
   const circles=[{x:66.4,z:19.36,r:.8},{x:68,z:29.71,r:2.5}];
   const exteriorProps=[[54.72,55.03,23.94,24.1],[58.65,59.67,11.0,12.0],[62.3,63.5,9.9,11.1],[73.9,74.85,9.0,10.0],[55.7,56.7,29.05,30.05],[57.2,58.3,34.3,35.4]];
+  // Gulf gate (31 Dec 2026): the south rail of the landing quay opens as two
+  // glass leaves. E lifts them up and outwards on Fiji's side, parts them towards
+  // their hinges, holds them open for 5 s, then gathers and lowers them again.
+  const GATE_T={lift:650,part:600,hold:5000,gather:600,lower:650};
+  const GATE_TOTAL=GATE_T.lift+GATE_T.part+GATE_T.hold+GATE_T.gather+GATE_T.lower;
+  const quayGate={t0:0,dir:1,shift:1.2};
+  const gateBusy=()=>quayGate.t0>0&&performance.now()-quayGate.t0<GATE_TOTAL;
+  const gatePassable=()=>{if(!quayGate.t0)return false;const el=performance.now()-quayGate.t0;return el>=GATE_T.lift&&el<GATE_T.lift+GATE_T.part+GATE_T.hold;};
   const inExpanded=(x,z)=>{
     if(window.AngelBridge?.walkable(x,z))return !window.AngelLastShore?.blocked(x,z);if(window.AngelBridge?.contains(x,z)&&!window.AngelLivingShore?.contains(x,z))return false;
+    if(!gatePassable()&&x>47.1&&x<50.9&&z>24.2&&z<24.62)return false;
     if(x<25.10||!dry(x,z)||window.AngelGulf?.blocked(x,z)||window.AngelLivingShore?.blocked(x,z))return false;
     // Do not slip through the two retained rail wings.
     if(x>25.48&&x<26.30&&(z<12.063||z>15.357))return false;
@@ -201,7 +210,7 @@ window.TuesdayCoast=(()=>{
   function levelLabel(s){const f=s.cgSurface||"ground";if(f==="pool")return ["Moon Pool",s.x>84?"Infinity edge · Black Sand Cove":"Swim east · Return west to the steps"];if(f==="stair")return ["Coonglove & Glass","Exterior stair · Ocean air"];
     if(f==="balcony")return ["Ocean balcony","Residence · Black Sand Cove"];if(f==="residence")return ["Fiji & Lance","Residence · Architecture of Intimacy"];
     return s.z>=25.71?["Conservatory","Moon Pool · Glasshouse"]:s.x>=74?["Coonglove & Glass","Lance’s workshop"]:["Coonglove & Glass","Atelier · Black Sand Cove"];}
-  function objectReach(s,o){return s.room!=="coonglove"||(s.cgSurface||"ground")===(o.cgSurface||"ground");}
+  function objectReach(s,o){if(o.id==="quayGate")return !gateBusy();return s.room!=="coonglove"||(s.cgSurface||"ground")===(o.cgSurface||"ground");}
   
   const portals={
     coastWest:{room:"coonglove",spawn:[59,19.21,-Math.PI/2]},
@@ -210,7 +219,7 @@ window.TuesdayCoast=(()=>{
     glassNorth:{room:"quay",spawn:[66.9,12.71,0]}
   };
   const anchor=(id,name,x,z,y=1,reach=1.65)=>({id,name,x,z,y,reach});
-  P.rooms.quay.objects.push(anchor("coastWest","Enter Coonglove & Glass",58,19.21,1.26,1.65),anchor("coastNorth","Enter the garden door",66.9,13.71,1.26,1.65));
+  P.rooms.quay.objects.push(anchor("coastWest","Enter Coonglove & Glass",58,19.21,1.26,1.65),anchor("coastNorth","Enter the garden door",66.9,13.71,1.26,1.65),anchor("quayGate","Open the gulf gate",49,23.75,1,2.05));
   P.rooms.coonglove={name:"Coonglove & Glass",sub:"Atelier · Black Sand Cove",bounds:[58.20,91.65,12.64,33.51],start:[59,19.21,-Math.PI/2],walls,objects:[anchor("glassWest","Return to Black Sand Cove",58,19.21,1.2,1.65),anchor("glassNorth","Step into the garden",66.9,13.71,1.2,1.65),anchor("cgReef","Look at FIFI",63.4,15.76,1.4,1.65),anchor("cgJelly","Watch the moon jelly",63.4,17.46,1.4,1.65),anchor("cgOctopus","Watch the octopus",63.4,21.46,1.4,1.65),anchor("cgBlue","Examine the repaired tank",63.4,23.51,1.4,1.7),anchor("cgPool","Find the pool steps",68,29.71,.1,3.3)]};
   // Non-narrative observation affordances for this geometry-only test pass.
   for(const [id,text] of Object.entries({cgReef:"FIFI · THE ONE THAT GOT AWAY",cgJelly:"Moon jelly habitat",cgOctopus:"OCTOPUS · THE STUBBORN ONE",cgBlue:"Blue tank · visible repaired seam",cgPool:"Enter between the two rails on the west rim. Swim east to open the glass doors. Swim back west to climb out."}))P.things[id]={lines:[["Coonglove & Glass",text]]};
@@ -257,10 +266,25 @@ window.TuesdayCoast=(()=>{
       G.ball(shoreRocks,x,-.46,z,.28+rand(i*30+j)*.22,.35+rand(i+j)*.19,.34,"#3c394a",6,3);
     }}
     path(G,layer(G,p,3));
-    // Passive Meridian marking. No exposed conductor or gameplay in this pass.
+    // Meridian stand (30 Dec 2026): taller pedestal with a bright mint beacon,
+    // orbit rings and a light pillar. It pulses softly and becomes very bright
+    // while Jelly echoes or when Fiji must inspect it to unlock Coonglove & Glass.
     G.box(p,54.875,.18,24.02,.27,.36,.13,C.dark);
     G.box(p,54.875,.37,24.02,.34,.06,.19,C.trim);const panelLight=G.box(p,54.875,.406,24.02,.24,.013,.13,C.mint,glow(.95));
     panelLight.dynamic=true;p.panelLight=panelLight;
+    G.box(p,54.875,.78,24.02,.15,.72,.15,C.dark);
+    G.box(p,54.875,.45,24.02,.20,.05,.20,C.trim);
+    G.box(p,54.875,1.17,24.02,.25,.07,.25,C.trim);
+    const beacon=G.ball(p,54.875,1.40,24.02,.15,.21,.15,C.mint,10,6,glow(1));beacon.dynamic=true;
+    const core=G.ball(p,54.875,1.40,24.02,.075,.12,.075,"#f2fffb",8,5,glow(1));core.dynamic=true;
+    const column=G.box(p,54.875,1.98,24.02,.085,.98,.085,C.mint,glow(.85));column.dynamic=true;column.opacity=.14;
+    const standRings=[0,1,2].map(i=>{const g=G.group(p,54.875,1.40,24.02);g.dynamic=true;ring(G,g,0,0,0,.32+i*.13,.020,C.mint,28,glow(1));g.opacity=.55;return g;});
+    standRings[1].r[0]=1.05;standRings[2].r[2]=1.1;
+    const standHalo=G.group(p,54.875,2.34,24.02);standHalo.dynamic=true;ring(G,standHalo,0,0,0,.46,.034,C.mint,32,glow(1));standHalo.opacity=.5;
+    // Small permanent ball that shows once the giant orb fades away.
+    const seed=G.ball(p,54.875,1.40,24.02,.15,.21,.15,C.mint,10,6,glow(1));seed.dynamic=true;
+    const seedCore=G.ball(p,54.875,1.40,24.02,.075,.12,.075,"#f2fffb",8,5,glow(1));seedCore.dynamic=true;
+    p.meridian={beacon,core,seed,seedCore,column,rings:standRings,halo:standHalo};
     for(let i=0;i<8;i++)G.box(p,46+i*1.03,.016,23.94,.20,.017,.055,i%3?C.mint:C.lav,glow(.8));
     // Landscape plots on dry ground, away from path and doors.
     for(const [x,z,s,seed] of [[59.16,11.5,.85,1],[62.9,10.5,1,2],[74.38,9.5,.8,3],[56.2,29.55,.85,4],[57.75,34.85,.90,5]])plant(G,p,x,0,z,s,seed,true);
@@ -273,8 +297,19 @@ window.TuesdayCoast=(()=>{
       for(let x=a+.5;x<b;x+=3.6)for(const z of [c+.24,d-.24])G.box(piles,x,-1.44,z,.30,1.92,.30,C.dark);
     }
     const a=26,b=51.333333,c=11.737778,d=15.682222,e=47.555556,f=22.071111,g=45.388889,h=53.388889,k=24.404444;
-    // Only exposed edges. No rail at internal joins or land connection.
-    for(const [p0,p1] of [[[a-.22,c],[b,c]],[[a-.22,d],[e,d]],[[b,c],[b,f]],[[e,d],[e,f]],[[g,f],[e,f]],[[b,f],[h,f]],[[g,f],[g,k]],[[g,k],[h,k]]])rail(G,p,p0,p1);
+    // Only exposed edges. No rail at internal joins or land connection. The south
+    // rail at the gulf mouth has a gate opening at x 47.25..50.75.
+    const gx0=47.25,gx1=50.75,gh=(gx1-gx0)/2;
+    for(const [p0,p1] of [[[a-.22,c],[b,c]],[[a-.22,d],[e,d]],[[b,c],[b,f]],[[e,d],[e,f]],[[g,f],[e,f]],[[b,f],[h,f]],[[g,f],[g,k]],[[g,k],[gx0,k]],[[gx1,k],[h,k]]])rail(G,p,p0,p1);
+    for(const x of [gx0,gx1]){G.box(p,x,.55,k,.15,1.10,.15,C.dark);G.box(p,x,1.13,k,.23,.08,.23,C.trim);G.ball(p,x,1.23,k,.09,.09,.09,C.mint,glow(.9));}
+    const gateLeaf=dir=>{const n=G.group(p,dir>0?gx0:gx1,1.04,k);n.dynamic=true;const w=gh-.06,cx=dir*w/2;
+      G.box(n,cx,-.04,0,w,.085,.085,C.trim);G.box(n,cx,-1.0,0,w,.07,.07,C.dark);G.box(n,cx,-.52,0,w,.045,.045,C.trim);
+      G.box(n,dir*(w-.045),-.52,0,.09,1.0,.09,C.dark);
+      const pane=G.box(n,cx,-.52,0,w-.14,.86,.028,C.mint,glow(.45));pane.dynamic=true;pane.opacity=.26;
+      const strip=G.box(n,cx,-.9,.03,w-.2,.03,.03,C.mint,glow(1));strip.dynamic=true;strip.opacity=.92;
+      G.ball(n,dir*(w-.1),-.52,.04,.055,.055,.055,C.light,6,4,glow(.95));
+      return n;};
+    p.quayGate={leaves:[{n:gateLeaf(1),dir:1,hx:gx0},{n:gateLeaf(-1),dir:-1,hx:gx1}]};
     for(const [x,z] of [[30,11.97],[37.3,15.46],[44.6,11.97],[51.02,16.65],[47.78,20.6],[45.65,24.14],[52.98,24.12]])lamp(G,p,x,z);
     // Flush gold seam marks transition in material, not access control.
     G.box(p,26.025,.014,(c+d)/2,.065,.026,d-c-.11,C.trim,glow(.38));
@@ -1088,11 +1123,53 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
     buildDeck(G,group);buildLand(G,group);const gulf=window.AngelGulf?.build(G,group),livingShore=window.AngelLivingShore?.build(G,group);
     window.AngelBridge?.build(G,group);
     const shop=G.group(group);shop.dynamic=true;const b=building(G,shop,inside);
-    let meltMix=0,lastMeltT=null,previewLayout=null,cutaway=false;
+    let meltMix=0,lastMeltT=null,previewLayout=null,cutaway=false,meridianFade=0;
     const stormNow=s=>{try{return !!(s&&Array.isArray(s.items)&&window.TuesdayExpansion?.stormActive?.(s));}catch{return false;}};
-    return {stormGlass:b.melt,previewBedroom(rows,cut=false){previewLayout=rows;cutaway=cut;},update(t,still,s,walking=false){gulf?.update(t,still,s);livingShore?.update(t,still,s,walking);const placed=s.coonglove?.firstVisitComplete,settle=placed?(still?1:Math.min(1,(performance.now()-(window.Jelly?.arrival||-5000))/1250)):0;
+    return {stormGlass:b.melt,previewBedroom(rows,cut=false){previewLayout=rows;cutaway=cut;},update(t,still,s,walking=false){gulf?.update(t,still,s);livingShore?.update(t,still,s,walking);const qg=group.quayGate;
+      if(qg){const el=quayGate.t0>0?performance.now()-quayGate.t0:1e9;let lift=0,slide=0;
+        if(el<GATE_TOTAL){if(still){lift=1;slide=1;}
+          else if(el<GATE_T.lift)lift=el/GATE_T.lift;
+          else if(el<GATE_T.lift+GATE_T.part){lift=1;slide=(el-GATE_T.lift)/GATE_T.part;}
+          else if(el<GATE_T.lift+GATE_T.part+GATE_T.hold){lift=1;slide=1;}
+          else if(el<GATE_T.lift+GATE_T.part+GATE_T.hold+GATE_T.gather){lift=1;slide=1-(el-GATE_T.lift-GATE_T.part-GATE_T.hold)/GATE_T.gather;}
+          else lift=1-(el-GATE_T.lift-GATE_T.part-GATE_T.hold-GATE_T.gather)/GATE_T.lower;}
+        const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);},L=ease(lift),S=ease(slide);
+        for(const l of qg.leaves){l.n.r[0]=-1.92*quayGate.dir*L;l.n.p[0]=l.hx-l.dir*quayGate.shift*S;}
+      }const placed=s.coonglove?.firstVisitComplete,settle=placed?(still?1:Math.min(1,(performance.now()-(window.Jelly?.arrival||-5000))/1250)):0;
       b.cup.r[2]=.21*(1-settle);b.cup.p[0]=12.4+.27*settle;
-      group.visible=true;shop.visible=true;group.panelLight.opacity=still?1:(window.Jelly?.cue==="echo"||s.cg001?.stage==="light")?.66+.33*Math.sin(5*t):.78;
+      const meridianHot=window.Jelly?.cue==="echo"||s.cg001?.stage==="light"||s.cg001?.stage==="observed";
+      // Meridian orb (31 Dec 2026): the giant white-blue ball (beacon + core) is
+      // more see-through while Jelly echoes. After the ghost interaction and the
+      // Coonglove & Glass unlock, it slowly fades over 12 s. The small ball, the
+      // rotating hoops and the halo stay forever, in the cove and inside the shop.
+      const meridianTarget=(s.coonglove?.accessUnlocked||["unlocked","complete"].includes(s.cg001?.stage))?1:0;
+      // Start the fade the first time Fiji is near the west glass inside the shop
+      // (or outside on the quay), so she can watch the orb fade through the glass.
+      const meridianNear=meridianTarget&&s.cg001&&(s.room==="quay"||(s.room==="coonglove"&&Math.hypot(s.x-54.875,s.z-24.02)<15));
+      if(meridianNear&&!s.cg001.meridianFadeAt)s.cg001.meridianFadeAt=Date.now();
+      const meridianElapsed=meridianTarget&&s.cg001?.meridianFadeAt?Math.max(0,Date.now()-s.cg001.meridianFadeAt):0;
+      meridianFade=still?meridianTarget:meridianTarget?Math.min(1,meridianElapsed/12000):0;
+      group.visible=true;shop.visible=true;group.panelLight.opacity=still?1:meridianHot?.88+.12*Math.sin(8*t):.72+.08*Math.sin(2.4*t);
+      const stand=group.meridian;
+      if(stand){
+        const pulse=meridianHot?(still?1:.72+.28*Math.sin(8*t)):(still?1:.84+.16*Math.sin(2.4*t));
+        const bs=meridianHot&&!still?1+.13*Math.sin(8*t):1,dim=1-meridianFade,orbOn=meridianFade<.995;
+        stand.beacon.visible=orbOn;stand.core.visible=orbOn;
+        stand.beacon.s=[bs,bs,bs];stand.core.s=[bs,bs,bs];
+        stand.beacon.tint=[dim,dim,dim];stand.core.tint=[dim,dim,dim];
+        stand.beacon.opacity=(meridianHot?(still?.32:.25+.08*Math.sin(8*t)):(still?.52:.44+.08*Math.sin(2.4*t)))*dim;
+        stand.core.opacity=(meridianHot?(still?.4:.33+.08*Math.sin(8*t)):(still?.6:.52+.08*Math.sin(2.4*t)))*dim;
+        // Small permanent ball inside the orb, plus the hoops below.
+        const sb=meridianHot&&!still?1+.13*Math.sin(8*t):1;
+        stand.seed.s=[.15*sb,.21*sb,.15*sb];stand.seedCore.s=[.075*sb,.12*sb,.075*sb];
+        stand.seed.opacity=still?.95:.82+.18*pulse;stand.seedCore.opacity=still?1:.9+.1*pulse;
+        const orbAlpha=meridianHot?(still?.12:.08+.05*Math.sin(8*t)):(still?.10:.06+.035*Math.sin(2.4*t));
+        stand.column.visible=orbOn;stand.column.opacity=orbAlpha*dim;
+        stand.column.s=[meridianHot?1.06:.92,meridianHot?1.18:.92,meridianHot?1.06:.92];
+        const hoopOp=meridianHot?.95:meridianFade>.05?.8:.55;
+        stand.rings.forEach((r,i)=>{r.r[1]=still?0:t*(meridianHot?2.6:1.0)*(i%2?-1:1);r.opacity=hoopOp;const sc=meridianHot&&!still?1+.12*Math.sin(8*t+i*1.2):1;r.s=[sc,1,sc];});
+        stand.halo.r[1]=still?0:t*(meridianHot?2.0:.5);stand.halo.opacity=meridianHot?.95:meridianFade>.05?.8:.5;stand.halo.p[1]=2.34+(still?0:.05*Math.sin(meridianHot?8*t:2*t));
+      }
       for(const {n,kind,x,y,z,i} of b.live){n.r[1]=still?0:t*(kind==="octopus"?.24:.39)+i;n.p=[x+(still?0:Math.sin(t*.8+i)*.075),y+(still?0:Math.sin(t*1.15+i)*.07),z];}
       b.grow(t,still,s);parent.poolRGB=b.phosphor(t,still,s);b.aqua(t,still,s);b.updateSliders(s);
       b.rings.forEach((n,i)=>{const v=still?.72:.40+.59*((t*.24+i*.28)%1);n.s=[v,1,v];n.opacity=still?.24:.28*(1-v)+.04;});
@@ -1155,7 +1232,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       if(place.spot==="floor"||place.spot==="workshop"){
         if(!Number.isFinite(place.x)||!Number.isFinite(place.z))continue;
         out[id]={spot:place.spot,x:place.x,z:place.z,yaw:Number.isFinite(place.yaw)?place.yaw:0};
-      }else out[id]={spot:place.spot};
+      }else out[id]={spot:place.spot,yaw:Number.isFinite(place.yaw)?place.yaw:0};
     }
     return out;
   }
@@ -1166,19 +1243,19 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
   function plushPosition(id,place,state,rows){
     if(window.Inhabiting)return Inhabiting.position(id,place,state,rows||layout);
     if(!place||!P?.plushies?.[id])return null;
-    const slot=plushSlot(id,place.spot,state);
+    const ps=window.TuesdayModels?.plushScale?.(id)||1,slot=plushSlot(id,place.spot,state);
     if(place.spot==="bed"){
       const [bx,bz,deg]=layout[0],a=deg*Math.PI/180,xs=[-1.45,-.92,-.39,.14,.62],lx=xs[Math.min(4,slot)],lz=-.45;
-      return {room:"coonglove",surface:"residence",x:70+bx+lx*Math.cos(a)+lz*Math.sin(a),z:15.71+bz-lx*Math.sin(a)+lz*Math.cos(a),y:A.floor+.012+.72,yaw:a,scale:.9};
+      return {room:"coonglove",surface:"residence",x:70+bx+lx*Math.cos(a)+lz*Math.sin(a),z:15.71+bz-lx*Math.sin(a)+lz*Math.cos(a),y:A.floor+.012+.72,yaw:a+(place.yaw||0),scale:1.17*ps};
     }
     if(place.spot==="shelf"){
-      const [bx,bz,deg]=layout[6],a=deg*Math.PI/180,xs=[-.06,.28,.62],lx=xs[Math.min(2,slot)],lz=0;
-      return {room:"coonglove",surface:"residence",x:70+bx+lx*Math.cos(a)+lz*Math.sin(a),z:15.71+bz-lx*Math.sin(a)+lz*Math.cos(a),y:A.floor+.012+.58+.004,yaw:a+Math.PI,scale:.58};
+      const [bx,bz,deg]=layout[6],a=deg*Math.PI/180,xs=[-.5,0,.5],lx=xs[Math.min(2,slot)],lz=0;
+      return {room:"coonglove",surface:"residence",x:70+bx+lx*Math.cos(a)+lz*Math.sin(a),z:15.71+bz-lx*Math.sin(a)+lz*Math.cos(a),y:A.floor+.012+.58+.004,yaw:a+Math.PI+(place.yaw||0),scale:.78*ps};
     }
     if(place.spot==="floor"&&Number.isFinite(place.x)&&Number.isFinite(place.z))
-      return {room:"coonglove",surface:"residence",x:place.x,z:place.z,y:A.floor,yaw:place.yaw||0,scale:1.15};
+      return {room:"coonglove",surface:"residence",x:place.x,z:place.z,y:A.floor,yaw:place.yaw||0,scale:1.5*ps};
     if(place.spot==="workshop"&&Number.isFinite(place.x)&&Number.isFinite(place.z))
-      return {room:"coonglove",surface:"ground",x:place.x,z:place.z,y:0,yaw:place.yaw||0,scale:1.15};
+      return {room:"coonglove",surface:"ground",x:place.x,z:place.z,y:0,yaw:place.yaw||0,scale:1.5*ps};
     return null;
   }
   function plushFloorSpot(state,surface){
@@ -1194,5 +1271,5 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
   }
   const plushies={read:plushRead,position:plushPosition,floorSpot:plushFloorSpot};
   function area(x,z){if(x>=53.14&&insidePoly(x,z,shore))return ["Black Sand Cove","Eastern coastline"];if(x>=45.38&&z>=22.07)return ["Landing Quay","Eastern coastline"];if(x>=47.55&&z>=15.68)return ["Tide Head","Eastern coastline"];if(x>=26)return ["Eastern Pier","Eastern coastline"];if(x>=3.435&&z>=10.375&&z<=17.045)return ["East Pier","Waterfront"];return ["Coastal Alley","Waterfront"];}
-  return {garden,poolNames,poolHex,poolColours,domestic,decks,shore,shell,walls,circles,portals,dry,inExpanded,interiorWalk,make,area,triangles,A,support,height,moveSurface,restoreSurface,levelLabel,objectReach,upperFixtures,roofY,sliders,updateDoors,doorAmount,doorPass,autoPortal,plushies};
+  return {garden,poolNames,poolHex,poolColours,domestic,decks,shore,shell,walls,circles,portals,dry,inExpanded,interiorWalk,make,area,triangles,A,support,height,moveSurface,restoreSurface,levelLabel,objectReach,upperFixtures,roofY,sliders,updateDoors,doorAmount,doorPass,autoPortal,plushies,openQuayGate(sideZ){if(gateBusy())return false;quayGate.dir=sideZ>24.404?-1:1;quayGate.t0=performance.now();return true},quayGateOpen:gateBusy};
 })();

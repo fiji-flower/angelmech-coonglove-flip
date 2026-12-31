@@ -12,7 +12,7 @@ window.Jelly=(()=>{
  if(gift&&!s.items.includes('meridianCrystal'))s.items.push('meridianCrystal');
  const stage=stages.includes(c.stage)?c.stage:'approach';
  if(['escort','unlocked','complete'].includes(stage)&&!s.items.includes('pinkGlass'))s.items.push('pinkGlass');
- s.cg001={stage,jellyEncountered:stage==="complete",approachSeen:!!c.approachSeen,firstSpeechSeen:!!c.firstSpeechSeen,topicsSeen:[...'ABC'].filter(k=>Array.isArray(c.topicsSeen)&&c.topicsSeen.includes(k)),dance:{successfulRounds:gift?2:d.successfulRounds===1?1:0,crystalGranted:gift,receiptAcknowledged:gift&&!!d.receiptAcknowledged}};
+ s.cg001={stage,jellyEncountered:stage==="complete",approachSeen:!!c.approachSeen,firstSpeechSeen:!!c.firstSpeechSeen,meridianFadeAt:Number.isFinite(c.meridianFadeAt)?c.meridianFadeAt:0,topicsSeen:[...'ABC'].filter(k=>Array.isArray(c.topicsSeen)&&c.topicsSeen.includes(k)),dance:{successfulRounds:gift?2:d.successfulRounds===1?1:0,crystalGranted:gift,receiptAcknowledged:gift&&!!d.receiptAcknowledged}};
  s.coonglove={accessUnlocked:['unlocked','complete'].includes(stage),firstVisitComplete:stage==='complete',discovered:stage==='complete'};
  return s;}
  function available(s,id){const i=stages.indexOf(s.cg001?.stage);return id==='jg'?i<=3:id==='jgHome'?i>=5:id==='meridian'?i===3||i===4:true}

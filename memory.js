@@ -21,7 +21,7 @@ window.TuesdayMemory = (() => {
     s.cgSurface=typeof raw.cgSurface==="string"?raw.cgSurface:"ground";window.TuesdayCoast?.restoreSurface(s);
     s.yaw=finite(raw.yaw,0)%(2*Math.PI);s.face=finite(raw.face,s.yaw)%(2*Math.PI);
     s.entries=[...new Set(["arrival",...unique(raw.entries,D.entries)])];s.rosewaterRecognition=raw.rosewaterRecognition===true&&s.entries.includes("rosewater");s.evening=cleanEvening(raw.evening);if(!s.entries.includes("rosewater"))s.evening=cleanEvening();
-    s.items=[...new Set(["keepsake",...unique(raw.items,D.items)])];s.plushies=window.TuesdayCoast?.plushies?.read?.(raw.plushies,s)||{};s.rooms=[...new Set(["quay",s.room,...unique(raw.rooms,D.rooms)])];
+    const seenItems=new Set(["keepsake"]);s.items=["keepsake"];if(Array.isArray(raw.items))for(const id of raw.items){if(typeof id!=="string"||!Object.hasOwn(D.items,id)||(seenItems.has(id)&&!D.plushies?.[id]))continue;if(!D.plushies?.[id])seenItems.add(id);s.items.push(id);}s.plushies=window.TuesdayCoast?.plushies?.read?.(raw.plushies,s)||{};s.rooms=[...new Set(["quay",s.room,...unique(raw.rooms,D.rooms)])];
     // AM–INV01: keep acquisition dates and explicit plushie recipes when a save has them.
     // Older cards simply have no acquired map and fall back to where each relic came from.
     if(raw.acquired&&typeof raw.acquired==="object"){s.acquired={};for(const id of s.items){const rec=raw.acquired[id];if(rec&&typeof rec==="object"&&typeof rec.at==="number"&&Number.isFinite(rec.at))s.acquired[id]={at:Math.min(Date.now(),Math.max(0,rec.at)),source:typeof rec.source==="string"?rec.source.slice(0,120):""};}}

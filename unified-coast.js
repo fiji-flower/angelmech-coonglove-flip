@@ -16,6 +16,9 @@ window.AngelUnified=(()=>{
  const y=h(a,b);return {...HoverboardPhysics.flat(),height:y/S,slopeX:(h(a,b-e)-h(a,b+e))/(2*e),slopeZ:(h(a+e,b)-h(a-e,b))/(2*e),name:B.contains(a,b)?"Nacre Bridge":"Living shore"};}
  function group(G,root){const g=G.group(root,tx,0,tz);g.r[1]=pi/2;g.dynamic=true;return g;}
  function build(G,root){const g=group(G,root);return TuesdayMobility.buildCourse(G,g,{unified:true});}
+ // Freeride Pier bowl plaza footprint in quay coordinates. The bowls go deeper than
+ // the distant ocean plane, so that plane leaves this rectangle dry.
+ function pierHole(){const b=RooftopCourse.bounds;return [tx+b.z0*S,tx+RooftopCourse.coreZ0*S,tz-b.x*S,tz+b.x*S];}
  function migrate(s){if(s.room==='freeride'){[s.x,s.z]=toWorld(s.x,s.z);s.face=yawToWorld(s.face);s.yaw=yawToWorld(s.yaw);s.room='quay';if(!s.rooms.includes('freeride'))s.rooms.push('freeride');}
  const p=s.mobility?.parked;if(p?.room==='freeride'){[p.x,p.z]=toWorld(p.x,p.z);p.yaw=yawToWorld(p.yaw);p.room='quay';}return s;}
  function listener(s){if(s.room==='quay'&&inCity(s.x,s.z)){const [x,z]=toLocal(s.x,s.z);return {...s,room:'freeride',x,z};}return s;}
@@ -30,5 +33,5 @@ window.AngelUnified=(()=>{
  reset(route){ride.reset(route);sync();},camera(){const [e,a,r]=ride.camera();return [point(e),point(a),r];},paint(ctx,v){ride.paint(ctx,{...v,eye:localPoint(v.eye),aim:localPoint(v.aim)});},
  dispose(){ride.dispose();detach();root.children=root.children.filter(n=>n!==g);}};
  }
- return {tx,tz,toWorld,toLocal,point,localPoint,yawToWorld,yawToLocal,fromPlan,inCity,atEntry,walk,height,parkTerrain,coastTerrain,group,build,migrate,listener,createRide};
+ return {tx,tz,toWorld,toLocal,point,localPoint,yawToWorld,yawToLocal,fromPlan,inCity,atEntry,walk,height,parkTerrain,coastTerrain,group,build,pierHole,migrate,listener,createRide};
 })();

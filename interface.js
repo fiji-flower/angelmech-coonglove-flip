@@ -8,7 +8,8 @@
   let deckPending=false,deckFocus=false,deckTimer=0,lineFrame=0,quietHold=0;
   let eveningRest=null;let nearby=[],nearIndex=0,speech=null,section="",back=null,closingFocus=null,layer="visible",transition=null;
   let gateHintTimer=0,noteTimer=0,saveTimer=0,mapTimer=0,loadingTimer=0,loaderFrame=0,gameFrame=0,inspection=null,gameAction=null,clawHolo=null,clawDismissed=false,echoHolo=null,echoDismissed=false;
-  let clawOpen=false,clawWatch=0,clawPrizes=0,clawWinSeen=false,clawRevealSeen=false,clawWinAt=0,clawSoundWasOn=false;
+  let clawOpen=false,clawWatch=0,clawPrizes=0,clawWinSeen=false,clawRevealSeen=false,clawWinAt=0,clawSoundWasOn=false,clawAwardSeq=0,clawRevealOpen=false;
+  let inventoryTab="carried";
   const CLAW_URL="https://fiji-flower.github.io/heaven-with-a-coin-slot/";
   // The claw machine sits at the dragon wall; Fiji stands right in front of it.
   const CLAW_AT={x:4.15,z:1.25};
@@ -24,8 +25,10 @@
   let clawBridgeState=null;
   window.addEventListener("message",e=>{
     const game=$("claw-game"),d=e.data;
-    if(!clawOpen||!game||e.source!==game.contentWindow||!d||d.type!=="ghost-claw-state")return;
-    clawBridgeState={prizesText:String(d.prizesText||""),reveal:d.reveal===true,name:String(d.name||"")};
+    if(!clawOpen||!game||e.source!==game.contentWindow||!d)return;
+    if(d.type==="ghost-claw-exit"){closeClaw(false);return;}
+    if(d.type!=="ghost-claw-state")return;
+    clawBridgeState={prizesText:String(d.prizesText||""),reveal:d.reveal===true,name:String(d.name||""),seq:Number(d.revealSeq)||0};
   });
   const reduced=()=>prefs.motion==="still"||(prefs.motion==="system"&&matchMedia("(prefers-reduced-motion: reduce)").matches);
   function el(tag,text,cls){const n=document.createElement(tag);if(text!==null&&text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
@@ -37,13 +40,16 @@
   const PLUSH_NAMES={mallowbite:"plushMallowbite",dizzi:"plushDizzi",trashangel:"plushTrashAngel",halofang:"plushHaloFang",duck:"plushDuck"};
   function awardPlush(name){
     const key=String(name||"").toLowerCase().replace(/[^a-z]/g,""),id=PLUSH_NAMES[key];
-    if(!id||!D.plushies?.[id]||owns(id))return false;
+    if(!id||!D.plushies?.[id])return false;
+    const copies=state.items.filter(k=>k===id).length+1;
     state.items.push(id);Reliquary?.recordAcquired(state,id,"Won from the Ghost Claw machine · Sticky Ghosts Arcade");save();S.chime?.();
-    toast("New plushie · "+D.plushies[id].name+" is in Fiji’s pocket");
+    toast(copies>1?("Plushie won · "+D.plushies[id].name+" · "+copies+" in Fiji’s pocket"):("New plushie · "+D.plushies[id].name+" is in Fiji’s pocket"));
     return true;
   }
-  function toast(text,kind){
-    const n=$("toast");n.classList.remove("friendship-toast","friendship-burst","crt-blue");if(kind)n.classList.add(kind);n.textContent=text;n.hidden=false;clearTimeout(noteTimer);noteTimer=setTimeout(()=>n.hidden=true,3500);
+  function toast(text,kind,sub){
+    const n=$("toast");n.classList.remove("friendship-toast","friendship-burst","crt-blue");if(kind)n.classList.add(kind);n.textContent=text;
+    if(sub){const s=document.createElement("small");s.className="toast-sub";s.textContent=sub;n.append(s);}
+    n.hidden=false;clearTimeout(noteTimer);noteTimer=setTimeout(()=>n.hidden=true,3500);
   }
   const stereo=window.bedroomStereo=window.LanceDeck?.create({save:saveSoon,duck:v=>S.tape?.(v)});
   function bedroomMix(){
@@ -328,7 +334,7 @@
   }
   $("arrange-room")?.addEventListener("click",roomEditor);
   function moved(dryingStarted=false,oldX,oldZ){
-    roomButton();bedroomMix();syncBackButton();
+    roomButton();bedroomMix();syncWalkHint();
     if(state.room==="quay"&&window.AngelUnified){const l=AngelUnified.listener(state);$("place").textContent=l.room==="freeride"?"Nacre Promenade · Freeride Pier":D.rooms.quay.name;S.setListener(state);}
     if(!state.gateControlHintSeen&&state.room==="quay"&&state.serviceGateUnlocked&&oldX<=2.83&&state.x>2.83&&oldZ>=-10.46&&oldZ<=-9.72){
       state.gateControlHintSeen=true;save();
@@ -393,7 +399,7 @@
     // ridden or parked board goes back on its wall mount, so the atelier never shows
     // an empty mount with no board in reach.
     const homed=id==="coonglove"&&Mob?.homeBoard?.(state)===true;
-    syncBackButton();
+    syncWalkHint();
     frame.dataset.place=id;$("place").textContent=D.rooms[id].name;$("zone").textContent=D.rooms[id].sub;
     const stormOn=E.stormActive(state);S.setScene(id);S.setListener(state);storm((id==="quay"||id==="roof"||id==="freeride")&&stormOn);S.setStorm?.(stormOn);explorer.setRoom(state);roomButton();bedroomMix();explorer.setActive(true);if(prefs.audioEnabled&&(!loading||!soundOn))S.enable(true).then(v=>{soundOn=v}).catch(()=>{});updateMap();
     const entry={quay:"arrival",shop:"threshold",upstairs:"upstairs",merch:"merch",roof:"roof"}[id];
@@ -719,6 +725,7 @@
   function receipt(){inspect('meridianCrystal',false,()=>{cg().dance.receiptAcknowledged=true;save();closePanel(false);resumeCG()},true)}
   function latch(id){
     if(state.coonglove.accessUnlocked)return false;
+    if(cg().stage==='sighted'||cg().stage==='topics'){toast('E · Greet the Jelly Ghost','', 'and watch the traveling light with it:)');return true}
     if(cg().stage!=='escort'||id!=='coastWest'){toast(cg().stage==='escort'?'The familiar latch is on the west side.':cg().stage==='light'||cg().stage==='observed'?'The mint display is beside the landing.':'Something is moving in the water beside the landing.');return true}
     jellySay(['Huh.','Have you been hanging out here this whole time?',fj("You've got good taste.",'peach'),"Let's see if this still works."],null,[['Open the latch',()=>jellySay(["I'm gonna go inside for a little bit.","I'll come back out, though.","Don't go too far."],()=>{state.coonglove.accessUnlocked=true;stageCG('unlocked');visit('coonglove',false,TuesdayCoast.portals.coastWest.spawn)})],['Stay outside',()=>world.focus()]]);
     return true
@@ -945,6 +952,7 @@
     if(o.id==="treasureBox")return keepsakeBoxPage();
     if(o.id.startsWith("treasurePick:")){const id=o.id.slice(13),at=Inhabiting.position(id,state.plushies?.[id],state);if(Inhabiting.hold(state,id,true)){explorer.refreshPlushies();explorer.treasureGesture("pick",id,at);save();S.chime?.();toast("Holding "+D.plushies[id].name);}return;}
     if(o.id.startsWith("treasurePlace:")){const [,spot,slot]=o.id.split(":");const id=Inhabiting.state(state).held;const at=Inhabiting.place(state,spot,slot===undefined?undefined:+slot);if(at){explorer.refreshPlushies();explorer.treasureGesture("place",id,at);save();S.chime?.();toast(D.plushies[id].name+" · Settled in");}return;}
+    if(o.id.startsWith("treasureRotate:")){const id=o.id.slice(15);if(Inhabiting.rotate(state,id,Math.PI/4)){explorer.refreshPlushies();save();S.chime?.();toast(D.plushies[id].name+" · Rotated 45°");}return;}
     if(o.id==="rosewater")return openRosewater();
     if(o.id.startsWith("evening:"))return openEvening(o.id.slice(8));
     if(o.id.startsWith("botTray"))return openGarden(Number(o.id.slice(7)));
@@ -953,7 +961,6 @@
     if(o.id==="plushies")return plushiesPage();
     if(Mob){
       const mount=Mob.mounts.find(m=>m.anchor===o.id);if(mount)return boardPanel(mount.id);
-      if(o.id===Mob.dock.id&&Mob.available(state,o.id))return launchPier();
     }
     if(o.id==="jg"||o.id==="jgHome")return contact();
     if(o.id==="meridian")return observe();
@@ -972,6 +979,7 @@
     }
     if(id==="ghost"){keeperConversation(o);return;}
     if(id==="keeperMemory"){const event=D.things.ghost;say(event.lines,{object:{...o,id:"ghost"},end:()=>record(event.entry)});return;}
+    if(id==="quayGate"){if(window.TuesdayCoast?.openQuayGate?.(state.z)){S.chime?.();toast("Gulf gate · open");}return;}
     if(id==="serviceGate"){serviceGate(o);return;}
     if(id==="signalGhost"){signalGhost(o);return;}
     if(id==="receiver"){activateDeck();return;}
@@ -1130,9 +1138,9 @@
     // Ride panel open by default (28 Dec 2026): every new ride starts with the side
     // panel open; the three-line toggle closes it and it stays closed until the next ride.
     const newRide=!!info&&!mobInfo;mobInfo=info||null;if(!info)mobPanel=null;else if(newRide)mobPanel="hud";
-    renderMobPanels(mobInfo);touch.hidden=!info;frame.classList.toggle("mob-riding",!!info);
-    if(info)$("move-tip").textContent="W/S drive · air: release W, tap W for a hover burst, then F: Moonloop backflip (F works for 0.65s after the burst) · S: hold to brake at any speed; S tap under 18 km/h: reverse; S double-tap: fast reverse up to 100 km/h; S + A or S + D at 18 km/h and over: Moonball carve; S held at stop: reverse · W+S polarity lock (emergency brake at any speed) · A/D steer · Q air, hold in air to lift · F/G flip/grab · F+G: Seraph Sling · 1–6 air tricks, pair digits to fuse · Shift+F halo · E latch, E+C/X rail/magnet spin · E+R at a bowl rim: Moonwheel (press early or in the air; faster at high speed, magnetized to the rim, dives back in) · C/X spin, Space+C/X perfect landing sync · R Ophanim Retrospin · V Vanity Split: only in the air just after an R spin (Ophanim Retrospin), a Halo spin or a Moonloop — hold V for the splits with the board behind her back; let go before she gets too close to the ground to score the held seconds, hold too long and she falls and gets back up · Space hop/brace · Luxury Combo: land a Halo spin, Moonloop or Moonwheel perfectly, complete a Moonball carve and lock a C/X landing spin with Space at LOCK NOW while the flow is live (arms behind back, extra chromatic trails and sparks) · J reset route · follow the glowing dive arrows into the bowls · Lido Sunwheel (the spinning wheel on the checkered dance floor): it launches her up in a fast spin, W flies forward in the air, and a Vanity Split there has no timer and no high score · B "+(quay?"dismount":"return to atelier")+" · Hold K + L for 2 seconds: step off at a full stop with polarity lock (W + S) and park the board in the world";
-    else if((state.room==="quay"||state.room==="freeride")&&state.mobility?.selected)$("move-tip").textContent="W A S D / scroll to walk · hold K + L for 2 seconds to mount · hold K for 2 seconds to carry or set down"+(explorer?.isCarrying?.()?" · board carried at her side":"");
+    renderMobPanels(mobInfo);touch.hidden=!info;frame.classList.toggle("mob-riding",!!info);syncWalkHint();
+    if(info)$("move-tip").textContent="W/S drive · air: release W, tap W for a hover burst, then F: Moonloop backflip (F works for 0.65s after the burst) · S: hold to brake at any speed; S tap under 18 km/h: reverse; S double-tap: fast reverse up to 100 km/h; S + A or S + D at 18 km/h and over: Moonball carve; S held at stop: reverse · W+S polarity lock (emergency brake at any speed) · A/D steer · Q air, hold in air to lift · F/G flip/grab · F+G: Seraph Sling · 1–6 air tricks, pair digits to fuse · Shift+F halo · E latch, E+C/X rail/magnet spin · E+R at a bowl rim: Moonwheel (press early or in the air; faster at high speed, magnetized to the rim, dives back in) · C/X spin, Space+C/X perfect landing sync · R Ophanim Retrospin · V Vanity Split: only in the air just after an R spin (Ophanim Retrospin), a Halo spin or a Moonloop — hold V for the splits with the board behind her back; let go before she gets too close to the ground to score the held seconds, hold too long and she falls and gets back up · Space hop/brace · Luxury Combo: land a Halo spin, Moonloop or Moonwheel perfectly, complete a Moonball carve and lock a C/X landing spin with Space at LOCK NOW while the flow is live (arms behind back, extra chromatic trails and sparks) · J reset route · follow the glowing dive arrows into the bowls · Lido Sunwheel (the spinning wheel on the checkered dance floor): it launches her up in a fast spin, W flies forward in the air, and a Vanity Split there has no timer and no high score · Hold K + L for 0.6 seconds: step off at a full stop with polarity lock (W + S) and park the board in the world";
+    else if((state.room==="quay"||state.room==="freeride")&&state.mobility?.selected)$("move-tip").textContent="W A S D / scroll to walk · hold K + L for 0.6 seconds to mount · hold K for 2 seconds to carry or set down"+(explorer?.isCarrying?.()?" · board carried at her side":"");
     else if(explorer?.isCarrying?.()||(state.mobility?.parked&&state.mobility.parked.room===state.room))$("move-tip").textContent="W A S D / scroll to walk · hold K for 2 seconds to "+(explorer?.isCarrying?.()?"set down":"pick up")+" the board"+(state.room==="quay"||state.room==="freeride"?" · hold K + L to mount":"");
     else $("move-tip").innerHTML='W A S D / scroll to walk <span>·</span> drag to look';
     if(!info){judgeHidden=tutHidden=false;renderRideCues(null);updatePrompt();return;}
@@ -1170,7 +1178,7 @@
     $("mob-flow").textContent=[luxLine,flowBase].filter(Boolean).join(" · ");
     noteFlexBest(t);const bestEl=$("mob-flex-best");if(bestEl)bestEl.textContent=(flexBestMs/1000).toFixed(3)+" s";
     renderRideCues(info);
-    $("mob-route-label").hidden=quay;$("mob-floor-label").hidden=quay;$("mob-reset").hidden=quay;$("mob-exit").textContent=quay?"Dismount · B":"Return to atelier · B";
+    $("mob-route-label").hidden=quay;$("mob-floor-label").hidden=quay;$("mob-reset").hidden=quay;$("mob-exit").textContent=quay?"Dismount":"Return to atelier";
     if(!quay&&document.activeElement!==$("mob-route"))$("mob-route").value=route;
     if(!quay&&document.activeElement!==$("mob-floor"))$("mob-floor").value=state.mobility?.terrainLook||Mob.terrainLook?.()||"black-water";
     updatePrompt();
@@ -1244,12 +1252,12 @@
     }
     mountToggle();
   }
-  // Hold K + L together for two seconds to park the board or mount it again; hold
+  // Hold K + L together for 0.6 seconds to park the board or mount it again; hold
   // K alone for two seconds to take the board off its wall mount or a parked spot
   // and carry it under her arm at her side, or to set it down. Indoors she always
   // walks with the board under her arm. K and L have no other binding. Releasing a
   // key cancels the hold and starts a new hold for the remaining key.
-  const stepOff={ms:2000,keys:new Set(),mode:"",start:0,fired:false,frame:0};
+  const stepOff={ms:600,carryMs:2000,keys:new Set(),mode:"",start:0,fired:false,frame:0};
   function stepOffReady(){return !!(Mob&&inGame&&!panel.open&&!speech&&!transition&&!dance&&!(typeof clawOpen!=="undefined"&&clawOpen)&&state);}
   function stepOffMode(){const k=stepOff.keys.has("k"),l=stepOff.keys.has("l");return k&&l?"both":k?"carry":"";}
   function stepOffHide(){const n=$("step-off");if(n){n.hidden=true;n.style.removeProperty("--p");}}
@@ -1257,16 +1265,17 @@
   function stepOffPaint(now){
     const n=$("step-off");if(!n)return;const mode=stepOffMode();
     if(!stepOffReady()||!mode){n.hidden=true;return;}
-    const p=stepOff.start?Math.max(0,Math.min(1,(now-stepOff.start)/stepOff.ms)):0,riding=!!explorer?.isRiding?.(),carrying=!!explorer?.isCarrying?.(),outside=state.room==="quay"||state.room==="freeride";
+    const ms=mode==="both"?stepOff.ms:stepOff.carryMs;
+    const p=stepOff.start?Math.max(0,Math.min(1,(now-stepOff.start)/ms)):0,riding=!!explorer?.isRiding?.(),carrying=!!explorer?.isCarrying?.(),outside=state.room==="quay"||state.room==="freeride";
     const act=mode==="both"?(riding?"Step off":"Mount"):(carrying?"Set down":state.room==="coonglove"||explorer?.nearParked?.()?"Pick up":"Carry");
     n.hidden=false;n.style.setProperty("--p",p.toFixed(3));
-    n.textContent=act+" · hold "+(mode==="both"?"K + L":"K")+" · "+(p*stepOff.ms/1000).toFixed(1)+" / "+(stepOff.ms/1000).toFixed(1)+" s";
+    n.textContent=act+" · hold "+(mode==="both"?"K + L":"K")+" · "+(p*ms/1000).toFixed(1)+" / "+(ms/1000).toFixed(1)+" s";
   }
   function stepOffLoop(){
     stepOff.frame=0;const now=performance.now(),mode=stepOffMode();
     if(!stepOffReady()||!mode||mode!==stepOff.mode){stepOff.start=0;stepOff.fired=false;stepOffHide();return;}
     if(!stepOff.start)stepOff.start=now;
-    if(now-stepOff.start>=stepOff.ms){const fire=stepOff.mode;stepOff.start=0;stepOff.fired=true;stepOffHide();if(fire==="both")mountToggle();else carryToggle();return;}
+    if(now-stepOff.start>=(stepOff.mode==="both"?stepOff.ms:stepOff.carryMs)){const fire=stepOff.mode;stepOff.start=0;stepOff.fired=true;stepOffHide();if(fire==="both")mountToggle();else carryToggle();return;}
     stepOffPaint(now);stepOff.frame=requestAnimationFrame(stepOffLoop);
   }
   function stepOffKey(k,down){
@@ -1307,6 +1316,13 @@
     const offMob=Mob.offMount?.(state,id)===true,row=actionRow();
     if(offMob)row.append(btn("Put board back",()=>{Mob.homeBoard?.(state);save();explorer?.syncBoard?.();closePanel();rideHUD(null);toast(spec.name+" · back on her wall mount");},"primary"),btn("Ride at Freeride Pier",()=>launchPier(id)));
     else row.append(btn("Take "+spec.name+" off the mount",()=>{Mob.select(state,id);state.mobility.parked=null;state.mobility.carrying=true;save();explorer?.syncBoard?.();closePanel();rideHUD(null);toast(spec.name+" · under her arm at her side");},"primary"),btn("Ride at Freeride Pier",()=>launchPier(id)),btn("Leave on mount",()=>closePanel()));
+    // Menu keys (30 Dec 2026): the first option is highlighted when the panel opens;
+    // A and D (or left and right arrows) move the highlight and E chooses it.
+    const opts=Array.from(row.children||[]);let pick=0;
+    const paintPick=()=>opts.forEach((b,i)=>{b.setAttribute("aria-pressed",i===pick?"true":"false");b.classList?.toggle?.("menu-picked",i===pick);});
+    const menu={move(d){if(!opts.length)return;pick=(pick+(d<0?-1:1)+opts.length)%opts.length;paintPick();},choose(){const b=opts[pick];if(b&&!b.disabled)b.click();},selected(){return opts[pick]?.textContent||"";}};
+    paintPick();inspection={change,reset,menu};
+    p("A / D or ← / → · Move highlight  ·  E · Choose","small");
     requestAnimationFrame(draw);
   }
   if(Mob&&$("mob-route")){
@@ -1324,10 +1340,10 @@
       const release=()=>explorer?.key(b.dataset.ride,false);b.onpointerup=b.onpointercancel=b.onlostpointercapture=release;
     }
   }
-  // Coonglove return button (28 Dec 2026): a small CRT button under the field map in
-  // the Freeride Pier does what the B key does, so the player can click to return.
-  function syncBackButton(){const b=$("back-coonglove");if(b)b.hidden=!(inGame&&state&&(window.AngelUnified?.listener(state)||state).room==="freeride");}
-  if($("back-coonglove"))$("back-coonglove").onclick=()=>{if(inGame&&state&&(window.AngelUnified?.listener(state)||state).room==="freeride"){const m=Mob.mounts.find(m=>m.id===state.mobility.board)||Mob.mounts[0];visit("coonglove",false,m.approach);}};
+  // Walk hint (30 Dec 2026): replaces the old Back to Coonglove button under the
+  // field map. It appears only while Fiji is riding at the Freeride Pier and names
+  // the step-off hold. It is not a teleport; the old one is gone.
+  function syncWalkHint(){const b=$("walk-hint");if(b)b.hidden=!(inGame&&state&&explorer?.isRiding?.()&&(window.AngelUnified?.listener(state)||state).room==="freeride");}
   const toggleMobPanel=(name,ev)=>{mobPanel=mobPanel===name?null:name;renderMobPanels(mobInfo);if(ev?.detail>0)world.focus?.({preventScroll:true});};
   if($("mob-hud-toggle")&&$("mobility-hud"))$("mob-hud-toggle").onclick=ev=>toggleMobPanel("hud",ev);
   if($("mob-tip-toggle")&&$("move-tip"))$("mob-tip-toggle").onclick=ev=>toggleMobPanel("tip",ev);
@@ -1367,7 +1383,7 @@
       return;
     }
     clearTimeout(noteTimer);$("toast").hidden=true;clawBridgeState=null;
-    clawPrizes=0;clawWinSeen=false;clawRevealSeen=false;clawWinAt=0;
+    clawPrizes=0;clawWinSeen=false;clawRevealSeen=false;clawWinAt=0;clawAwardSeq=0;clawRevealOpen=false;
     // The claw game has its own sound; quiet the arcade score while it plays.
     clawSoundWasOn=soundOn;if(soundOn)S.enable(false)?.catch?.(()=>{});
     overlay.hidden=false;clawOpen=true;
@@ -1379,29 +1395,38 @@
   }
   function clawDoc(){try{return $("claw-game")?.contentDocument||null;}catch{return null;}}
   function clawProgress(){
-    const doc=clawDoc();let text="",reveal=false,name="";
+    const doc=clawDoc();let text="",reveal=false,name="",seq=0;
     if(doc){
       const counter=doc.getElementById("counter");text=counter?.textContent||"";
       const box=doc.getElementById("prizeReveal");reveal=!!(box&&!box.hidden);
-      if(reveal)name=doc.getElementById("prizeName")?.textContent||"";
-    }else if(clawOpen&&clawBridgeState){text=clawBridgeState.prizesText;reveal=clawBridgeState.reveal;name=clawBridgeState.name||"";}
+      if(reveal){name=doc.getElementById("prizeName")?.textContent||"";seq=Number(box?.dataset?.revealSeq)||0;}
+    }else if(clawOpen&&clawBridgeState){text=clawBridgeState.prizesText;reveal=clawBridgeState.reveal;name=clawBridgeState.name||"";seq=reveal?(clawBridgeState.seq||0):0;}
     else return null;
     const m=/PRIZES\s+(\d+)/i.exec(text);if(!m)return null;
-    return {prizes:+m[1],reveal,name};
+    return {prizes:+m[1],reveal,name,seq};
   }
   function checkClaw(){
     if(!clawOpen)return;
     const info=clawProgress(),now=performance.now();if(!info)return;
     if(info.prizes>clawPrizes){clawPrizes=info.prizes;clawWinAt=now;if(!clawWinSeen){clawWinSeen=true;clawRevealSeen=false;}}
-    if(info.reveal){clawRevealSeen=true;clawWinAt=now;if(info.name)awardPlush(info.name);}
+    if(info.reveal){
+      clawRevealSeen=true;clawWinAt=now;
+      if(info.name){
+        // One copy per prize reveal: the page numbers each reveal, so repeated
+        // 300 ms checks during one open reveal (or a back-to-back second reveal
+        // of the same plushie) never award the same reveal twice.
+        const fresh=info.seq?info.seq!==clawAwardSeq:!clawRevealOpen;
+        if(fresh){if(info.seq)clawAwardSeq=info.seq;clawRevealOpen=true;awardPlush(info.name);}
+      }
+    }else clawRevealOpen=false;
     // Return after the last prize reveal closes and the prize count stays quiet
-    // for CLAW_RETURN_QUIET: the first prize in this memory card brings Fiji
-    // back to the arcade floor in front of the claw machine. Two prizes caught
-    // together show both reveals first; a late prize restarts the quiet wait.
+    // for CLAW_RETURN_QUIET: every win brings Fiji back to the arcade floor in
+    // front of the claw machine, even when she already holds a plushie. Two
+    // prizes caught together show both reveals first; a late prize restarts the
+    // quiet wait.
     const quiet=now-clawWinAt;
     if(clawWinSeen&&((clawRevealSeen&&!info.reveal&&quiet>=CLAW_RETURN_QUIET)||(!clawRevealSeen&&quiet>6000))){
-      clawWinSeen=false;
-      if(!state.clawReturned){state.clawReturned=true;save();closeClaw(true);}
+      clawWinSeen=false;state.clawReturned=true;save();closeClaw(true);
     }
   }
   function closeClaw(prize=false){
@@ -1596,7 +1621,7 @@
     p("On touchscreens, hold the directional buttons to walk and drag the world to look around. Touch the nearby action to use it.","muted");
     p("The memory card records your position, items and journal in this browser. You can also save from the pause menu.","small");
     p("If Fiji gets stuck, open the pause menu and choose Travel to Arcade. It puts her at a safe checkpoint on the arcade floor.","small");
-    if(Mob){p("Hoverboards · Take Moonmilk or Thornscript off the wall mount at the two Coonglove & Glass workstations, and Fiji walks with the board under her arm at her side. Hold K for two seconds near a board on its mount or parked on the ground to pick it up and carry it under her arm; hold K for two seconds again to set it down. Hold K + L together for two seconds to mount a parked or carried board outside (the coast and the Freeride Pier), and hold K + L for two seconds at a full stop with polarity lock (W + S) to step off: the board stays in the world at that spot and she walks normally. Indoors she walks with the board under her arm; she does not ride there. K and L have no other binding. In the Freeride Pier, B or the B Back to Coonglove button under the field map returns to the atelier, and the board goes back on its wall mount. Access the pier from either board or the launch sign by the cove, and pick a practice route or press J to restart it in the corner panel. W propels; release W to coast. Tap S while going under 18 km/h to reverse; she brakes to a stop, then reverses at normal speed without holding S. Tap S twice to reverse faster, up to 100 km/h. At or above 18 km/h, tap S for a Moonball carve: a powerslide and quick body spin in place, not a 180, with no brake and no speed loss; she crouches into a ball as a placeholder. Holding S at a stop still reverses, and holding S after a double-tap brakes until she stops, then reverses. W+S locks polarity without reverse. A/D carve. F flips and G grabs, and both arms reach for the board; on G the board tilts forward. Hold a direction for W front / nose, S back / tail, A heel / left rail, D 360 shuvit / right rail, or no direction for Kickflip / Indy. Press F and G together in the air for the Seraph Sling flip grab: she holds the board behind her in a backflip. Shift+F spins the halo overhead when clearance and air time allow; the spin fits the air she has left. For the Moonloop backflip, release W, tap W in the air for a hover burst, then press F within the Moonloop window (0.65 seconds after the burst); she pitches backward through a full inversion and balls up in a tuck. Moonloop and Halo spin show a large chrome gothic trick title with Y2K sparkles and the key combination below it. Q gives a hop, vertical thrust, timed corner boost or a wall/rail vault; hold Q for a stronger jump. In the air, hold Q to turn your momentum upward: the board rises and slows its outward speed, so you get a lot of air without flying far. E is the magnetic latch: hold E for a wall ride or rail grind, and release E to leave. At the top rim of any bowl, press E + R for a Moonwheel: the hover field pins the board magnetically to the rim edge, cancels outward flight, and sweeps her feet up and over her head and back down onto the board; higher entry speed makes the spin much faster, and the clean trick scores 260 points plus a speed bonus. Press E + R a little early or while airborne: Moonwheel arms for half a second or catches from farther away and higher up, then dives nose-down back into the bowl faster than she entered. Shift+A/D powerslides; steer opposite when the countersteer cue lights. Tap or hold A for left and D for right before C (180°) or X (360°); the last press wins, a new ride starts RIGHT, and Space at LOCK NOW earns a perfect spin. Press C/X in the air with Space at LAND NOW to sync the spin onto a perfect landing; the queued spin also works after an air R retrospin or any other trick. While latched on a rail or magnet wall with E, C is a super tight 180 (Seraph Rail Whip or Ophanim Magnet Whip) and X is a tight 360 (Mecha Rail Rotor or Roswell Magnet Rotor); these latch combos only work while latched. R is the Ophanim Retrospin: on the ground she spins twice without losing speed; in the air she fires counterpropulsion thrust against her horizontal speed, lifts a little, and spins so she does not fly out of a bowl. It needs speed, clearance and enough air time. V is the Vanity Split: only in the air just after an air R spin (Ophanim Retrospin), a Halo spin or a Moonloop (a short 0.55-second window). Hold V for the splits with the board held flat behind her back while a timer runs; let go before she gets too close to the ground and the held seconds and milliseconds appear on screen in big chrome Y2K numerals (like the 2000 poster). If she still holds V when she is too close to the ground, she falls and has to get back up before she can ride again. Press 1–6 in the air for themed tricks when the clearance, air time and speed gates pass: 1 Seraph Wingover, 2 Mecha Corkscrew, 3 Vapor Moon Drift, 4 Saucer Tractor Spin, 5 Chrome Sunset Double, 6 Nephilim Skyhook. Press a second number within a fifth of a second to fuse the pair; there are 15 combinations, such as 12 Archangel Overdrive or 56 Chrome Nephilim. Space also hops high and short and braces a landing at LAND NOW. On touch screens use the arrow pad to move and the 21-button ride pad for A, W, S, D, F, G, Hop, Q, Halo, Slide, E, C, X, R, V Splits and 1–6.","small");}
+    if(Mob){p("Hoverboards · Take Moonmilk or Thornscript off the wall mount at the two Coonglove & Glass workstations, and Fiji walks with the board under her arm at her side. Hold K for two seconds near a board on its mount or parked on the ground to pick it up and carry it under her arm; hold K for two seconds again to set it down. Hold K + L together for 0.6 seconds to mount a parked or carried board outside (the coast and the Freeride Pier), and hold K + L for 0.6 seconds at a full stop with polarity lock (W + S) to step off: the board stays in the world at that spot and she walks normally. Indoors she walks with the board under her arm; she does not ride there. K and L have no other binding. In the Freeride Pier, the corner hint under the field map shows the TO WALK hold. Access the pier from the wall-mount menu (Ride at Freeride Pier) or by riding south from the promenade, and pick a practice route or press J to restart it in the corner panel. At a Coonglove & Glass board mount, A and D move the menu highlight and E chooses. The table-end prompt and the prompt right beside the board open the same menu. W propels; release W to coast. Tap S while going under 18 km/h to reverse; she brakes to a stop, then reverses at normal speed without holding S. Tap S twice to reverse faster, up to 100 km/h. At or above 18 km/h, tap S for a Moonball carve: a powerslide and quick body spin in place, not a 180, with no brake and no speed loss; she crouches into a ball as a placeholder. Holding S at a stop still reverses, and holding S after a double-tap brakes until she stops, then reverses. W+S locks polarity without reverse. A/D carve. F flips and G grabs, and both arms reach for the board; on G the board tilts forward. Hold a direction for W front / nose, S back / tail, A heel / left rail, D 360 shuvit / right rail, or no direction for Kickflip / Indy. Press F and G together in the air for the Seraph Sling flip grab: she holds the board behind her in a backflip. Shift+F spins the halo overhead when clearance and air time allow; the spin fits the air she has left. For the Moonloop backflip, release W, tap W in the air for a hover burst, then press F within the Moonloop window (0.65 seconds after the burst); she pitches backward through a full inversion and balls up in a tuck. Moonloop and Halo spin show a large chrome gothic trick title with Y2K sparkles and the key combination below it. Q gives a hop, vertical thrust, timed corner boost or a wall/rail vault; hold Q for a stronger jump. In the air, hold Q to turn your momentum upward: the board rises and slows its outward speed, so you get a lot of air without flying far. E is the magnetic latch: hold E for a wall ride or rail grind, and release E to leave. At the top rim of any bowl, press E + R for a Moonwheel: the hover field pins the board magnetically to the rim edge, cancels outward flight, and sweeps her feet up and over her head and back down onto the board; higher entry speed makes the spin much faster, and the clean trick scores 260 points plus a speed bonus. Press E + R a little early or while airborne: Moonwheel arms for half a second or catches from farther away and higher up, then dives nose-down back into the bowl faster than she entered. Shift+A/D powerslides; steer opposite when the countersteer cue lights. Tap or hold A for left and D for right before C (180°) or X (360°); the last press wins, a new ride starts RIGHT, and Space at LOCK NOW earns a perfect spin. Press C/X in the air with Space at LAND NOW to sync the spin onto a perfect landing; the queued spin also works after an air R retrospin or any other trick. While latched on a rail or magnet wall with E, C is a super tight 180 (Seraph Rail Whip or Ophanim Magnet Whip) and X is a tight 360 (Mecha Rail Rotor or Roswell Magnet Rotor); these latch combos only work while latched. R is the Ophanim Retrospin: on the ground she spins twice without losing speed; in the air she fires counterpropulsion thrust against her horizontal speed, lifts a little, and spins so she does not fly out of a bowl. It needs speed, clearance and enough air time. V is the Vanity Split: only in the air just after an air R spin (Ophanim Retrospin), a Halo spin or a Moonloop (a short 0.55-second window). Hold V for the splits with the board held flat behind her back while a timer runs; let go before she gets too close to the ground and the held seconds and milliseconds appear on screen in big chrome Y2K numerals (like the 2000 poster). If she still holds V when she is too close to the ground, she falls and has to get back up before she can ride again. Press 1–6 in the air for themed tricks when the clearance, air time and speed gates pass: 1 Seraph Wingover, 2 Mecha Corkscrew, 3 Vapor Moon Drift, 4 Saucer Tractor Spin, 5 Chrome Sunset Double, 6 Nephilim Skyhook. Press a second number within a fifth of a second to fuse the pair; there are 15 combinations, such as 12 Archangel Overdrive or 56 Chrome Nephilim. Space also hops high and short and braces a landing at LAND NOW. On touch screens use the arrow pad to move and the 21-button ride pad for A, W, S, D, F, G, Hop, Q, Halo, Slide, E, C, X, R, V Splits and 1–6.","small");}
   }
   function archives(from=null){
     page("archive","Disc booklet","World Archive",from);const grid=el("div",null,"cards");body.append(grid);
@@ -1740,13 +1765,16 @@
     page("plushies","Claw machine prizes","Fiji’s plushies",back);
     const owned=plushOwned();
     if(!owned.length){p("Win a plushie in the Ghost Claw machine at Sticky Ghosts Arcade. It will come home in Fiji’s pocket.","muted");actionRow().append(btn("Close",()=>closePanel()));return;}
-    p("Hold a plushie, walk up to furniture, and press E to place it. Q cycles nearby spots. Walk up to a displayed plushie to pick it up again.","muted");
+    p("Hold a plushie, walk up to furniture, and press E to place it. Q cycles nearby spots. Walk up to a displayed plushie to pick it up again, or choose Rotate to turn it 45°.","muted");
     for(const id of owned){
-      const item=D.plushies[id],card=el("div",null,"treasure-row"),img=iconImg(id);
-      const info=el("div");info.append(el("strong",item.name),el("span",Inhabiting.location(state,id),"small"));
+      const item=D.plushies[id],card=el("div",null,"treasure-row"),img=iconImg(id),copies=state.items.filter(k=>k===id).length;
+      const info=el("div");info.append(el("strong",item.name+(copies>1?" ×"+copies:"")),el("span",Inhabiting.location(state,id),"small"));
       card.append(img,info);const row=actionRow(card);
       if(Inhabiting.state(state).held===id)row.append(btn("Put in pocket",packPlush));
-      else if(state.plushies?.[id])row.append(el("span","Pick up in room","small"));
+      else if(state.plushies?.[id]){
+        row.append(btn("Rotate ↻",()=>{if(Inhabiting.rotate(state,id,Math.PI/4)){explorer.refreshPlushies();save();S.chime?.();plushiesPage(back);}},"option-button"));
+        row.append(el("span","Pick up in room","small"));
+      }
       else row.append(btn("Hold",()=>takePlush(id),"option-button primary"));
       body.append(card);
     }
@@ -1769,18 +1797,56 @@
     actionRow().append(btn("Close the box",()=>closePanel(),"option-button primary"));
   }
   function inventory(){
-    page("inventory","Fiji’s pocket","Inventory");p(state.items.length+" collected items   /   "+state.credits+" credits","accent");
-    const grid=el("div",null,"gallery treasure-gallery");body.append(grid);
+    if(section==="inventory")body.replaceChildren();
+    else {if(section!=="inspect"&&section!=="plushies")inventoryTab="carried";page("inventory","Fiji’s pocket","Inventory");}
+    const a=Inhabiting.state(state);
+    const rows=[],placed={},heldShown={};
     for(const id of state.items){
-      if(!D.items[id])continue;const b=btn("",()=>inspect(id,false,inventory));
-      const img=iconImg(id);b.append(img);
-      b.append(el("strong",D.items[id].name));
-      if(D.plushies?.[id]||id==="charm"||Inhabiting.boxItems.includes(id))b.append(el("small",Inhabiting.location(state,id),"treasure-status"));grid.append(b);
+      if(!D.items[id])continue;
+      const isPlush=!!D.plushies?.[id],isBox=Inhabiting.boxItems.includes(id);
+      let stored=false,label="";
+      if(isPlush){
+        if(state.plushies?.[id]&&!placed[id]){placed[id]=true;stored=true;label=Inhabiting.location(state,id);}
+        else if(a.held===id&&!heldShown[id]){heldShown[id]=true;label="Held";}
+        else label="In pocket";
+      }else if(isBox){
+        if(a.box.includes(id)){stored=true;label="Keepsake box";}
+        else label="In pocket";
+      }else if(id==="charm"){label=a.charmEquipped?"Worn on hip":"In pocket";}
+      rows.push({id,stored,label});
+    }
+    const carriedCount=rows.filter(r=>!r.stored).length,storedCount=rows.length-carriedCount;
+    const tabs=el("div",null,"tabs");tabs.setAttribute("role","tablist");tabs.setAttribute("aria-label","Inventory view");
+    for(const [key,label,count] of [["carried","With Fiji",carriedCount],["stored","Stored",storedCount]]){
+      const b=btn(label+" · "+count,()=>{inventoryTab=key;inventory();});
+      b.setAttribute("role","tab");b.setAttribute("aria-pressed",String(inventoryTab===key));tabs.append(b);
+    }
+    body.append(tabs);
+    p(state.items.length+" collected items   /   "+state.credits+" credits","accent");
+    const current=rows.filter(r=>inventoryTab==="stored"?r.stored:!r.stored);
+    if(!current.length)p(inventoryTab==="stored"?"Nothing is stored yet. Place a plushie on furniture or keep something in the keepsake box.":"Fiji’s pocket is empty. Everything she owns is stored in the room or the keepsake box.","muted");
+    else{
+      const grid=el("div",null,"gallery treasure-gallery");body.append(grid);
+      const groups=new Map();
+      for(const r of current){const g=groups.get(r.id)||{id:r.id,count:0,labels:new Set(),label:""};g.count++;if(r.label)g.labels.add(r.label);if(!g.label)g.label=r.label;groups.set(r.id,g);}
+      for(const g of groups.values()){
+        const id=g.id,b=btn("",()=>inspect(id,false,inventory));
+        b.append(iconImg(id));b.append(el("strong",D.items[id].name+(g.count>1?" ×"+g.count:"")));
+        if(D.plushies?.[id]||id==="charm"||Inhabiting.boxItems.includes(id)){
+          let status="";
+          if(g.labels.has("Held"))status="Held"+(g.count>1?" · +"+(g.count-1)+" in pocket":"");
+          else if(g.labels.has("Worn on hip"))status="Worn on hip";
+          else if(g.count>1&&g.labels.has("In pocket"))status="In pocket · ×"+g.count;
+          else status=g.label||Array.from(g.labels)[0]||"In pocket";
+          if(status)b.append(el("small",status,"treasure-status"));
+        }
+        grid.append(b);
+      }
     }
     const row=actionRow();
     if(plushOwned().length)row.append(btn("Plushies",()=>plushiesPage(inventory)));
-    if(owns("charm"))row.append(btn(Inhabiting.state(state).charmEquipped?"Remove Moté":"Wear Moté on hip",()=>equipMote(!Inhabiting.state(state).charmEquipped,inventory)));
-    if(Inhabiting.state(state).held)row.append(btn("Put held plushie away",packPlush));
+    if(owns("charm"))row.append(btn(a.charmEquipped?"Remove Moté":"Wear Moté on hip",()=>equipMote(!a.charmEquipped,inventory)));
+    if(a.held)row.append(btn("Put held plushie away",packPlush));
     p("Stored and displayed items remain collected. Visit them in the room to retrieve them.","small");
   }
   let modelCanvas=null,modelRenderer=null;
@@ -1831,7 +1897,7 @@
     modelCanvas.onwheel=e=>{e.preventDefault();change(0,-Math.sign(e.deltaY)*.08);};
     p("Hold WASD / arrows · Full rotation  ·  Drag · Turn  ·  + / − · Zoom  ·  R · Reset","small");
     const info=el("div",null,"item-info");info.append(meter,el("p",item.detail));body.append(info);
-    if(isPlush){const row=actionRow();if(Inhabiting.state(state).held===id)row.append(btn("Put in pocket",packPlush));else if(owns(id)&&!state.plushies?.[id])row.append(btn("Hold plushie",()=>takePlush(id),"option-button primary"));else if(state.plushies?.[id])p("Walk up to this plushie in the room to pick it up.","small");row.append(btn("Plushies",()=>plushiesPage(returnTo||inventory)));}
+    if(isPlush){const row=actionRow();if(Inhabiting.state(state).held===id)row.append(btn("Put in pocket",packPlush));else if(owns(id)&&!state.plushies?.[id])row.append(btn("Hold plushie",()=>takePlush(id),"option-button primary"));else if(state.plushies?.[id]){row.append(btn("Rotate ↻",()=>{if(Inhabiting.rotate(state,id,Math.PI/4)){explorer.refreshPlushies();save();S.chime?.();inspect(id,false,returnTo);}},"option-button"));p("Rotate turns it 45° in place. Walk up to it in the room to pick it up.","small");}row.append(btn("Plushies",()=>plushiesPage(returnTo||inventory)));}
     if(id==="charm"&&owns(id)&&!forSale){const row=actionRow();row.append(btn(Inhabiting.state(state).charmEquipped?"Remove from hip":"Wear on hip",()=>equipMote(!Inhabiting.state(state).charmEquipped)));}
 
     if(forSale){
@@ -1895,6 +1961,10 @@
     if(panel.open){
       if(section==="frequency404"&&k==="escape"){e.preventDefault();goBack();return;}
       if(section==="inspect"&&inspection){
+        if(inspection.menu){
+          if(["a","d","arrowleft","arrowright"].includes(k)){if(!e.repeat){e.preventDefault();inspection.menu.move(k==="a"||k==="arrowleft"?-1:1);}return;}
+          if(k==="e"&&!e.repeat){e.preventDefault();inspection.menu.choose();return;}
+        }
         if(["e"," "].includes(k)&&!e.repeat&&inspection.continueConversation){e.preventDefault();inspection.continueConversation();return;}
         if(inspectDirections[k]){e.preventDefault();if(!e.repeat)beginInspectRotation(k);return;}
         const act={"+":()=>inspection.change(0,.1),"=":()=>inspection.change(0,.1),"-":()=>inspection.change(0,-.1),r:inspection.reset}[k];
@@ -1920,9 +1990,7 @@
       if(k==="t"&&!e.repeat&&(window.AngelUnified?.listener(state)||state).room==="freeride"){e.preventDefault();cycleFloorLook();return;}
       if(k==="j"&&!e.repeat&&(window.AngelUnified?.listener(state)||state).room==="freeride"){e.preventDefault();explorer.resetRide($("mob-route").value);save();return;}
       if(rideKeys.has(k)){if(k===" "&&e.target.closest?.("button"))return;e.preventDefault();explorer.key(k,true);return;}
-      if(k==="b"&&!e.repeat){e.preventDefault();rideToggle();return;}
     }
-    if(Mob&&k==="b"&&!e.repeat&&(state.room==="quay"||state.room==="freeride")){e.preventDefault();rideToggle();return;}
     if(k===" "&&state.room==="quay"&&state.z>115&&!e.target.closest?.("button")&&!e.repeat){e.preventDefault();explorer.key(k,true);return;}
     if(movement.has(k)){e.preventDefault();explorer.key(k,true);return;}
     if(e.repeat&&!["[","]"].includes(k))return;

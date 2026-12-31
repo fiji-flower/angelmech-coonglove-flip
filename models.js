@@ -149,7 +149,7 @@ window.TuesdayModels = (() => {
       for(const [key,node] of Object.entries(heldCache))node.visible=false;
       if(!heldId)return {held:null,created};
       if(!heldCache[heldId]){
-        const g=G.group(torso);g.dynamic=true;plushie(G,g,heldId);g.visible=false;g.s=[.84,.84,.84];g.r=[0,0,0];heldCache[heldId]=g;created=true;
+        const g=G.group(torso);g.dynamic=true;plushie(G,g,heldId);g.visible=false;const hs=1.1*plushScale(heldId);g.s=[hs,hs,hs];g.r=[0,0,0];heldCache[heldId]=g;created=true;
       }
       heldCache[heldId].visible=true;return {held:heldCache[heldId],created};
     }
@@ -203,7 +203,7 @@ window.TuesdayModels = (() => {
           const hold=flow?Math.max(0,Math.min(1,f.grip)):1;
           g.p=[.014*hold+.016*(1-hold)+rock*.014,-.055*(1-hold)+(.086-rock*.004)*hold,-.195*(1-hold)-.152*hold];
           g.r=[.11*(1-hold)+(.045+rock*.03)*hold,Math.PI+hold*(still?0:.03*Math.sin(age*2)),hold*(.025+rock*.045)];
-          const size=.82+.03*hold;g.s=[size,size,size];
+          const size=(1.04+.04*hold)*plushScale(heldId);g.s=[size,size,size];
         }
         const close=.86;
         faceEyes.forEach(e=>e.s[1]*=1-amount*close);brows.forEach(b=>{b.r[2]*=1-amount*.93;b.p[1]+=amount*.003;});smile.visible=amount>.38;mouth.visible=!smile.visible;
@@ -214,7 +214,7 @@ window.TuesdayModels = (() => {
       torso.r[0]+=amount*(-.03+rub*.009);torso.p[1]+=amount*(still?0:Math.abs(rub)*.004);
       head.r[0]+=amount*(-.20+rub*.018);head.r[1]+=amount*(.13+rub*.045);head.r[2]+=amount*(.12+rub*.14);
       arms.forEach((arm,i)=>{const sign=i?1:-1;arm.r[0]+=amount*(1.04-.42+rub*.035);arm.r[1]+=amount*sign*.12;arm.r[2]+=amount*(-sign*.52);});
-      const g=heldId&&heldCache[heldId];if(g){g.p=[.014+rub*.012,.208+Math.abs(rub)*.007,-.19-Math.abs(rub)*.006];g.r=[-.11+rub*.028,.07*(still?0:Math.sin(age*2.1)),.075*rub];g.s=[.82,.82,.82];}
+      const g=heldId&&heldCache[heldId];if(g){g.p=[.014+rub*.012,.208+Math.abs(rub)*.007,-.19-Math.abs(rub)*.006];g.r=[-.11+rub*.028,.07*(still?0:Math.sin(age*2.1)),.075*rub];const ns=1.0*plushScale(heldId);g.s=[ns,ns,ns];}
       const close=.55+.22*Math.max(0,rub);
       faceEyes.forEach(e=>e.s[1]*=1-amount*close);brows.forEach((b,i)=>{b.r[2]*=1-amount*.93;b.p[1]+=amount*.003;});smile.visible=amount>.38;mouth.visible=!smile.visible;
     },setHeldPlush,clearEvening(){
@@ -315,6 +315,10 @@ window.TuesdayModels = (() => {
   // Ghost Claw / Little Relics plushies: the exact triangle meshes from the claw
   // machine page (data/claw-plushies.js), normalised to a 0.5 m tall toy.
   const plushIndex={plushMallowbite:0,plushDizzi:1,plushTrashAngel:2,plushHaloFang:3,plushDuck:4};
+  // In-world plushie sizes (31 Dec 2026): each prize is a little larger and its
+  // own size, so the toys are easier to hug and take more room on the bed.
+  const plushSizes={plushMallowbite:1.08,plushDizzi:.98,plushTrashAngel:1.06,plushHaloFang:1.16,plushDuck:.90};
+  const plushScale=id=>plushSizes[id]||1;
   const plushMeshCache={};
   function plushie(G,p,id){
     const source=window.TuesdayClawPlushies?.[plushIndex[id]];if(!source)return;
@@ -418,5 +422,5 @@ window.TuesdayModels = (() => {
     }
     return p;
   }
-  return {fiji,object,wings};
+  return {fiji,object,wings,plushScale};
 })();

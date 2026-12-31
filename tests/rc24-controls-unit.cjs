@@ -3204,7 +3204,7 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
   assert(!/"k"|"l"/.test(rk), 'K and L are not ride inputs');
   assert.equal(Mob.KEYMAP.k, undefined); assert.equal(Mob.KEYMAP.l, undefined);
   assert(!/k==="k"[^}]*explorer\.key|k==="l"[^}]*explorer\.key/.test(iface), 'K and L never reach the ride or walk key maps');
-  assert(/const stepOff=\{ms:2000,keys:new Set\(\),mode:"",start:0,fired:false,frame:0\};/.test(iface) && /now-stepOff\.start>=stepOff\.ms/.test(iface) && /function stepOffMode\(\)/.test(iface) && /if\(fire==="both"\)mountToggle\(\);else carryToggle\(\);/.test(iface), 'K + L and K alone each wait for a 2000 ms hold before they fire');
+  assert(/const stepOff=\{ms:600,carryMs:2000,keys:new Set\(\),mode:"",start:0,fired:false,frame:0\};/.test(iface) && /now-stepOff\.start>=\(stepOff\.mode==="both"\?stepOff\.ms:stepOff\.carryMs\)/.test(iface) && /function stepOffMode\(\)/.test(iface) && /if\(fire==="both"\)mountToggle\(\);else carryToggle\(\);/.test(iface), 'K + L waits for a 600 ms hold and K alone waits for a 2000 ms hold before they fire');
   assert(/\(k==="k"\|\|k==="l"\)&&stepOffReady\(\)/.test(iface) && /k==="k"\|\|k==="l"\)stepOffKey\(k,false\)/.test(iface) && /window\.addEventListener\("blur",\(\)=>\{stopInspectRotation\(\);stepOffClear\(\);\}\)/.test(iface), 'the main key handlers route K and L to the hold and clear it on blur');
   // Carried board model: child of Fiji, upright at her right side, deck facing out.
   const root = G.group(), actor = TuesdayModels.fiji(G, root);
@@ -3245,11 +3245,11 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
   assert(/function parkRide\(\)\{if\(!ride\)return false;/.test(exSrc) && /state\.mobility\.parked=\{room:state\.room,x:bx,z:bz,yaw:byaw\};/.test(exSrc) && /const off=\[\[Math\.cos\(f\)\*\.68/.test(exSrc) && /liftParked\(\);eye=null/.test(exSrc) && /parkedB\?\.update\?\.\(clock,reduced\(\)\);/.test(exSrc) && /startQuayRide\(\)\{return mountBoard\(\);\},endQuayRide\(\)\{return stepOffBoard\(\);\},parkRide,mountBoard,stepOffBoard,pickUpWallBoard,pickUpParked,parkCarried,nearParked,syncBoard,rideStopReady,/.test(exSrc), 'stepping off parks the board in the world at her spot and mounting removes it from the world');
   assert(!/if\(Mob&&s\.room==="freeride"\)\{ride=Mob\.create/.test(exSrc) && /actor\.root\.p=\[s\.x,floorAt\(s\.x,s\.z\),s\.z\];actor\.root\.r\[1\]=s\.face;syncBoard\(\);/.test(exSrc) && /actor\.root\.p=\[state\.x,floorAt\(state\.x,state\.z\),state\.z\]/.test(exSrc) && /if\(state\.room==="freeride"&&!Mob\?\.freerideWalk\?\.\(state,x,z\)\)return true;/.test(exSrc) && /if\(r==="freeride"\)\{const fy=floorAt\(state\.x,state\.z\),dist=4\.6;/.test(exSrc), 'the Freeride Pier starts on foot, walks the terrain with its own camera and has no auto ride');
   // Interface: panel instructions, hold readout, ride guide, walking hint, manual, pier entry on foot.
-  assert(/id="mob-help">Hold <b>K \+ L<\/b> for 2 seconds at a full stop with polarity lock \(<b>W \+ S<\/b>\) to step off: Fiji walks normally and the board stays in the world at that spot\./.test(html) && /Hold <b>K<\/b> for 2 seconds to take the board off its wall mount or pick it up/.test(html), 'the collapsible ride panel explains the K and K + L holds and the parked board');
+  assert(/id="mob-help">Hold <b>K \+ L<\/b> for 0\.6 seconds at a full stop with polarity lock \(<b>W \+ S<\/b>\) to step off: Fiji walks normally and the board stays in the world at that spot\./.test(html) && /Hold <b>K<\/b> for 2 seconds to take the board off its wall mount or pick it up/.test(html) && !/In the Freeride Pier, <b>B<\/b>/.test(html), 'the collapsible ride panel explains the K and K + L holds and the parked board, with no B key');
   assert(/id="step-off" hidden role="status" aria-live="polite"/.test(html) && /n\.textContent=act\+" · hold "\+\(mode==="both"\?"K \+ L":"K"\)/.test(iface) && /--p/.test(iface), 'the step-off readout shows the hold progress, the key and the action');
   assert(/btn\("Take "\+spec\.name\+" off the mount"/.test(iface) && /state\.mobility\.carrying=true;save\(\);explorer\?\.syncBoard\?\.\(\)/.test(iface), 'taking the board off the wall mount in Coonglove & Glass defaults to the under-arm carry');
-  assert(/Hold K \+ L for 2 seconds: step off at a full stop with polarity lock \(W \+ S\) and park the board in the world/.test(iface) && /hold K \+ L for 2 seconds to mount · hold K for 2 seconds to carry or set down/.test(iface) && /board carried at her side/.test(iface) && /function carryToggle\(\)/.test(iface) && /function mountToggle\(\)/.test(iface), 'the ride guide, walking hint and hold actions cover carry, park and mount');
-  assert(/function launchPier\(id=state\.mobility\?\.board\)\{[\s\S]*?const yaw=spawn\[2\]\|\|0,spots=\[\[spawn\[0\]\+Math\.cos\(yaw\)\*\.85,spawn\[1\]-Math\.sin\(yaw\)\*\.85\],\[spawn\[0\]-Math\.cos\(yaw\)\*\.85,spawn\[1\]\+Math\.sin\(yaw\)\*\.85\],\[spawn\[0\]-Math\.sin\(yaw\)\*\.9,spawn\[1\]-Math\.cos\(yaw\)\*\.9\]\],spot=spots\.find\(\(\[x,z\]\)=>Mob\.freerideWalk\?\.\(state,x,z\)\)\|\|\[spawn\[0\],spawn\[1\]\];\s*state\.mobility\.parked=\{room:"freeride",x:spot\[0\],z:spot\[1\],yaw\};[\s\S]*?visit\("freeride",false,spawn\);/.test(iface) && /\(state\.room==="quay"\|\|state\.room==="freeride"\)\)\{e\.preventDefault\(\);rideToggle\(\);return;\}/.test(iface), 'the pier opens on foot with the parked board at the pad, and B in the pier returns to the atelier');
+  assert(/Hold K \+ L for 0\.6 seconds: step off at a full stop with polarity lock \(W \+ S\) and park the board in the world/.test(iface) && /hold K \+ L for 0\.6 seconds to mount · hold K for 2 seconds to carry or set down/.test(iface) && /board carried at her side/.test(iface) && /function carryToggle\(\)/.test(iface) && /function mountToggle\(\)/.test(iface), 'the ride guide, walking hint and hold actions cover carry, park and mount');
+  assert(/function launchPier\(id=state\.mobility\?\.board\)\{[\s\S]*?const yaw=spawn\[2\]\|\|0,spots=\[\[spawn\[0\]\+Math\.cos\(yaw\)\*\.85,spawn\[1\]-Math\.sin\(yaw\)\*\.85\],\[spawn\[0\]-Math\.cos\(yaw\)\*\.85,spawn\[1\]\+Math\.sin\(yaw\)\*\.85\],\[spawn\[0\]-Math\.sin\(yaw\)\*\.9,spawn\[1\]-Math\.cos\(yaw\)\*\.9\]\],spot=spots\.find\(\(\[x,z\]\)=>Mob\.freerideWalk\?\.\(state,x,z\)\)\|\|\[spawn\[0\],spawn\[1\]\];\s*state\.mobility\.parked=\{room:"freeride",x:spot\[0\],z:spot\[1\],yaw\};[\s\S]*?visit\("freeride",false,spawn\);/.test(iface) && !/k==="b"/.test(iface) && iface.includes('$("mob-exit").textContent=quay?"Dismount":"Return to atelier"'), 'the pier opens on foot with the parked board at the pad, the B key command is gone, and the HUD button keeps no key letter');
   assert(/Hoverboards · Take Moonmilk or Thornscript off the wall mount/.test(iface) && /Hold K for two seconds near a board on its mount or parked on the ground/.test(iface) && /Indoors she walks with the board under her arm; she does not ride there/.test(iface) && /K and L have no other binding/.test(iface), 'the instruction manual explains the K and K + L holds, the wall mount and indoor walking');
   assert(/#step-off\{position:absolute;/.test(mcss) && /#step-off\[hidden\]\{display:none!important\}/.test(mcss) && /\.mob-help\{/.test(mcss), 'the step-off readout and the panel help line are styled');
   assert(/K \+ L/.test(readme) && /K \+ L/.test(doc) && /under her arm/.test(readme) && /under her arm/.test(doc) && /makeParked/.test(readme) && /makeParked/.test(doc) && /stepOffKey/.test(doc) && /parked/.test(readme) && /parked/.test(doc), 'README and doc cover the parked board, the under-arm carry and the K / K + L holds');
@@ -3265,25 +3265,25 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
     return { run, raf: () => raf, mount: () => mountFired, carry: () => carryFired, tick(n) { for (let k = 0; k < n && raf; k++) { clock += 100; const f = raf; raf = null; f(); } }, key(k, down) { return run.stepOffKey(k, down); } };
   };
   const kl = makeHold('quay', true, false);
-  kl.key('k', true); kl.key('l', true); kl.tick(10);
-  assert(kl.mount() === 0 && kl.carry() === 0 && kl.raf(), 'K + L does not fire before 2 s');
-  kl.tick(15);
-  assert(kl.mount() === 1 && kl.carry() === 0 && !kl.raf(), 'K + L parks or mounts the board after 2 s');
+  kl.key('k', true); kl.key('l', true); kl.tick(5);
+  assert(kl.mount() === 0 && kl.carry() === 0 && kl.raf(), 'K + L does not fire before 0.6 s');
+  kl.tick(2);
+  assert(kl.mount() === 1 && kl.carry() === 0 && !kl.raf(), 'K + L parks or mounts the board after 0.6 s');
   kl.key('l', false); kl.key('k', false);
   const klCancel = makeHold('quay', true, false);
-  klCancel.key('k', true); klCancel.key('l', true); klCancel.tick(8); klCancel.key('k', false); klCancel.tick(25);
+  klCancel.key('k', true); klCancel.key('l', true); klCancel.tick(4); klCancel.key('k', false); klCancel.tick(25);
   assert(klCancel.carry() === 0 && klCancel.mount() === 0 && !klCancel.raf(), 'releasing K from K + L cancels the hold');
   const kOnly = makeHold('coonglove', false, false);
   kOnly.key('k', true); kOnly.tick(10);
   assert(kOnly.carry() === 0 && kOnly.raf(), 'K alone waits before it picks the board up');
-  kOnly.tick(15);
+  kOnly.tick(11);
   assert(kOnly.carry() === 1 && kOnly.mount() === 0, 'K alone takes the board off the wall mount or picks it up after 2 s');
   kOnly.key('k', false);
   const kThenL = makeHold('quay', false, false);
-  kThenL.key('k', true); kThenL.tick(10); kThenL.key('l', true); kThenL.tick(10);
+  kThenL.key('k', true); kThenL.tick(10); kThenL.key('l', true); kThenL.tick(5);
   assert(kThenL.mount() === 0 && kThenL.carry() === 0 && kThenL.raf(), 'adding L restarts the hold as K + L');
-  kThenL.tick(15);
-  assert(kThenL.mount() === 1 && kThenL.carry() === 0, 'K + L then mounts after a fresh 2 s');
+  kThenL.tick(2);
+  assert(kThenL.mount() === 1 && kThenL.carry() === 0, 'K + L then mounts after a fresh 0.6 s');
   kThenL.key('l', false); kThenL.tick(25);
   assert(kThenL.carry() === 1, 'releasing L while K stays held starts the K carry hold');
   const carryOut = makeHold('quay', false, true);
@@ -3300,7 +3300,7 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
   assert(indoor.carry() === 1, 'K picks the board up indoors');
   indoor.key('k', false); indoor.key('l', false); indoor.key('k', true); indoor.key('l', true); indoor.tick(25);
   assert(indoor.mount() === 1, 'K + L acts in indoor rooms through mountToggle');
-  console.log('PASS RC24 board in the world: K alone carries or sets down after 2 s, K + L parks or mounts after 2 s, the board keeps its .47 look and stays parked where she steps off, wall mount defaults to the under-arm carry, indoor rooms hold the board under her arm, full stop with polarity lock to step off, freeride walks hills but not bowls');
+  console.log('PASS RC24 board in the world: K alone carries or sets down after 2 s, K + L parks or mounts after 0.6 s, the board keeps its .47 look and stays parked where she steps off, wall mount defaults to the under-arm carry, indoor rooms hold the board under her arm, full stop with polarity lock to step off, freeride walks hills but not bowls');
 }
 
 // 2w-riding. Board saved while riding (27 Dec 2026, synced from the second
@@ -3409,9 +3409,9 @@ assert(readme.includes('VACANCY pylon 44-tall poles, the Signalwave sign with 1 
   assert(iface.includes('const homed=id==="coonglove"&&Mob?.homeBoard?.(state)===true;') && iface.includes('if(homed&&!loading)toast("Back at Coonglove & Glass · "+boardName()+" back on its wall mount");'), 'changeRoom puts the board back on its mount when Fiji returns to Coonglove & Glass');
   assert(iface.includes('Mob.silence();visit("coonglove",false,m.approach);return;') && !iface.includes('parked on the pier · back at Coonglove') && !iface.includes('comes with her'), 'the Freeride Pier return leaves the board to changeRoom, which puts it back on its wall mount with one toast');
   assert(iface.includes('const offMob=Mob.offMount?.(state,id)===true,row=actionRow();') && iface.includes('btn("Put board back",()=>{Mob.homeBoard?.(state);save();explorer?.syncBoard?.();closePanel();rideHUD(null);toast(spec.name+" · back on her wall mount");},"primary")') && iface.includes('if(offMob)row.append(') && iface.includes('else row.append(btn("Take "+spec.name+" off the mount"') && iface.includes('btn("Leave on mount",()=>closePanel())'), 'the workstation panel offers Put board back through homeBoard while its board is off the mount and keeps Leave on mount for a mounted board');
-  assert(iface.includes('function syncBackButton(){const b=$("back-coonglove");if(b)b.hidden=!(inGame&&state&&state.room==="freeride");}') && iface.includes('if($("back-coonglove"))$("back-coonglove").onclick=()=>{if(inGame&&state?.room==="freeride")rideToggle();};') && iface.includes('syncBackButton();'), 'the Coonglove button shows in the Freeride Pier and its click calls the same return as the B key');
-  assert(/id="back-coonglove" type="button" hidden title="Return to Coonglove &amp; Glass" aria-label="Return to Coonglove &amp; Glass"><kbd>B<\/kbd> Back to Coonglove<\/button>/.test(html) && /\.hud-rail\{[^}]*right:clamp\(12px,2\.5vw,48px\);[^}]*flex-direction:column;/.test(dcss) && /#back-coonglove\{[^}]*position:relative;[^}]*background:var\(--crt-glass\);[^}]*border:1px solid var\(--crt-edge\);[^}]*border-left:3px solid var\(--crt-bar\)/.test(dcss) && /#back-coonglove kbd\{/.test(dcss) && /#back-coonglove:hover,#back-coonglove:focus-visible\{/.test(dcss), 'the Coonglove button sits under the field map and wears the same pink-orange CRT glass and key chip as the side buttons');
-  assert(html.includes('the <b>B</b> Back to Coonglove button under the field map does the same') && iface.includes('B or the B Back to Coonglove button under the field map returns to the atelier, and the board goes back on its wall mount'), 'the ride panel help and the manual explain the Coonglove button');
+  assert(iface.includes('function syncWalkHint(){const b=$("walk-hint");if(b)b.hidden=!(inGame&&state&&explorer?.isRiding?.()&&(window.AngelUnified?.listener(state)||state).room==="freeride");}') && !iface.includes('syncBackButton') && !iface.includes('back-coonglove'), 'the TO WALK hint shows only while riding at the Freeride Pier and the old Coonglove return button is gone');
+  assert(/id="walk-hint" hidden role="status" aria-live="polite">TO WALK hold <kbd>K<\/kbd>\+<kbd>L<\/kbd> while stopped \(holding <kbd>W<\/kbd>\+<kbd>S<\/kbd>\)<\/div>/.test(html) && /\.hud-rail\{[^}]*right:clamp\(12px,2\.5vw,48px\);[^}]*flex-direction:column;/.test(dcss) && /#walk-hint\{[^}]*background:var\(--crt-glass\);[^}]*border:1px solid var\(--crt-edge\);[^}]*border-left:3px solid var\(--crt-bar\)/.test(dcss) && /#walk-hint kbd\{/.test(dcss) && !/#back-coonglove/.test(dcss), 'the TO WALK hint sits under the field map in the old Coonglove button corner and wears the same pink-orange CRT glass');
+  assert(html.includes('the hint under the field map shows the <b>TO WALK</b> hold') && iface.includes('the corner hint under the field map shows the TO WALK hold'), 'the ride panel help and the manual explain the TO WALK hint');
   assert(iface.includes('const newRide=!!info&&!mobInfo;mobInfo=info||null;if(!info)mobPanel=null;else if(newRide)mobPanel="hud";'), 'rideHUD opens the three-line ride panel at the start of each ride');
   console.log('PASS RC24 board home, Put board back, Coonglove button and open ride panel: Put board back replaces Leave on mount while the board is off the mount, the board goes back on its wall mount on return or on an atelier load, the Coonglove button returns from the Freeride Pier like B, and the three-line ride panel starts open each ride');
 }

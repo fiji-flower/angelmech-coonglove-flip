@@ -9,7 +9,7 @@ fs.mkdirSync(path.join(out, "assets", "echo-ddt"), { recursive: true });
 for (const name of fs.readdirSync(root)) {
   if (name.endsWith(".js") && !skipRoot.has(name)) fs.copyFileSync(path.join(root, name), path.join(out, name));
 }
-for (const name of ["index.html", "disc.css", "stereo.css"]) fs.copyFileSync(path.join(root, name), path.join(out, name));
+for (const name of ["index.html", "disc.css", "stereo.css", "START-HERE.html", "Chalk-CG-FEL01C.html", "CG-EXP01A-START.html", "AM-GEO01-Horizon-Laboratory.html"]) fs.copyFileSync(path.join(root, name), path.join(out, name));
 for (const dir of ["data", "mobility", "heaven-with-a-coin-slot", "lido"]) {
   fs.cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
 }

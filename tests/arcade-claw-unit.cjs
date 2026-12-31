@@ -57,6 +57,8 @@ assert(clawPage.includes('if(prizeQueue.length>queuedBefore){let more=bodies.som
 assert(clawPage.includes("while(acc>=DT&&n<30&&(!prizeQueue.length||prizeSettle>0)){step(DT);if(prizeQueue.length)prizeSettle=Math.max(0,prizeSettle-DT);"), 'claw page keeps stepping while another prize falls');
 assert(clawPage.includes("if(prizeQueue.length&&!prizeActive&&!document.hidden&&prizeSettle<=0){acc=0;openPrizeReveal(now)}"), 'claw page opens the reveal after the settle window');
 assert(clawPage.includes('function clearPrizeReveal(){prizeQueue.length=0;prizeSettle=0;'), 'claw page clears the settle window on reset');
+assert(clawPage.includes('id="arcadeHelp"') && clawPage.includes('id="arcadeMute"'), 'in-game claw panel has tiny help and mute buttons');
+assert(clawPage.includes('Press R to restock the pile') && clawPage.includes('Modules with M') && clawPage.includes('Achievements with H') && clawPage.includes('Field Journal with J'), 'How to play lists the R, M, H and J shortcuts');
 const quietConst = /const CLAW_RETURN_QUIET=(\d+);/.exec(ui);
 assert(quietConst && quietConst[1] === '1500', 'park claw return quiet window is 1.5 s');
 assert(fnSource(ui, 'checkClaw').includes('const quiet=now-clawWinAt;'), 'claw return measures the quiet time');
@@ -93,14 +95,17 @@ assert(ui.includes('arcadeTestStart()||skateTestStart()'), 'New Game uses both l
 
 // 5. Drive the real overlay functions from interface.js with a small stub page.
 {
-  const names = ['playClaw', 'clawDoc', 'clawProgress', 'checkClaw', 'closeClaw'];
+  const names = ['playClaw', 'clawDoc', 'clawProgress', 'checkClaw', 'closeClaw', 'awardPlush'];
   const code = `
 const CLAW_URL="https://fiji-flower.github.io/heaven-with-a-coin-slot/";
 const CLAW_FRONT={x:2.81,z:2.09,face:-1.0108};
 const CLAW_RETURN_QUIET=${quietConst[1]};
-let clawOpen=false,clawWatch=0,clawPrizes=0,clawWinSeen=false,clawRevealSeen=false,clawWinAt=0,clawSoundWasOn=false,clawBridgeState=null;
+let clawOpen=false,clawWatch=0,clawPrizes=0,clawWinSeen=false,clawRevealSeen=false,clawWinAt=0,clawSoundWasOn=false,clawBridgeState=null,clawAwardSeq=0,clawRevealOpen=false;
 let clawDismissed=false,soundOn=true,inGame=true,noteTimer=0;
-const state={room:"shop",x:0,z:0,yaw:0,face:0};
+const state={room:"shop",x:0,z:0,yaw:0,face:0,items:[]};
+const PLUSH_NAMES={mallowbite:"plushMallowbite",duck:"plushDuck"};
+const D={plushies:{plushMallowbite:{name:"Mallowbite"},plushDuck:{name:"Duck"}}};
+const Reliquary={recordAcquired(){}};
 const panel={open:false},transition=null;
 const events=[];
 const clearEvents=()=>{events.length=0;};
@@ -168,22 +173,24 @@ assert(events.includes("sound.true"),"arcade score restored");
 assert(events.includes("save"),"memory card saved");
 assert.equal(nodes["claw-game"].src,"about:blank","claw frame unloaded");
 
-// D. A later win stays in the claw game; the player keeps the reveal and chooses when to leave.
+// D. Every later win returns too, after the reveal closes and the quiet wait, even while Fiji holds a plushie.
+state.inhabiting={held:"plushMallowbite"};
 playClaw();
 assert.equal(clawOpen,true,"second play opens");
 const counter2={textContent:"ATTEMPTS 01 / PRIZES 00"},reveal2={hidden:true};
 nodes["claw-game"].contentDocument={getElementById:id=>id==="counter"?counter2:id==="prizeReveal"?reveal2:null};
 intervals[1]();
 counter2.textContent="ATTEMPTS 02 / PRIZES 01";reveal2.hidden=false;intervals[1]();
+assert.equal(nodes["claw-overlay"].hidden,false,"reveal open keeps a later win");
 reveal2.hidden=true;clearEvents();intervals[1]();
-assert.equal(nodes["claw-overlay"].hidden,false,"later win stays open");
-assert(!events.some(e=>e.startsWith("setRoom")),"no forced return on a later win");
-clock+=5000;clearEvents();intervals[1]();
-assert.equal(nodes["claw-overlay"].hidden,false,"later win still stays open after the quiet time");
-assert(!events.some(e=>e.startsWith("setRoom")),"no forced return on a later win after the quiet time");
-closeClaw(false);
-assert.equal(nodes["claw-overlay"].hidden,true,"manual return closes");
-assert.equal(nodes["claw-game"].src,"about:blank","frame cleared on manual return");
+assert.equal(nodes["claw-overlay"].hidden,false,"later win waits out the quiet time");
+assert(!events.some(e=>e.startsWith("setRoom")),"no early return on a later win");
+clock+=1600;intervals[1]();
+assert.equal(nodes["claw-overlay"].hidden,true,"later win returns after the quiet time");
+assert.equal(clawOpen,false,"later win closes the claw game");
+assert(events.includes("setRoom:"+CLAW_FRONT.x+","+CLAW_FRONT.z+","+CLAW_FRONT.face),"later win rebuilds the room at the claw machine");
+assert.equal(state.inhabiting.held,"plushMallowbite","held plushie stays in Fiji's arms");
+assert.equal(nodes["claw-game"].src,"about:blank","later win frame cleared");
 
 // E. If the reveal never shows, the first win still returns after the 6 s fallback.
 state.clawReturned=false;playClaw();
@@ -234,11 +241,49 @@ assert.equal(nodes["claw-overlay"].hidden,true,"double win returns after all rev
 assert.equal(state.clawReturned,true,"double win flag saved");
 assert(events.includes("setRoom:"+CLAW_FRONT.x+","+CLAW_FRONT.z+","+CLAW_FRONT.face),"double win rebuilds the room at the claw machine");
 assert(events.includes("toast:Prize recovered \u00b7 Sticky Ghosts Arcade"),"double win return toast");
-console.log("PASS arcade claw: in-place overlay, muted arcade score, prize reveal kept, quiet wait, first win returns to the claw machine, double win shows both reveals, later wins stay, fallback return, local-file bridge");
+
+// H. Several checks while one reveal stays open store exactly one copy.
+state.clawReturned=false;state.items.length=0;playClaw();
+const tickH=intervals[intervals.length-1];
+const cH={textContent:"ATTEMPTS 01 / PRIZES 00"},rH={hidden:true,dataset:{}},nH={textContent:""};
+nodes["claw-game"].contentDocument={getElementById:id=>id==="counter"?cH:id==="prizeReveal"?rH:id==="prizeName"?nH:null};
+tickH();cH.textContent="ATTEMPTS 02 / PRIZES 01";rH.hidden=false;rH.dataset.revealSeq="1";nH.textContent="Mallowbite";
+for(let i=0;i<6;i++)tickH();
+assert.deepEqual(state.items,["plushMallowbite"],"one open reveal stores one copy across repeated ticks, got "+JSON.stringify(state.items));
+rH.hidden=true;clearEvents();tickH();clock+=1600;tickH();
+assert.equal(nodes["claw-overlay"].hidden,true,"single prize returns after the quiet wait");
+
+// I. A two-in-one win that shows the same plushie in two reveals stores exactly two copies.
+state.clawReturned=false;state.items.length=0;playClaw();
+const tickI=intervals[intervals.length-1];
+const cI={textContent:"ATTEMPTS 01 / PRIZES 00"},rI={hidden:true,dataset:{}},nI={textContent:""};
+nodes["claw-game"].contentDocument={getElementById:id=>id==="counter"?cI:id==="prizeReveal"?rI:id==="prizeName"?nI:null};
+tickI();cI.textContent="ATTEMPTS 02 / PRIZES 02";rI.hidden=false;rI.dataset.revealSeq="1";nI.textContent="Mallowbite";
+for(let i=0;i<5;i++)tickI();
+assert.deepEqual(state.items,["plushMallowbite"],"first reveal of the double win stores one copy");
+// The second queued reveal opens back to back with no hidden gap and the same plushie name.
+rI.dataset.revealSeq="2";nI.textContent="Mallowbite";
+for(let i=0;i<5;i++)tickI();
+assert.deepEqual(state.items,["plushMallowbite","plushMallowbite"],"double win with the same plushie stores exactly two copies, got "+JSON.stringify(state.items));
+rI.hidden=true;clearEvents();tickI();
+assert.equal(nodes["claw-overlay"].hidden,false,"double win waits out the quiet time after both reveals");
+clock+=1600;tickI();
+assert.equal(nodes["claw-overlay"].hidden,true,"double win with duplicate plushies returns to the arcade");
+
+console.log("PASS arcade claw: in-place overlay, muted arcade score, prize reveal kept, quiet wait, every win returns to the claw machine, double win shows both reveals, held plushie kept, fallback return, local-file bridge");
 `;
   const sandbox = { assert, console, clock: 1000 };
   sandbox.performance = { now: () => sandbox.clock };
   vm.runInNewContext(code, sandbox);
+}
+
+// 6. Winning the same plushie twice stores both copies in Fiji's pocket.
+{
+  const sandbox={assert,console,state:{items:[]},D:{plushies:{plushMallowbite:{name:"Mallowbite"},plushDuck:{name:"Duck"}}},PLUSH_NAMES:{mallowbite:"plushMallowbite",duck:"plushDuck"},toasts:[],toast(t){sandbox.toasts.push(t);},save(){},S:{chime(){}},Reliquary:{recordAcquired(){}}};
+  vm.runInNewContext(fnSource(ui,'awardPlush')+'\nassert.equal(awardPlush("Mallowbite"),true);assert.equal(awardPlush("Duck"),true);assert.equal(awardPlush("Mallowbite"),true);',sandbox);
+  assert.deepEqual(sandbox.state.items,["plushMallowbite","plushDuck","plushMallowbite"],"a plushie won twice is stored twice");
+  assert.equal(sandbox.toasts.length,3,"each win shows a toast");
+  assert(sandbox.toasts[2].includes("2 in Fiji’s pocket"),"second copy reports two in the pocket: "+sandbox.toasts[2]);
 }
 
 console.log('PASS arcade storm sync: Tide Tuner win and service key start the roof rain and loud roof drops in the arcade');

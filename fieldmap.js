@@ -101,7 +101,6 @@ window.TuesdayChart = (() => {
       }
     }
     if(window.TuesdayMobility&&state.room==="coonglove"&&!upper){for(const m of TuesdayMobility.mounts){ctx.fillStyle=TuesdayMobility.profiles[m.id].color;ctx.beginPath();ctx.arc(x(m.x),z(m.z),small?3:5,0,Math.PI*2);ctx.fill();}}
-    if(window.TuesdayMobility&&state.room==="quay"&&TuesdayMobility.available(state,TuesdayMobility.dock.id)){const d=TuesdayMobility.dock;ctx.fillStyle="#8ff5d2";ctx.beginPath();ctx.arc(x(d.x),z(d.z),small?3:5,0,Math.PI*2);ctx.fill();}
     if(state.room==="coonglove"){
       const A=TuesdayCoast.A,[a,b,c,d]=A.steps;ctx.fillStyle="rgba(245,211,151,.35)";ctx.strokeStyle="#ffdb9e";ctx.fillRect(x(a),z(c),x(b)-x(a),z(d)-z(c));ctx.strokeRect(x(a),z(c),x(b)-x(a),z(d)-z(c));
       for(let v=c+.3;v<d;v+=.5){ctx.beginPath();ctx.moveTo(x(a),z(v));ctx.lineTo(x(b),z(v));ctx.stroke();}

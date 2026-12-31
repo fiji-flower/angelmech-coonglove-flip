@@ -210,7 +210,8 @@ window.TuesdayPlaces = (() => {
       {node:bigMoon,x:-8.7,y:12,z:-40,r:3.8,baseS:1,weight:1,spin:1,hueRate:1,hue0:0,scale:1},
       {node:smallMoon,x:-15.5,y:8.4,z:-35,r:1.2,baseS:1,weight:.72,spin:-1.45,hueRate:-1.35,hue0:.33,scale:1}
     ];
-    if(window.AngelGeography)AngelGeography.install(G,p,isle,{roof});
+    const dryHole=!roof&&window.AngelUnified?.pierHole?window.AngelUnified.pierHole():null;
+    if(window.AngelGeography)AngelGeography.install(G,p,isle,{roof,hole:dryHole});
     else for(let layer=0;layer<2;layer++){
       const z=-66+layer*9,ridge=[];
       for(let i=-12;i<70;i++){

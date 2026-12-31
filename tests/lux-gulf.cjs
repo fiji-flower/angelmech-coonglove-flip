@@ -7,6 +7,7 @@ assert.equal(A.daySeconds,7200);assert.deepEqual(L.defaults,{radiance:1.45,moonb
 const sample=h=>{const cs=A.sample(h);cs.bodies=A.bodiesAt(h);return L.sample(cs);};
 assert.deepEqual(sample(18.5),[0,0,0,0]);assert.deepEqual(sample(12),[0,0,0,0]);assert(sample(144)[0]>0&&sample(144)[2]===1.7);
 const st=TuesdayMemory.fresh();
+let fakeNow=1000;performance.now=()=>fakeNow;C.openQuayGate();fakeNow=2000;
 const way=U.path;for(let i=1;i<way.length;i++){const a=way[i-1],b=way[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.15);
  for(let j=0;j<=n;j++){const t=j/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;assert(TuesdayExpansion.walkable(x,z,st),'public route blocked at '+[x,z]);}}
 assert(!C.dry(75,66));assert(!C.dry(68,29.71));assert(C.dry(63.5,35.9));assert(!C.inExpanded(66.2,45.2));assert.deepEqual(TuesdayDisc.rooms.quay.bounds,U.bounds);

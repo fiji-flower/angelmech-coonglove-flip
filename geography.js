@@ -10,7 +10,7 @@ window.AngelGeography=(()=>{
 
  let seed=97;const noise=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
  function position(roof=false){const p=castlePosition(parameters),o=roof?[-9.215,-2.35,4.57]:[0,0,0];return p.map((v,j)=>v+o[j]);}
- function install(g,root,castle,{roof=false}={}){
+ function install(g,root,castle,{roof=false,hole=null}={}){
   const p=parameters,offset=roof?[-9.215,-2.35,4.57]:[0,0,0];
   const pos=position(roof);
   castle.p=pos;castle.s=[p.castleScale,p.castleScale,p.castleScale];castle.r=[0,p.castleRotation*rad,0];
@@ -40,7 +40,16 @@ window.AngelGeography=(()=>{
   }
   const water=g.group(root);water.dynamic=true;water.coastGround=-.2;
   const y=sea+offset[1]-.085;
-  g.tri(water,[[-3700,y,-3700],[-3700,y,3700],[3700,y,3700],[-3700,y,-3700],[3700,y,3700],[3700,y,-3700]],"#343269",{texture:"water",repeat:[1,1],glow:.12});
+  // Dry bowl option (30 Dec 2026): the Freeride Pier bowls go deeper than this sea
+  // plane, so the unified coast passes their ground footprint as a hole. The plane
+  // is still the same two triangles when no hole is given.
+  let plane=[[-3700,y,-3700],[-3700,y,3700],[3700,y,3700],[-3700,y,-3700],[3700,y,3700],[3700,y,-3700]];
+  if(Array.isArray(hole)&&hole.length===4&&hole.every(Number.isFinite)&&hole[0]<hole[1]&&hole[2]<hole[3]){
+   const X0=-3700,X1=3700,Z0=-3700,Z1=3700,a=Math.max(X0,hole[0]),b=Math.min(X1,hole[1]),c=Math.max(Z0,hole[2]),d=Math.min(Z1,hole[3]);
+   const rect=(x0,x1,z0,z1)=>x0>=x1||z0>=z1?[]:[[x0,y,z0],[x0,y,z1],[x1,y,z1],[x0,y,z0],[x1,y,z1],[x1,y,z0]];
+   plane=[...rect(X0,a,Z0,Z1),...rect(b,X1,Z0,Z1),...rect(a,b,Z0,c),...rect(a,b,d,Z1)];
+  }
+  g.tri(water,plane,"#343269",{texture:"water",repeat:[1,1],glow:.12});
   for(let k=0;k<4;k++){
    const n=layers[k],dist=p.mountainDistance,sep=p.mountainSeparation;
    n.p=[anchor[0]+(k%2?20:-18)*dist*.35+offset[0],sea+p.mountainElevation+offset[1],anchor[1]-69*dist-k*26*dist*sep+offset[2]];

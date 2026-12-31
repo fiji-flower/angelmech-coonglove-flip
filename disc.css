@@ -264,14 +264,16 @@ textarea{width:100%;min-height:78px;resize:vertical}label.block{display:block;ma
 #speech[data-speaker=jelly]{border-color:#95ffeb;background:linear-gradient(115deg,#282240fa,#163642fa,#392c46fa)}
 #speech[data-speaker=jelly] #speaker{color:#b7ffef;text-shadow:0 0 12px #62cdd8}
 @media(max-height:650px){.cg-dance{width:min(92%,400px);padding:4px 12px;line-height:1.25;font-size:11px}.cg-dance .cg-tap{width:40px;height:40px;margin:1px auto;font-size:20px}.cg-rail{height:22px}.cg-dance button:not(.cg-tap){position:absolute;bottom:29px;right:8px}}
-/* RC24 arcade cabinet: the Ghost Claw game plays in place over the arcade. */
-#claw-overlay{position:absolute;inset:0;z-index:90;display:flex;flex-direction:column;background:#0d0a17}
+/* RC24 arcade cabinet: the Ghost Claw game plays in a framed panel over the arcade. */
+#claw-overlay{position:absolute;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:14px;background:radial-gradient(ellipse at 50% 12%,#35204fd9 0%,#0d0a17eb 58%,#06040cf5 100%)}
 #claw-overlay[hidden]{display:none}
-.claw-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#181525;border-bottom:1px solid #5d4b73;color:#f8eefa;font:700 11px/1.3 ui-monospace,monospace;letter-spacing:.08em}
+.claw-panel{display:flex;flex-direction:column;width:100%;height:100%;max-width:1480px;min-height:0;border:1px solid #9a86bb;border-radius:18px;overflow:hidden;background:#0d0a17;box-shadow:0 0 0 2px #ffffff14,0 0 32px #c79bff40,0 24px 70px #000d}
+.claw-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;background:linear-gradient(100deg,#241a38,#35234d 52%,#1b2c3a);border-bottom:1px solid #75628f;color:#f8eefa;font:700 11px/1.3 ui-monospace,monospace;letter-spacing:.08em}
 .claw-bar b{color:#8bf5bd}
 #claw-return{font:800 11px/1.2 ui-monospace,monospace;letter-spacing:.06em;color:#221b33;background:linear-gradient(110deg,#c8fae2,#e6c7ff);border:1px solid transparent;border-radius:9px;padding:8px 12px;cursor:pointer}
 #claw-return kbd{margin-left:6px;font:inherit;color:#4d3f66}
 #claw-game{flex:1 1 auto;min-height:0;width:100%;border:0;background:#100e1a;display:block}
+@media(max-width:700px){#claw-overlay{padding:6px}.claw-panel{border-radius:12px}.claw-bar{padding:7px 9px;font-size:10px}#claw-return{padding:7px 9px}}
 /* RC24 — Pink / orange / yellow CRT skin for the HUD cards, side menus,
    collapsible labels, title labels, panels and the field map. It shares the
    gradient and scanline glass of the collapsible ride panels in mobility.css
@@ -326,13 +328,10 @@ textarea{width:100%;min-height:78px;resize:vertical}label.block{display:block;ma
 /* Coonglove return button (28 Dec 2026): under the field map, the same pink / orange
    CRT glass and key chip as the Inventory and Journal buttons. It shows in the Freeride
    Pier and returns to the atelier like the B key. */
-#back-coonglove{position:relative;isolation:isolate;overflow:hidden;min-height:28px;padding:4px 8px;color:var(--crt-ink);background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);box-shadow:var(--crt-glow);font:700 9.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;text-shadow:0 1px 0 #ffe9dc99;cursor:pointer;transition:filter .18s,box-shadow .18s,transform .12s}
-#back-coonglove kbd{background:var(--crt-bar);color:var(--crt-edge);border:1px solid #ffe8da59;border-radius:2px;margin-right:4px;text-shadow:none}
-#back-coonglove[hidden]{display:none}
-#back-coonglove:hover,#back-coonglove:focus-visible{color:var(--crt-ink);background:var(--crt-glass);filter:brightness(1.06) saturate(1.06);box-shadow:inset 0 0 0 2px #ffffff99,inset 0 0 18px #a52d6366,0 0 22px #ff86b0aa,0 4px 14px #35102e66}
-#back-coonglove:focus-visible{outline:2px solid var(--crt-edge);outline-offset:2px}
-#back-coonglove:active{transform:translateY(1px);filter:brightness(.96)}
-@media (pointer:coarse),(max-width:620px){#back-coonglove{min-height:26px;padding:3px 7px;font-size:8.5px}}
+#walk-hint{position:relative;isolation:isolate;overflow:hidden;min-height:28px;max-width:230px;padding:4px 8px;color:var(--crt-ink);background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);box-shadow:var(--crt-glow);font:700 9.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;text-shadow:0 1px 0 #ffe9dc99;text-align:right}
+#walk-hint kbd{background:var(--crt-bar);color:var(--crt-edge);border:1px solid #ffe8da59;border-radius:2px;margin:0 1px;text-shadow:none}
+#walk-hint[hidden]{display:none}
+@media (pointer:coarse),(max-width:620px){#walk-hint{min-height:26px;padding:3px 7px;font-size:8.5px}}
 
 /* Touch walking pad buttons share the CRT glass on coarse pointers. */
 .touchpad button{min-height:38px;color:var(--crt-ink);background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);box-shadow:var(--crt-glow);font:700 12px var(--mono);text-shadow:0 1px 0 #ffe9dc99}
@@ -355,6 +354,7 @@ textarea{width:100%;min-height:78px;resize:vertical}label.block{display:block;ma
 /* Floor-screen and room notice pop-up. */
 #toast:not(.friendship-toast){color:#ffe9d8;background:repeating-linear-gradient(0deg,#ff7ab51a 0 1px,transparent 1px 3px),linear-gradient(140deg,#3a1233f2,#210c2af5);border:1px solid #ffd29a;border-left:3px solid #ffbe76;box-shadow:inset 0 0 0 2px #ff7ab522,0 0 20px #ff86b04d,0 6px 22px #1c0a1eb3;padding:10px 16px 10px 34px;letter-spacing:.05em;font:600 12px/1.45 var(--mono);text-shadow:0 1px 0 #1c0a1e}
 #toast:not(.friendship-toast)::before{content:"▸";position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#ffd29a;text-shadow:0 0 8px #ffbe76}
+#toast .toast-sub{display:block;margin-top:5px;font-weight:600;font-size:11px;line-height:1.35;color:#ffe1b8;letter-spacing:.03em}
 /* Floor screen notice (T at the park): the blue CRT glass of the ride cue panels. */
 #toast.crt-blue:not(.friendship-toast){color:#0c1233;background:repeating-linear-gradient(0deg,#0c1a4a2e 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,#ffffff40 0 1px,transparent 1px 3px),radial-gradient(ellipse at 18% 0%,#d6f4ffe0,transparent 58%),linear-gradient(140deg,#79dcffe0 0%,#86b8ffd6 42%,#9a9bffd2 74%,#c2a6ffd8 100%);border:1px solid #d8f4ff;border-left:3px solid #1b2a78;box-shadow:inset 0 0 0 2px #ffffff59,inset 0 0 24px #2a3fb066,0 0 18px #4fb8ff66,0 4px 16px #07122e80;text-shadow:0 1px 0 #ffffff80}
 #toast.crt-blue:not(.friendship-toast)::before{color:#1b2a78;text-shadow:0 0 8px #ffffffcc}
@@ -425,6 +425,7 @@ textarea{width:100%;min-height:78px;resize:vertical}label.block{display:block;ma
 #panel:not([data-view=frequency404]) .item-stage::after{border-color:#ffd29a3d}
 #panel:not([data-view=frequency404]) .stack>button,#panel:not([data-view=frequency404]) .actions button,#panel:not([data-view=frequency404]) .tabs button,#panel:not([data-view=frequency404]) .map-tabs button,#panel:not([data-view=frequency404]) .turntable-controls button,#panel:not([data-view=frequency404]) .option-button,#panel:not([data-view=frequency404]) .link-button,#panel:not([data-view=frequency404]) #skip{padding:8px 12px;background:linear-gradient(160deg,#3a173a,#24102b);border:1px solid #ffbe7673;border-left:3px solid #7a2a10;color:#ffe9da;font:700 13px/1.25 var(--mono);letter-spacing:.03em;text-align:left;text-shadow:0 1px 0 #160818;box-shadow:inset 0 0 0 1px #ffe8da14;transition:filter .16s,box-shadow .16s,transform .12s}
 #panel:not([data-view=frequency404]) .actions button:hover:not(:disabled),#panel:not([data-view=frequency404]) .tabs button:hover:not(:disabled),#panel:not([data-view=frequency404]) .map-tabs button:hover:not(:disabled),#panel:not([data-view=frequency404]) .turntable-controls button:hover:not(:disabled),#panel:not([data-view=frequency404]) .option-button:hover:not(:disabled),#panel:not([data-view=frequency404]) .link-button:hover:not(:disabled),#panel:not([data-view=frequency404]) #skip:hover:not(:disabled),#panel:not([data-view=frequency404]) .stack>button:hover:not(:disabled),#panel:not([data-view=frequency404]) .actions .primary,#panel:not([data-view=frequency404]) .tabs [aria-pressed=true],#panel:not([data-view=frequency404]) .map-tabs [aria-pressed=true],#panel:not([data-view=frequency404]) .option-button[aria-pressed=true],#panel:not([data-view=frequency404]) .stack>button[aria-pressed=true]{background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);color:#2d0927;text-shadow:0 1px 0 #ffe9dc99;box-shadow:inset 0 0 0 1px #ffffff59,0 0 14px #ff86b04d;filter:none}
+#panel:not([data-view=frequency404]) .actions button[aria-pressed=true]:not(:disabled){background:var(--crt-glass);border:1px solid var(--crt-edge);border-left:3px solid var(--crt-bar);color:#2d0927;text-shadow:0 1px 0 #ffe9dc99;box-shadow:inset 0 0 0 1px #ffffff59,0 0 14px #ff86b04d;filter:none}
 #panel:not([data-view=frequency404]) .actions button:active:not(:disabled),#panel:not([data-view=frequency404]) .stack>button:active:not(:disabled){transform:translateY(1px);filter:brightness(.97)}
 #panel:not([data-view=frequency404]) button:focus-visible{outline:2px solid #ffd29a;outline-offset:2px}
 #panel:not([data-view=frequency404]) select,#panel:not([data-view=frequency404]) input,#panel:not([data-view=frequency404]) textarea{color:#ffe9da;background:#22102b;border:1px solid #ffbe7673;box-shadow:inset 0 0 0 1px #ffe8da14;font-family:var(--mono)}

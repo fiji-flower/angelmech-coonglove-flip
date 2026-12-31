@@ -61,8 +61,8 @@ window.TuesdayMobility=(()=>{
  // Two existing east-side work tables: local x=13.675 and z=4.20 / 7.85.
  // Facing the central aisle (-X), suspended above existing tools, within tabletop footprints.
  const mounts=[
-   {id:'moonmilk',anchor:'mobMoonmilk',x:73.29,y:2.45,z:17.91, approach:[69.28,17.91,-Math.PI/2]},
-   {id:'thornscript',anchor:'mobThornscript',x:73.29,y:2.45,z:21.56, approach:[69.28,21.56,-Math.PI/2]}
+   {id:'moonmilk',anchor:'mobMoonmilk',x:73.29,y:2.45,z:17.91, approach:[69.28,17.91,-Math.PI/2], side:[73.84,17.91]},
+   {id:'thornscript',anchor:'mobThornscript',x:73.29,y:2.45,z:21.56, approach:[69.28,21.56,-Math.PI/2], side:[73.84,21.56]}
  ];
  const dock={id:'mobPier',name:'Launch to the Freeride Pier',x:55.65,z:25.85,y:1.10,reach:1.65};
  const pad=(id,route)=>{const p=C.starts[route]||C.starts[profiles[id].route];return [p.x*PARK_SCALE,p.z*PARK_SCALE,(p.yaw||0)+Math.PI];};
@@ -155,8 +155,9 @@ function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobili
  function terrainLook(){return activeTerrainLook;}
  function available(s,id){if(id===dock.id)return !!s.mobility?.selected&&!!s.coonglove?.accessUnlocked;return true;}
  function register(){
-   for(const m of mounts)D.rooms.coonglove.objects.push({id:m.anchor,name:'Inspect '+profiles[m.id].name+' · '+profiles[m.id].owner+'’s workstation',x:70.15,z:m.z,y:m.y,reach:2.05});
-   D.rooms.quay.objects.push({...dock});
+   // Board menu at Coonglove & Glass: keep the prompt at the table end and add the
+   // same menu when Fiji walks right up to the board on its mount.
+   for(const m of mounts){const name='Inspect '+profiles[m.id].name+' · '+profiles[m.id].owner+'’s workstation';D.rooms.coonglove.objects.push({id:m.anchor,name,x:70.15,z:m.z,y:m.y,reach:2.05},{id:m.anchor,name,x:m.side[0],z:m.side[1],y:m.y,reach:2.05});}
    // Angel City build 1 (27 Dec 2026): the Freeride Pier room now reaches the
    // Nacre Heights bay (x ±111, z 304..431); the south and west park edges stay.
    // Nacre Promenade build 1 (28 Dec 2026): the room continues north up the v9
@@ -1364,10 +1365,18 @@ function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobili
      // Balustrades: posts every 6 units with pearl caps, a gold top tube and a lilac mid tube along both side edges (x ±111.25).
      // Nacre Promenade build 1 (28 Dec 2026): the north edge (z 431.25) is open now; the
      // slab meets the East Extension and the forecourt at grade, and the Grand Stair climbs north.
-     { const nr=AC.rails.north;
-       for(const side of [-1,1]){const rx=side*AC.rails.side;
-         for(let z=306;z<=430.5;z+=6.2){bx(rx,1.0,z,.32,2.0,.32,'#dff2f6',{texture:'tile',repeat:[1,1],glow:.2});bl(rx,2.12,z,.27,.27,.27,goldL,7,4,gl(.9));}
-         tb([rx,1.96,304.5],[rx,1.96,nr],.15,gold,gl(.8));tb([rx,1.08,304.5],[rx,1.08,nr],.085,lilacN,gl(.66));
+     // Promenade entrance (31 Dec 2026): the side rail at x +111.25 has an open gateway
+     // centred under the NACRE PROMENADE / FREERIDE PIER arch (plan X 62), so a rider
+     // leaves the promenade forecourt and enters the Freeride Pier bay without a fence.
+     { const nr=AC.rails.north,PR=window.TuesdayPromenade;
+       const gapC=PR&&PR.parkZ?PR.parkZ(62):323.05,gapH=8.1,g0=gapC-gapH,g1=gapC+gapH;
+       for(const side of [-1,1]){const rx=side*AC.rails.side,open=side>0;
+         for(let z=306;z<=430.5;z+=6.2){if(open&&z>g0&&z<g1)continue;bx(rx,1.0,z,.32,2.0,.32,'#dff2f6',{texture:'tile',repeat:[1,1],glow:.2});bl(rx,2.12,z,.27,.27,.27,goldL,7,4,gl(.9));}
+         if(open){
+           tb([rx,1.96,304.5],[rx,1.96,g0],.15,gold,gl(.8));tb([rx,1.08,304.5],[rx,1.08,g0],.085,lilacN,gl(.66));
+           tb([rx,1.96,g1],[rx,1.96,nr],.15,gold,gl(.8));tb([rx,1.08,g1],[rx,1.08,nr],.085,lilacN,gl(.66));
+           for(const gz of [g0,g1]){bx(rx,1.0,gz,.42,2.15,.42,'#f7d7ea',{texture:'tile',repeat:[1,1],glow:.22});bl(rx,2.2,gz,.34,.34,.34,goldL,8,5,gl(.92));}
+         }else{tb([rx,1.96,304.5],[rx,1.96,nr],.15,gold,gl(.8));tb([rx,1.08,304.5],[rx,1.08,nr],.085,lilacN,gl(.66));}
          bx(rx,1.0,nr,.42,2.15,.42,'#f7d7ea',{texture:'tile',repeat:[1,1],glow:.22});bl(rx,2.2,nr,.34,.34,.34,goldL,8,5,gl(.92));
        }
      }

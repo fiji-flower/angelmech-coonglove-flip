@@ -3,6 +3,7 @@ window.Inhabiting=(()=>{
   const boxItems=['token','pinkGlass','meridianCrystal'],boxSpot={index:6,lx:1.14,ly:.58,lz:0},owned=(s,id)=>(s.items||[]).includes(id);
   const plush=id=>!!window.TuesdayDisc?.plushies?.[id];
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+  const plushSize=id=>window.TuesdayModels?.plushScale?.(id)||1;
   const clean=(s,raw={})=>{
     raw=raw&&typeof raw==='object'?raw:{};
     return {held:plush(raw.held)&&owned(s,raw.held)&&!s.plushies?.[raw.held]?raw.held:'',charmEquipped:raw.charmEquipped===true&&owned(s,'charm'),box:boxItems.filter(id=>owned(s,id)&&Array.isArray(raw.box)&&raw.box.includes(id))};
@@ -20,14 +21,15 @@ window.Inhabiting=(()=>{
   }
   const slots={bed:[[-1.23,-.34],[-.42,-.34],[.39,-.34],[1.20,-.34],[-.89,.86],[-.02,.86]]};
   // Display slots on movable bedroom furniture: [local x, top y, local z, yaw offset, scale].
+  // Every slot scale is raised by 1.35 so the plushies sit larger in the bedroom.
   // Every piece is allowed except the built-in shelf with the pink glass flower and the window garden (plants).
   const furniture={
-    vanity:{index:1,slots:[[-.21,.76,-.44,0,.55],[.21,.76,-.44,0,.55]]},
+    vanity:{index:1,slots:[[-.27,.76,-.44,0,.55],[.27,.76,-.44,0,.55]]},
     cabinet:{index:2,slots:[[-.45,2.14,0,0,.66],[.45,2.14,0,0,.66]]},
     sofa:{index:3,slots:[[-.89,.615,-.30,0,.66],[0,.615,-.30,0,.66],[.89,.615,-.30,0,.66]]},
     table:{index:4,slots:[[-.46,.54,-.34,0,.58],[.46,.54,-.34,0,.58]]},
     crt:{index:5,slots:[[-.26,1.50,0,0,.58],[.26,1.50,0,0,.58]]},
-    shelf:{index:6,slots:[[-.06,.58,0,0,.58],[.28,.58,0,0,.58],[.62,.58,0,0,.58]]},
+    shelf:{index:6,slots:[[-.5,.58,0,0,.58],[0,.58,0,0,.58],[.5,.58,0,0,.58]]},
     nightstand:{index:8,slots:[[-.265,.54,-.255,0,.46],[.265,.54,-.255,0,.46]]}
   };
   const slotSpots=['bed',...Object.keys(furniture)];
@@ -55,16 +57,16 @@ window.Inhabiting=(()=>{
         for(const alt of slotSpots){if(alt===spot||used[alt]?.size>=slotCount(alt))continue;const i=freeSlot(alt);if(i!==undefined){spot=alt;slot=i;break;}}
       }
       if(slot===undefined)continue;
-      used[spot].add(slot);out[id]={spot,slot};
+      used[spot].add(slot);out[id]={spot,slot,yaw:Number.isFinite(v.yaw)?v.yaw:0};
     }
     return out;
   }
   function position(id,p,s,rows=window.TuesdayCoast?.domestic.current()){
     if(!p||!plush(id))return null;
     const f=window.TuesdayCoast?.A.floor??4.6,base={room:'coonglove',surface:'residence'};rows=rows||window.TuesdayCoast?.domestic.current();
-    if(p.spot==='bed'&&rows){const [x,z,r]=rows[0],a=r*Math.PI/180,[lx,lz]=slots.bed[p.slot]||slots.bed[0];return {...base,x:70+x+lx*Math.cos(a)+lz*Math.sin(a),z:15.71+z-lx*Math.sin(a)+lz*Math.cos(a),y:f+.012+(lz>.1?.826:.72),yaw:a,scale:.80};}
-    if(furniture[p.spot]&&rows){const piece=furniture[p.spot],row=rows[piece.index];if(!row)return null;const [x,z,r]=row,a=r*Math.PI/180,slot=piece.slots[p.slot]||piece.slots[0],[lx,ly,lz,yawOff,scale]=slot;return {...base,x:70+x+lx*Math.cos(a)+lz*Math.sin(a),z:15.71+z-lx*Math.sin(a)+lz*Math.cos(a),y:f+.012+ly+.004,yaw:a+(yawOff||0),scale:scale||.62};}
-    if(p.spot==='floor'||p.spot==='workshop')return {...base,surface:p.spot==='floor'?'residence':'ground',x:p.x,z:p.z,y:p.spot==='floor'?f:0,yaw:p.yaw||0,scale:.88};
+    if(p.spot==='bed'&&rows){const [x,z,r]=rows[0],a=r*Math.PI/180,[lx,lz]=slots.bed[p.slot]||slots.bed[0];return {...base,x:70+x+lx*Math.cos(a)+lz*Math.sin(a),z:15.71+z-lx*Math.sin(a)+lz*Math.cos(a),y:f+.012+(lz>.1?.826:.72),yaw:a+(p.yaw||0),scale:.80*1.30*plushSize(id)};}
+    if(furniture[p.spot]&&rows){const piece=furniture[p.spot],row=rows[piece.index];if(!row)return null;const [x,z,r]=row,a=r*Math.PI/180,slot=piece.slots[p.slot]||piece.slots[0],[lx,ly,lz,yawOff,scale]=slot;return {...base,x:70+x+lx*Math.cos(a)+lz*Math.sin(a),z:15.71+z-lx*Math.sin(a)+lz*Math.cos(a),y:f+.012+ly+.004,yaw:a+(yawOff||0)+(p.yaw||0),scale:(scale||.62)*1.35*plushSize(id)};}
+    if(p.spot==='floor'||p.spot==='workshop')return {...base,surface:p.spot==='floor'?'residence':'ground',x:p.x,z:p.z,y:p.spot==='floor'?f:0,yaw:p.yaw||0,scale:.88*1.34*plushSize(id)};
     return null;
   }
   function layoutIssue(rows,s){
@@ -85,7 +87,7 @@ window.Inhabiting=(()=>{
       const rows=window.TuesdayCoast?.domestic.current();
       for(const spot of slotSpots){
         const used=new Set(Object.values(s.plushies||{}).filter(p=>p.spot===spot).map(p=>p.slot));
-        const near=Array.from({length:slotCount(spot)},(_,i)=>i).filter(i=>!used.has(i)).map(slot=>({spot,slot})).map(p=>({p,at:position(id,p,s,rows)})).filter(v=>v.at&&Math.hypot(s.x-v.at.x,s.z-v.at.z)<=1.72);
+        const near=Array.from({length:slotCount(spot)},(_,i)=>i).filter(i=>!used.has(i)).map(slot=>({spot,slot,yaw:0})).map(p=>({p,at:position(id,p,s,rows)})).filter(v=>v.at&&Math.hypot(s.x-v.at.x,s.z-v.at.z)<=1.72);
         near.sort((a,b)=>Math.hypot(s.x-a.at.x,s.z-a.at.z)-Math.hypot(s.x-b.at.x,s.z-b.at.z));out.push(...near);
       }
     }
@@ -101,7 +103,10 @@ window.Inhabiting=(()=>{
     if(surface==='residence'){const at=boxAt();if(Math.hypot(s.x-at.x,s.z-at.z)<1.9)out.push({id:'treasureBox',name:'Open the keepsake box',x:at.x,y:at.y,z:at.z,cgSurface:surface});}
     for(const [id,p] of Object.entries(s.plushies||{})){
       if(!owned(s,id))continue;const at=position(id,p,s);
-      if(at?.surface===surface&&Math.hypot(s.x-at.x,s.z-at.z)<1.72)out.push({id:'treasurePick:'+id,name:'Pick up '+TuesdayDisc.plushies[id].name,...at,cgSurface:surface});
+      if(at?.surface===surface&&Math.hypot(s.x-at.x,s.z-at.z)<1.72){
+        out.push({id:'treasurePick:'+id,name:'Pick up '+TuesdayDisc.plushies[id].name,...at,cgSurface:surface});
+        out.push({id:'treasureRotate:'+id,name:'Rotate '+TuesdayDisc.plushies[id].name,...at,cgSurface:surface});
+      }
     }
     for(const [i,t] of targets(s).entries())out.push({id:'treasurePlace:'+t.p.spot+(t.p.slot===undefined?'':':'+t.p.slot),name:'Set '+TuesdayDisc.plushies[a.held].name+' '+(t.p.slot===undefined?'on the floor':'on '+spotNames[t.p.spot]+' · '+(t.p.slot+1)),...t.at,cgSurface:surface});
     return out.sort((a,b)=>Math.hypot(s.x-a.x,s.z-a.z)-Math.hypot(s.x-b.x,s.z-b.z));
@@ -115,6 +120,10 @@ window.Inhabiting=(()=>{
     state(s).held=id;return true;
   }
   function putAway(s){state(s).held='';}
+  function rotate(s,id,delta=Math.PI/4){
+    const p=s.plushies?.[id];if(!plush(id)||!owned(s,id)||!p)return false;
+    const TAU=Math.PI*2,y=(Number.isFinite(p.yaw)?p.yaw:0)+delta;p.yaw=((y%TAU)+TAU)%TAU;return true;
+  }
   function place(s,spot,slot){
     const a=state(s),id=a.held,target=targets(s).find(v=>v.p.spot===spot&&(slot===undefined||v.p.slot===slot));
     if(!id||!target||!owned(s,id))return false;
@@ -168,5 +177,5 @@ window.Inhabiting=(()=>{
     for(let remain=Math.min(.12,Math.max(0,dt));remain>1e-6;){const h=Math.min(.012,remain);remain-=h;vx+=(42*(targetX-x)-9*vx)*h;vz+=(42*(targetZ-z)-9*vz)*h;x=clamp(x+vx*h,-.8,1.35);z=clamp(z+vz*h,-.95,.95);}
     return {x,z,vx,vz};
   }
-  return {state,clean,location,boxItems,boxAt,readPlaces,position,layoutIssue,targets,nearby,hold,putAway,place,equip,store,makeBox,charmMotion,spots:slotSpots};
+  return {state,clean,location,boxItems,boxAt,readPlaces,position,layoutIssue,targets,nearby,hold,putAway,rotate,place,equip,store,makeBox,charmMotion,spots:slotSpots};
 })();
