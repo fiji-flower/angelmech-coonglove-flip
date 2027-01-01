@@ -2,9 +2,9 @@
 window.LanceDeck=(()=>{
  const tapes=[
  ["Window Seat","#a6e5d4","I left the window open on the second side. You can hear the whole cove from your pillow.",
-  ["The Coastal Symphony","bedroom/music",.78],["Black Sand Cove · Surf","bedroom/surf",1]],
+  ["The Coastal Symphony","bedroom/stereo/music",.78],["Black Sand Cove · Surf","bedroom/surf",1]],
  ["After Closing","#f6b4d1","Reverb played this twice while I was looking for my keys. The second time I knew they were in my pocket.",
-  ["Unfamiliar Nostalgia","bedroom/unfamiliar-nostalgia",.95],["The Aquarium After Dark","skatepark/the-aquarium-after-dark",.72]],
+  ["Unfamiliar Nostalgia","bedroom/stereo/unfamiliar-nostalgia",.95],["The Aquarium After Dark","skatepark/the-aquarium-after-dark",.72]],
  ["The Long Way Home","#bcb5fa","You said one more lap. I put the longest one on the back.",
   ["Thorn Theory · Intercept","skatepark/thorn-theory-sugarbyte-intercept",.42],["Illegal Frequencies","skatepark/illegal-frequencies-sugarbyte-arrangement",.4]]
  ];
@@ -87,7 +87,9 @@ window.LanceDeck=(()=>{
     root.querySelectorAll("[data-key]").forEach(b=>{const k=b.dataset.key;b.disabled=busy||(k==="insert"?loaded:k!=="flip"&&!loaded);if(k==="play")b.textContent=playing?"Ⅱ Pause":"▶ Play"})
   }
   function unmount(){clearInterval(tick);root?.remove();root=null}
-  function mix(g){level=clamp(g,1);volume();if(!level&&(!audio.paused||playing))pause()}
+  // Preserve the master/music/proximity product before the per-tape trim.
+  // Native media volume is capped at 1 only after applying the deck boost.
+  function mix(g){level=clamp(g*1.35,2.3);volume();if(!level&&(!audio.paused||playing))pause()}
   return {mount,unmount,act,mix,restore,pause,snapshot,get playing(){return playing},get loaded(){return loaded},get phase(){return phase},get id(){return id}};
  }
  return {create,tapes}

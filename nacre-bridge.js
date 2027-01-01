@@ -42,6 +42,15 @@ function tower(G,parent,t,h,small=false){const center=at(t),tang=tangent(t),u=[t
       const top=A(mid[0]-s*w,mid[1]+w,.45),bot=A(mid[0]+s*w,mid[1]-w,.45),ridge=A(mid[0],mid[1],.85);
       const col=[colors.pink,colors.mint,colors.violet][j%3];m.tr(gem,col,b,top,ridge);m.tr(gem,col,top,tip,ridge);m.tr(gem,col,tip,bot,ridge);m.tr(gem,col,bot,b,ridge);m.tube(chrome,M,b,tip,.13,6);m.tube(emit,col,top,tip,.052,5);
       G.ball(g,b[0],b[1],.53,.15,.15,.12,"#f1eef8",6,4,{texture:chrome});
+      if(j===6||j===3){
+        const at=tip.map((v,k)=>v+(k===1?.22:0)),phase=t*8+s*.22+(j===3?1.5:0);
+        const pulse=clock=>.28+.72*Math.pow(.5+.5*Math.cos(clock*tau/4.8-phase),3);
+        const beacon=G.group(g,...at);beacon.dynamic=true;const r=j===6?.54:.30;
+        G.ball(beacon,0,0,0,r,r*1.16,r,"#ffffff",10,6,{texture:"aviationPearl",glow:1});
+        beacon.lightTint=clock=>[1,.36,.76].map(v=>v*(.50+.50*pulse(clock)));
+        G.cylinder(g,at[0],at[1]-.31,at[2],r*.57,r*.74,.19,10,"#cbb8d6",{texture:chrome});
+        G.light?.(g,...at,[1,.34,.75],8.5,.8,{sample:clock=>({power:pulse(clock)*1.10})});
+      }
    }
  }
  // Suspended double toroidal halo, flat and wide enough to read from bedroom.
@@ -53,7 +62,8 @@ function build(G,parent){const root=G.group(parent);root.dynamic=true;root.nacre
  // Individual batched spans keep culling inexpensive and every deck section
  // is derived from the very centerline used by movement and board suspension.
  for(let start=0;start<193;start+=12){const g=G.group(root);g.dynamic=true;const m=meshKit(G,g);
-  for(let i=start;i<Math.min(start+12,193);i++){const a=i/96,b=i===192?2.012:(i+1)/96;
+  for(let i=start;i<Math.min(start+12,193);i++){
+    if(i%4===0)for(const side of [-1,1])G.light?.(g,...at(i/96,side*5.72,1.38),side<0?colors.pink:colors.mint,6.4,.65);const a=i/96,b=i===192?2.012:(i+1)/96;
     m.quad(deck,colors.floor,at(a,-half),at(a,half),at(b,half),at(b,-half));
     for(const s of [-1,1]){const w=s*half,inner=s*4.4;
       m.quad(enamel,colors.dark,at(a,w,-.78),at(a,w),at(b,w),at(b,w,-.78));
@@ -66,6 +76,12 @@ function build(G,parent){const root=G.group(parent);root.dynamic=true;root.nacre
       m.tube(emit,s<0?colors.pink:colors.mint,at(a,w,1.38),at(b,w,1.38),.045,5);
       if(i%3===0){m.tube(chrome,colors.metal,at(a,w,0),at(a,w,1.23),.13,6);}
       if(i%5===0){m.quad(emit,colors.ivory,at(a,s*.22,.02),at(a,s*.34,.02),at(mix(a,b,.50),s*.34,.02),at(mix(a,b,.50),s*.22,.02));}
+    }
+    // Small cool-white deck navigation lights are mounted on the existing rail.
+    if(i%12===0)for(const side of [-1,1]){
+      const pos=at(i/96,side*5.84,1.19);
+      G.ball(g,...pos,.14,.10,.14,"#e6f7ff",6,3,{glow:1});
+      G.light?.(g,...pos,[.78,.92,1],5.7,.46);
     }
     // Expansion joints in the road deck (flush, never physical obstacles).
     if(i%4===0)m.quad(chrome,colors.dark,at(a,-5.55,.016),at(a,5.55,.016),at(mix(a,b,.06),5.55,.016),at(mix(a,b,.06),-5.55,.016));

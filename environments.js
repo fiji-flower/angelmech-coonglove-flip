@@ -117,6 +117,7 @@ window.TuesdayPlaces = (() => {
   }
   function lantern(G,p,x,y,z,scale=1,color=C.amber) {
     const s=scale;
+    G.light?.(p,x,y,z,color,5.6*s,1.12);
     G.cylinder(p,x,y,z,.17*s,.12*s,.32*s,6,color,glow(.85));
     G.cylinder(p,x,y+.196*s,z,.07*s,.22*s,.12*s,6,C.iron);
     G.cylinder(p,x,y-.185*s,z,.17*s,.072*s,.08*s,6,C.iron);

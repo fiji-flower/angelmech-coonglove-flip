@@ -109,6 +109,7 @@ window.AngelBotanica=(()=>{
      }
    }
    for(const p of specimens){const {x,z,s,seed,type,y}=p,t=tile(x,z),A=[x,y+.017,z],pal=palettes[p.palette];
+     if(type!=="lacefern"&&rand(seed+91)>.46)G.light?.(root,x,y+s*.55,z,pal.tip,Math.max(1.6,s*2.0),.48);
      if(type==="lacefern"){lacefern(t,p,A);continue;}
      if(type==="moonlily"){
        const r=s*.29,n=10,a0=rand(seed)*TAU,B=[x,y+.025,z],edge=blend(jade,pal.mid,.57);

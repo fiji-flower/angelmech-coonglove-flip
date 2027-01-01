@@ -136,6 +136,7 @@ window.TuesdayCoastal = (() => {
   ];
 
   let ctx = null, out = null, musicOut = null, envOut = null, tailMusic = null, indoor = null, railLayer = null, arcadeLayer = null, surfRoom = null;
+  let skateBuffersLoading=false, skateBuffersLoaded=false, skateLoadEpoch=0;
   let skateBufs = [], skateIndex = 0, skateNextIndex = 0, skateIdentBuf = null, skatePlayingIdent = false, skateLayer = null;
   let skateStation = "aquarium", echoIndex = 0, echoBuf = null, echoBufIndex = -1, echoWant = -1, echoReq = 0, echoError = "", echoBad = new Set();
   let echoOrder = [], echoPos = -1, echoShuffles = 0, echoLast = -1;
@@ -201,6 +202,46 @@ window.TuesdayCoastal = (() => {
   let homeMix=0,homeOpen=0;
   let musicBuf = [], surfBuf = [], glassBuf = null, railBuf = null, arcadeBuf = null, latchBuf = null;
   let loopNodes = [], loopsRunning = false, glassVoice = null;
+  const stemVoices=new Map(), nativeStems=new Map();
+  let stemStartedAt=0,nativeStemError="";
+  // On file://, a direct media element can access the actual bundled WAV even
+  // if the large JS audio archive or a Web Audio decode fails. No substitute music.
+  function pauseNativeStem(n){if(!n)return;try{n.audio.volume=0;n.audio.pause()}catch{} n.epoch++;n.pending=false;}
+  function pauseNativeStems(){for(const n of nativeStems.values())pauseNativeStem(n);}
+  function syncNativeStems(gesture=false){
+    if(!ctx||!localEcho()||!active||ctx.state!=="running"||document.hidden||listener.room==="freeride"||listener.room==="title"){
+      if(nativeStems.size)pauseNativeStems();return;
+    }
+    const now=ctx.currentTime;
+    // Give ordinary decoded playback a brief opportunity first. On a failed
+    // local archive, play the *same* original music through file media.
+    if(now-stemStartedAt<2&&!loadError)return;
+    for(let i=0;i<7;i++){
+      const key=i===6?"arcade":"music"+i,buf=i===6?arcadeBuf:musicBuf[i], layer=i===6?arcadeLayer:musicLayers[i];
+      let n=nativeStems.get(key);
+      const voice=stemVoices.get(key);
+      const handoff=voice&&n&&!n.audio.paused?clamp(1-(now-voice.when)/.18,0,1):0;
+      const vol=clamp(layer.gain.value*nativeMusic*MUSIC_GAIN*nativeMaster*(out?.gain?.value??1)*(buf?handoff:1),0,1);
+      if(vol<.003||(buf&&!handoff)){if(n&&(!n.audio.paused||n.pending))pauseNativeStem(n);continue;}
+      if(!n){
+        const a=new Audio();n={audio:a,epoch:0,pending:false,needsGesture:false,failed:false};nativeStems.set(key,n);
+        a.preload="auto";a.loop=true;a.volume=0;
+        a.onloadedmetadata=()=>{try{a.currentTime=(((ctx.currentTime-origin)%(a.duration||BAR))+(a.duration||BAR))%(a.duration||BAR)}catch{}};
+        a.onerror=()=>{n.failed=true;nativeStemError=a.error?.message||"Original local WAV could not play";pauseNativeStem(n)};
+        a.src=ASSET_ROOT+(i===6?"arcade-loop.wav":"passage-"+i+"-music.wav");
+      }
+      n.audio.volume=vol;
+      if(buf||n.failed||n.pending||!n.audio.paused||n.needsGesture&&!gesture)continue;
+      n.needsGesture=false;n.pending=true;const epoch=++n.epoch;
+      if(n.audio.readyState>0)try{const dur=n.audio.duration||(i===6?18:BAR);n.audio.currentTime=(((now-origin)%dur)+dur)%dur}catch{}
+      let playing;try{playing=n.audio.play()}catch(e){playing=Promise.reject(e)}
+      Promise.resolve(playing).then(()=>{if(epoch!==n.epoch)return;n.pending=false;}).catch(e=>{
+        if(epoch!==n.epoch)return;n.pending=false;n.needsGesture=e?.name==="NotAllowedError";
+        if(!n.needsGesture&&e?.name!=="AbortError"){n.failed=true;nativeStemError=e?.message||String(e);}
+      });
+    }
+  }
+  const nativeStemPlaying=key=>{const n=nativeStems.get(key);return !!n&&!n.audio.paused&&!n.failed;};
 
   function at(when) { return Math.max(when, ctx.currentTime + .006); }
   function cleanup(...nodes) { for (const n of nodes) { try { n?.disconnect?.(); } catch {} } }
@@ -243,13 +284,42 @@ window.TuesdayCoastal = (() => {
       } catch (e) { bad(e); }
     });
   }
+  // The bundled Coastal WAVs are lossless 16-bit PCM. On local downloads,
+  // copy their samples directly rather than queueing many decoder/resampler
+  // jobs on the audio driver during the first scene load.
+  function localPcmWave(data) {
+    const v=new DataView(data);
+    if(v.byteLength<44||v.getUint32(0)!==0x52494646||v.getUint32(8)!==0x57415645)return null;
+    let fmt=-1,pcm=-1,bytes=0;
+    for(let p=12;p+8<=v.byteLength;){
+      const id=v.getUint32(p),size=v.getUint32(p+4,true),start=p+8;
+      if(size>v.byteLength-start)return null;
+      if(id===0x666d7420&&size>=16)fmt=start;
+      if(id===0x64617461){pcm=start;bytes=size;}
+      p=start+size+(size&1);
+    }
+    if(fmt<0||pcm<0||v.getUint16(fmt,true)!==1||v.getUint16(fmt+14,true)!==16)return null;
+    const channels=v.getUint16(fmt+2,true),rate=v.getUint32(fmt+4,true),stride=v.getUint16(fmt+12,true);
+    if(channels<1||channels>2||rate<8000||rate>96000||stride!==channels*2||bytes%stride)return null;
+    const frames=bytes/stride;if(!frames)return null;
+    const b=ctx.createBuffer(channels,frames,rate);
+    for(let c=0;c<channels;c++){
+      const dest=b.getChannelData(c);
+      for(let j=0,p=pcm+c*2;j<frames;j++,p+=stride)dest[j]=v.getInt16(p,true)/32768;
+    }
+    return b;
+  }
   async function loadBuffer(name, full = false) {
     const key = full ? name : ASSET_ROOT + name;
     // Browsers block fetch() on file:// pages, so the local download reads the
     // base64 audio pack instead. Web builds still fetch the original files.
     const local = typeof window !== "undefined" && window.TuesdayLocalAudio;
     if (local && local.isFile && local.isFile()) {
-      return decodeBuffer(await local.read(key));
+      const data=await local.read(key);
+      if(key.startsWith(ASSET_ROOT)&&key.endsWith(".wav")){
+        const pcm=localPcmWave(data);if(pcm)return pcm;
+      }
+      return decodeBuffer(data);
     }
     if (typeof fetch !== "function") throw new Error("Audio loading is unavailable");
     const res = await fetch(key);
@@ -258,29 +328,40 @@ window.TuesdayCoastal = (() => {
   }
   async function loadStems() {
     if (loading || ready) return;
-    loading = true; loadError = "";
-    try {
-      const missing=[];
-      const buffers = await Promise.all(ASSETS.map(name => loadBuffer(name).catch(error=>{missing.push(name+": "+(error?.message||error));return null;})));
-      if(missing.length)loadError=missing.join("; ");
-      musicBuf = buffers.slice(0, 6); surfBuf = buffers.slice(6, 12); glassBuf = buffers[12]; railBuf = buffers[13]; arcadeBuf = buffers[14]; latchBuf = buffers[15];
-      ready = buffers.some(Boolean); loading = false;
-      if (active && ctx.state === "running") ensureLoops();
-    } catch (error) {
-      loading = false;
-      loadError = error && error.message ? error.message : String(error);
-      try { console.warn("Coastal Symphony stems unavailable:", loadError); } catch {}
-    }
+    loading = true; loadError = "";stemStartedAt=ctx.currentTime;
+    const missing=[];
+    // Every original stem can enter the common phrase clock independently.
+    // A slow or failed surf/rail asset must never block the harp passage.
+    const order=[3,9,0,1,2,4,5,6,7,8,10,11,12,13,14,15];
+    const stagger=typeof window!=="undefined"&&window.TuesdayLocalAudio?.isFile?.();
+    await Promise.all(order.map(async (i,rank)=>{
+      // Priority stems first; the rest are spread across short tasks rather
+      // than making a single burst of base64 conversion on the render thread.
+      if(stagger&&rank>1)await new Promise(resolve=>setTimeout(resolve,Math.ceil((rank-1)/2)*65));
+      try{
+        const b=await loadBuffer(ASSETS[i]);
+        if(i<6)musicBuf[i]=b;else if(i<12)surfBuf[i-6]=b;else if(i===12)glassBuf=b;
+        else if(i===13)railBuf=b;else if(i===14)arcadeBuf=b;else latchBuf=b;
+        if(active&&ctx.state==="running"&&!document.hidden)ensureLoops();
+      }catch(error){missing.push(ASSETS[i]+": "+(error?.message||error));loadError=missing.join("; ");}
+    }));
+    loading=false;ready=musicBuf.some(Boolean)||surfBuf.some(Boolean)||!!arcadeBuf||!!railBuf||!!glassBuf||!!latchBuf;
+    if(active&&ctx.state==="running"&&!document.hidden)ensureLoops();
   }
   // Skatepark tracklist. Loaded separately so a missing or late track never
   // blocks the Coastal Symphony stems or the other track.
   async function loadSkateTrack() {
+    if(skateBuffersLoading||skateBuffersLoaded||listener.room!=="freeride")return;
+    skateBuffersLoading=true;
+    const epoch=++skateLoadEpoch;
     const [buffers, ident] = await Promise.all([
       Promise.all(SKATE_TRACKS.map(async entry => {
         try { return await loadBuffer(entry.file, true); } catch (error) { try { console.warn("Skatepark track unavailable:", entry.file, error && error.message ? error.message : error); } catch {} return null; }
       })),
       loadBuffer(SKATE_IDENT.file, true).catch(error => { try { console.warn("Skatepark station identity unavailable:", error && error.message ? error.message : error); } catch {} return null; })
     ]);
+    if(epoch!==skateLoadEpoch)return;
+    skateBuffersLoading=false;skateBuffersLoaded=true;
     skateBufs = buffers; skateIdentBuf = ident;
     // The tracklist is independent of the Symphony stems: it starts even if a
     // stem file failed to load.
@@ -290,8 +371,10 @@ window.TuesdayCoastal = (() => {
   // with no next track and no identity loops on itself; otherwise the ended
   // event starts the identity, then the next track.
   function startSkate(index, ident) {
+    if (!ctx || !skateLayer || !active || listener.room !== "freeride" || document.hidden || ctx.state!=="running") return;
     if (skateStation === "echoddt") { startEcho(); return; }
-    if (!ctx || !skateLayer || !active || listener.room !== "freeride" || document.hidden || ctx.state!=="running" || loopNodes.some(n => n.__skate)) return;
+    if(loopNodes.some(n=>n.__skate))return;
+    if(!skateBuffersLoaded){loadSkateTrack();return;}
     const avail = [];
     for (let i = 0; i < skateBufs.length; i++) if (skateBufs[i]) avail.push(i);
     const hasIdent = !!skateIdentBuf;
@@ -442,37 +525,31 @@ window.TuesdayCoastal = (() => {
     if (ctx && active && ctx.state === "running" && !document.hidden) startSkate();
   }
   function ensureLoops() {
-    if (!ready || loopsRunning || !ctx) return;
-    const lead = .06, now = ctx.currentTime, startAt = now + lead;
-    const offset = (((startAt - origin) % BAR) + BAR) % BAR;
-    const startOne = (buf, dest) => {
-      if (!buf) return;
-      const src = ctx.createBufferSource();
-      src.buffer = buf; src.loop = true; src.loopStart = 0; src.loopEnd = BAR;
-      src.connect(dest);
-      src.start(startAt, offset);
-      src.onended = () => { try { src.disconnect(); } catch {} };
-      loopNodes.push(src);
+    if(!ctx||!active||ctx.state!=="running"||document.hidden)return;
+    const now=ctx.currentTime,startAt=now+.06;
+    const startOne=(key,buf,dest,dur=BAR)=>{
+      if(!buf||stemVoices.has(key))return;
+      const src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=0;src.loopEnd=dur;
+      let fade=null;
+      if(nativeStemPlaying(key)){
+        fade=ctx.createGain();fade.gain.setValueAtTime(0,startAt);fade.gain.linearRampToValueAtTime(1,startAt+.18);
+        src.connect(fade);fade.connect(dest);
+      }else src.connect(dest);
+      src.start(startAt,(((startAt-origin)%dur)+dur)%dur);
+      src.onended=()=>{cleanup(src,fade);};
+      stemVoices.set(key,{src,when:startAt});loopNodes.push(src);
     };
-    for (let i = 0; i < 6; i++) { startOne(musicBuf[i], musicLayers[i]); startOne(surfBuf[i], surfLayers[i]); }
-    startOne(railBuf, railLayer);
-    if (arcadeBuf) {
-      const src = ctx.createBufferSource(), dur = arcadeBuf.duration || 18;
-      src.buffer = arcadeBuf; src.loop = true; src.loopStart = 0; src.loopEnd = dur;
-      src.connect(arcadeLayer);
-      src.start(startAt, (((startAt - origin) % dur) + dur) % dur);
-      src.onended = () => { try { src.disconnect(); } catch {} };
-      loopNodes.push(src);
-    }
-    startSkate();
-    loopsRunning = true;
+    for(let i=0;i<6;i++){startOne("music"+i,musicBuf[i],musicLayers[i]);startOne("surf"+i,surfBuf[i],surfLayers[i]);}
+    startOne("rail",railBuf,railLayer);
+    startOne("arcade",arcadeBuf,arcadeLayer,arcadeBuf?.duration||18);
+    loopsRunning=stemVoices.size>0;
   }
   function stopLoops(when) {
-    stopNativeEcho(false);
+    stopNativeEcho(false);pauseNativeStems();
     if (!ctx) return;
     const t = when ?? (ctx.currentTime + .04);
     for (const src of loopNodes) { src.__stopped = true; try { src.stop(t); } catch {} }
-    loopNodes = []; loopsRunning = false;
+    loopNodes = []; stemVoices.clear(); loopsRunning = false;
   }
   function stopGlass(fade = .12) {
     if (!glassVoice || !ctx) return;
@@ -577,13 +654,15 @@ window.TuesdayCoastal = (() => {
     const canPlay = active && ctx.state === "running" && !document.hidden;
     if (!canPlay) {
       if (echoMedia&&(!echoMedia.paused||echoPlayPending))stopNativeEcho(false);
-      if (loopsRunning) stopLoops();
+      if (loopsRunning||loopNodes.length) stopLoops();
+      else pauseNativeStems();
       lastTick = now; lastHorizon = now; lastWeight = now;
       return;
     }
-    if (ready && !loopsRunning) ensureLoops();
+    ensureLoops();
     startSkate();
     if (now - lastTick > .11) { lastTick = now; updateWeights(false); }
+    syncNativeStems();
     const horizon = now + .42;
     if (lastHorizon < now - .5 || lastHorizon > now + .6) lastHorizon = now;
     if (ready && loopsRunning) {
@@ -609,10 +688,10 @@ window.TuesdayCoastal = (() => {
     // and the recorded-symphony surf balance stay off there, even if a
     // Symphony stem failed to load.
     if (listener.room === "freeride") return skateStation === "echoddt" ? (echoDead() ? 0 : 1) : (skateBufs.some(Boolean) || !!skateIdentBuf ? 1 : 0);
-    if (!ready) return 0;
-    if(listener.room==="coonglove"&&!musicBuf[3])return 0;
-    if (listener.room === "shop" || listener.room === "merch" || listener.room === "upstairs") return 1;
-    return clamp(weights[0] + weights[1] + weights[2] + weights[3] + weights[4] * .85 + weights[5] * .6, 0, 1);
+    const audible=i=>stemVoices.has("music"+i)||nativeStemPlaying("music"+i);
+    if(listener.room==="coonglove"&&!audible(3))return 0;
+    if (listener.room === "shop" || listener.room === "merch" || listener.room === "upstairs") return stemVoices.has("arcade")||nativeStemPlaying("arcade")?1:0;
+    return clamp(weights.reduce((sum,w,i)=>sum+(audible(i)?w*(i===4?.85:i===5?.6:1):0),0),0,1);
   }
 
   // ---------- public API ----------
@@ -633,13 +712,13 @@ window.TuesdayCoastal = (() => {
     skateLayer = ctx.createGain(); skateLayer.gain.value = 0; skateLayer.connect(musicOut);
     indoor = ctx.createGain(); indoor.gain.value = 0; indoor.connect(envOut);
     buildIndoorBeds();
-    loadStems(); loadSkateTrack();
+    loadStems(); // Radio PCM is decoded only when the player is at the pier.
     timer = setInterval(tick, 110);
     // If a browser denies automatic playback, retry only on real user input.
-    window.addEventListener?.("pointerdown",()=>{if(localEcho()&&echoNeedsGesture)startNativeEcho(true)});
-    window.addEventListener?.("keydown",()=>{if(localEcho()&&echoNeedsGesture)startNativeEcho(true)});
-    document.addEventListener?.("visibilitychange",()=>{if(localEcho())startNativeEcho()});
-    window.addEventListener?.("pagehide",()=>stopNativeEcho(false));
+    window.addEventListener?.("pointerdown",()=>{if(localEcho()&&echoNeedsGesture)startNativeEcho(true);syncNativeStems(true)});
+    window.addEventListener?.("keydown",()=>{if(localEcho()&&echoNeedsGesture)startNativeEcho(true);syncNativeStems(true)});
+    document.addEventListener?.("visibilitychange",()=>{if(localEcho())startNativeEcho();syncNativeStems()});
+    window.addEventListener?.("pagehide",()=>{stopNativeEcho(false);pauseNativeStems()});
     return api;
   }
   function setLevels(music = .45, environment = .62,masterLevel = .65*.40) {
@@ -649,23 +728,32 @@ window.TuesdayCoastal = (() => {
     // Mixed to sit near the dialogue bus so the melody matches character speech.
     musicOut.gain.setTargetAtTime(clamp(music, 0, 1) * MUSIC_GAIN, t, .08);
     envOut.gain.setTargetAtTime(clamp(environment, 0, 1) * ENV_GAIN, t, .08);
+    syncNativeStems();
   }
   function setEnabled(value) {
     const next = !!value;
     if (next && !active && ctx) { lastHorizon = ctx.currentTime; lastTick = ctx.currentTime; lastWeight = 0; }
     active = next;
     if(active&&localEcho()&&skateStation==="echoddt")startNativeEcho();
+    if(active){ensureLoops();syncNativeStems();}
     if (!active && ctx) { glassArmed = true; glassPending = false; stopLoops(); stopGlass(); }
   }
   function setListener(state) {
     if (!state) return;
     const previous=listener.room;
     listener = { room: state.room || "quay", x: state.x ?? 0, z: state.z ?? 7.55, cgSurface: state.cgSurface||"ground", station: state.mobility?.station === "echoddt" ? "echoddt" : "aquarium" };
-    if(previous==="freeride"&&listener.room!=="freeride")stopSkate(false);
+    if(previous==="freeride"&&listener.room!=="freeride"){
+      stopSkate(false);
+      // Several minutes of stereo PCM are unnecessary on the home coastline.
+      // Keep the playlist position, not the decoded tracks. Ignore stale loads.
+      skateLoadEpoch++;skateBuffersLoading=false;skateBuffersLoaded=false;skateBufs=[];skateIdentBuf=null;
+      echoReq++;echoWant=-1;echoBuf=null;echoBufIndex=-1;
+    }
     if (listener.station !== skateStation) setStation(listener.station);
+    if(previous!=="freeride"&&listener.room==="freeride")startSkate();
     if(localEcho()&&skateStation==="echoddt")startNativeEcho();
     if (!ctx) return;
-    if (listener.room !== lastRoom) { lastRoom = listener.room; updateWeights(true); }
+    if (listener.room !== lastRoom) { lastRoom = listener.room; updateWeights(true); syncNativeStems(); }
     else updateWeights(false);
   }
   function debug() {
@@ -673,8 +761,8 @@ window.TuesdayCoastal = (() => {
       clock: ctx ? (ctx.currentTime - origin) % LOOP : 0,
       weights: weights.slice(), zones: zonesFor(listener), listener: { ...listener },
       glassArmed, glassPending, glassBase, lastGlassAt, counts: { ...counts }, active, state: ctx?.state || "none",
-      ready, loading, loadError, homeMix, homeOpen, musicGains:musicLayers.map(n=>n.gain.value), surfGains:surfLayers.map(n=>n.gain.value), musicBus:musicOut?.gain.value??0, envBus:envOut?.gain.value??0, loopsRunning, loopNodes: loopNodes.length, glassPlaying: !!glassVoice, railGoal, railGain: railLayer?.gain.value ?? 0,
-      arcadeGain: arcadeLayer?.gain.value ?? 0, skateGain: skateLayer?.gain.value ?? 0, skateReady: skateBufs.some(Boolean), skateIdentReady: !!skateIdentBuf, skateTrack: skatePlayingIdent ? SKATE_IDENT.title : SKATE_TRACKS[skateIndex]?.title || "", surfCutoff: surfRoom?.frequency.value ?? 0,
+      ready, loading, loadError, loadedMusic:musicBuf.map(Boolean), nativeStemError,nativeMusicFiles:[...nativeStems.values()].filter(n=>!n.audio.paused).map(n=>n.audio.src), homeMix, homeOpen, musicGains:musicLayers.map(n=>n.gain.value), surfGains:surfLayers.map(n=>n.gain.value), musicBus:musicOut?.gain.value??0, envBus:envOut?.gain.value??0, loopsRunning, loopNodes: loopNodes.length, glassPlaying: !!glassVoice, railGoal, railGain: railLayer?.gain.value ?? 0,
+      arcadeGain: arcadeLayer?.gain.value ?? 0, skateGain: skateLayer?.gain.value ?? 0, skateReady: skateBufs.some(Boolean), skateLoading:skateBuffersLoading, skateIdentReady: !!skateIdentBuf, skateTrack: skatePlayingIdent ? SKATE_IDENT.title : SKATE_TRACKS[skateIndex]?.title || "", surfCutoff: surfRoom?.frequency.value ?? 0,
       station: skateStation, echoIndex, echoTrack: skateStation === "echoddt" && !echoDead() ? ECHO_TRACKS[echoIndex]?.title || "" : "", echoReady: localEcho()?!!echoMedia&&echoMedia.readyState>=2:!!echoBuf, echoNative:localEcho(), echoPlaying:localEcho()?echoMediaPlaying:loopNodes.some(n=>n.__echo), echoMediaPath:echoMediaIndex>=0?ECHO_TRACKS[echoMediaIndex].file:"", echoMediaVolume:echoMedia?.volume??0, echoBufferIndex: echoBufIndex, echoWant, echoError, echoBad: [...echoBad], echoCount: ECHO_TRACKS.length, echoOrder: echoOrder.slice(), echoPos, echoShuffles,
       route: ROUTE.map(p => p.slice()), bounds: BOUNDS.slice(), score: SCORE
     };

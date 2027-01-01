@@ -101,11 +101,12 @@ window.AngelNacrewood=(()=>{
    }
    for(const p of [...palms,...trailPalms,...(window.AngelLastShore?.palms??[])]){const {x,z,h,w,seed:i,kind}=p,y=baseHeight(x,z),t=T(x,z),a=rand(i+50)*TAU,bend=.38+.48*rand(i+51),curve=q=>[x+Math.cos(a)*bend*q*q,y+h*q,z+Math.sin(a)*bend*q*q];stem(t,curve,.18+.019*h,i,6,6);const top=curve(1);
      const dark=kind==="orchid"?orchid:teal,tip=kind==="orchid"?lilac:mint;
+     if(trailPalms.includes(p))G.light?.(root,top[0],top[1]-.45,top[2],tip,Math.max(4,h*.92),.52);
      let leaves=trailPalms.includes(p)?5:7;for(let j=0;j<leaves;j++){let dir=j*TAU/leaves+a+.12*rand(i*11+j),len=w*(.78+.35*rand(i*17+j));frond(t,top,dir,len,.48+.28*rand(i+j),1.25+.54*rand(i*8+j),.50+.22*rand(i+j+5),i+j,dark,tip,p.h<6.0?4:5);}
      // The young leaves in a raised inner crown.
      for(let j=0;j<(trailPalms.includes(p)?1:2);j++)frond(t,top,a+j*TAU/2,w*.62,1.12,.24,.32,i+j,blend(dark,berry,.24),tip,4);
    }
-   for(const p of understory){const {x,z,h,seed:i}=p,t=T(x,z),y=baseHeight(x,z),a=rand(i)*TAU,curve=q=>[x+.17*q*q,y+q*h,z-.12*q*q];stem(t,curve,.055+.026*h,i,5,3);const top=curve(1);for(let j=0;j<6;j++)frond(t,top,a+j*TAU/6,h*.64,.35,.45,.38,i+j,j%2?orchid:teal,j%2?lilac:mint,4);}
+   for(const p of understory){const {x,z,h,seed:i}=p,t=T(x,z),y=baseHeight(x,z),a=rand(i)*TAU,curve=q=>[x+.17*q*q,y+q*h,z-.12*q*q];if(i%3===0)G.light?.(root,x,y+h*.75,z,i%2?lilac:mint,2.8,.45);stem(t,curve,.055+.026*h,i,5,3);const top=curve(1);for(let j=0;j<6;j++)frond(t,top,a+j*TAU/6,h*.64,.35,.45,.38,i+j,j%2?orchid:teal,j%2?lilac:mint,4);}
    for(const p of [...fernPatches,...trailFerns,...(window.AngelLastShore?.ferns??[])]){const {x,z,h,seed:i}=p,t=T(x,z),y=baseHeight(x,z),a=rand(i)*TAU;for(let j=0;j<5;j++)frond(t,[x,y+.055,z],a+j*TAU/5,h*1.10,h*.48,h*.13,h*.25,i+j,teal,j%3?mint:lilac,4);}
    for(const [key,t] of tiles){const n=G.group(root);n.dynamic=true;n.coastGround=3.1;if(t.b.length)G.tri(n,t.b,"#68566a",{vertexColors:t.bc});if(t.p.length)G.tri(n,t.p,"#80a59b",{texture:"nacreBotanic",vertexColors:t.c,worldUV:{s:.5}});}
    return root;

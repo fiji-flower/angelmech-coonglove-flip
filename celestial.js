@@ -40,10 +40,14 @@ window.AngelSky=(()=>{
  // Three in-game hours at most, never across the next midnight. Completed legacy visits remain completed.
  function rainbowAmount(state,still=false){if(!state.weatherCleared||!Number.isFinite(state.rainbowStartHour)||!Number.isFinite(state.skyHours))return 0;const a=state.rainbowStartHour,d=Math.min(3,24-hourOf(a)),t=state.skyHours-a;if(t<0||t>=d||d<=0)return 0;const rise=still?1:smooth(t/.014);const fade=1-smooth((t-Math.max(0,d-1.35))/Math.min(d,1.35));return rise*fade;}
  const start=(preset.day-1)*24+19.8;
+ function deepNight(hours){const h=hourOf(hours);return Math.min(1,1-smooth((h-3.8)/1.6)+smooth((h-20.5)/2.4));}
  function sample(hours){
    const h=((hours%24)+24)%24;let k=0;while(h>=times[k+1])k++;
    const u=smooth((h-times[k])/(times[k+1]-times[k]));
    const colors=palettes[k].map((v,i)=>mix(v,palettes[(k+1)%7][i],u));
+   const dark=deepNight(h);
+   // Keep the horizon perceptible, but put the zenith and sea into true night.
+   for(let i=0;i<4;i++)colors[i]=colors[i].map((v,j)=>v*(1-dark*[.42,.34,.24,.36][i]));
    const evening=smooth((h-16)/1.8)*(1-smooth((h-19.9)/1.35));
    const night=1-smooth((h-4.9)/2.5)+smooth((h-17.9)/2.7);
    const midnightHour=h>20?h-24:h;
@@ -51,7 +55,7 @@ window.AngelSky=(()=>{
    const dawn=smooth((h-2.4)/2.9)*(1-smooth((h-5.9)/2.6));
    const mist=preset.mist/100+(1-preset.mist/100)*Math.max(.9*midnight,dawn);
    const sun=(h-6.4)*tau/24;
-   return {colors,h,evening,night,mist,sun:[-cos(sun),.88*sin(sun),-.475*sin(sun)],hours};
+   return {colors,h,evening,night,dark,mist,sun:[-cos(sun),.88*sin(sun),-.475*sin(sun)],hours};
  }
  function build(G,root,env){
    if(!env.skyMoons)return;
@@ -72,7 +76,7 @@ window.AngelSky=(()=>{
      const dir=[sin(az)*cos(el),sin(el),-cos(az)*cos(el)],dist=i?302:242;
      const center=dir.map(v=>v*dist);
      const r=dist*Math.sin(angularDegrees[i]*rad*horizonScale(dir[1]))*(original?.scale||1);
-     const tint=moonTints[i].map((v,j)=>Math.min(1,v*(original?.node.tint?.[j]||1)));
+     const tint=mix(moonTints[i].map((v,j)=>Math.min(1,v*(original?.node.tint?.[j]||1))),[.98,.99,1],deepNight(hours)*.96);
      const phase=drift+m.offset*rad+(i?1.35:.65);
      bodies.push({id:i,center,radius:r,tint,phase,angularRadius:Math.asin(r/dist)});
      if(i!==0)return;
@@ -82,7 +86,7 @@ window.AngelSky=(()=>{
        const d=r*[1.27,1.59,1.93][j],x=cos(a),y=sin(a)*.29,z=sin(a)*Math.sqrt(1-.29*.29),b=.31;
        const pos=center.map((v,l)=>v+d*(right[l]*(x*cos(b)-y*sin(b))+up[l]*(x*sin(b)+y*cos(b))-dir[l]*z));
        const sr=r*[.115,.096,.083][j];
-       bodies.push({id:j+2,center:pos,radius:sr,tint:satelliteTints[j],phase:phase+.18*(j-1),angularRadius:Math.asin(sr/Math.hypot(...pos))});
+       bodies.push({id:j+2,center:pos,radius:sr,tint:mix(satelliteTints[j],[.98,.99,1],deepNight(hours)*.97),phase:phase+.18*(j-1),angularRadius:Math.asin(sr/Math.hypot(...pos))});
      }
    });
    return bodies.sort((a,b)=>a.id-b.id);
@@ -100,5 +104,5 @@ window.AngelSky=(()=>{
    sky.phases=sky.bodies.slice(0,2).map(b=>b.phase);
    return sky;
  }
- return {build,update,sample,bodiesAt,start,preview,preset,daySeconds,previewSeconds,angularDegrees,horizonPresence,horizonScale,previewDaySeconds:previewSeconds,paused:preview,beginRainbow,rainbowAmount,timeText,clock24,clockPeriod,clockLabel,clockMarkup};
+ return {build,update,sample,bodiesAt,deepNight,start,preview,preset,daySeconds,previewSeconds,angularDegrees,horizonPresence,horizonScale,previewDaySeconds:previewSeconds,paused:preview,beginRainbow,rainbowAmount,timeText,clock24,clockPeriod,clockLabel,clockMarkup};
 })();

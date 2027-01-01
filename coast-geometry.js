@@ -250,7 +250,7 @@ window.TuesdayCoast=(()=>{
   function ring(G,p,x,y,z,r,w,col,n=32,o){const a=[];for(let i=0;i<n;i++){const f=i*TAU/n,t=(i+1)*TAU/n,pt=(r,q)=>[x+r*Math.cos(q),y,z+r*Math.sin(q)];a.push(pt(r,f),pt(r,t),pt(r-w,t),pt(r,f),pt(r-w,t),pt(r-w,f));}return G.tri(p,a,col,o);}
   function disc(G,p,x,y,z,r,col,n=32,o){const a=[];for(let i=0;i<n;i++){let f=i*TAU/n,t=(i+1)*TAU/n;a.push([x,y,z],[x+r*Math.cos(t),y,z+r*Math.sin(t)],[x+r*Math.cos(f),y,z+r*Math.sin(f)]);}return G.tri(p,a,col,o);}
   function rail(G,p,a,b){const length=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(length/1.75));for(let i=0;i<=n;i++){const x=a[0]+(b[0]-a[0])*i/n,z=a[1]+(b[1]-a[1])*i/n;G.box(p,x,.52,z,.085,1.04,.085,C.dark);G.box(p,x,1.045,z,.14,.065,.14,C.trim);}for(let y of [.48,1.04])strut(G,p,[a[0],y,a[1]],[b[0],y,b[1]],.025,C.dark);}
-  function lamp(G,p,x,z,h=2.45){G.cylinder(p,x,h/2,z,.047,.07,h,6,C.dark);G.cylinder(p,x,h-.03,z,.20,.14,.2,8,C.trim);G.ball(p,x,h+.13,z,.155,.19,.155,C.light,7,4,glow(.8));G.cylinder(p,x,h+.34,z,.04,.22,.16,7,C.dark);for(let i=0;i<3;i++){let q=i*TAU/3;strut(G,p,[x+.14*Math.cos(q),h,z+.14*Math.sin(q)],[x+.16*Math.cos(q),h+.31,z+.16*Math.sin(q)],.015,C.dark);}disc(G,p,x,.014,z,.51,"#80656a",12,glow(.12));}
+  function lamp(G,p,x,z,h=2.45){G.light?.(p,x,h+.13,z,C.light,6.2,1.23);G.cylinder(p,x,h/2,z,.047,.07,h,6,C.dark);G.cylinder(p,x,h-.03,z,.20,.14,.2,8,C.trim);G.ball(p,x,h+.13,z,.155,.19,.155,C.light,7,4,glow(.8));G.cylinder(p,x,h+.34,z,.04,.22,.16,7,C.dark);for(let i=0;i<3;i++){let q=i*TAU/3;strut(G,p,[x+.14*Math.cos(q),h,z+.14*Math.sin(q)],[x+.16*Math.cos(q),h+.31,z+.16*Math.sin(q)],.015,C.dark);}disc(G,p,x,.014,z,.51,"#80656a",12,glow(.12));}
   function path(G,p){const a=[54.15,22.55],b=[58,19.21],d=[b[0]-a[0],b[1]-a[1]],L=Math.hypot(...d),n=[-d[1]/L,d[0]/L];for(let i=0;i<12;i++){let t=i/12,u=(i+1)/12,pt=(v,sign)=>[a[0]+d[0]*v+n[0]*sign*(1.06+.36*v),.006,a[1]+d[1]*v+n[1]*sign*(1.06+.36*v)];quad(G,p,pt(t,-1),pt(t,1),pt(u,1),pt(u,-1),i%2?"#9e8385":"#8f787f");}
     // inset directional light at ground level, not an invisible barrier
     for(let i=0;i<7;i++){let t=i/7;let x=a[0]+d[0]*t+n[0]*1.03,z=a[1]+d[1]*t+n[1]*1.03;G.box(p,x,.025,z,.12,.04,.12,i%2?C.pink:C.mint,glow(.8));}}
@@ -561,7 +561,14 @@ window.TuesdayCoast=(()=>{
       const ell=(x,y,z,w,h,d,c,k,j,a,g=0)=>G.ball(n,x,y,z,w,h,d,c,k,j,glow(g));
       const beam=(a,b,w,c,o,g=0)=>strut(G,n,a,b,w/2,c,glow(g));
 function plant(x,y,z,scale=1){cyl(x,y+.19*scale,z,.26*scale,.38*scale,"#b6c2cb",9,.34*scale);cyl(x,y+.39*scale,z,.29*scale,.04*scale,"#474253",10);for(let i=0;i<7;i++){let a=i*TAU/7,dx=Math.cos(a)*.4*scale,dz=Math.sin(a)*.4*scale,top=y+(.7+.22*Math.sin(i*2))*scale;beam([x,y+.38*scale,z],[x+dx,top,z+dz],.035*scale,"#6ca49e");const c=i%3===0?"#b5d7b1":i%3===1?"#85bdac":"#5e9f9c";ell(x+dx,top,z+dz,.23*scale,.09*scale,.16*scale,c,7,3)}}
-function lamp(x,y,z,scale=1){cyl(x,y+.045*scale,z,.22*scale,.09*scale,"#9489ad",12);cyl(x,y+.29*scale,z,.032*scale,.43*scale,"#a99ac1",10);cyl(x,y+.52*scale,z,.28*scale,.35*scale,lamps?"#ffdfa8":"#b5a8b9",12,.18*scale,1,lamps?.93:.05);ell(x,y+.37*scale,z,.10*scale,.05*scale,.1*scale,"#fff0c9",8,4,1,lamps?1:0)}
+function lamp(x,y,z,scale=1){cyl(x,y+.045*scale,z,.22*scale,.09*scale,"#9489ad",12);cyl(x,y+.29*scale,z,.032*scale,.43*scale,"#a99ac1",10);
+ const shade=G.group(n,x,y,z);shade.dynamic=true;upperDeck.bedside=shade;
+ G.cylinder(shade,0,.52*scale,0,.18*scale,.28*scale,.35*scale,16,"#ffffff",glow(.94));
+ G.ball(shade,0,.37*scale,0,.10*scale,.05*scale,.1*scale,"#ffffff",10,5,glow(1));
+ shade.tint=[1,.76,.46];shade.lampSample={color:[1,.76,.46],power:.82};
+ G.light?.(shade,0,.34*scale,0,"#ffdfa8",7.3,1.75,{follow:true,day:.38,priority:3,sample:()=>({color:shade.lampSample.color,power:shade.lampSample.power*1.75})});
+ G.light?.(shade,0,.75*scale,0,"#ffdfa8",4.2,.65,{follow:true,day:.38,priority:2,sample:()=>({color:shade.lampSample.color,power:shade.lampSample.power*.65})});
+}
 function speaker(x,y,z){box(x,y+.35,z,.46,.7,.47,"#38334b");box(x,y+.35,z-.245,.38,.6,.02,"#201f38");for(let d of [.19,.08]){let Y=y+(d>.1?.28:.55);ell(x,Y,z-.26,d,d,.03,"#766b85",12,5);ell(x,Y,z-.29,d*.55,d*.55,.025,"#302a45",10,5)}}
 function bed(){
  box(0,.23,0,3.7,.46,3.35,"#766b90");box(0,.48,0,3.5,.17,3.15,"#e3d8e4");box(0,.63,.18,3.39,.18,2.56,"#dbb4d0");box(0,.75,.83,3.42,.12,1.5,"#a6cad0");
@@ -916,19 +923,28 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
     // West edge of residential slab and glazing above the atelier, sealing the clerestory.
     pane(G,R,[12,3.78,0],[12,4.43,0],[12,4.43,12],[12,4.23,12],"#dacedb",.2);
     const upperDeck=residence(G,R),updateSliders=buildSliders(G,R);
+    // Independent colored bounce: the local lamp lights and their priorities are untouched.
+    const radiance={lamp:{colors:[[1,.76,.46],[1,.76,.46]],power:.82},pool:poolColours[0]};
+    for(const [i,x,z] of [[0,15.9,4.4],[1,21.4,8.4]])
+      G.light?.(R,x,6.5,z,"#f4cce8",9.3,0,{radiance:'bed',sample:()=>({color:radiance.lamp.colors[i],power:radiance.lamp.power*2.55})});
+    for(const [i,x,y,z,r] of [[0,9.1,2.8,16,15.0],[1,21.0,3.8,16.0,15.4]])
+      G.light?.(R,x,y,z,"#a0f9e9",r,0,{radiance:'pool',sample:t=>({color:radiance.pool.map((v,j)=>Math.min(1,i?v*.63+[.35,.18,.37][j]:v*.85+[.10,.18,.24][j])),power:(i?1.68:1.94)*(.94+.06*Math.sin(t*.7+i*1.9))})});
+
     sign(G,R,-.056,2.91,5.5,4.5,.48,"COONGLOVE & GLASS",-Math.PI/2,"#5a4151","#ffdfb4");
     sign(G,R,8.9,2.92,-.056,3.7,.43,"COONGLOVE & GLASS",Math.PI,"#5a4151","#ffdfb4");
     // Warm threshold and mint/violet trim.
     for(const [a,b] of [[[.03,2.55,4.60],[.03,2.55,6.40]],[[8,2.55,.03],[9.8,2.55,.03]],[[13.2,2.76,12],[15.2,2.76,12]]])strut(G,R,a,b,.028,C.light,glow(.9));
     const pal=[C.pink,C.mint,C.lav,C.blue,C.light];
-    // Sculpture perimeter shelves. Use low plinths so sea views remain open.
-    for(const [z0,z1] of [[.5,4.2],[6.8,11.2]]){
+    // CG-DIS02: curated original Lance meshes, fitted to the real west window bays.
+    // Old display is a compatibility fallback for builds without the gallery assets.
+    if(!window.LanceDisplay?.make(G,R))for(const [z0,z1] of [[.5,4.2],[6.8,11.2]]){
       G.box(R,.625,.28,(z0+z1)/2,.55,.56,z1-z0,C.wood);
       for(let z=z0+.04;z<z1;z+=1.05)G.box(R,.625,.89,z,.055,.66,.065,C.trim);
       G.box(R,.625,.58,(z0+z1)/2,.62,.07,z1-z0,C.trim);
       G.box(R,.625,1.17,(z0+z1)/2,.52,.055,z1-z0,C.trim);
       for(let i=0;i<Math.floor((z1-z0)/.42);i++){const z=z0+.28+i*.42,col=pal[i%5];if(i%3===0){G.ball(R,.63,.78,z,.16,.17,.15,col,8,5,glow(.3));gem(G,R,.62,1.22,z,.11,.29,pal[(i+1)%5]);}else if(i%3===1){gem(G,R,.63,.62,z,.16,.46,col);G.ball(R,.62,1.31,z,.12,.12,.12,pal[(i+1)%5],6,4,glow(.24));}else{ring(G,R,.63,.72,z,.15,.046,col,14,glow(.4));G.cylinder(R,.63,.81,z,.08,.14,.26,7,col,glow(.22));}}
     }
+    window.OrnWall?.make(G,R);
     for(const t of tankSpecs){
       const {x,z,w,d,kind,title,tone}=t,y0=.57,y1=1.99, a=x-w/2,b=x+w/2,c=z-d/2,e=z+d/2;
       G.box(R,x,.264,z,w,.528,d,C.dark);G.box(R,x,.548,z,w+.025,.06,d+.025,C.trim);
@@ -936,6 +952,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       // Four clear panes, structural frames and water plane.
       const sides=[[[a,c],[b,c]],[[b,c],[b,e]],[[b,e],[a,e]],[[a,e],[a,c]]];
       for(const [u,v] of sides){pane(G,R,[u[0],y0,u[1]],[v[0],y0,v[1]],[v[0],y1,v[1]],[u[0],y1,u[1]],tone,.15);strut(G,R,[u[0],y1,u[1]],[v[0],y1,v[1]],.032,C.trim);strut(G,R,[u[0],y0,u[1]],[u[0],y1,u[1]],.029,C.trim);}
+      G.light?.(R,x,1.78,z,tone,2.65,.50);
       // Make the water top translucent, rather than a solid cover that hides aquatic life.
       pane(G,R,[a+.04,1.80,c+.04],[b-.04,1.80,c+.04],[b-.04,1.80,e-.04],[a+.04,1.80,e-.04],tone,.23);
       strut(G,R,[a+.06,1.92,c+.06],[b-.06,1.92,c+.06],.025,kind==="blue"?C.blue:C.mint,glow(.75));
@@ -964,6 +981,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       for(let i=0;i<5;i++){const x=12.28+i*.36;gem(G,R,x,1.15,z-.24,.12,.24+rand(i+idx)*.22,pal[(i+idx)%5]);}
       strut(G,R,[14.2,1.16,z-.31],[14.77,1.16,z+.27],.027,C.trim);G.box(R,14.84,1.17,z-.24,.46,.06,.32,"#ad8b96");
       // personal bench lamp and tools. All legs inside its footprint.
+      G.light?.(R,15.08,1.56,z+.39,C.light,3.2,.85);
       G.box(R,15.08,1.32,z+.39,.09,.35,.11,C.dark);G.ball(R,15.08,1.56,z+.39,.13,.07,.12,C.light,7,4,glow(.8));
     }
     G.box(R,14.825,.44,6.05,1.25,.88,1.2,C.dark);G.box(R,14.19,.49,6.05,.045,.57,.86,C.trim);G.box(R,14.162,.49,6.05,.035,.40,.61,"#4a3246");G.box(R,14.13,.5,6.05,.04,.07,.47,C.wood);
@@ -1041,12 +1059,25 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
     box(29.8,-1.26,16,7.6,.13,5.68,ink);
     box(33.55,-.67,16,.08,1.14,5.6,"#527688");
     box(33.61,-.092,16,.09,.04,5.66,ice,.8);
-    for(let j=0;j<4;j++){
-      const haze=layer(G,R,2);haze.opacity=.16-j*.026;
-      disc(G,haze,33.6,-1.032+j*.004,16,3.06+j*.54,"#66ffec",44,glow(.9));
-    }
+    // The ocean shader now supplies a graded contact bloom, replacing the old
+    // stacked cyan discs; no opaque light overlay obscures the ocean.
     const veil=G.group(R,33.67,-.09,16);veil.dynamic=true;veil.coastGround=5;
-    for(let i=0;i<56;i++)G.box(veil,.013*Math.cos(i),-.5,-2.75+i*.1,.018,1,.104,i%5?"#65c3cd":"#c1fff0",glow(.46));
+    veil.opacity=.88;
+    // Two continuous, fine-film sheets fall from the real infinity lip into the sea.
+    for(let l=0;l<2;l++){
+      const vs=[];const pt=(i,j)=>{const t=j/12,z=-2.8+i*.1;
+        return [.012+l*.043+.20*t*t+.021*Math.sin(z*8.2+t*6+l),-.96*t,z*(1-.026*t)];};
+      for(let i=0;i<56;i++)for(let j=0;j<12;j++)vs.push(pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j),pt(i+1,j+1),pt(i,j+1));
+      G.tri(veil,vs,l?"#a6eff1":"#88cbd8",{texture:"cascadeWater",glow:.72});
+    }
+    const cascadeRings=Array.from({length:6},(_,i)=>{
+      const n=G.group(R,33.90,-1.015+i*.002,16);n.dynamic=true;n.coastGround=5;
+      ring(G,n,0,0,0,1,.028,["#ffc1e0","#adffec","#d7baff","#ffe6b2","#b8f4ff","#f4d5ff"][i],64,glow(.86));return n;
+    });
+    const cascadeMotes=Array.from({length:42},(_,i)=>{
+      const n=G.group(R,33.9,-.96,16);n.dynamic=true;n.coastGround=5;
+      G.ball(n,0,0,0,.027,.018,.033,["#ffc4e5","#bbfff0","#d3bbff","#ffe9c0","#e7fdff"][i%5],6,3,glow(.9));return n;
+    });
     for(let j=0;j<3;j++){
       const n=G.group(R,33.72+j*.17,-1.018+j*.002,16);n.dynamic=true;n.coastGround=5;n.opacity=.44-j*.1;
       G.box(n,0,0,0,.18,.01,5.65+j*.18,ice,glow(.8));
@@ -1074,6 +1105,8 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       colour=goal.map((v,i)=>colour?colour[i]+(v-colour[i])*blend:v);
       const light=colour.map(c=>.21+c*.89);
       button.tint=colour;poolLight.tint=light;veil.tint=colour.map((v,i)=>v*[2.3,1.16,1.16][i]);wake.tint=light;
+      cascadeRings.forEach((n,i)=>{const a=((still?0:t)*(.105+i*.008)+i/6)%1;n.p=[33.95+a*1.4,-1.015+i*.002,16];n.s=[.25+a*2.6,1,2.75+a*2.0];n.opacity=.23*Math.sin(Math.PI*a);n.tint=colour.map(v=>.83+.17*v);});
+      cascadeMotes.forEach((n,i)=>{const a=((still?0:t)*(.14+(i%5)*.026)+i*.381966)%1;n.p=[33.86+a*(1.8+(i%4)*.85),-1.015+.10*Math.sin(Math.PI*a),16-2.65+(i*.618033%1)*5.3+Math.sin(i*3.1)*a*.7];n.s=[1.1+a*2.2,1,1+a*1.35];n.opacity=.72*Math.sin(Math.PI*a)*(1-.56*a);n.tint=colour.map(v=>.86+.14*v);});
       glints.forEach(n=>n.tint=light);spill.forEach(n=>n.children.forEach(g=>g.tint=veil.tint));
       water.tint=colour.map((v,i)=>v*[2.18,.92,.91][i]);
       const on=!still&&s.room==="coonglove"&&s.cgSurface==="pool"&&s.x>66.7;
@@ -1096,7 +1129,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       doors.forEach((n,j)=>n.p[2]=16+(j?1:-1)*(.58+ease*1.23));
       const time=still?0:t;
       glints.forEach((n,i)=>{n.opacity=.27+.18*Math.sin(time*1.5+i);n.s[2]=.74+.26*Math.cos(i+time*1.9);n.r[1]=Math.sin(time+i*13)*.21});
-      veil.opacity=.54+.09*Math.sin(time*4);veil.s[1]=.99+.035*Math.sin(time*5);
+      veil.opacity=.87+.04*Math.sin(time*4);veil.s[1]=1;
       wake.visible=s.room==="coonglove"&&s.cgSurface==="pool"&&s.x>66.1;
       if(wake.visible){wake.p=[s.x-58,-.047,s.z-13.71];wake.opacity=.48;wake.s[0]=wake.s[2]=.9+.16*Math.sin(time*2.5)}
     }
@@ -1119,7 +1152,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
     // Lighting through the glass: emissive inlaid strips, not a global shader change.
     for(const [a,b] of [[[0.1,3.58,.1],[15.9,3.58,.1]],[[.1,3.96,11.9],[15.9,3.96,11.9]],[[.1,7.37,12.1],[15.9,7.37,12.1]],[[.1,7.98,19.9],[15.9,7.98,19.9]]])strut(G,R,a,b,.027,C.light,glow(.78));
     const melt=buildStormGlass(G,R);
-    return {grow,phosphor,aqua,live,rings,fall,cup,melt,spill,poolLight,upperDeck,updateSliders};
+    return {grow,phosphor,aqua,live,rings,fall,cup,melt,spill,poolLight,upperDeck,updateSliders,radiance};
   }
   function make(G,parent,inside=false){
     const group=G.group(parent);group.dynamic=true;
@@ -1174,15 +1207,17 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
         stand.halo.r[1]=still?0:t*(meridianHot?2.0:.5);stand.halo.opacity=meridianHot?.95:meridianFade>.05?.8:.5;stand.halo.p[1]=2.34+(still?0:.05*Math.sin(meridianHot?8*t:2*t));
       }
       for(const {n,kind,x,y,z,i} of b.live){n.r[1]=still?0:t*(kind==="octopus"?.24:.39)+i;n.p=[x+(still?0:Math.sin(t*.8+i)*.075),y+(still?0:Math.sin(t*1.15+i)*.07),z];}
-      b.grow(t,still,s);parent.poolRGB=b.phosphor(t,still,s);b.aqua(t,still,s);b.updateSliders(s);
+      b.grow(t,still,s);parent.poolRGB=b.phosphor(t,still,s);b.radiance.pool=parent.poolRGB;b.aqua(t,still,s);b.updateSliders(s);
       b.rings.forEach((n,i)=>{const v=still?.72:.40+.59*((t*.24+i*.28)%1);n.s=[v,1,v];n.opacity=still?.24:.28*(1-v)+.04;});
       b.fall.s=[1,still?1:.96+.04*Math.sin(t*7),1];
       b.spill.forEach((n,i)=>{n.opacity=(.35-i*.025)*(still?1:.86+.14*Math.sin(t*.7-i*.5));});
-      b.poolLight.opacity=still?.57:.52+.06*Math.sin(t*.9);
+      const night=window.AngelSky?.deepNight(s.skyHours??12)||0;
+      b.poolLight.opacity=Math.min(.92,(still?.57:.52+.06*Math.sin(t*.9))+.30*night);
       // Software fallback only: upstairs floor precedes interior furniture in painter order.
       // Exterior/ground views keep true depth sorting. WebGL uses normal depth everywhere.
       const deck=window.bedroomStereo,up=b.upperDeck;
       window.Rosewater?.update(up.rosewater,t,still,s);
+      if(up.bedside&&window.AngelLamp){const light=AngelLamp.sample(s.bedsideLamp,Date.now(),still);up.bedside.lampSample=light;up.bedside.tint=light.tint;b.radiance.lamp=AngelRadiance.lampColors(s.bedsideLamp,Date.now(),still);}
       up.lights.visible=!!deck?.loaded;
       up.tape.visible=!!(deck?.loaded||deck?.phase==="insert");
       up.tape.p[2]=deck?.phase==="eject"||deck?.phase==="insert"?-.68:-.446;

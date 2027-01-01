@@ -1205,6 +1205,7 @@ function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobili
          const lz=270+k*28;
          cy(lx,2.1,lz,.15,.22,4.2,6,'#6f608c');
          const ax=lx+(side<0?2.3:-2.3);
+         G.light?.(p,ax*K,4.12*K,lz*K,lampCols[li%3],10*K,1.35);
          tb([lx,4.27,lz],[ax,4.27,lz],.085,'#6f608c');
          const g=G.group(p,ax*K,4.12*K,lz*K);g.dynamic=true;G.ball(g,0,0,0,.42*K,.42*K,.42*K,lampCols[li%3],8,5,gl(.92));dyn.lanterns.push({g,baseY:4.12*K,phase:li*1.37,amp:.08});li++;
          if(k%2===0){const fz=lz-5.5,bx0=side<0?W.x0-4.2:W.x1+3.0;bx(bx0,.58,fz,2.0,1.16,2.0,'#b9a5df',{texture:'tile',repeat:[1,1],glow:.14});bl(bx0,1.38,fz,.72,.5,.72,'#8fe6d6',7,4,gl(.3));for(const [dx,dz,col] of [[-.4,-.4,'#ffb5a3'],[.42,.15,'#ffe0aa'],[.05,.45,'#f58bbd']])bl(bx0+dx,1.8,fz+dz,.22,.24,.22,col,6,4,gl(.6));}
@@ -1317,6 +1318,7 @@ function select(s,id){if(!valid(id))return false;if(!s.mobility)init(s);s.mobili
      }
      // Eight halo ring lamps around the Sky Circle: a slender pole, a cross arm along z and three pearl globes each.
      AC.ringLamps.forEach((l,k)=>{
+       G.light?.(p,l.x*K,4.55*K,l.z*K,["#fff0c2","#ffd0e4","#a9f1f4"][k%3],8*K,1.35);
        cy(l.x,2.05,l.z,.15,.24,4.1,6,'#6f608c');cy(l.x,4.12,l.z,.34,.2,.2,8,'#e6ecfa',{texture:'metal',glow:.4});
        tb([l.x,4.18,l.z-2.3],[l.x,4.18,l.z+2.3],.07,'#6f608c');
        const tg=G.group(p,l.x*K,4.55*K,l.z*K);tg.dynamic=true;G.ball(tg,0,0,0,.46*K,.5*K,.46*K,['#fff0c2','#ffd0e4','#a9f1f4'][k%3],9,6,gl(.93));dyn.lanterns.push({g:tg,baseY:4.55*K,phase:k*1.1,amp:.14});

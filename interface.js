@@ -53,6 +53,24 @@
     n.hidden=false;clearTimeout(noteTimer);noteTimer=setTimeout(()=>n.hidden=true,3500);
   }
   const stereo=window.bedroomStereo=window.LanceDeck?.create({save:saveSoon,duck:v=>S.tape?.(v)});
+  function openBedsideLamp(){
+    const L=window.AngelLamp;if(!L)return;state.bedsideLamp=L.clean(state.bedsideLamp);
+    page("bedsideLamp","CG–LUX01 · 夜光","Fiji’s bedside lamp");
+    const wrap=el("div",null,"bedside-lamp-controls"),sw=el("div",null,"bedside-lamp-swatch"),status=el("p","","bedside-lamp-status");
+    sw.append(el("span","光"));wrap.append(sw,status);
+    const set=patch=>{state.bedsideLamp=L.change(state.bedsideLamp,patch);saveSoon();paint();};
+    const power=btn("",()=>set({on:!state.bedsideLamp.on}));
+    const modes=el("div",null,"bedside-lamp-modes"),buttons={};
+    for(const [id,name] of [["warm","Amber Sanctuary"],["cool","Moonmilk"],["rose","Rosewater"],["mint","Tide Mint"],["orchid","Orchid Violet"],["cycle","Chromatic Resonance"]]){
+      const b=buttons[id]=btn(name,()=>set({mode:id,held:false,phase:0}));b.dataset.tone=id;modes.append(b);
+    }
+    const hold=btn("Hold this color",()=>{const s=state.bedsideLamp;set({held:!s.held,...(!s.held&&reduced()?{phase:L.phase(s,s.anchor)}:{})});});
+    function slider(label,min,max,step,key){const row=el("label",null,"bedside-lamp-slider"),v=el("span",label),i=el("input");i.type="range";i.min=min;i.max=max;i.step=step;i.value=state.bedsideLamp[key];i.addEventListener("input",()=>set({[key]:+i.value}));row.append(v,i);return row}
+    wrap.append(power,modes,slider("Brightness",.1,1.5,.05,"brightness"),slider("Cycle speed",.25,2,.05,"speed"),hold);
+    body.append(wrap);
+    function paint(){const s=state.bedsideLamp,c=L.color(s,Date.now(),reduced()),rgb=c.map(v=>Math.round(v*255));sw.style.setProperty("--lamp-color","rgb("+rgb.join(",")+")");sw.dataset.on=String(s.on);status.textContent=s.on?(s.mode==="cycle"?(s.held?"Color held · 色":"Color cycling · 色彩"):"Illuminated · 点灯"):"Lamp off · 消灯";power.textContent=s.on?"Turn lamp off":"Turn lamp on";for(const [id,b] of Object.entries(buttons))b.setAttribute("aria-pressed",String(id===s.mode));hold.hidden=s.mode!=="cycle";hold.disabled=!s.on;hold.textContent=s.held?"Resume color cycle":"Hold this color";}
+    function loop(){if(section!=="bedsideLamp")return;paint();gameFrame=requestAnimationFrame(loop)}loop();
+  }
   function bedroomMix(){
     if(!stereo)return;
     const f=state.cgSurface,inside=state.room==="coonglove"&&inGame;
@@ -357,20 +375,22 @@
   let atlasTransition=false,atlasTimer=0;
   function syncAtlasButton(){
     const b=$("atlas-shortcut");if(!b)return;
-    b.hidden=!inGame||!state?.items?.includes("atlasShell")||!!explorer?.isRiding?.()||panel.open||!!eveningRest||!!dance||!!speech||!!transition||!!clawOpen||atlasTransition;
+    const unavailable=!inGame||!!explorer?.isRiding?.()||panel.open||!!eveningRest||!!dance||!!speech||!!transition||!!clawOpen||atlasTransition;
+    b.hidden=unavailable||!state?.items?.includes("atlasShell");
+    const journalButton=$("resonance-shortcut");if(journalButton)journalButton.hidden=unavailable||Memory.resonanceStage(state)===0;
   }
   function syncLock(){
     const locked=atlasTransition||!!eveningRest||!!dance||!!speech||panel.open||!!transition||deckPending||clawOpen;explorer?.setBlocked(locked);$("hud").hidden=!!eveningRest||!!dance||!!speech||!!transition||section==="frequency404"||atlasTransition;syncAtlasButton();updatePrompt();
   }
   function ensureExplorer(){
     if(explorer)return;
-    explorer=window.TuesdayExplorer.create(world,{near:setNearby,moved,pearl:startPearlEncounter,portal(id){
+    explorer=window.TuesdayExplorer.create(world,{near:setNearby,moved,pearl:startPearlEncounter,portal(id,doorWalk=null){
       if(!inGame||panel.open||speech||transition||eveningRest||!state.coonglove.accessUnlocked)return;
-      const p=TuesdayCoast.portals[id];if(p)visit(p.room,false,p.spawn);
+      const p=TuesdayCoast.portals[id];if(p)visit(p.room,false,p.spawn,doorWalk);
     },care(e){
       save();
       if(e.changed)toast(e.name+[""," remembers the light."," is reaching toward Fiji."," feels at home."][e.stage]);
-    },chalk(){saveSoon();},ride:rideHUD,covered:()=>panel.open,snuggle(info){eveningSnuggle=info;updateEveningUI();},film(points){const film=$("receiver-film");if(!film)return;const active=speech?.lines[0]?.[1]==="WAIT WAIT WAIT."&&speech.i<6;if(!active||!points){film.hidden=true;return;}const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;if(w<80||h<25){film.hidden=true;return;}film.style.left=x+"px";film.style.top=y+"px";film.style.width=w+"px";film.style.height=h+"px";film.style.clipPath="polygon("+points.map(([a,b])=>`${(a-x)/w*100}% ${(b-y)/h*100}%`).join(",")+")";film.hidden=false;},deck(point){const b=$("deck-target");const allowed=inGame&&state.room==="quay"&&state.receiverInteractionUnlocked&&!state.transmissionCaptured&&!panel.open&&!deckPending&&!transition&&state.x>12.9&&Math.hypot(state.x-15.15,state.z+5.75)<2.6&&(!speech||(speech.choices&&speech.i===speech.lines.length-1));b.hidden=!allowed||!point;if(!b.hidden){b.style.left=point.x+"px";b.style.top=point.y+"px";}},signal(){
+    },chalk(){saveSoon();},ride:rideHUD,covered:()=>panel.open&&section!=="bedsideLamp",snuggle(info){eveningSnuggle=info;updateEveningUI();},film(points){const film=$("receiver-film");if(!film)return;const active=speech?.lines[0]?.[1]==="WAIT WAIT WAIT."&&speech.i<6;if(!active||!points){film.hidden=true;return;}const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;if(w<80||h<25){film.hidden=true;return;}film.style.left=x+"px";film.style.top=y+"px";film.style.width=w+"px";film.style.height=h+"px";film.style.clipPath="polygon("+points.map(([a,b])=>`${(a-x)/w*100}% ${(b-y)/h*100}%`).join(",")+")";film.hidden=false;},deck(point){const b=$("deck-target");const allowed=inGame&&state.room==="quay"&&state.receiverInteractionUnlocked&&!state.transmissionCaptured&&!panel.open&&!deckPending&&!transition&&state.x>12.9&&Math.hypot(state.x-15.15,state.z+5.75)<2.6&&(!speech||(speech.choices&&speech.i===speech.lines.length-1));b.hidden=!allowed||!point;if(!b.hidden){b.style.left=point.x+"px";b.style.top=point.y+"px";}},signal(){
       if(record("signal")){S.chime();toast("Warm-up signal · Sticky Ghosts Arcade");}
     },holo(info){clawAuto();clawHolo?.frame(info);},echoHolo(cam){echoAuto(cam);}});
     world.addEventListener("pointerdown",e=>{if(!clawHolo||!clawHolo.invite())return;if(clawHolo.hit(e)){e.preventDefault();e.stopImmediatePropagation();}},true);
@@ -390,13 +410,14 @@
     try{soundOn=await S.toggle();setting("audioEnabled",soundOn);if(b){b.textContent=soundOn?"Sound on":"Sound off";b.setAttribute("aria-pressed",String(soundOn));}}
     catch{toast("Audio output is unavailable in this browser.");}finally{if(b)b.disabled=false;}
   }
-  function changeRoom(id,previous,loading=false,portalSpawn=null){
+  function changeRoom(id,previous,loading=false,portalSpawn=null,doorWalk=null){
     if(eveningRest)endEveningRest(false);
     if(clawOpen)closeClaw(false);
     hideGateHint();
     if(!loading){
       const target=D.rooms[id],pos=portalSpawn||target.spawn?.[previous]||target.start;
       state.room=id;state.cgSurface="ground";[state.x,state.z,state.yaw]=pos;state.face=state.yaw;
+      if(doorWalk){state.yaw=doorWalk.yaw;state.face=doorWalk.face;}
     }
     if(window.AngelUnified&&id==="freeride"){AngelUnified.migrate(state);id="quay";if(!loading||!state.mobility.selected){if(!Mob.valid(state.mobility.board))Mob.select(state,"moonmilk");state.mobility.riding=true;state.mobility.parked=null;state.mobility.carrying=false;}}
     if(id!=="quay"&&state.firstSignalEncounterComplete)state.hasLeftSignalEncounterArea=true;
@@ -407,15 +428,19 @@
     const homed=id==="coonglove"&&Mob?.homeBoard?.(state)===true;
     syncWalkHint();
     frame.dataset.place=id;$("place").textContent=D.rooms[id].name;$("zone").textContent=D.rooms[id].sub;
-    const stormOn=E.stormActive(state);S.setScene(id);S.setListener(state);storm((id==="quay"||id==="roof"||id==="freeride")&&stormOn);S.setStorm?.(stormOn);explorer.setRoom(state);roomButton();bedroomMix();explorer.setActive(true);if(prefs.audioEnabled&&(!loading||!soundOn))S.enable(true).then(v=>{soundOn=v}).catch(()=>{});updateMap();
+    const stormOn=E.stormActive(state);S.enterScene(state,stormOn);frame.classList.toggle("signal-storm",(id==="quay"||id==="roof"||id==="freeride")&&stormOn);
+    explorer.setRoom(state,doorWalk);roomButton();bedroomMix();explorer.setActive(true);
+    // Build and paint the initial scene before starting audio decoding. On later
+    // home crossings leave the running transport alone.
+    if(prefs.audioEnabled&&!soundOn)S.enable(true).then(v=>{soundOn=v}).catch(()=>{});updateMap();
     const entry={quay:"arrival",shop:"threshold",upstairs:"upstairs",merch:"merch",roof:"roof"}[id];
     if(!loading&&record(entry))toast(id==="shop"?"Sticky Ghosts Arcade · The kettle is just coming to a boil.":D.rooms[id].name);
     save();syncLock();if(id==="coonglove")homecoming();
+    if(doorWalk)explorer.resumeDoorWalk(doorWalk);
     if(homed&&!loading)toast("Back at Coonglove & Glass · "+boardName()+" back on its wall mount");
   }
   function start(s,fresh){
     if(panel.open)closePanel(false);
-    if(prefs.audioEnabled&&!soundOn)S.enable(true).then(v=>soundOn=v).catch(()=>{});
     const previewQuery=new URLSearchParams(location.search),plushPreview=previewQuery.get("cgPreview")==="1"&&previewQuery.get("plushies")==="1";
     state=s;stereo?.restore(s.stereo);window.TuesdayCoast?.domestic?.arrange(s.bedroomLayout);inGame=true;$("cover").hidden=true;$("play").hidden=false;ensureExplorer();
     changeRoom(s.room,null,true);world.focus({preventScroll:true});
@@ -589,6 +614,7 @@
   }
   function page(id,tag,titleText,onBack=null){
     if(section==="atlas"){$("atlas-frame")?.remove();explorer?.shellReadEnd?.();save();}
+    if(section==="resonance"){S.journalClose?.();$("resonance-frame")?.remove();save();}
     if(!panel.open){closingFocus=document.activeElement;if(id==="frequency404")panel.show();else panel.showModal();}
     finishActivity();section=id;back=onBack;panel.dataset.view=id;body.replaceChildren();
     $("section-tag").textContent=tag;$("panel-heading").textContent=titleText;
@@ -599,6 +625,7 @@
     if(section==="domestic")explorer?.bedroomPreviewEnd?.();
     if(section==="keepsakeBox")explorer?.keepsakeBox?.(false);
     if(section==="atlas"){$("atlas-frame")?.remove();explorer?.shellReadEnd?.();save();}
+    if(section==="resonance"){S.journalClose?.();$("resonance-frame")?.remove();save();}
     const wasFrequency=section==="frequency404",wasTuner=section==="tuner";finishActivity();panel.close();section="";back=null;if(wasFrequency){S.stopDeckBeep?.();explorer?.cinematic(null);explorer?.expression("social");frame.classList.remove("signal-strike","signal-buildup","signal-cinematic");explorer?.receiverPressure?.(false);}syncLock();
     if(wasTuner&&inGame&&state.room==="shop"&&state.best===3&&!state.tideVictorySeen)showTideVictory();
     if(restore){if(inGame)world.focus({preventScroll:true});else if(closingFocus?.isConnected)closingFocus.focus({preventScroll:true});}
@@ -675,14 +702,21 @@
     stopSpeech(true,!!q.eveningPlan);q.end?.();
   }
   $("end-speech").onclick=()=>{if(speechLocked())return;stopSpeech();};
-  function visit(id,door=false,portalSpawn=null){
+  function visit(id,door=false,portalSpawn=null,doorWalk=null){
     if(clawOpen)closeClaw(false);
     stopSpeech(false);const previous=state.room;
     const complete=()=>{
       if(!transition)return;clearTimeout(loadingTimer);cancelAnimationFrame(loaderFrame);transition=null;$("crossing").hidden=true;
-      changeRoom(id,previous,false,portalSpawn);world.focus({preventScroll:true});if(id==="shop"&&quietReady()&&!state.keeperQuietOpened&&!state.keeperQuietTalked)quietConversation(D.rooms.shop.objects.find(o=>o.id==="ghost"));
+      changeRoom(id,previous,false,portalSpawn,doorWalk);world.focus({preventScroll:true});if(id==="shop"&&quietReady()&&!state.keeperQuietOpened&&!state.keeperQuietTalked)quietConversation(D.rooms.shop.objects.find(o=>o.id==="ghost"));
     };
     transition=complete;syncLock();
+    // The unlocked front/garden portals share the already resident coast.
+    // Defer until the current movement frame ends; leave arcade loading untouched.
+    if(!door&&portalSpawn&&state.coonglove.accessUnlocked&&explorer.hasResidentCoast()&&
+      ((previous==="quay"&&id==="coonglove")||(previous==="coonglove"&&id==="quay"))){
+      queueMicrotask(complete);return;
+    }
+    doorWalk=null;
     const loading=()=>{
       if(!transition)return;$("crossing-name").textContent=D.rooms[id].name;$("crossing").hidden=false;
       if(!reduced()){
@@ -1013,6 +1047,7 @@
     if(o.id.startsWith("botTray"))return openGarden(Number(o.id.slice(7)));
     if(o.id==="poolSwitch")return cyclePool();
     if(o.id==="lanceStereo")return openStereo();
+    if(o.id==="bedsideLamp")return openBedsideLamp();
     if(o.id==="plushies")return plushiesPage();
     if(Mob){
       const mount=Mob.mounts.find(m=>m.anchor===o.id);if(mount)return boardPanel(mount.id);
@@ -1685,7 +1720,7 @@
       const quality=Math.round(Math.max(0,Math.min(100,100-d*10-Math.abs(g-53)*.81-(g>72?35:0))));readout.textContent=f.toFixed(1)+" MHz · GAIN "+g+"% · QUALITY "+quality+"%";wave.style.setProperty("--quality",String(Math.max(.12,quality/100)));display.dataset.band=band;status.textContent=now<eventUntil?"Direct discharge · recoverable":good?"Stable carrier · "+stable.toFixed(1)+" / 3 s":g>72&&d<=4.2&&!state.lightningEventPlayed?"Contact pressure · reduce gain":d<=1?"Repeating pattern · refine tuning":d<=2.8?"Anomalous carrier detected":"Ordinary interference";lock.disabled=stable<3||now<eventUntil;explorer.receiverReady(!lock.disabled);gameFrame=requestAnimationFrame(tick);}
     for(const c of [freq,gain])c.addEventListener("input",()=>{state.receiverFrequency=+freq.value;state.receiverGain=+gain.value;saveSoon();});gameFrame=requestAnimationFrame(tick);
   }
-  function discovery(){window.AngelSky?.beginRainbow(state);state.weatherCleared=true;storm(false);save();signalSay([["Fiji", "WAIT WAIT WAIT."], ["???", "I see it."], ["Fiji", "Are those moons??"], ["???", "Possibly."], ["Fiji", "Oh my god. Is that someone's HOUSE?"], ["???", "Possibly."], ["Fiji", "...you're being really calm about this."], ["???", "I am experiencing a significant amount of excitement."], ["Fiji", "Aaaaaaaw. Look at your little halo."], ["Fiji", "Okay, but imagine if that's actually somebody's house somewhere. And they're just having a completely normal day. They have no idea we're sitting here looking at it."], ["???", "They might be looking at us."], ["Fiji", "...I don't know why, but that makes me really happy."], ["???", "Oh."], ["Fiji", "NOOOOO. Come back!"], ["???", "I recorded it."], ["Fiji", "You beautiful little genius."]],{end:()=>{signalSay([["Fiji", "Hey, you're always welcome to come hang out inside, you know. You don't have to sit next to a dumpster all night."], ["???", "The dumpster provides excellent wind protection."], ["Fiji", "Pahaha. I mean, fair enough."], ["???", "And the equipment is difficult to move."], ["Fiji", "Well, maybe we can figure something out eventually. We could make you a little setup in there."], ["???", "With access to the antenna?"], ["Fiji", "We'll figure it out."], ["???", "...I would like that."], ["Fiji", "Cool. I'll come visit you again."], ["???", "I will save anything unusual that I find."]],{end:()=>{state.firstSignalEncounterComplete=true;state.weatherCleared=true;state.friendshipStage="Encountered";storm(false);record("signalDiscovery");save();milestone("FRIENDSHIP UNLOCKED","Unknown Signal Ghost","ENCOUNTERED");}});}},"social","wide");}
+  function discovery(){window.AngelSky?.beginRainbow(state);state.weatherCleared=true;storm(false);save();signalSay([["Fiji", "WAIT WAIT WAIT."], ["???", "I see it."], ["Fiji", "Are those moons??"], ["???", "Possibly."], ["Fiji", "Oh my god. Is that someone's HOUSE?"], ["???", "Possibly."], ["Fiji", "...you're being really calm about this."], ["???", "I am experiencing a significant amount of excitement."], ["Fiji", "Aaaaaaaw. Look at your little halo."], ["Fiji", "Okay, but imagine if that's actually somebody's house somewhere. And they're just having a completely normal day. They have no idea we're sitting here looking at it."], ["???", "They might be looking at us."], ["Fiji", "...I don't know why, but that makes me really happy."], ["???", "Oh."], ["Fiji", "NOOOOO. Come back!"], ["???", "I recorded it."], ["Fiji", "You beautiful little genius."]],{end:()=>{signalSay([["Fiji", "Hey, you're always welcome to come hang out inside, you know. You don't have to sit next to a dumpster all night."], ["???", "The dumpster provides excellent wind protection."], ["Fiji", "Pahaha. I mean, fair enough."], ["???", "And the equipment is difficult to move."], ["Fiji", "Well, maybe we can figure something out eventually. We could make you a little setup in there."], ["???", "With access to the antenna?"], ["Fiji", "We'll figure it out."], ["???", "...I would like that."], ["Fiji", "Cool. I'll come visit you again."], ["???", "I will save anything unusual that I find."]],{end:()=>{state.firstSignalEncounterComplete=true;state.weatherCleared=true;state.friendshipStage="Encountered";storm(false);record("signalDiscovery");save();milestone("FRIENDSHIP UNLOCKED","Unknown Signal Ghost","ENCOUNTERED · RESONANCE JOURNALS AVAILABLE");syncAtlasButton();}});}},"social","wide");}
   function nameReveal(){signalSay([["???","I have decided."],["Fiji","On what??"],["???","My name."],["Fiji","OH. Oh my god okay. What is it?"],["???","Nullo."],["Fiji","Nullo. Aww. I love it."],["Nullo","Good. I have already labeled my equipment."],["Fiji","LMAOOO. Okay, so it's official then."],["Fiji","Wait. Does it still say ‘property of: me’ on the back?"],["Nullo","Yes. That is still accurate."],["Fiji","Pahahahaha. I love you."]],{end:()=>{explorer.refresh();}},"social","name");}
   function manual(from=null){
     page("manual","Disc booklet","Instruction Manual",from);
@@ -1741,7 +1776,7 @@
     function range(k,label,min,max,step){const input=el("input");input.type="range";input.id="opt-"+k;input.min=min;input.max=max;input.step=step;input.value=prefs[k];input.oninput=()=>setting(k,Number(input.value));line(label,input);}
     function toggle(k,label){const b=btn(prefs[k]?"On":"Off",()=>{setting(k,!prefs[k]);b.textContent=prefs[k]?"On":"Off";b.setAttribute("aria-pressed",String(prefs[k]));});b.id="opt-"+k;b.setAttribute("aria-pressed",String(prefs[k]));line(label,b);}
     const audio=btn(soundOn?"Sound on":"Sound off",()=>toggleSound(audio));audio.id="opt-sound";audio.setAttribute("aria-pressed",String(soundOn));line("Audio output",audio);
-    range("volume","Master volume",0,1,.05);range("music","Music / tape",0,1,.05);range("environment","Ambient sound",0,1,.05);toggle("notifications","Notification chime");
+    range("volume","Master volume",0,1,.05);range("music","Music / tape",0,1,.05);range("environment","Ambient sound",0,1,.05);range("resonanceVolume","Resonance Journal effects",0,1,.05);toggle("notifications","Notification chime");
     folder("Voices");
     select("dialogueFont","Dialogue typography",[["serif","Rosewater / literary serif"],["cyber","Cybercore / geometric"],["terminal","Terminal / monospace"],["original","Original / humanist"]]);
     toggle("dialogueSounds","Dialogue sounds");range("dialogueVolume","Dialogue volume",0,1,.05);toggle("signalVoice","Signal ghost voice (device speech)");
@@ -1789,7 +1824,23 @@
     if(explorer)note("Renderer · "+explorer.renderer);
   }
   function atlasProgress(s){
-    return {jelly:!!s.cg001&&s.cg001.stage!=="approach",argent:!!(s.keeperHintHeard||s.entries.includes("gesture")||s.argentNameRevealed||s.keeperQuietOpened),win:!!s.argentNameRevealed,signal:!!(s.signalIntroduced||s.firstSignalEncounterComplete||s.nulloNameRevealed),signalName:!!s.nulloNameRevealed};
+    const entries=s.entries||[],items=s.items||[],j=s.cg001||{};
+    const jelly=!!s.cg001&&j.stage!=="approach",argent=!!(s.keeperHintHeard||entries.includes("gesture")||s.argentNameRevealed||s.keeperQuietOpened||s.keeperQuietTalked),signal=!!(s.signalIntroduced||s.firstSignalEncounterComplete||s.nulloNameRevealed);
+    const connections={jelly:{level:0,events:[]},argent:{level:0,events:[]},signal:{level:0,events:[]}};
+    const mark=(id,level,title,detail)=>{const c=connections[id];c.level=Math.max(c.level,level);c.events.push([title,detail]);};
+    if(jelly)mark("jelly",1,"First contact","A quiet presence at Coonglove & Glass.");
+    if(jelly&&(j.dance?.crystalGranted||items.includes("meridianCrystal")))mark("jelly",2,"Shared rhythm","A dance, and a meridian crystal to remember it by.");
+    else if(jelly&&j.stage==="complete")mark("jelly",2,"A familiar presence","An encounter at the glass shop completed.");
+    if(items.includes("atlasShell")||entries.includes("atlasGift"))mark("jelly",3,"A pearl of presence","Jelly brought Fiji the Listening Shell in the Moonpool.");
+    if(argent)mark("argent",1,"First encounter","Met the keeper inside the arcade.");
+    if(argent&&s.serviceGateUnlocked)mark("argent",1,"The way onward","The coast opened beyond the arcade gate.");
+    if(s.argentNameRevealed)mark("argent",2,"First plushie victory","Fiji held her prize as Argent introduced himself.");
+    if(s.keeperQuietTalked)mark("argent",s.argentNameRevealed?3:2,"A quiet conversation","Fiji and the keeper shared a moment away from the arcade bustle.");
+    if(signal)mark("signal",1,"First contact","An unfamiliar signal near the arcade.");
+    if(signal&&s.transmissionCaptured)mark("signal",1,"A transmission retained","Fiji captured an unusual transmission.");
+    if(s.familiarAcknowledged)mark("signal",2,"Recognition","The presence acknowledged Fiji's return.");
+    if(s.nulloNameRevealed)mark("signal",3,"Name discovery","Nullo shared his name with Fiji.");
+    return {jelly,argent,win:!!s.argentNameRevealed,signal,signalName:!!s.nulloNameRevealed,connections};
   }
   function atlasAccess(s){return s.items.includes("atlasShell")||Object.values(s.atlasNotes||{}).some(v=>typeof v==="string"&&v.trim());}
   function showAtlas(){
@@ -1824,9 +1875,38 @@
       (state.atlasNotes||={})[d.id]=d.note.slice(0,1600);saveSoon();
     }
   });
+  // RS–001B: open only after the entire first encounter; no preview stage controls in game.
+  function openResonance(){
+    if(!inGame||!Memory.resonanceStage(state)||speech||transition||clawOpen||eveningRest||dance||atlasTransition||deckPending||panel.open&&section!=="journal")return;
+    if(explorer?.isRiding?.()){toast("Step off your hoverboard to read the Resonance Journals.");return;}
+    page("resonance","Fiji’s research archive","Resonance Journals");S.journalOpen?.();
+    const journalFrame=el("iframe");journalFrame.id="resonance-frame";journalFrame.title="Resonance Journals";journalFrame.src="resonance/index.html";body.append(journalFrame);
+  }
+  window.addEventListener("message",e=>{
+    const f=$("resonance-frame"),d=e.data;
+    if(!panel.open||section!=="resonance"||!f||e.source!==f.contentWindow||e.origin!==(location.protocol==="file:"?"null":location.origin)||!d)return;
+    const stage=Memory.resonanceStage(state);
+    if(d.type==="angel-resonance-ready"){
+      f.contentWindow.postMessage({type:"angel-resonance-state",stage,notes:state.resonanceNotes||{},optics:Memory.resonanceOptics(state.resonanceOptics),journalVolume:prefs.resonanceVolume,still:reduced()},location.protocol==="file:"?"*":location.origin);
+      f.focus({preventScroll:true});
+    }
+    if(d.type==="angel-resonance-close"){save();closePanel();}
+    if(d.type==="angel-resonance-cue"&&stage>=1&&["hover","switch","tab","pulse","save","settings"].includes(d.kind)&&Number.isInteger(d.index)&&d.index>=0&&d.index<6){
+      const unlocked=d.index===0&&stage>=1||d.index===1&&stage>=2;
+      if(d.kind!=="save"||unlocked)S.journalCue?.(d.kind,d.index,!unlocked);
+    }
+    if(d.type==="angel-resonance-volume"&&stage>=1&&typeof d.volume==="number"&&Number.isFinite(d.volume)){
+      prefs.resonanceVolume=Math.max(0,Math.min(1,d.volume));S.setJournalVolume?.(prefs.resonanceVolume);Memory.savePrefs(prefs);
+    }
+    if(d.type==="angel-resonance-note"&&((d.id==="SIG"&&stage>=1)||(d.id==="XEN"&&stage>=2))&&typeof d.note==="string"){
+      (state.resonanceNotes||={})[d.id]=d.note.slice(0,1600);saveSoon();
+    }
+    if(d.type==="angel-resonance-optics"&&stage>=1){state.resonanceOptics=Memory.resonanceOptics(d.optics);saveSoon();}
+  });
   function journal(reflect=false){
     page("journal","Fiji’s field notes","Tuesday journal");
     if(atlasAccess(state))body.append(btn("Open Atlas of Presence",openAtlas,"primary"));else p("The Atlas has not yet been received.","muted");
+    if(Memory.resonanceStage(state)>0)body.append(btn("Open Resonance Journals",openResonance,"primary"));
     if(has("resonance")){
       const question=el("h3","If something inherits your memories, does a part of you continue to exist within it?","section-title");body.append(question);
       if(state.cup)p(D.ritual[state.cup].note,"muted");
@@ -2113,7 +2193,7 @@
     if(k===" "&&state.room==="quay"&&state.z>115&&!e.target.closest?.("button")&&!e.repeat){e.preventDefault();explorer.key(k,true);return;}
     if(movement.has(k)){e.preventDefault();explorer.key(k,true);return;}
     if(e.repeat&&!["[","]"].includes(k))return;
-    const fn={e:interact," ":()=>{if(deckFocus||nearby[nearIndex]?.id==="receiver")activateDeck();},q:cycle,r:()=>explorer.recenter(),"[":()=>explorer.orbit(.13),"]":()=>explorer.orbit(-.13),i:inventory,j:()=>journal(),u:openAtlas,m:map,escape:pause}[k];
+    const fn={e:interact," ":()=>{if(deckFocus||nearby[nearIndex]?.id==="receiver")activateDeck();},q:cycle,r:()=>explorer.recenter(),"[":()=>explorer.orbit(.13),"]":()=>explorer.orbit(-.13),i:inventory,j:()=>journal(),u:openAtlas,n:openResonance,m:map,escape:pause}[k];
     if(fn){e.preventDefault();fn();}
     else if(k==="enter"&&(e.target===world||e.target===document.body)){e.preventDefault();interact();}
   });
@@ -2144,7 +2224,7 @@
   },true);
   $("new-game").onclick=newGame;$("load-game").disabled=!card;$("load-game").onclick=()=>{if(card)start(structuredClone(card),false);};
   $("manual-title").onclick=()=>manual();$("archive-title").onclick=()=>archives();$("settings-title").onclick=()=>settings();
-  $("atlas-shortcut").onclick=openAtlas;$("inventory-btn").onclick=inventory;$("journal-btn").onclick=()=>journal();$("minimap").onclick=map;$("pause-btn").onclick=pause;
+  $("atlas-shortcut").onclick=openAtlas;$("resonance-shortcut").onclick=openResonance;$("inventory-btn").onclick=inventory;$("journal-btn").onclick=()=>journal();$("minimap").onclick=map;$("pause-btn").onclick=pause;
   window.addEventListener("resize",()=>inspection?.draw());
   window.addEventListener("pagehide",save);
   document.addEventListener("visibilitychange",()=>{if(document.hidden){stopInspectRotation();save();}});

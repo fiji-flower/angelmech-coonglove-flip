@@ -83,9 +83,12 @@ window.Rosewater=(()=>{
   // the actual Moonpool color, suggesting incident reflected light.
   const hue=window.TuesdayCoast?.poolColours?.[s.poolTone||0]||[.4,1,.92];
   const angle=Math.atan2(s.x-location.x,s.z-location.z);
+  const exterior=s.room!=='coonglove'||!['residence','balcony'].includes(s.cgSurface);
+  const a=window.AngelRadiance?.lampColors(s.bedsideLamp,Date.now(),still);
+  const lift=exterior&&a?(window.AngelSky?.deepNight(s.skyHours??12)||0)*AngelRadiance.distanceWeight([s.x,0,s.z])*a.power:0;
   for(let i=0;i<model.petals.length;i++){
    const v=.5+.5*Math.cos(angle*1.9+i*.77);
-   model.petals[i].tint=[1.02+.12*v+.11*hue[0],.97+.20*v+.10*hue[1],1.03+.13*(1-v)+.10*hue[2]];
+   model.petals[i].tint=[1.02+.12*v+.11*hue[0],.97+.20*v+.10*hue[1],1.03+.13*(1-v)+.10*hue[2]].map((c,j)=>c+lift*.42*(a?.colors[i%2][j]||0));
   }
  }
  return {design,params,location,appeared,ready,near,approach,discovered,make,update,MIN_STAND,MAX_STAND}

@@ -8,7 +8,7 @@ window.TuesdayExplorer = (() => {
     const render=G.renderer(canvas), keys=new Set();
     const trailCanvas=document.getElementById("ride-trail"), trailCtx=trailCanvas?.getContext("2d");
     let state=null,prefs,active=false,blocked=false,focus=null,near=[],keyStr="",room,env,actor,ghost,animal,charm,actorShadow=null;
-    let lastCGSurface=null;let sceneRoot=null,ride=null,carry=null,parkedB=null,mountUpdate=null,dockModel=null,rideReportAt=0,plushRoot=null;
+    let lastCGSurface=null;let residentCoast=null,sceneRoot=null,ride=null,carry=null,parkedB=null,mountUpdate=null,dockModel=null,rideReportAt=0,plushRoot=null;
     let plushNodes=new Map(),heldNode=null,hipNode=null,hipModel=null,hipMotion={},lastHipFace=0,flightRoot=null,boxModel=null,boxOpen=false,boxView=null,gesture=null,bedroomEdit=null;
     let keeper=null, cups=[],receiver=null,pressAt=-Infinity,strikeAt=-Infinity,pressure=false,captureReady=false,captureAt=0,currentFov=null,alleyManual=false,alleyWas=false;
     let argentMoment=null;let recognition=null,eveningMoment=null;let nullo=null,expression="focus",expressionAt=0,cinematic=null,tideAt=-Infinity,tideCamera=false,petAt=-Infinity;
@@ -147,6 +147,10 @@ window.TuesdayExplorer = (() => {
         const [x,z]=TuesdayCoast.domestic.current()[5];
         if(Math.hypot(state.x-70-x,state.z-15.71-z)<=2.65)near.unshift({id:"lanceStereo",name:"Lance’s stereo",x:x+70,z:z+15.71,y:5.5,cgSurface:"residence"});
       }
+      if(state.room==="coonglove"&&state.cgSurface==="residence"&&window.AngelLamp){
+        const [x,z]=TuesdayCoast.domestic.current()[8];if(Math.hypot(state.x-70-x,state.z-15.71-z)<=2.25)
+          near.unshift({id:"bedsideLamp",name:"Bedside lamp",x:x+70,z:z+15.71,y:TuesdayCoast.height("residence",x+70,z+15.71)+1.1,cgSurface:"residence"});
+      }
       if(!window.Inhabiting&&state.room==="coonglove"&&state.cgSurface==="residence"&&(state.items||[]).some(id=>id.startsWith("plush"))&&Math.hypot(state.x-71.15,state.z-22.05)<1.9)
         near.unshift({id:"plushies",name:"Arrange plushies",x:70.75,z:22.05,y:TuesdayCoast.height("residence",71.15,22.05)+1.25,cgSurface:"residence"});
       if(state.room==="coonglove"&&["ground","pool"].includes(state.cgSurface)&&Math.hypot(state.x-65.12,state.z-30.53)<1.45)
@@ -180,7 +184,7 @@ window.TuesdayExplorer = (() => {
     function dropParked(){if(parkedB){parkedB.dispose?.();parkedB=null;}}
     function liftCarry(){dropCarry();if(!Mob?.makeCarry||!actor||ride||!state.mobility?.carrying)return null;carry=Mob.makeCarry(G,actor,state.mobility?.board);return carry;}
     function liftParked(){dropParked();const p=state.mobility?.parked;if(!Mob?.makeParked||!sceneRoot||ride||!p||p.room!==state.room)return null;parkedB=Mob.makeParked(G,sceneRoot,state.mobility?.board,p);return parkedB;}
-    function syncBoard(){dropCarry();dropParked();if(state?.mobility&&!ride){if(state.mobility.carrying)liftCarry();else if(state.mobility.parked&&state.mobility.parked.room===state.room)liftParked();}if(sceneRoot)render.setRoot(sceneRoot);}
+    function syncBoard(rebatch=true){dropCarry();dropParked();if(state?.mobility&&!ride){if(state.mobility.carrying)liftCarry();else if(state.mobility.parked&&state.mobility.parked.room===state.room)liftParked();}if(rebatch&&sceneRoot)render.setRoot(sceneRoot);}
     const nearParked=()=>{const p=state.mobility?.parked;return !!(cgGround()&&p&&p.room===state.room&&Math.hypot(state.x-p.x,state.z-p.z)<=1.8);};
     function pickUpWallBoard(){if(ride||state.room!=="coonglove"||!cgGround()||state.mobility.carrying)return false;
       const md=v=>Math.min(Math.hypot(state.x-v.approach[0],state.z-v.approach[1]),v.side?Math.hypot(state.x-v.side[0],state.z-v.side[1]):Infinity);
@@ -259,16 +263,29 @@ window.TuesdayExplorer = (() => {
       if(shellRead&&!wet){const x=Math.sin(state.face),z=Math.cos(state.face),d=canvas.width/canvas.height<1.25?2.0:1.55;
         shellRead.eye=[state.x+x*d+z*.46,actor.root.p[1]+1.84,state.z+z*d-x*.46];shellRead.look=[p[0],p[1]+.15,p[2]];}
     }
-    function setRoom(s){
+    function setRoom(s,doorWalk=null){
       pearlArmed=true;shellRead=null;shellWorld=shellHome=null;if(s.room==="coonglove"&&s.cgSurface==="residence")shellHeld=false;if(window.Jelly)Jelly.poolMoment=null;
       argentMoment=null;canvas.dataset.argentWin="";
       if(eveningMoment)releaseSnuggle(false);recognition=null;eveningMoment=null;canvas.dataset.rosewaterBeat="";canvas.dataset.eveningMoment="";canvas.dataset.eveningSnuggle="";
       keeper?.clear();keeper=null;ride?.dispose();ride=null;dropCarry();dropParked();plushRoot=null;plushNodes.clear();heldNode=hipNode=hipModel=flightRoot=boxModel=null;bedroomEdit=null;boxOpen=false;boxView=null;gesture=null;hipMotion={};lastHipFace=s.face;Mob?.silence();mountUpdate=null;dockModel=null;skyMood={energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};skyPrev=null;state=s;room=D.rooms[s.room];if(s.mobility&&s.room!=="quay"&&s.room!=="freeride")s.mobility.riding=false;relocateIfNecessary();const root=sceneRoot=G.group();
-      env=window.TuesdayPlaces.build(G,root,s.room);window.AngelSky?.build(G,root,env);actor=M.fiji(G,root);
+      // Both home modes occupy the same world. Keep its mutable geometry and
+      // animation handles resident; only rebuild the current room's actor layer.
+      if(s.room==="quay"||s.room==="coonglove"){
+        if(residentCoast?.owner!==s){
+          const world=G.group();world.dynamic=true;world.residentGeometry=true;
+          const built=window.TuesdayPlaces.build(G,world,"quay");window.AngelSky?.build(G,world,built);
+          residentCoast={owner:s,world,env:built};
+        }
+        root.children.push(residentCoast.world);env=residentCoast.env;env.coast?.previewBedroom(null,false);
+        root.horizon=residentCoast.world.horizon;root.poolRGB=residentCoast.world.poolRGB;
+      }else{
+        residentCoast=null;env=window.TuesdayPlaces.build(G,root,s.room);window.AngelSky?.build(G,root,env);
+      }
+      actor=M.fiji(G,root);
       shellWorld=Jelly.pearlShell(G,root);shellWorld.root.visible=false;shellWorld.root.s=[.87,.87,.87];
       if(s.room==="coonglove"){const a=Jelly.shelf;shellHome=Jelly.pearlShell(G,root);shellHome.root.p=[a.x,a.y,a.z];shellHome.root.r[1]=a.yaw;shellHome.root.s=[a.scale,a.scale,a.scale];shellHome.pose(.66);shellHome.root.visible=s.items.includes("atlasShell")&&!shellHeld;}
       if(Mob&&["quay","coonglove"].includes(s.room))mountUpdate=Mob.makeMounts(G,root,s.room==="coonglove");
-      if(window.Jelly&&["quay","coonglove"].includes(s.room))env.jelly=Jelly.build(G,root);if(window.Jelly&&s.room==="coonglove")env.pearl=Jelly.buildPearl(G,root);if(window.AngelChalk&&s.room==="coonglove")window.AngelChalk.build(G,root,s);ghost=null;animal=null;charm=null;cups=[];nullo=null;receiver=null;pressAt=-Infinity;strikeAt=-Infinity;pressure=false;captureReady=false;captureAt=0;currentFov=null;alleyManual=false;alleyWas=false;cinematic=null;tideAt=-Infinity;tideCamera=false;expression="focus";petAt=-Infinity;
+      env.jelly=null;env.pearl=null;if(window.Jelly&&["quay","coonglove"].includes(s.room))env.jelly=Jelly.build(G,root);if(window.Jelly&&s.room==="coonglove")env.pearl=Jelly.buildPearl(G,root);if(window.AngelChalk&&s.room==="coonglove")window.AngelChalk.build(G,root,s);ghost=null;animal=null;charm=null;cups=[];nullo=null;receiver=null;pressAt=-Infinity;strikeAt=-Infinity;pressure=false;captureReady=false;captureAt=0;currentFov=null;alleyManual=false;alleyWas=false;cinematic=null;tideAt=-Infinity;tideCamera=false;expression="focus";petAt=-Infinity;
       if(s.room==="quay"){animal=place(root,"raccoon",-1.65,.036,2,.88,.16);nullo=place(root,"signalGhost",14.45,1.16,-5.10,1,Math.PI);receiver=place(root,"receiver",15.15,.83,-5.75,1,Math.PI);G.box(root,15.15,.36,-5.75,.50,.72,.43,"#60516d");}
       if(s.room==="shop"){
         ghost=place(root,"ghost",2.46,1.35,-1.62,.66,-.29);
@@ -282,11 +299,11 @@ window.TuesdayExplorer = (() => {
       // Fiji's round ground shadow (25 Dec 2026): hidden while she rides, so it never sits
       // on top of the board as a dark disc on the deck.
       actorShadow=G.cylinder(actor.root,0,.015,0,.28,.28,.008,12,"#57445e");actorShadow.s[2]=.71;actorShadow.visible=!ride;
-      actor.root.p=[s.x,floorAt(s.x,s.z),s.z];actor.root.r[1]=s.face;syncBoard();env.door&&(env.door.r[1]=0);
+      actor.root.p=[s.x,floorAt(s.x,s.z),s.z];actor.root.r[1]=s.face;syncBoard(false);env.door&&(env.door.r[1]=0);
       plushRoot=G.group(root);buildPlushies();buildAccessories();
       flightRoot=G.group(root);flightRoot.dynamic=true;flightRoot.visible=false;
       if(window.Inhabiting&&s.room==="coonglove"){const at=Inhabiting.boxAt();boxModel=Inhabiting.makeBox(G,root,at.x,at.y,at.z);boxModel.root.r[1]=at.yaw||0;}
-      render.setRoot(root);lastCGSurface=s.cgSurface||"ground";last=0;forestHop=-1e6;walkSpeed=0;eye=null;look=null;doorTime=null;focus=null;walkPitch=0;clearKeys();if(!restoreRide())defaultPierRide();
+      render.setRoot(root);lastCGSurface=s.cgSurface||"ground";last=0;forestHop=-1e6;walkSpeed=0;eye=null;look=null;doorTime=null;focus=null;walkPitch=doorWalk?.pitch??0;clearKeys();if(!restoreRide())defaultPierRide();
       hooks.ride?.(ride?.status()||null);canvas.dataset.friendshipCue="false";canvas.dataset.captureCue="false";canvas.dataset.renderer=render.mode;canvas.dataset.room=s.room;canvas.dataset.cgSurface=s.cgSurface||"ground";findNear(true);resize();frameOnce(0,true);
     }
     function resize(){
@@ -318,7 +335,12 @@ window.TuesdayExplorer = (() => {
       f=f/length*dt*2.85+wheel;const strafe=h/length*dt*2.85;
       const sin=Math.sin(state.yaw),cos=Math.cos(state.yaw),dx=-sin*f+cos*strafe,dz=-cos*f-sin*strafe;
       const hopping=state.room==="quay"&&state.z>115&&clock-forestHop<.55;const slow=state.room==="coonglove"&&state.cgSurface==="pool"?.61:hopping?1.19:1;
-      const oldX=state.x,oldZ=state.z;const auto=hooks.portal&&window.TuesdayCoast?.autoPortal?.(state,dx,dz);if(auto){hooks.portal(auto);walkSpeed=0;return;}displace(dx*slow,dz*slow);visitCity();
+      const oldX=state.x,oldZ=state.z;const auto=hooks.portal&&window.TuesdayCoast?.autoPortal?.(state,dx,dz);if(auto){
+        // Room spawn yaw is designed for deliberate interaction, not an
+        // automatic threshold crossing. Keep the actual movement basis.
+        const handoff={yaw:state.yaw,face:Math.atan2(-dx,-dz),pitch:walkPitch,keys:[...keys].filter(k=>["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright"].includes(k)),travel};
+        hooks.portal(auto,handoff);walkSpeed=0;return;
+      }displace(dx*slow,dz*slow);visitCity();
       const bridgeCross=window.AngelBridge?.crossing(state,oldX,oldZ);if(bridgeCross&&hooks.portal){hooks.portal(bridgeCross);walkSpeed=0;return;}
       const dist=Math.hypot(state.x-oldX,state.z-oldZ);
       walkSpeed=dt?Math.min(1,dist/(dt*2.5)):0;
@@ -572,7 +594,7 @@ window.TuesdayExplorer = (() => {
       const storm=window.TuesdayExpansion.stormActive(state),wet=window.TuesdayExpansion.wetness(state);
       const skyLive=skyMood.live===true,moonMood=skyLive?skyMood:{energy:0,kick:0,swirl:0,hue:.45,grow:1,live:false};
       env.animate?.(clock,reduced(),(state.room==="quay"||state.room==="roof"||state.room==="coonglove")&&storm,wet,moonMood);
-      env.pearl?.(state,clock,reduced());env.jelly?.(state,clock,reduced(),actor);updateShell(dt);env.coast?.update(clock,reduced(),state,!ride&&walkSpeed>.05);if(window.AngelChalk&&state.room==="coonglove"){window.AngelChalk.update(state,clock,reduced());const chalkMoment=window.AngelChalk.takeMoment?.();if(chalkMoment)hooks.chalk?.(chalkMoment);findNear();}
+      env.pearl?.(state,clock,reduced());env.jelly?.(state,clock,reduced(),actor);updateShell(dt);env.coast?.update(clock,reduced(),state,!ride&&walkSpeed>.05);if(residentCoast?.owner===state)sceneRoot.poolRGB=residentCoast.world.poolRGB;if(window.AngelChalk&&state.room==="coonglove"){window.AngelChalk.update(state,clock,reduced());const chalkMoment=window.AngelChalk.takeMoment?.();if(chalkMoment)hooks.chalk?.(chalkMoment);findNear();}
       if(env.tideRings){
         // Preserve the one-shot victory framing; only the cabinet-local effect loops.
         const ongoing=state.best===3&&window.TuesdayExpansion.stormActive(state),fresh=Number.isFinite(tideAt)&&clock-tideAt<4.8;
@@ -801,7 +823,7 @@ window.TuesdayExplorer = (() => {
     frame=requestAnimationFrame(tick);
     return {shellCarry,shellHeld:()=>shellHeld,shellReadStart,shellReadEnd,argentWinCue(cue,o){if(!ghost)return;if(!argentMoment||argentMoment.returning)argentMoment={x:o.x,z:o.z,at:clock,cueAt:clock,cue};argentMoment.cue=cue;argentMoment.cueAt=clock;keeper?.cue(cue==="celebrate"||cue==="laugh"||cue==="introduce");canvas.dataset.argentWin=cue;},
       argentWinEnd(){if(argentMoment&&!argentMoment.returning){argentMoment.returning=true;argentMoment.returnAt=clock;actor?.clearFirstWinPose?.();canvas.dataset.argentWin="return";}},
-      keeperStart(done=false){keeper?.start(clock,done);},keeperCue(v){keeper?.cue(v);},keeperAge(){return keeper?.age(clock)??20;},setRoom,preferences(p){prefs=p;resize();},setActive(v){if(!v){keeper?.clear();Mob?.silence();if(eveningMoment){if(eveningMoment.plan.id==="chalk")window.AngelChalk?.endSit?.(state);releaseSnuggle(false);}eveningMoment=null;actor?.clearEvening?.();canvas.dataset.eveningMoment="";canvas.dataset.eveningSnuggle="";}active=v;last=0;clearKeys();},setBlocked(v){blocked=v;if(v)Mob?.silence();clearKeys();},
+      keeperStart(done=false){keeper?.start(clock,done);},keeperCue(v){keeper?.cue(v);},keeperAge(){return keeper?.age(clock)??20;},setRoom,resumeDoorWalk(handoff){if(!handoff||blocked||!active)return;for(const key of handoff.keys)keys.add(key);travel=handoff.travel;},hasResidentCoast:()=>residentCoast?.owner===state,preferences(p){prefs=p;resize();},setActive(v){if(!v){keeper?.clear();Mob?.silence();if(eveningMoment){if(eveningMoment.plan.id==="chalk")window.AngelChalk?.endSit?.(state);releaseSnuggle(false);}eveningMoment=null;actor?.clearEvening?.();canvas.dataset.eveningMoment="";canvas.dataset.eveningSnuggle="";}active=v;last=0;clearKeys();},setBlocked(v){blocked=v;if(v)Mob?.silence();clearKeys();},
       key(k,down){if(down&&active&&!blocked){if(!ride&&k===" "&&state?.room==="quay"&&state.z>115&&!keys.has(k)&&clock-forestHop>.57)forestHop=clock;if(ride&&!keys.has(k)){ride.remember(k);if(prefs.audioEnabled)Mob.audio(prefs,true)?.unlock();}keys.add(k);}else keys.delete(k);},
       isRiding(){return !!ride;},isCarrying(){return !!carry;},rideStatus(){return ride?.status()||null;},
       startQuayRide(){return mountBoard();},endQuayRide(){return stepOffBoard();},parkRide,mountBoard,stepOffBoard,pickUpWallBoard,pickUpParked,parkCarried,nearParked,syncBoard,rideStopReady,refreshPlushies,bedroomPreviewStart,bedroomPreview,bedroomPreviewEnd,treasureGesture,keepsakeBox(open,target){

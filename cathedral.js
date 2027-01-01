@@ -96,6 +96,7 @@ window.AngelCathedral=(()=>{
   }
   for(const p of trees){
     const {x,y,z,h,w,kind,seed:i}=p,t=bin(x,z),P=pal[kind],a=r(i)*TAU,rad=.33+.043*h,base=[x,y-.055,z],trunk=q=>pts(base,a+.35*q,Math.sin(q*1.85)*q*.93,h*q);
+    G.light?.(root,x,y+h*.55,z,P.heart,Math.max(5,h*.88),.62);
     const centers=Array.from({length:10},(_,j)=>trunk(j/9)),radii=centers.map((_,j)=>rad*(.20+.80*Math.pow(1-j/9,.76))*(j===0?1.39:j===1?1.07:1));
     tube(t,centers,radii,i,12);
     for(let j=0;j<7;j++){

@@ -1,0 +1,14 @@
+ANGELMECH // AN ORDINARY TUESDAY
+2027 — Acoustics of Electricity / clean playable build
+
+Extract the entire ZIP. Open index.html in the extracted angelmech-coonglove-flip-main folder. No patches required. Do not open resonance/index.html directly.
+
+Keep your previous folder as a backup. Browser file:// save storage may be tied to the original index.html path. To retain that path, rename the old folder and put the new folder in its place using exactly the old folder name and location. Use the same browser/profile. Choose Load Memory if available.
+
+N: Resonance Journals after first Signal Ghost encounter. U: Ghost Guide when unlocked. J: ordinary journal.
+
+Consolidated AQU03 + SYS01 + SYS01A + SYS01B + AUD01B + SYS02 + RS001B. Journal background canvas resolution and redraw frequency capped; expensive backdrop blur removed; reduced-motion redraws only on changes. All game assets and offline fallback bundles retained. Development tests, historical docs, nested legacy build and standalone planning pages omitted from this playable package; originals remain in source archives.
+
+Checks: journal memory and unlocks, eight held-key door cases, six stereo sources, coastal local recovery, local HTML dependencies and JavaScript syntax. Full device playtest and file:// save migration not verified.
+
+RS–AUD01B: Thirteen original generated electrical interface cues. All six discipline previews have distinct sonic signatures. The journal uses the existing game audio context and master mixer. Adjust Electrical sound effects in the journal’s Optical settings or Resonance Journal effects in game Settings; 0% mutes journal audio only. No new music, background audio loops, or changes to encounter unlocks.

@@ -57,6 +57,48 @@ window.Tuesday3D = (() => {
     if(parent) parent.children.push(n);
     return n;
   }
+  // AM-LUX02: compact, scene-local emissive fixture registry. No physics changes.
+  const LIGHT_LIMIT=16;
+  function light(parent,x,y,z,color,radius=4,power=1,options={}){
+    if(!parent.nightLights)parent.nightLights=[];
+    const l={p:[x,y,z],color:rgb(color),radius,power,...options};parent.nightLights.push(l);return l;
+  }
+  function sceneLights(root){
+    const out=[];
+    function visit(n,m,path){if(n.visible===false)return;const world=multiply(m,local(n));path.push(n);
+      if(n.nightLights)for(const l of n.nightLights)out.push({...l,p:point(world,l.p),source:l,chain:l.follow?path.slice():null});
+      for(const c of n.children)visit(c,world,path);path.pop();
+    }visit(root,identity(),[]);return out;
+  }
+  function activeLights(sources,eye,time=0,dark=1){
+    const active=[];
+    for(const l of sources){
+      if(l.radiance)continue;
+      const fade=Math.max(dark,l.day??0);if(fade<.001)continue;
+      const p=l.chain?point(l.chain.reduce((m,n)=>multiply(m,local(n)),identity()),l.source.p):l.p;
+      const d=Math.hypot(p[0]-eye[0],p[1]-eye[1],p[2]-eye[2]);if(d>=27+l.radius)continue;
+      const value=l.sample?.(time)||{},power=(value.power??l.power)*fade;if(power<.001)continue;
+      active.push({...l,p,color:value.color??l.color,power,d,score:d-l.radius*.72-(l.priority??0)});
+    }
+    return active.sort((a,b)=>a.score-b.score).slice(0,LIGHT_LIMIT);
+  }
+  // Independent four-source radiance budget, never displaces the original sixteen lights.
+  function radianceLights(sources,eye,time=0,dark=1){
+    const far=window.AngelRadiance?.distanceWeight(eye)||0;
+    return sources.filter(l=>l.radiance).slice(0,4).map(l=>{
+      const val=l.sample?.(time)||{},weight=l.radiance==='bed'?far:.30+.70*far;
+      return {...l,color:val.color??l.color,power:(val.power??l.power)*weight*dark};
+    });
+  }
+  function radianceUniforms(sources,eye,time,dark){
+    const p=new Float32Array(16),c=new Float32Array(16);
+    radianceLights(sources,eye,time,dark).forEach((l,i)=>{p.set([...l.p,l.radius],i*4);c.set([...l.color,l.power],i*4)});
+    return [p,c];
+  }
+  function lightUniforms(sources,eye,time,dark){
+    const a=activeLights(sources,eye,time,dark),p=new Float32Array(LIGHT_LIMIT*4),c=new Float32Array(LIGHT_LIMIT*4);
+    a.forEach((l,i)=>{p.set([...l.p,l.radius],i*4);c.set([...l.color,l.power],i*4);});return [p,c];
+  }
   function mesh(parent,x,y,z,vertices,color,opts={}) {
     const n=group(parent,x,y,z);n.vertices=vertices;n.color=color;n.options=opts||{};return n;
   }
@@ -301,7 +343,7 @@ window.Tuesday3D = (() => {
     return colors.get(value);
   }
   const uv=[[0,1],[1,1],[1,0],[0,1],[1,0],[0,0]];
-  function batch(root,buffer,artBounds) {
+  function batch(root,buffer,artBounds,resident) {
     function part(node,pre,joint,artBounds) {
       const buffers=new Map(), joints=[];
       function collect(n,m) {
@@ -320,7 +362,8 @@ window.Tuesday3D = (() => {
           }
         }
         for(const child of n.children){
-          if(child.dynamic)joints.push(part(child,m,true,artBounds));
+          if(child.residentGeometry&&resident)joints.push(resident(child,()=>part(child,m,false,artBounds)));
+          else if(child.dynamic)joints.push(part(child,m,true,artBounds));
           else if(child.visible!==false)collect(child,multiply(m,local(child)));
         }
       }
@@ -343,6 +386,8 @@ window.Tuesday3D = (() => {
     uniform vec4 uCelBody[5],uCelColor[5];
     uniform vec4 uHorizon,uCastle;uniform vec3 uHazeTint;
     uniform float uSkyPixel;uniform vec4 uLux;uniform vec2 uBow;
+    uniform float uDeepNight;uniform vec4 uLightPos[16],uLightColor[16];
+    uniform vec4 uRadiancePos[4],uRadianceColor[4];
     // Directional moonlight. Beam width follows apparent angular radius,
     // with a limited wave scatter. No change to the underlying period water.
     float sheen(vec3 ray,vec4 moon,float noise){
@@ -359,6 +404,46 @@ window.Tuesday3D = (() => {
         clamp(angular/.0377,.15,1.0);
     }
     uniform sampler2D uTex;uniform vec3 uFog;uniform float uDensity,uKind,uOutside,uTime,uOpacity,uStorm,uRainbow;uniform sampler2D uRainbowTex;uniform vec4 uSkyMood,uMoonA,uMoonB;
+    // Bounded real world-space diffuse/specular light. Existing geometry receives
+    // the cast color according to its distance and surface normal, not a decal.
+    // Broad architectural bounce confined to actual bedroom/conservatory surfaces.
+    vec3 homeRadiance(vec3 p){
+      if(p.x<55.||p.x>94.||p.z<12.||p.z>36.||p.y<-.15||p.y>13.15)return vec3(0.);
+      vec3 q=vec3(0.);
+      for(int i=0;i<4;i++){
+        vec4 src=uRadiancePos[i];if(src.w<.01)continue;
+        float upper=smoothstep(8.65,10.3,p.y);
+        float dist=length((p-src.xyz)*vec3(1.,i<2?mix(.78,.38,upper):.78,1.));
+        float region=i<2?smoothstep(4.38,4.75,p.y)*(1.-smoothstep(25.2,26.1,p.z))*smoothstep(69.5,71.,p.x)*(1.-smoothstep(83.8,85.,p.x)):smoothstep(25.6,26.35,p.z)*(1.-smoothstep(33.8,35.2,p.z))*(1.-smoothstep(8.4,9.1,p.y));
+        if(i<2){float roof=7.8+(25.71-p.z)*.48773;float gable=smoothstep(69.35,69.95,p.x)*(1.-smoothstep(84.1,84.7,p.x))*smoothstep(15.25,15.66,p.z)*(1.-smoothstep(25.2,26.1,p.z));region=max(region,upper*gable)*(1.-smoothstep(roof+.13,roof+.36,p.y));}
+        float f=pow(1.-smoothstep(0.,src.w,dist),1.2)*region;
+        if(i<2)f=max(f,upper*.64*region*(.76+.24*exp(-pow(abs(p.x-src.x)*.14,2.))));
+        float ripple=i<2?1.:.85+.12*sin(p.x*.89+p.z*1.17+sin(p.y*.78+uTime*.65)*1.4-uTime*.7)+.15*pow(max(0.,1.-abs(sin(p.x*.83+p.y*.72-uTime*.61)+sin(p.z*1.32+p.y*.44+uTime*.43))*1.5),2.);
+        q+=uRadianceColor[i].rgb*uRadianceColor[i].a*f*ripple;
+      }
+      return q;
+    }
+    vec3 midnightSurface(vec3 base,float emissive,float glossy){
+      if(uDeepNight<.001&&uLightPos[0].w<.01)return base;
+      vec3 N=normalize(vNacreNormal),V=normalize(uEye-world+vec3(.00001));
+      vec3 moon=normalize(uMoonA.xyz-uEye+vec3(.00001));
+      float lunar=.12*max(0.,dot(N,moon))*smoothstep(0.,.15,moon.y);
+      vec3 ambient=base*vec3(.29,.35,.47)+base*lunar+vec3(.014,.019,.035);
+      vec3 diffuse=vec3(0.),specular=vec3(0.);
+      for(int i=0;i<16;i++){
+        vec4 source=uLightPos[i];if(source.w<.01)continue;
+        vec3 d=source.xyz-world;float dist=length(d);if(dist>=source.w)continue;
+        vec3 L=d/max(dist,.035);float fall=pow(1.-smoothstep(0.,source.w,dist),1.65)*uLightColor[i].a;
+        float lam=.23+.77*max(dot(N,L),0.);
+        vec3 tint=uLightColor[i].rgb;
+        diffuse+=tint*fall*lam;
+        if(glossy>.001){float shine=pow(max(0.,dot(reflect(-L,N),V)),mix(18.,8.,glossy));specular+=tint*fall*(shine*1.2+.065)*glossy;}
+      }
+      vec3 night=mix(base,ambient,uDeepNight)+(base*.9+vec3(.09))*min(diffuse,vec3(1.65))+specular;
+      vec3 radiance=homeRadiance(world);
+      night+=min(radiance,vec3(1.48))*(.24+.48*base)*(.70+.30*glossy)*(1.+.70*smoothstep(35.,130.,distance(world,uEye)));
+      return mix(night,max(base,night),clamp(emissive,0.,1.));
+    }
     float hash(vec2 n){return fract(sin(dot(n,vec2(12.9898,78.233)))*43758.5453);}
     float noise2(vec2 p){vec2 cell=floor(p),f=fract(p);f=f*f*(3.-2.*f);
       return mix(mix(hash(cell),hash(cell+vec2(1.,0.)),f.x),mix(hash(cell+vec2(0.,1.)),hash(cell+1.),f.x),f.y);}
@@ -468,6 +553,10 @@ window.Tuesday3D = (() => {
           shaded+=cool*crystalGain*(.030+.052*rim*pearl);
 
         }
+        // At true night the illuminated bodies look like distant light, not painted
+        // spheres. Keep subtle phase contrast and the existing optical halo.
+        float white=.78+.17*soft+.04*limb+detail*.45;
+        shaded=mix(shaded,vec3(white*.97,white*.985,white),uDeepNight*.90);
         sky=mix(sky,clamp(shaded,0.,1.),mask);
       }
       return clamp(sky,0.,1.);
@@ -512,6 +601,66 @@ window.Tuesday3D = (() => {
     }
     // AM-SET02: world-space diffuse spill, bounded to the settlement.
     // Analytic elliptical footprints, no shadow maps or scene-wide lighting pass.
+    // Refracted fan from the Tooth Fairy's actual frontage; slowly moving
+    // chromatic stripes cross one another on the ground, with soft tapered edges.
+    vec3 toothPrism(vec3 p){
+      vec2 q=p.xz-vec2(95.55,247.1);
+      if(length(q)>17.||q.x<-.4||p.y>2.5)return vec3(0.);
+      vec3 c=vec3(0.);
+      for(int i=0;i<7;i++){
+        float j=float(i),angle=-.82+.245*j+.19*sin(uTime*.37+j*1.31)+.085*sin(uTime*.21-j*1.6);
+        vec2 f=vec2(cos(angle),sin(angle)),n=vec2(-f.y,f.x);
+        float a=dot(q,f),b=dot(q,n)-.30*sin(uTime*.61+j);
+        float len=10.8+3.5*sin(uTime*.28+j*1.17);
+        float envelope=smoothstep(.0,1.1,a)*(1.-smoothstep(len*.62,len,a))*exp(-max(0.,p.y-.12)*1.8);
+        float w=.18+.033*max(0.,a),soft=exp(-b*b/(w*w*5.6))*.16;
+        vec3 delta=vec3((b+w*.50)/(w*.62),b/(w*.74),(b-w*.50)/(w*.62));
+        vec3 spec=exp(-delta*delta);
+        vec3 tint=.63+.37*cos(vec3(0.,2.094,4.189)+j*1.49+uTime*.27);
+        c+=(spec*.23+soft*tint)*envelope*(.75+.25*cos(uTime*.43+j*2.0));
+      }
+      return c*uDeepNight;
+    }
+    // AM-LUX05: mineral crystal facets and seraphic feather/halo refraction.
+    vec3 mineralPrism(vec3 p){
+      vec2 q=p.xz-vec2(115.2,253.6);
+      if(length(q)>15.||q.y<-.6||p.y>2.6)return vec3(0.);
+      vec3 c=vec3(0.);
+      for(int i=0;i<6;i++){
+        float j=float(i),a=-1.05+.42*j+.23*sin(uTime*.24+j*1.6);
+        vec2 f=vec2(sin(a),cos(a)),n=vec2(f.y,-f.x);
+        vec2 o=q-f*(3.3+j*.92+1.2*sin(uTime*.28+j*2.));
+        float r=uTime*.17+j*1.26;vec2 b=vec2(dot(o,vec2(cos(r),sin(r))),dot(o,vec2(-sin(r),cos(r))));
+        float d=max(abs(b.x)*.83+b.y*.48,-b.y)-1.0-j*.13;
+        vec3 rgb=exp(-pow(abs(vec3(d+.18,d,d-.18))/.23,vec3(2.)));
+        vec3 tone=.70+.30*cos(vec3(0.,2.094,4.189)+j*1.8+uTime*.22);
+        c+=rgb*.26*tone+tone*.08*(1.-smoothstep(-.8,.15,d));
+      }
+      return c*(.12+.88*uDeepNight)*exp(-max(0.,p.y-.12)*1.8);
+    }
+    vec3 secondPrism(vec3 p){
+      vec2 q=vec2(p.x-104.,268.8-p.z);
+      if(length(q)>17.||q.y<-.5||p.y>3.)return vec3(0.);
+      float dist=length(q*vec2(.82,1.));
+      vec3 c=vec3(0.);
+      for(int i=0;i<7;i++){
+        float j=float(i),a=(j-3.)*.25+.115*sin(uTime*.32+j*.75);
+        vec2 f=vec2(sin(a),cos(a)),n=vec2(f.y,-f.x);
+        float d=dot(q,f),b=dot(q,n)-.026*d*d*sin(j*1.4+uTime*.25);
+        float len=10.+2.4*sin(j*1.4+uTime*.3);
+        float env=smoothstep(0.,1.2,d)*(1.-smoothstep(len*.63,len,d));
+        float width=.12+.44*sin(3.14159*clamp(d/len,0.,1.));
+        vec3 rgb=exp(-pow(abs(vec3(b+width*.55,b,b-width*.55))/max(.08,width),vec3(2.)));
+        c+=rgb*env*vec3(.19,.22,.32);
+      }
+      for(int i=0;i<3;i++){
+        float phase=fract(uTime*.095+float(i)/3.),r=1.+phase*12.;
+        float w=.10+.18*phase;
+        vec3 rings=exp(-pow(abs(vec3(dist-r+.19,dist-r,dist-r-.19))/w,vec3(2.)));
+        c+=rings*.34*sin(phase*3.14159)*smoothstep(0.,1.,q.y)*vec3(.96,.81,1.);
+      }
+      return c*(.12+.88*uDeepNight)*exp(-max(0.,p.y-.12)*1.65);
+    }
     vec3 courtLight(vec3 p){
       if(p.z<232.||p.z>291.||p.x<80.||p.x>133.||p.y>5.5)return vec3(0.);
       vec2 a=(p.xz-vec2(95.5,247.0))/vec2(5.0,3.6);
@@ -520,7 +669,76 @@ window.Tuesday3D = (() => {
       vec2 d=(p.xz-vec2(94.15,260.6))/vec2(3.2,3.7);
       vec2 e=(p.xz-vec2(119.9,265.9))/vec2(3.5,3.4);
       vec3 glow=vec3(.95,.31,.64)*exp(-dot(a,a)*1.25)+vec3(.24,.87,.72)*exp(-dot(b,b)*1.35)+vec3(.42,.46,1.)*exp(-dot(c,c)*1.25)+vec3(.85,.40,.69)*exp(-dot(d,d)*1.45)*.66+vec3(.30,.85,.74)*exp(-dot(e,e)*1.45)*.66;
-      return glow*(.08+.78*uDay.y+.27*uDay.x)*exp(-max(0.,p.y-.22)*.65);
+      return glow*(.08+.78*uDay.y+.27*uDay.x)*exp(-max(0.,p.y-.22)*.65)+toothPrism(p)+mineralPrism(p)+secondPrism(p);
+    }
+    // CG-AQU03 Spectral Bloom: on the actual ocean surface, never on terrain,
+    // greenhouse water, or a flat opaque decal. Metres measured from the infinity lip.
+    vec3 cascadeSpectrum(float phase){
+      vec3 pink=vec3(1.,.35,.68),mint=vec3(.25,1.,.76);
+      vec3 lilac=vec3(.63,.43,1.),peach=vec3(1.,.76,.39);
+      float t=fract(phase)*4.;
+      vec3 h=t<1.?mix(pink,mint,smoothstep(0.,1.,t)):t<2.?mix(mint,lilac,smoothstep(0.,1.,t-1.)):t<3.?mix(lilac,peach,smoothstep(0.,1.,t-2.)):mix(peach,pink,smoothstep(0.,1.,t-3.));
+      return mix(h,uPool.rgb,.15);
+    }
+    vec3 cascadeOcean(vec2 p,float cameraDist){
+      vec2 q=p-vec2(91.84,29.71);
+      // The conservative bounds lie wholly outside the optical envelope.
+      // No rectangular edge can be visible on the ocean.
+      if(q.x< -55.||q.x>55.||abs(q.y)>52.)return vec3(0.);
+      float t=uTime,side=max(0.,abs(q.y)-2.25);
+      // Gulfward currents bend the outer fronts gently toward the south-west.
+      // The original waterfall curtain and its near-field pattern stay put.
+      float bend=.15*max(0.,q.y-2.25)*smoothstep(5.,27.,side);
+      float flowX=q.x+bend+.65*sin(q.y*.19-t*.27)*smoothstep(5.,22.,side);
+      float r=length(vec2(flowX*.83,side*.93));
+      // Let the waves wrap around the curtain's ends, with a softer landward
+      // fade where the gulf opens. The shore geometry masks actual dry land.
+      float westWidth=6.2+.36*side;
+      float shoreFade=smoothstep(-westWidth,.35,flowX+.82*sin(q.y*.27-t*.24)*smoothstep(2.,17.,side));
+      float outerFade=1.-smoothstep(22.,37.,r);
+      float gate=shoreFade*outerFade;
+      if(gate<.0001)return vec3(0.);
+      float broken=.67+.33*sin(q.x*.73+q.y*.41+sin(q.y*.70-t*.54)*.7);
+      float warp=.29*sin(q.y*.79+q.x*.23-t*.71)+.16*sin(q.y*1.42-q.x*.44+t*.39);
+      float d=r+warp;
+      // Four distinct spectral families with slightly different velocities and
+      // crest offsets. Width adapts to distance to avoid sub-pixel loss.
+      vec3 waves=vec3(0.);
+      float w=.17+min(.22,cameraDist*.003);
+      for(int i=0;i<4;i++){
+        float j=float(i),period=5.65+j*.10,speed=1.20+j*.070;
+        float phase=fract((d-t*speed+j*1.42)/period+.08*sin(q.y*.21+j));
+        float delta=min(phase,1.-phase)*period;
+        float core=exp(-pow(delta/(w+.055*j),2.));
+        float skirt=exp(-pow(delta/(.77+.045*r),2.));
+        float pearl=exp(-pow((delta-.12)/max(.095,w*.46),2.));
+        vec3 hue=cascadeSpectrum(j*.25+.022*sin(q.y*.39-t*.45));
+        waves+=hue*(.45*core+.145*skirt)*broken+vec3(.89,.94,1.)*pearl*.065;
+      }
+      // Secondary oblique waves from the two curtain ends interfere with the principal waves.
+      float r2=length((q-vec2(.28,2.25))*vec2(.90,1.12));
+      float r3=length((q-vec2(.21,-2.25))*vec2(.92,1.12));
+      float crossA=.5+.5*cos(r2*2.10-t*2.50);
+      float crossB=.5+.5*cos(r3*1.98-t*2.27+.6);
+      float crossing=pow(crossA*crossB,4.);
+      float crest=pow(.5+.5*sin(q.x*3.5+q.y*1.4-t*1.9),6.);
+      vec3 interference=cascadeSpectrum(.39+r*.027-t*.036)*crossing*(.09+.09*crest);
+      // Slow-moving, lingering light between wavefronts; not a solid turquoise disc.
+      vec3 afterglow=cascadeSpectrum(.19+r*.041+q.y*.018-t*.045)*(.08+.06*broken);
+      float lingering=exp(-r*.063)*(1.-smoothstep(26.,32.,r));
+      float foam=exp(-pow((q.x-.35)/.77,2.))*exp(-pow(side/.8,2.));
+      float fleck=pow(.5+.5*sin(q.y*19.+sin(q.x*13.-t*2.8)*2.1),5.)*(.5+.5*sin(q.x*9.+q.y*2.-t*2.));
+      vec3 white=vec3(.87,.95,1.);
+      // Restrict the bloom to twilight/night; keep the exact daytime sea palette.
+      waves*=min(1.,.78/max(.001,max(waves.r,max(waves.g,waves.b))));
+      float night=.055+.945*uDeepNight+.20*uDay.y*(1.-uDeepNight);
+      // At the periphery, dissolve into the same horizontal swell direction
+      // as the surrounding sea, leaving scattered nacre rather than a border.
+      float dissolve=smoothstep(15.,35.,r);
+      float seaWaves=.5+.5*sin(p.y*.72+.28*sin(p.x*.29-t*.41));
+      float threads=.44+.56*pow(seaWaves,2.);
+      vec3 plume=(waves+interference)*(.40+.60*lingering)*mix(1.,threads,dissolve);
+      return (plume+afterglow*lingering+foam*(white*.29+cascadeSpectrum(q.y*.11-t*.10)*(.22+.32*fleck)))*gate*night;
     }
     void main(){vec4 texel=texture2D(uTex,uv);
     if(uKind<-.5){if(texel.a<.012)discard;gl_FragColor=vec4(texel.rgb,texel.a*uOpacity);return;}
@@ -533,7 +751,34 @@ window.Tuesday3D = (() => {
       if(uKind>.5195){lit=lit*(.72+.85*night)+film*.10+vec3(.045);}
       else {float grain=pow(hash(floor(world.xz*19.)),16.);lit=color.rgb*(.48+.48*(1.-night))+mix(uLow,uHigh,.38)*(.13+.31*fr)+film*(.03+.08*fr)+grain*.085;}
       float fog=clamp((distance(world,uEye)-12.)*(uKind>.5195?.0018:.0038),0.,.78);
+      lit=midnightSurface(lit,step(.5195,uKind),.35);
       gl_FragColor=vec4(mix(lit,uFog,fog),uOpacity);return;
+    }
+    if(uKind>.5235&&uKind<.5245){
+      float down=clamp((-world.y-.09)/.96,0.,1.);
+      float side=1.-smoothstep(2.53,2.83,abs(world.z-29.71));
+      float drift=world.z*21.+sin(world.z*4.4+down*5.-uTime*1.4)*1.2;
+      float strand=pow(.5+.5*sin(drift),8.);
+      float threads=pow(.5+.5*sin(world.z*48.+sin(down*8.-uTime*2.)*.7),11.);
+      float current=.5+.5*sin(down*22.-uTime*4.3+world.z*2.7);
+      float foam=smoothstep(.75,1.,down)*(.55+.45*current);
+      vec3 spectrum=.5+.5*cos(vec3(0.,2.094,4.189)+world.z*1.7+down*3.-uTime*.62);
+      vec3 hue=mix(uPool.rgb,cascadeSpectrum(world.z*.19+down*.42-uTime*.095),.72);
+      vec3 c=hue*(.40+.79*uDeepNight)+spectrum*(.07+.17*strand)+vec3(.78,.91,1.)*(strand*.24+threads*.15+foam*.27);
+      float alpha=side*(.26+.37*strand+.18*current+.20*foam)*uOpacity;
+      gl_FragColor=vec4(mix(c,uFog,clamp((distance(world,uEye)-14.)*.002,0.,.56)),alpha);return;
+    }
+    if(uKind>.5225&&uKind<.5235){
+      vec3 N=normalize(vNacreNormal),V=normalize(uEye-world);
+      float rim=pow(1.-abs(dot(N,V)),1.6);
+      float flow=.5+.5*sin(world.y*1.6+world.x*.84+world.z*.63-uTime*.78);
+      vec3 prism=.5+.5*cos(vec3(0.,2.094,4.189)+world.y*1.2+world.z*.66-uTime*.52);
+      vec3 lit=color.rgb*(.80+uDeepNight*(.35+.32*flow))+prism*(.10+.27*uDeepNight*rim)+vec3(.18,.14,.20)*uDeepNight;
+      gl_FragColor=vec4(mix(lit,uFog,clamp((distance(world,uEye)-12.)*.0018,0.,.5)),uOpacity);return;
+    }
+    if(uKind>.5215&&uKind<.5225){
+      float f=clamp((distance(world,uEye)-22.)*.00075,0.,.24);
+      gl_FragColor=vec4(mix(color.rgb*1.17,uFog,f),uOpacity);return;
     }
     if(uKind>.5165&&uKind<.5185){
       vec3 n=normalize(vNacreNormal),v=normalize(uEye-world);
@@ -546,6 +791,7 @@ window.Tuesday3D = (() => {
       vec3 base=color.rgb*(.62+.40*(1.-uDay.y));
       vec3 sky=mix(uLow,uHigh,.38);
       vec3 l=base+sky*(.11+.21*f)+light*(.64+.72*f)*streak+grain*(.035+.065*uDay.y)*vec3(.8,.95,1.);
+      l=midnightSurface(l,.12,.40)+uDeepNight*light*.28;
       gl_FragColor=vec4(mix(l,uFog,clamp((distance(world,uEye)-12.)*uDensity,0.,.68)),uOpacity);return;
     }
     // JG-001 only: view-dependent translucent opal membrane. The seven
@@ -599,6 +845,9 @@ window.Tuesday3D = (() => {
       else if(uKind<.5155){float pulse=.93+.07*sin(uTime*1.6+world.y*2.9+world.x*.45);lit=color.rgb*(.65+.20+night*.80)*pulse+film*.11+vec3(.10);}
       else{lit=mix(pigment*(.38+.55*light),reflection,.35+.18*fr)+film*.31+vec3(.10)+shine*.5;}
       lit+=courtLight(world)*(.09+.13*fr);
+      float reflectivity=uKind<.5115?.16:uKind<.5125?.93:uKind<.5145?.60:.42;
+      // Glass/chrome catch actual shelf and street fixtures; emissive strips stay luminous.
+      lit=midnightSurface(lit,(uKind>.5145&&uKind<.5155)?1.:.08,reflectivity);
       // No change to the established fog or lighting outside this material family.
       float fog=clamp((distance(world,uEye)-12.)*uDensity,0.,.80);
       lit=mix(lit,uFog,fog*.72);
@@ -805,6 +1054,7 @@ window.Tuesday3D = (() => {
         vec3 pearl=.5+.5*cos(wave*.58+vec3(0.,2.,4.)+ray.x*2.+t);
         float edge=exp(3.*min(0.,lip));
         c=vec3(.025,.048,.14)+hue*hue*(.23+.055*wave+.38*edge)+.12*pearl+.22*caustic*hue;
+        c+=uDeepNight*(.25+.30*caustic+.14*edge)*hue;
         c+=.095*caustic+frame*.29*vec3(.85,.8,1.)+sheen*vec3(.12,.09,.19);
         vec3 reflected=normalize(ray+vec3(.016*wave,.012*sin(q.x),.01*wave));
         vec3 moon=normalize(uMoonA.xyz-uEye);
@@ -973,9 +1223,32 @@ window.Tuesday3D = (() => {
       c+=uLux.z*nonLamp*(vec3(.035,.045,.082)*(.33+.67*upward)+vec3(.028,.05,.065)*catching);
     }
     if(uOutside>.5&&uKind<.5){c+=courtLight(world)*(.29+.24*abs(normalize(vNacreNormal).y));}
+    // Grade ordinary scenery, foliage and people only after twilight. Ocean
+    // has its own darkened palette and moon reflection; keep the luminous surf.
+    if(!(uKind>.5&&uKind<1.5)){
+      float em=smoothstep(.18,.86,color.a);
+      float pigment=max(color.r,max(color.g,color.b));
+      if((uKind>.299&&uKind<.39)||(uKind>.4925&&uKind<.499))em=max(em,smoothstep(.30,.82,pigment)*.76);
+      if(uKind>.20&&uKind<.30)em=max(em,smoothstep(.28,.73,max(c.r,max(c.g,c.b)))*.75);
+      if(uKind>.06&&uKind<.19)em=max(em,.34);
+      float gloss=(uKind>2.5&&uKind<4.5)?.64:((uKind>.41&&uKind<.49)?.30:.12);
+      c=midnightSurface(c,em,gloss);
+      if(uOutside>.5&&uKind<.5)c+=uDeepNight*courtLight(world)*.18;
+    }
     float fog=uKind<6.5?clamp((dist-7.)*uDensity,0.,.84)*(1.-.38*min(color.a,1.)):0.;
-    vec3 lit=mix(c,uFog,fog);float d=mod(gl_FragCoord.x+2.*mod(gl_FragCoord.y,2.),4.)/4.;
+    vec3 lit=mix(c,uFog,fog)+homeRadiance(world)*fog*.23;float d=mod(gl_FragCoord.x+2.*mod(gl_FragCoord.y,2.),4.)/4.;
+    if(uOutside>.5&&uPool.w>.01&&uKind>.5&&uKind<1.5&&world.y<-.99&&world.y> -1.14){
+      vec3 bloom=cascadeOcean(world.xz,dist);
+      lit+=bloom*(1.-min(.62,fog*.66));
+    }
     float alpha=uOpacity;
+    // Translucent existing panes retain depth and mullions; only the illuminated glass gain is raised.
+    if(uKind<.05&&uOpacity>.065&&uOpacity<.24&&abs(color.a-.16)<.025){
+      vec3 rg=homeRadiance(world);
+      float gain=clamp(max(rg.r,max(rg.g,rg.b)),0.,1.1);
+      alpha=min(.46,alpha+gain*.21);
+      lit+=rg*.20;
+    }
     if((uKind>.082&&uKind<.088)||(uKind>.152&&uKind<.160)){
       // Alpha is evaluated before the surf. Actual ocean shading remains visible
       // underneath, including all time-scrubbed colors and lunar reflections.
@@ -997,11 +1270,11 @@ window.Tuesday3D = (() => {
       if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh;}
     const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fragment));
     gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
-    const loc={}, tex=new Map();for(const n of ["uLux","uBow","uHorizon","uCastle","uHazeTint","uCelBody[0]","uCelColor[0]","uSkyPixel","uDay","uHigh","uMid","uLow","uSea","uSun","uPhase","uPool","uModel","uVP","uEye","uFog","uDensity","uTex","uOutside","uKind","uTime","uOpacity","uStorm","uRainbow","uRainbowTex","uNacre","uTint","uSkyMood","uMoonA","uMoonB"])loc[n]=gl.getUniformLocation(prog,n);
+    const loc={}, tex=new Map();for(const n of ["uDeepNight","uLightPos[0]","uLightColor[0]","uRadiancePos[0]","uRadianceColor[0]","uLux","uBow","uHorizon","uCastle","uHazeTint","uCelBody[0]","uCelColor[0]","uSkyPixel","uDay","uHigh","uMid","uLow","uSea","uSun","uPhase","uPool","uModel","uVP","uEye","uFog","uDensity","uTex","uOutside","uKind","uTime","uOpacity","uStorm","uRainbow","uRainbowTex","uNacre","uTint","uSkyMood","uMoonA","uMoonB"])loc[n]=gl.getUniformLocation(prog,n);
     const attrs=[["aP",3,0],["aN",3,3],["aC",3,6],["aE",1,9],["aT",2,10]].map(([n,size,offset])=>[gl.getAttribLocation(prog,n),size,offset]);
     attrs.forEach(([i])=>gl.enableVertexAttribArray(i));
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
-    let scene=null,buffers=[],hasSky=false,whiteTint=[1,1,1],skyBuf=gl.createBuffer();const view=makeView();liveViews.push(view);
+    let scene=null,sources=[],buffers=[],residentNode=null,residentPart=null,residentBuffers=[],residentBounds=null,residentHasSky=false,hasSky=false,whiteTint=[1,1,1],skyBuf=gl.createBuffer();const view=makeView();liveViews.push(view);
     // Per-frame GL state cache: the draw pass sends a uniform, texture or buffer only when it changes.
     let lastTex=null,lastKind=NaN,lastTR=NaN,lastTG=NaN,lastTB=NaN,lastOpacity=NaN,lastBuf=null,lastModel=null,lastModelGen=-1,genSeq=0;
     const skyModel=new Float32Array([100,0,0,0, 0,100,0,0, 0,0,100,0, 0,0,0,1]);
@@ -1016,15 +1289,35 @@ window.Tuesday3D = (() => {
       const wrap=key.startsWith("sign|")||key==="nacreous-rainbow"?gl.CLAMP_TO_EDGE:gl.REPEAT;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);tex.set(key,t);return t;}
     return {
       mode:"WebGL",
-      setRoot(root){buffers.forEach(b=>gl.deleteBuffer(b));buffers=[];hasSky=false;view.on=false;view.bounds=new Map();
+      setRoot(root){sources=sceneLights(root);
+        // CG-SYS01: retain the shared coast's GPU geometry while rebuilding room actors.
+        const nextResident=root.children.find(n=>n.residentGeometry)||null;
+        if(nextResident!==residentNode){
+          residentBuffers.forEach(b=>gl.deleteBuffer(b));residentBuffers=[];residentPart=null;
+          residentNode=nextResident;residentBounds=null;residentHasSky=false;
+        }
+        buffers.forEach(b=>gl.deleteBuffer(b));buffers=[];hasSky=false;view.on=false;view.bounds=new Map();
         lastTex=null;lastKind=NaN;lastTR=NaN;lastTG=NaN;lastTB=NaN;lastOpacity=NaN;lastBuf=null;lastModel=null;lastModelGen=-1;
-        scene=batch(root,(key,data,bound)=>{const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);if(key==="sky")hasSky=true;return {b,t:texture(key),key,bound,neon:key.startsWith("sign|nacre-"),live:key.startsWith("sign|art-")||key.startsWith("floor|"),revision:-1,kind:key.startsWith("sign|nacre-")?-1:key.startsWith("floor|")?7:(({lunar:8,ridgeNear:9,ridgeFar:10,horizonCastle:11,horizonRidge0:12,horizonRidge1:13,horizonRidge2:14,horizonRidge3:15,livingSand:.25,pondWater:.075,riverMouth:.085,branchWater:.095,fallWater:.105,foamWater:.115,mineralVein:.065,creekWater:.15,creekMouth:.155,creekStone:.18,nacreBotanic:.35,cathedralBark:.491,cathedralLeaf:.494,cathedralFlower:.497,cathedralStone:.488,cathedralSpore:.298,moonwoodLeaf:.305,moonwoodBark:.301,botanicaPetal:.385,botanicaLeaf:.375,botanicaSpore:.29,moonwoodSpore:.296,botanicaMist:.397,botanicaSpray:.402,botanicaDrift:.406,nacreStone:.45,shoreDark:.511,shoreChrome:.512,shoreEnamel:.513,shoreMembrane:.514,shoreEmission:.515,shoreGem:.516,courtPaving:.517,courtFilament:.518,bridgeDeck:.519,bridgeFilament:.520,jellyMembrane:.526,water:1,pavers:2,glass:3,metal:4,tile:5,"nacre-floor":5,sky:6})[key]||0),count:data.length/12};},view.bounds);},
+        scene=batch(root,(key,data,bound)=>{const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);if(key==="sky")hasSky=true;return {b,t:texture(key),key,bound,neon:key.startsWith("sign|nacre-"),live:key.startsWith("sign|art-")||key.startsWith("floor|"),revision:-1,kind:key.startsWith("sign|nacre-")?-1:key.startsWith("floor|")?7:(({lunar:8,ridgeNear:9,ridgeFar:10,horizonCastle:11,horizonRidge0:12,horizonRidge1:13,horizonRidge2:14,horizonRidge3:15,livingSand:.25,pondWater:.075,riverMouth:.085,branchWater:.095,fallWater:.105,foamWater:.115,mineralVein:.065,creekWater:.15,creekMouth:.155,creekStone:.18,nacreBotanic:.35,cathedralBark:.491,cathedralLeaf:.494,cathedralFlower:.497,cathedralStone:.488,cathedralSpore:.298,moonwoodLeaf:.305,moonwoodBark:.301,botanicaPetal:.385,botanicaLeaf:.375,botanicaSpore:.29,moonwoodSpore:.296,botanicaMist:.397,botanicaSpray:.402,botanicaDrift:.406,nacreStone:.45,shoreDark:.511,shoreChrome:.512,shoreEnamel:.513,shoreMembrane:.514,shoreEmission:.515,shoreGem:.516,courtPaving:.517,courtFilament:.518,bridgeDeck:.519,bridgeFilament:.520,aviationPearl:.522,toothFilament:.523,cascadeWater:.524,jellyMembrane:.526,water:1,pavers:2,glass:3,metal:4,tile:5,"nacre-floor":5,sky:6})[key]||0),count:data.length/12};},view.bounds,(node,build)=>{
+          if(residentPart&&node===residentNode){
+            hasSky=hasSky||residentHasSky;
+            for(const [cv,bound] of residentBounds)addArtBound(view.bounds,cv,bound);
+            return residentPart;
+          }
+          const first=buffers.length;residentPart=build();residentBuffers=buffers.splice(first);
+          residentHasSky=hasSky;residentBounds=new Map([...view.bounds].map(([cv,b])=>[cv,{...b}]));
+          return residentPart;
+        });},
       draw(eye,aim,opt={}) {
         if(!scene||gl.isContextLost())return;
         gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         const hz=opt.horizon===undefined?scene.node.horizon:opt.horizon;
         const vp=camera(eye,aim,canvas.width/canvas.height,opt.fov||.94,opt.roll||0,hz?3600:360);gl.uniformMatrix4fv(loc.uVP,false,vp);updateFrustum(view,vp);gl.uniform3fv(loc.uEye,eye);
         const cs=opt.celestial;
+        gl.uniform1f(loc.uDeepNight,cs?.dark??0);
+        const [lp,lc]=lightUniforms(sources,eye,opt.time||0,cs?.dark??0);
+        gl.uniform4fv(loc["uLightPos[0]"],lp);gl.uniform4fv(loc["uLightColor[0]"],lc);
+        const [rp,rc]=radianceUniforms(sources,eye,opt.time||0,cs?.dark??0);gl.uniform4fv(loc["uRadiancePos[0]"],rp);gl.uniform4fv(loc["uRadianceColor[0]"],rc);
         gl.uniform4fv(loc.uLux,opt.lux||[0,0,0,0]);gl.uniform2fv(loc.uBow,opt.bow||[0,0]);
         gl.uniform4f(loc.uHorizon,hz?.density??0,hz?.falloff??1,hz?.illumination??0,hz?.reflection??1);
         gl.uniform4fv(loc.uCastle,hz?.castle??[0,0,0,0]);
@@ -1075,6 +1368,7 @@ window.Tuesday3D = (() => {
         }
         function paint(part,parent,parentGen,pass=false){
           if(!part.node.visible)return;
+          if(part.node.lightScale)part.node.s=part.node.lightScale(opt.time||0);
           const ns=part.node.s;if(ns&&ns[0]===0&&ns[1]===0&&ns[2]===0)return;
           const model=worldOf(part,parent,parentGen),opacity=part.node.opacity??1;
           if(opacity<1&&!pass){transparent.push([part,parent,parentGen]);return;}
@@ -1082,7 +1376,7 @@ window.Tuesday3D = (() => {
           let tint=null;
           for(const g of part.groups){if(g.kind===6)continue;if(g.bound&&groupCulled(view,g.bound,model))continue;
             if(opacity!==lastOpacity){gl.uniform1f(loc.uOpacity,opacity);lastOpacity=opacity;}
-            if(!tint){tint=part.node.tint||whiteTint;if(tint[0]!==lastTR||tint[1]!==lastTG||tint[2]!==lastTB){gl.uniform3f(loc.uTint,tint[0],tint[1],tint[2]);lastTR=tint[0];lastTG=tint[1];lastTB=tint[2];}}
+            if(!tint){tint=part.node.lightTint?.(opt.time||0)||part.node.tint||whiteTint;if(tint[0]!==lastTR||tint[1]!==lastTG||tint[2]!==lastTB){gl.uniform3f(loc.uTint,tint[0],tint[1],tint[2]);lastTR=tint[0];lastTG=tint[1];lastTB=tint[2];}}
             if(lastModel!==part||lastModelGen!==part.wGen){gl.uniformMatrix4fv(loc.uModel,false,model);lastModel=part;lastModelGen=part.wGen;}
             if(g.kind!==lastKind){gl.uniform1f(loc.uKind,g.kind);lastKind=g.kind;}
             if(g.t!==lastTex){gl.bindTexture(gl.TEXTURE_2D,g.t);lastTex=g.t;}
@@ -1157,7 +1451,7 @@ window.Tuesday3D = (() => {
       const x=w*.5+dot(d,right)*focal/depth,y=h*.5-dot(d,top)*focal/depth,r=focal*Math.tan(b.angularRadius)/depth;
       if(x<-r*3||x>w+r*3||y<-r*3||y>h+r*3)continue;
       const hor=Math.max(0,Math.min(1,(d[1]+.025)/.125)),q=Math.round(b.phase*12)/12, rise=window.AngelSky?.horizonPresence(d[1])??0;
-      const lux=opt.lux||[0,0,0,0],rgbv=b.tint.map(v=>Math.round(255*v)),key=[q,...rgbv,Math.round(cs.night*12),Math.round(hor*12),Math.round(rise*12),...cs.colors[1].map(v=>Math.round(v*10))].join(',');
+      const lux=opt.lux||[0,0,0,0],rgbv=b.tint.map(v=>Math.round(255*v)),key=[q,...rgbv,Math.round(cs.night*12),Math.round((cs.dark||0)*24),Math.round(hor*12),Math.round(rise*12),...cs.colors[1].map(v=>Math.round(v*10))].join(',');
       let cv=lunarSprites.get(b.id);
       if(!cv||cv.key!==key){
         const N=b.id<2?96:28,c=canvasOf(N,N),g=c.getContext("2d"),im=g.createImageData(N,N),data=im.data;
@@ -1168,7 +1462,7 @@ window.Tuesday3D = (() => {
           const u=Math.max(0,Math.min(1,(v+.50)/1.02)),soft=u*u*(3-2*u),k=(j*N+i)*4;
           const detail=b.id<2?.024*Math.sin(X*9.2+Math.sin(Y*5.1))+.012*Math.sin(Y*12.8-X*5.3):0;
           const air=.09+.11*(1-soft)+.13*(1-px);
-          for(let l=0;l<3;l++){let c=rgbv[l]*(.82+.19*soft+.05*Math.sqrt(z)+detail);c=c*.89+255*.11;c=c*(1-air)+255*cs.colors[1][l]*air;if(b.id<2){const rim=.09*Math.pow(1-Math.sqrt(z),1.65)*(.35+.65*night);c=(c*(1-rim)+255*[.88,.95,1][l]*rim)*(1+.07*rise);}data[k+l]=Math.round(Math.max(0,Math.min(255,c)));}
+          for(let l=0;l<3;l++){let c=rgbv[l]*(.82+.19*soft+.05*Math.sqrt(z)+detail);c=c*.89+255*.11;c=c*(1-air)+255*cs.colors[1][l]*air;if(b.id<2){const rim=.09*Math.pow(1-Math.sqrt(z),1.65)*(.35+.65*night);c=(c*(1-rim)+255*[.88,.95,1][l]*rim)*(1+.07*rise);}c=c+(255*(.78+.17*soft+.04*Math.sqrt(z))*[.97,.985,1][l]-c)*(cs.dark||0)*.9;data[k+l]=Math.round(Math.max(0,Math.min(255,c)));}
           data[k+3]=Math.round(255*Math.max(0,Math.min(1,(1-Math.sqrt(rr))*N/2+.5))*(.72+.28*night)*(.65+.35*px));
         }
         g.putImageData(im,0,0);cv={key,c};lunarSprites.set(b.id,cv);
@@ -1199,24 +1493,29 @@ window.Tuesday3D = (() => {
     }
   }
   function softwareRenderer(canvas) {
-    const ctx=canvas.getContext("2d");let scene;
+    const ctx=canvas.getContext("2d");let scene,sources=[],residentNode=null,residentPart=null;
     // Coarse colour grid sampled from the live floor canvas (32x32) for the
     // Canvas fallback. It refreshes only when the canvas revision changes.
     const floorGrids=new Map();
     function floorGrid(key,cv){const rev=cv._nacreRevision||0,hit=floorGrids.get(key);if(hit&&hit.rev===rev)return hit;try{const n=32,sc=canvasOf(n,n),g=sc.getContext("2d");g.drawImage(cv,0,0,n,n);const px=g.getImageData(0,0,n,n).data,grid={rev,n,px};floorGrids.set(key,grid);return grid;}catch(e){return null;}}
-    return {mode:"Software 3D",setRoot(root){scene=batch(root,(key,data)=>{
+    return {mode:"Software 3D",setRoot(root){sources=sceneLights(root);
+      const nextResident=root.children.find(n=>n.residentGeometry)||null;
+      if(nextResident!==residentNode){residentNode=nextResident;residentPart=null;}
+      scene=batch(root,(key,data)=>{
       const vertices=(key==="alleybrick"||key==="nacre-floor"||key.startsWith("sign|nacre-"))?subdivideAlleyWall(data):data;
       const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let i=0;i<vertices.length;i+=12)for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],vertices[i+j]);hi[j]=Math.max(hi[j],vertices[i+j]);}
       const bounds=[];for(const x of [lo[0],hi[0]])for(const y of [lo[1],hi[1]])for(const z of [lo[2],hi[2]])bounds.push([x,y,z]);
       return {key,data:vertices,bounds};
-    });},
+    },undefined,(node,build)=>residentPart||(residentPart=build()));},
       draw(eye,aim,opt={}) {
         if(!ctx||!scene)return;
         const hz=opt.horizon===undefined?scene.node.horizon:opt.horizon;
+        const midnight=opt.celestial?.dark||0,lights=activeLights(sources,eye,opt.time||0,midnight),radiant=radianceLights(sources,eye,opt.time||0,midnight);
         const w=canvas.width,h=canvas.height, vp=camera(eye,aim,w/h,opt.fov||.94,opt.roll||0,hz?3600:360), faces=[];
         function visit(part,parent,parentGen,ground,swimming=false){
           swimming=swimming||part.node.swimming;
           if(!part.node.visible)return;
+          if(part.node.lightScale)part.node.s=part.node.lightScale(opt.time||0);
           const ns=part.node.s;if(ns&&ns[0]===0&&ns[1]===0&&ns[2]===0)return;
           ground=part.node.coastGround??ground;
           // World matrix cache: rebuild only when this joint or its parent world moved.
@@ -1268,13 +1567,17 @@ window.Tuesday3D = (() => {
               const n=norm(sub(point(model,[a[i]+a[i+3],a[i+1]+a[i+4],a[i+2]+a[i+5]]),point(model,[a[i],a[i+1],a[i+2]]))),p=point(model,[a[i],a[i+1],a[i+2]]),v=norm(sub(eye,p)),f=Math.abs(dot(n,v)),r=sub(v,n.map(q=>2*dot(n,v)*q)),b=.5+.5*Math.sin(r[1]*15.0+r[0]*3.2);
               const film=[0,2.094,4.189].map(q=>.5+.5*Math.cos(q+(1-f)*4+p[1]*.49+r[0]*2.));color=color.map((c,j)=>Math.min(255,Math.round(key==="shoreChrome"?60+125*b+film[j]*65:key==="shoreDark"?c*.85:key==="shoreEmission"?c*1.3+film[j]*25:c*.82+film[j]*64+20)));
             }
+            if(key==="toothFilament"){const p=point(model,[a[i],a[i+1],a[i+2]]),v=.5+.5*Math.sin(p[1]*1.6+p[0]*.84+p[2]*.63-(opt.time||0)*.78);color=color.map((c,j)=>Math.min(255,c*(1+midnight*(.3+.3*v))+midnight*35));}
             if(key==="courtPaving"||key==="courtFilament"){
               const p=point(model,[a[i],a[i+1],a[i+2]]),night=opt.celestial?.night??0;
               if(key==="courtFilament")color=color.map(v=>Math.min(255,v*(.75+.65*night)));
               else {const pools=[[95.5,247,5,3.6,[.95,.31,.64]],[115.2,253.6,4.4,5.4,[.24,.87,.72]],[104,268.8,5.3,5.7,[.42,.46,1]],[94.15,260.6,3.2,3.7,[.85,.4,.69]],[119.9,265.9,3.5,3.4,[.3,.85,.74]]];color=color.map((v,j)=>Math.min(255,v*(.69+.27*(1-night))+pools.reduce((sum,[x,z,rx,rz,c])=>sum+95*c[j]*Math.exp(-1.4*((p[0]-x)**2/rx**2+(p[2]-z)**2/rz**2)),0)*(.15+.85*night)));}
             }
+            if(key==="courtPaving"&&midnight>0){const p=point(model,[a[i],a[i+1],a[i+2]]),x=p[0]-95.55,z=p[2]-247.1,t=opt.time||0;
+              if(x>-.4&&Math.hypot(x,z)<17)for(let k=0;k<7;k++){let angle=-.82+.245*k+.19*Math.sin(t*.37+k*1.31),u=x*Math.cos(angle)+z*Math.sin(angle),v=-x*Math.sin(angle)+z*Math.cos(angle),len=10.8+3.5*Math.sin(t*.28+k*1.17),w=.18+.033*Math.max(0,u);
+              if(u<0||u>len)continue;let f=Math.min(1,u/1.1,(len-u)/(len*.38))*Math.exp(-v*v/(w*w*4))*midnight;for(let j=0;j<3;j++)color[j]=Math.min(255,color[j]+f*(25+40*(.5+.5*Math.cos(j*2.094+k*1.49+t*.27))));}}
             if(grid){const u=(a[i+10]+a[i+22]+a[i+34])/3,v=(a[i+11]+a[i+23]+a[i+35])/3,gx=((Math.floor(u*grid.n)%grid.n)+grid.n)%grid.n,gy=((Math.floor(v*grid.n)%grid.n)+grid.n)%grid.n,si=(gy*grid.n+gx)*4;color=[0,1,2].map(j=>Math.round(grid.px[si+j]*f*(a[i+6+j]+a[i+18+j]+a[i+30+j])/3));}
-            if(part.node.tint)color=color.map((v,j)=>Math.min(255,Math.round(v*part.node.tint[j])));if(scene.node.nacreSideB&&!key.startsWith("sign|nacre-"))color=softwareNacre(color,a,i,model);
+            const tint=part.node.lightTint?.(opt.time||0)||part.node.tint;if(tint)color=color.map((v,j)=>Math.min(255,Math.round(v*tint[j])));if(scene.node.nacreSideB&&!key.startsWith("sign|nacre-"))color=softwareNacre(color,a,i,model);
             if(scene.node.poolRGB&&opt.coast&&ground!==6){
               const X=model[0]*a[i]+model[4]*a[i+1]+model[8]*a[i+2]+model[12]-68;
               const Z=model[2]*a[i]+model[6]*a[i+1]+model[10]*a[i+2]+model[14]-29.71;
@@ -1284,6 +1587,24 @@ window.Tuesday3D = (() => {
                 const strength=(49+12*Math.cos((opt.time||0)+X*3+Z*5))*Math.exp(-1.26*d-1.16*Math.abs(Y));
                 color=color.map((v,j)=>Math.min(255,Math.round(v+scene.node.poolRGB[j]*strength)));
               }
+            }
+            if((midnight>0||lights.length)&&key!=="water"&&!key.startsWith("sign|nacre-")&&!key.startsWith("ridge")&&!key.startsWith("horizon")){
+              const p=point(model,[a[i],a[i+1],a[i+2]]),n=norm(sub(point(model,[a[i]+a[i+3],a[i+1]+a[i+4],a[i+2]+a[i+5]]),p)),q=[0,0,0];
+              for(const l of lights){const d=sub(l.p,p),len=Math.hypot(...d);if(len>=l.radius)continue;const u=len/l.radius,f=Math.pow(1-u*u*(3-2*u),1.65)*l.power*(.23+.77*Math.max(0,dot(n,d.map(v=>v/Math.max(.035,len)))));for(let j=0;j<3;j++)q[j]+=l.color[j]*f;}
+              for(const l of radiant){if(l.radiance==='bed'?(p[1]<4.38||p[1]>7.8+(25.71-p[2])*.48773+.36||p[2]>26.1||p[0]<69.5||p[0]>85):(p[2]<25.6||p[2]>35.2||p[1]>9.1||p[1]<-.15))continue;
+                const d=sub(l.p,p);const upper=l.radiance==='bed'?Math.max(0,Math.min(1,(p[1]-8.65)/1.65)):0;d[1]*=.78-.40*upper;let f=Math.max(Math.max(0,1-Math.hypot(...d)/l.radius)**1.2,upper*.54)*l.power;for(let j=0;j<3;j++)q[j]+=l.color[j]*f*.75;}
+              if(midnight>0&&p[1]<2.5&&p[0]>80&&p[0]<133&&p[2]>232&&p[2]<291){
+                const t=opt.time||0;
+                for(const [cx,cz,kind] of [[115.2,253.6,0],[104,268.8,1]]){
+                  const x=p[0]-cx,z=(p[2]-cz)*(kind?-1:1),r=Math.hypot(x,z);
+                  if(z<0||r>15)continue;
+                  const angle=Math.atan2(x,z),f=kind?Math.exp(-Math.pow(Math.sin(angle*12+t*.25)*2.2,2))*.13+Math.exp(-Math.pow(Math.sin(r*.9-t*.7)*3,2))*.13:Math.exp(-Math.pow(Math.sin((x+z)*.9+t*.5)*2.6,2))*Math.exp(-Math.pow(Math.sin((x-z)*.68-t*.29)*1.6,2))*.25;
+                  for(let j=0;j<3;j++)q[j]+=f*midnight*(1-r/15)*(.65+.35*Math.cos(j*2.094+r+t*.25));
+                }
+              }
+              let em=Math.max(0,Math.min(1,(a[i+9]-.18)/.68));if(/Emission|Filament|Spore/.test(key))em=1;
+              if(/Botanic|Leaf|Petal|Flower/.test(key))em=Math.max(em,Math.min(.76,Math.max(...color)/255*.7));
+              color=color.map((v,j)=>{let dark=v+(v*[.29,.35,.47][j]+[4,5,9][j]-v)*midnight+(v*.9+23)*Math.min(1.65,q[j]);dark=dark+(Math.max(v,dark)-dark)*em;return Math.min(255,Math.round(dark));});
             }
             const sign=key.startsWith("sign|")?textures.get(key):null;
               const depth=tri.reduce((n,q)=>n+q[2],0),texCoords=sign?tri.map(q=>[q[3]*sign.width,q[4]*sign.height]):null;
@@ -1326,6 +1647,6 @@ window.Tuesday3D = (() => {
       }};
   }
   function project(v,eye,aim,aspect,fov,roll){const m=camera(eye,aim,aspect,fov,roll),[x,y,z]=point(m,v),w=m[3]*v[0]+m[7]*v[1]+m[11]*v[2]+m[15];return w>0&&Math.abs(x/w)<1&&Math.abs(y/w)<1?[(x/w+1)/2,(1-y/w)/2]:null;}
-  return {group,box,cylinder,ball,tri,sign,art,paintArt,floorTexture,paintFloor,opticalPlane,neonPlane,renderer,project};
+  return {group,light,sceneLights,activeLights,radianceLights,box,cylinder,ball,tri,sign,art,paintArt,floorTexture,paintFloor,opticalPlane,neonPlane,renderer,project};
 })();
 

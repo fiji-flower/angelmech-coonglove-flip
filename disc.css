@@ -730,3 +730,35 @@ textarea{width:100%;min-height:78px;resize:vertical}label.block{display:block;ma
 @media (max-width:620px){#atlas-shortcut{padding:2px 6px 2px 2px;min-height:35px;gap:3px}#atlas-shortcut img{width:31px;height:28px}#atlas-shortcut span{font-size:9px}#atlas-shortcut small{display:none}}
 .still #atlas-optical,.still #atlas-optical *{animation:none!important;opacity:0!important}
 @media(prefers-reduced-motion:reduce){#atlas-optical,#atlas-optical *{animation:none!important;opacity:0!important}}
+
+/* CG-LUX01 bedside controller */
+.bedside-lamp-controls{display:grid;gap:12px;max-width:540px;margin:auto}
+.bedside-lamp-swatch{--lamp-color:#ffc78b;min-height:92px;border-radius:40% 40% 18px 18px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#fff 0%,var(--lamp-color) 23%,#282036 77%);box-shadow:inset 0 0 18px #fff5,0 0 24px color-mix(in srgb,var(--lamp-color),transparent 48%);border:1px solid #eed8ef77;transition:box-shadow .3s}
+.bedside-lamp-swatch[data-on=false]{background:radial-gradient(ellipse,#53465f,#242034 65%);box-shadow:none}
+.bedside-lamp-swatch span{font-size:32px;color:#fff;letter-spacing:.16em;text-shadow:0 0 14px #fff}
+.bedside-lamp-status{text-align:center;letter-spacing:.13em;font-size:12px;margin:0}
+.bedside-lamp-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.bedside-lamp-modes button[aria-pressed=true]{outline:1px solid #ffcaeb;background:linear-gradient(120deg,#80617e99,#5f93a399);color:#fff}
+.bedside-lamp-slider{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:10px}
+.bedside-lamp-slider input{width:100%;accent-color:#f9b8e0}
+
+#panel[data-view=bedsideLamp]{width:min(390px,92vw);max-height:92vh;margin:auto 3vw auto auto;background:linear-gradient(148deg,#382440ed,#242039e8);border-color:#c9b7df;box-shadow:0 0 26px #a8b1e44a}
+#panel[data-view=bedsideLamp]::backdrop{background:#140f2522}
+@media(max-width:600px){#panel[data-view=bedsideLamp]{margin:auto;max-height:88vh}}
+
+/* RS–001B — electrical journal, isolated from the water-based Listening Shell. */
+#panel[data-view=resonance]{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none;background:#050b13}
+#panel[data-view=resonance] .panel-wrap{padding:0;animation:none}
+#panel[data-view=resonance] .panel-head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;margin:0;border:0}
+#panel[data-view=resonance] .panel-wrap:after{display:none}
+#panel[data-view=resonance] #panel-body{overflow:hidden;padding:0;margin:0}
+#resonance-frame{display:block;width:100%;height:100%;border:0;background:#050b13}
+#resonance-shortcut{pointer-events:auto;display:flex;align-items:center;gap:7px;min-height:43px;padding:4px 8px 4px 5px;border-radius:9px 22px 9px 20px;border:1px solid #caeff6b0;background:linear-gradient(147deg,#d8ffff8f,#122939ee 18%,#1e3547f1 54%,#8aeac580 94%);box-shadow:inset 0 1px 2px #dbffff77,0 0 15px #97f8d760;color:#e3fffa;font:600 10px var(--mono);text-align:left;white-space:nowrap}
+#resonance-shortcut[hidden]{display:none!important}
+#resonance-shortcut small{display:block;color:#b5f2dd;font:10px var(--mono);letter-spacing:.13em}
+#resonance-shortcut kbd{border:1px solid #adf4e283;border-radius:5px;font-size:10px;padding:2px 4px}
+.resonance-emblem{display:grid;place-items:center;width:32px;height:32px;border-radius:37% 63% 57% 43%;font-size:24px;font-weight:400;color:#e0ffff;background:linear-gradient(135deg,#f4ffff,#426271 20%,#162634 37%,#8fb8c9 64%,#1f4450 87%,#e7fff8);text-shadow:0 0 7px #adffe7;box-shadow:0 0 7px #bcffed66}
+#resonance-shortcut:hover,#resonance-shortcut:focus-visible{filter:brightness(1.18);box-shadow:0 0 20px #bcffed8f}
+@media(max-width:620px){#resonance-shortcut{min-height:34px;padding:3px 5px;gap:4px}#resonance-shortcut span{font-size:9px}#resonance-shortcut .resonance-emblem{font-size:20px;width:26px;height:26px}#resonance-shortcut small{display:none}}
+/* This is a self-contained optical scene, not a translucent game menu. */
+#panel[data-view=resonance]{--panel-alpha:1;opacity:1}

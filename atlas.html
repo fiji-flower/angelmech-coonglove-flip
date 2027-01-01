@@ -120,6 +120,20 @@ body.motion-off #roster .mini-ink{animation-play-state:paused}
 #roster button.record b .mini-letter .mini-ink{-webkit-text-stroke:.25px #9180b388}
 @media(max-width:1100px){#roster button.record .record-title-echo{font-size:52px}}
 @media(max-width:550px){#roster button.record .record-title-echo{font-size:46px}}
+
+/* AP-005: a pearl constellation, contained inside the approved Connection tab. */
+.bond-map{position:relative;margin:12px 0 14px;padding:10px 8px 14px;border-radius:22px;background:linear-gradient(145deg,#e9ffff4d,#f6d9fa42 55%,#b7eeed3a);box-shadow:inset 0 1px 16px #ffffff8c,0 5px 21px #8a72ad23;overflow:hidden}
+.bond-map::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 24% 30%,#fff9 0,transparent 56%),radial-gradient(ellipse at 78% 72%,#b3ffe94d,transparent 60%);pointer-events:none}
+.bond-orbit{position:relative;height:158px;max-width:240px;margin:auto;isolation:isolate}
+.bond-orbit svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.bond-pearl{position:absolute;width:17px;height:17px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 30% 21%,#fff 0 12%,#ecd4f4 23%,#83bad0 51%,#d9bad9 72%,#fff 90%);box-shadow:0 0 10px #fff8;opacity:.34;z-index:2}
+.bond-pearl.reached{opacity:1;box-shadow:0 0 9px #fff,0 0 18px #e0a6efb0}.bond-pearl.current{width:24px;height:24px;box-shadow:0 0 12px 4px #fff,0 0 24px 9px #a7f9e5b0;animation:bondPulse 4.4s ease-in-out infinite}
+@keyframes bondPulse{50%{box-shadow:0 0 20px 6px #fff,0 0 35px 12px #eaaafa91}}
+.bond-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:112px;text-align:center;color:#544973;text-shadow:0 1px 14px #fff;pointer-events:none}
+.bond-core b{display:block;font-size:14px;letter-spacing:.135em;text-transform:uppercase;font-weight:700}.bond-core small{font-size:15px;letter-spacing:.18em;display:block;margin-top:4px}
+.bond-labels{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;list-style:none;padding:0;margin:0;font-size:11px;color:#645e78}
+.bond-labels li{padding:5px 5px 5px 10px;border-radius:12px;background:#ffffff2a;white-space:normal}.bond-labels li.reached{background:linear-gradient(100deg,#e2fff7b0,#ffe0f3a0);color:#51466d}.bond-labels li[aria-current="step"]{box-shadow:inset 0 0 9px #fff; font-weight:700}.bond-labels small{display:block;font-size:11px;letter-spacing:.11em;color:#716088}.bond-caption{font-size:11px;line-height:1.5;margin:9px 2px 0;color:#625876;position:relative}
+.motion-off .bond-pearl.current{animation:none}@media(prefers-reduced-motion:reduce){.bond-pearl.current{animation:none}}
 </style></head><body>
 <canvas id="ambient" aria-hidden="true"></canvas><canvas id="exposure" aria-hidden="true"></canvas>
 <div class="app"><header class="masthead"><div class="brand"><span class="logo-orb" aria-hidden="true"></span><div class="brand-text"><div class="overline">Fiji's personal archive</div><h1 class="logo"><span>ATLAS OF PRESENCE</span><span class="title-sep" aria-hidden="true"></span><span lang="ja">存在のアトラス</span></h1></div></div><div class="mast-actions"><button class="chrome-btn" id="motion" aria-pressed="true">Motion: on</button><button class="chrome-btn" id="download">Export journal</button><button class="chrome-btn" id="returnGame">Return to Fiji · Esc</button></div></header>
@@ -179,7 +193,14 @@ function render(){
  const dims=[['Attention','注意','( ◉ )'],['Interpretation','解釈','〈 ∿ 〉'],['Recognition','認識','[ ◌ ]'],['Revelation','顕現','// ∴'],['Uncertainty','未知','¿ … ?'],['Continuity','連続性','⌁ ∞ ⌁']];
  $('content').innerHTML='<p class="profile-hint">Fiji’s observations are provisional, not fixed personality scores.</p><div class="profile-list">'+dims.map((d,i)=>'<div class="profile-line"><div class="profile-title"><span class="ja" lang="ja">'+d[1]+'</span><span class="eng">'+d[0]+'</span><span aria-hidden="true" class="sig">'+d[2]+'</span></div><div class="profile-value">'+safe(profiles[r.id][i])+'</div></div>').join('')+'</div>';
  }
- if(tab==='encounters')$('content').innerHTML='<div class="connection-status"><span>Current connection</span><b>'+safe(r.stage(s))+'</b></div>'+r.events.filter((e,i)=>i===0||nameAllowed).map(([a,b])=>'<div class="connection-event"><span class="pearl-node"></span><div><strong>'+safe(a)+'</strong><p>'+safe(b)+'</p></div></div>').join('')+(!nameAllowed?'<p>Further experiences have not been recorded.</p>':'');
+ if(tab==='encounters'){
+  const c=s.connections?.[r.id]||{level:1,events:r.events.slice(0,1)};
+  const levels=[['Encountered','出会い'],['Familiar','親しみ'],['Trusting','信頼'],['Companion','同行'],['At home','安らぎ'],['Kinship','絆']];
+  const positions=[[50,8],[82,28],[82,72],[50,92],[18,72],[18,28]],level=Math.max(1,Math.min(6,c.level||1));
+  const path=positions.map(p=>p.map((n,i)=>n*(i?1.58:2.4)).join(',')).join(' ');
+  $('content').innerHTML='<div class="connection-status"><span>Current connection</span><b>'+safe(levels[level-1][0])+'</b></div><div class="bond-map"><div class="bond-orbit" aria-hidden="true"><svg viewBox="0 0 240 158" preserveAspectRatio="none"><defs><linearGradient id="bondLine"><stop stop-color="#e4b6ed"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#a5e7d9"/></linearGradient></defs><ellipse cx="120" cy="79" rx="83" ry="65" fill="none" stroke="#fff" stroke-opacity=".53"/><polygon points="'+path+'" fill="none" stroke="url(#bondLine)" stroke-width="1.25" opacity=".8"/><ellipse cx="120" cy="79" rx="61" ry="43" stroke="#fff" stroke-opacity=".45" fill="none" transform="rotate(-20 120 79)"/></svg>'+positions.map((p,i)=>'<span class="bond-pearl '+(i+1<=level?'reached ':'')+(i+1===level?'current':'')+'" style="left:'+p[0]+'%;top:'+p[1]+'%"></span>').join('')+'<div class="bond-core"><b>'+safe(levels[level-1][0])+'</b><small lang="ja">'+levels[level-1][1]+'</small></div></div><ol class="bond-labels" aria-label="Friendship stages">'+levels.map((l,i)=>'<li class="'+(i+1<=level?'reached':'')+'"'+(i+1===level?' aria-current="step"':'')+'>'+safe(l[0])+'<small lang="ja">'+l[1]+'</small></li>').join('')+'</ol><p class="bond-caption">Connections unfold through shared experiences. Unlit pearls are possibilities, not obligations.</p></div>'+c.events.map(([a,b])=>'<div class="connection-event"><span class="pearl-node"></span><div><strong>'+safe(a)+'</strong><p>'+safe(b)+'</p></div></div>').join('');
+ }
+
  if(tab==='notes'){$('content').innerHTML='<p>Retained truth · Fiji’s personal impressions.</p><textarea id="memo" class="notepad" aria-label="Fiji’s personal notes" placeholder="'+safe(r.note)+'">'+safe(notes[r.id]||'')+'</textarea><div class="notes-row"><span id="saved" class="saved">Stored on this device</span><button id="saveNote" class="chrome-btn">Save note</button></div>';$('memo').maxLength=1600;$('memo').oninput=()=>{saveDraft();$('saved').textContent='Saved with Fiji’s journal'};$('saveNote').onclick=()=>{saveDraft();$('saved').textContent='Saved with Fiji’s journal';};}
  document.querySelectorAll('[data-mini]').forEach(c=>{let x=c.getContext('2d');x.clearRect(0,0,100,100);drawBody(x,c.dataset.mini,50,55,.36,0,false)});
 }

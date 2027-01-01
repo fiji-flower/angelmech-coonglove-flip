@@ -11,7 +11,10 @@ window.TuesdayMemory = (() => {
   const unique=(v,allowed)=>Array.isArray(v)?[...new Set(v.filter(k=>typeof k==="string" && Object.hasOwn(allowed,k)))]:[];
   function get(key){try{const value=window.localStorage.getItem(key);return value?JSON.parse(value):null;}catch{return null;}}
   function put(key,data){try{localStorage.setItem(key,JSON.stringify(data));return true;}catch{return false;}}
-  function fresh(){const base={...Object.fromEntries(window.TuesdayExpansion.flags.map(k=>[k,false])),friendshipStage:"",puddleDryStartedAt:0,signalBranchesHeard:[],keeperTopicsHeard:[],receiverFrequency:136.8,receiverGain:32,format:2,room:"quay",cgSurface:"ground",x:.18,z:7.55,yaw:0,face:0,credits:127,items:["keepsake"],entries:["arrival"],rooms:["quay"],cup:"",reading:"",note:"",atlasNotes:{},best:0,clawReturned:false,firstPlushId:"",plushies:{},rosewaterRecognition:false,evening:cleanEvening(),chalk:cleanChalk(),inhabiting:{held:"",charmEquipped:false,box:[]}};const s=window.Jelly?Jelly.init(base):base;return window.TuesdayMobility?TuesdayMobility.init(s):s;}
+  // RS–001B: story-state gating is independent of the Atlas and of old "resonance" keepsake entries.
+  function resonanceStage(s){return s?.firstSignalEncounterComplete===true?(s.swimmingCommaObserved===true?2:1):0;}
+  function resonanceOptics(raw){return {bloom:clamp(finite(raw?.bloom,105),20,180),speed:clamp(finite(raw?.speed,100),0,200),prism:clamp(finite(raw?.prism,85),0,150),motion:raw?.motion===true};}
+  function fresh(){const base={...Object.fromEntries(window.TuesdayExpansion.flags.map(k=>[k,false])),friendshipStage:"",puddleDryStartedAt:0,signalBranchesHeard:[],keeperTopicsHeard:[],receiverFrequency:136.8,receiverGain:32,format:2,room:"quay",cgSurface:"ground",x:.18,z:7.55,yaw:0,face:0,credits:127,items:["keepsake"],entries:["arrival"],rooms:["quay"],cup:"",reading:"",note:"",atlasNotes:{},resonanceNotes:{},resonanceOptics:resonanceOptics(),swimmingCommaObserved:false,best:0,clawReturned:false,firstPlushId:"",plushies:{},rosewaterRecognition:false,evening:cleanEvening(),chalk:cleanChalk(),inhabiting:{held:"",charmEquipped:false,box:[]},bedsideLamp:window.AngelLamp?.defaults()};const s=window.Jelly?Jelly.init(base):base;return window.TuesdayMobility?TuesdayMobility.init(s):s;}
   function restore(raw){
     if(!raw||raw.format!==2||!Object.hasOwn(D.rooms,raw.room))return null;
     const s=fresh(),room=D.rooms[raw.room],b=room.bounds;
@@ -19,6 +22,7 @@ window.TuesdayMemory = (() => {
     if(Number.isFinite(raw.rainbowStartHour)&&raw.rainbowStartHour>=0&&Number.isFinite(s.skyHours)&&raw.rainbowStartHour<=s.skyHours)s.rainbowStartHour=raw.rainbowStartHour;s.room=raw.room;s.x=clamp(finite(raw.x,room.start[0]),b[0],b[1]);s.z=clamp(finite(raw.z,room.start[1]),b[2],b[3]);
     window.TuesdayCoast?.domestic?.arrange(raw.bedroomLayout);s.bedroomLayout=window.TuesdayCoast?.domestic?.current();
     if(raw.stereo&&typeof raw.stereo==="object")s.stereo=raw.stereo;
+    if(window.AngelLamp)s.bedsideLamp=AngelLamp.clean(raw.bedsideLamp);
     s.garden=window.TuesdayCoast?.garden?.read(raw.garden);
     s.poolTone=[0,1,2].includes(raw.poolTone)?raw.poolTone:0;
     s.cgSurface=typeof raw.cgSurface==="string"?raw.cgSurface:"ground";window.TuesdayCoast?.restoreSurface(s);
@@ -32,6 +36,8 @@ window.TuesdayMemory = (() => {
     s.credits=clamp(Math.round(finite(raw.credits,127)),0,99999);s.best=clamp(Math.round(finite(raw.best,0)),0,3);
     s.cup=Object.hasOwn(D.ritual,raw.cup)?raw.cup:"";s.reading=Object.hasOwn(D.readings,raw.reading)?raw.reading:"";
     s.note=typeof raw.note==="string"?raw.note.slice(0,1600):"";s.atlasNotes={};for(const id of ["jelly","argent","signal"])if(typeof raw.atlasNotes?.[id]==="string")s.atlasNotes[id]=raw.atlasNotes[id].slice(0,1600);
+    s.resonanceNotes={};for(const id of ["SIG","XEN"])if(typeof raw.resonanceNotes?.[id]==="string")s.resonanceNotes[id]=raw.resonanceNotes[id].slice(0,1600);
+    s.resonanceOptics=resonanceOptics(raw.resonanceOptics);s.swimmingCommaObserved=raw.swimmingCommaObserved===true;
     if(["photo","gesture","cabinet"].every(k=>s.entries.includes(k))&&!s.entries.includes("resonance"))s.entries.push("resonance");
     if(window.Jelly)Jelly.init(s,raw);const restored=window.TuesdayExpansion.restore(s,raw);if(window.Inhabiting)restored.inhabiting=Inhabiting.clean(restored,raw.inhabiting);const out=window.TuesdayMobility?TuesdayMobility.init(restored,raw):restored;return window.AngelUnified?AngelUnified.migrate(out):out;
   }
@@ -63,12 +69,12 @@ window.TuesdayMemory = (() => {
     return restore({...s,cup:old.cup,reading:old.reading,note:old.note});
   }
   // New games start at 720 render lines; a saved preference still wins.
-  const defaults={resolution:720,sensitivity:1,crt:true,frame:"wide",motion:"system",volume:.65,music:.45,environment:.62,notifications:true,dialogueSounds:true,dialogueVolume:.85,signalVoice:true,audioEnabled:true,characterVoices:true,dialogueStyle:"chatter",dialogueFont:"serif",dialogueTypographyVersion:2,cursor:"cursorus",cursorSize:100,cursorTransparency:0,panelOpacity:75,rideTutorial:true,cueRows:2,invertX:false,invertY:false};
+  const defaults={resolution:720,sensitivity:1,crt:true,frame:"wide",motion:"system",volume:.65,music:.45,environment:.62,resonanceVolume:.70,notifications:true,dialogueSounds:true,dialogueVolume:.85,signalVoice:true,audioEnabled:true,characterVoices:true,dialogueStyle:"chatter",dialogueFont:"serif",dialogueTypographyVersion:2,cursor:"cursorus",cursorSize:100,cursorTransparency:0,panelOpacity:75,rideTutorial:true,cueRows:2,invertX:false,invertY:false};
   function readPrefs(){
     const v=get(options)||{},p={...defaults};
     if([320,480,720].includes(v.resolution))p.resolution=v.resolution;
     p.sensitivity=clamp(finite(v.sensitivity,1),.35,2);
-    for(const k of ["volume","music","environment","dialogueVolume"])p[k]=clamp(finite(v[k],defaults[k]),0,1);
+    for(const k of ["volume","music","environment","dialogueVolume","resonanceVolume"])p[k]=clamp(finite(v[k],defaults[k]),0,1);
     for(const k of ["crt","notifications","dialogueSounds","signalVoice","audioEnabled","characterVoices","rideTutorial","invertX","invertY"])p[k]=typeof v[k]==="boolean"?v[k]:defaults[k];
     if(["glitch","petal","chatter","signal","bubble","glass"].includes(v.dialogueStyle))p.dialogueStyle=v.dialogueStyle;
     if(v.dialogueTypographyVersion===2&&["serif","cyber","terminal","original"].includes(v.dialogueFont))p.dialogueFont=v.dialogueFont;
@@ -81,5 +87,5 @@ window.TuesdayMemory = (() => {
     const m=v.motion||(!preview?get(oldOptions)?.motion:undefined);if(["system","still","full"].includes(m))p.motion=m;
     return p;
   }
-  return {fresh,readCard,save:s=>put(card,s),readPrefs,savePrefs:p=>put(options,p)};
+  return {fresh,readCard,save:s=>put(card,s),readPrefs,savePrefs:p=>put(options,p),resonanceStage,resonanceOptics};
 })();

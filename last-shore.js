@@ -133,6 +133,59 @@ function build(G,parent){
    const bins=new Map();
    for(const part of parts){const key=part.mat;if(!bins.has(key))bins.set(key,{v:[],c:[],n:[]});const b=bins.get(key);for(let i=0;i<part.verts.length;i+=10){const a=part.verts;b.v.push(a.slice(i,i+3));b.n.push(a.slice(i+3,i+6));b.c.push(a.slice(i+6,i+9));}}
    for(const [mat,b] of bins){const m=G.group(n);m.dynamic=true;if(mat===3)m.opacity=.965;G.tri(m,b.v,"#ffffff",{texture:mats[mat],vertexColors:b.c,vertexNormals:b.n,glow:mat===4?.9:0});triangles+=b.v.length/3;}
+   // AM-LUX03: chrome-mounted light beads follow the existing jewelry and feather geometry.
+   const pearl=(at,r,col,phase,period=6,stretch=1)=>{
+     const a=G.group(n,...at);a.dynamic=true;G.ball(a,0,0,0,r,r*stretch,r,"#ffffff",5,2,{glow:1});
+     const pulse=t=>.22+.78*Math.pow(.5+.5*Math.sin(t*Math.PI*2/period-phase),4);
+     a.lightTint=t=>col.map(v=>v*(.46+.54*pulse(t)));
+     return pulse;
+   };
+   if(p.id==="tooth"){
+     // Continuous chromatic glass conductors, following the actual jewelry contours.
+     // Each tube is a single welded-looking surface; no individual light beads.
+     const filament=(pts,r,col)=>{
+       const v=[],normals=[],colors=[],rings=[],nn=[];
+       for(let i=0;i<pts.length;i++){
+         let axis=N(S(pts[Math.min(i+1,pts.length-1)],pts[Math.max(i-1,0)])),a=N(X(axis,Math.abs(axis[2])>.94?[1,0,0]:[0,0,1])),b=N(X(axis,a));let ring=[],ns=[];
+         for(let j=0;j<8;j++){let n=A(M(a,Math.cos(j*tau/8)),M(b,Math.sin(j*tau/8)));ring.push(A(pts[i],M(n,r)));ns.push(n)}
+         rings.push(ring);nn.push(ns);
+       }
+       for(let i=0;i<rings.length-1;i++)for(let j=0;j<8;j++){
+         let k=(j+1)%8;for(const [ii,jj] of [[i,j],[i+1,j],[i+1,k],[i,j],[i+1,k],[i,k]]){v.push(rings[ii][jj]);normals.push(nn[ii][jj]);colors.push(col.map((c,l)=>mix(c,[.95,.93,1][l],.30+.22*Math.sin(ii*.17+l*2.1))))}
+       }
+       G.tri(n,v,"#ffffff",{texture:"toothFilament",vertexNormals:normals,vertexColors:colors,glow:1});
+     };
+     const ellipse=(cx,cy,z,rx,ry)=>Array.from({length:49},(_,i)=>{let t=i*tau/48;return [cx+rx*Math.cos(t),cy+ry*Math.sin(t),z]});
+     const curve=pts=>{let out=[];for(let i=0;i<pts.length-1;i++){const a=pts[Math.max(0,i-1)],b=pts[i],c=pts[i+1],d=pts[Math.min(pts.length-1,i+2)];for(let j=0;j<8;j++){let t=j/8;out.push(b.map((_,k)=>.5*(2*b[k]+(-a[k]+c[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(-a[k]+3*b[k]-3*c[k]+d[k])*t*t*t)))}}out.push(pts.at(-1));return out};
+     for(const side of [-1,1]){
+       const col=side<0?palette.mint:palette.rose,op=side<0?palette.violet:palette.mint;
+       filament(ellipse(side*2.18,2.38,3.302,.71,.96),.033,col);
+       filament(ellipse(side*2.52,3.4,3.405,.42,.52),.026,op);
+       filament(curve([[side*.98,3.34,3.00],[side*1.58,3.67,3.14],[side*2.44,3.76,3.23],[side*3.04,3.22,3.19],[side*3.51,2.78,3.20]]),.038,op);
+       filament(curve([[side*3.03,2.27,3.01],[side*3.46,1.67,3.19],[side*3.68,1.28,3.22],[side*3.1,.57,3.14]]),.037,col);
+       const pulse=t=>.75+.25*Math.sin(t*.56+side*1.6);
+       G.light?.(n,side*2.15,1.3,3.65,col,9.4,1.35,{day:.12,sample:t=>({power:1.08+.82*pulse(t)})});
+       G.light?.(n,side*2.52,3.4,3.48,op,5.0,.85,{sample:t=>({power:.42+.72*pulse(t)})});
+     }
+     filament(ellipse(0,4.58,2.37,.6,.42),.032,palette.violet);
+   }
+   if(p.id==="angel"){
+     for(const s of [-1,1]){
+       for(let i=0;i<9;i++){let u=i/8,r=[s*(1.58+.67*u),3.51+1.49*u,.22-.09*u+i*.018],tip=[s*(2.92+u*.48),4.25+u*3.55,-.03+i*.019];
+         // Animated light traces along each feather, radiating from its mechanical joint.
+         for(let j=0;j<5;j++){let f=.15+.18*j,pos=r.map((v,k)=>mix(v,tip[k],f));pos[2]+=.18*Math.sin(pi*f)+.12;pearl(pos,.036+.026*Math.sin(pi*f),i%3===0?palette.white:i%3===1?palette.blue:palette.violet,j*.68+i*.27,5.8,1.35);}
+       }
+       const pulse=pearl([s*1.58,3.51,.79],.16,palette.white,s*.6,5.8);
+       G.light?.(n,s*2.1,1.4,3.85,[.62,.82,1],7.6,1.25,{day:.10,sample:t=>({power:.67+.72*pulse(t)})});
+       G.light?.(n,s*2.75,5.75,.26,[.77,.85,1],5.7,.85,{sample:t=>({power:.32+.71*pulse(t)})});
+     }
+     for(let i=0;i<20;i++){let a=i*tau/20;pearl([1.75*Math.cos(a),7.44,.15+.67*Math.sin(a)],.069,palette.white,i*.34,7.6);}
+     // A separate optical halo rides over the existing fixed crown; no collision or structural change.
+     const rim=G.group(n,0,7.48,.15);rim.dynamic=true;const rv=[];
+     for(let i=0;i<48;i++){let a=i*tau/48,b=(i+1)*tau/48,at=(v,r)=>[r*Math.cos(v),0,r*.39*Math.sin(v)];rv.push(at(a,1.85),at(b,1.85),at(b,1.88),at(a,1.85),at(b,1.88),at(a,1.88));}
+     G.tri(rim,rv,"#ffffff",{glow:1});rim.lightScale=t=>{let u=.5+.5*Math.sin(t*tau/7.6);return [1+.22*u,1,1+.22*u]};rim.lightTint=t=>{let v=.35+.65*Math.pow(.5+.5*Math.cos(t*tau/7.6),2);return [.83*v,.94*v,v]};
+
+   }
    // Foundation skirt meets the shared terrain; the shop is closed in this
    // architectural pass, with a walkable front apron and solid body.
    G.box(n,0,-.095,0,p.w*2-.08,.23,p.d*2-.42,"#242233");
@@ -176,13 +229,14 @@ function build(G,parent){
    G.cylinder(g,2.15,.12,-.70,.34,.43,.24,12,"#464052",dark);
    G.cylinder(g,2.15,.56,-.70,.075,.15,.87,10,"#a2a3b9",chrome);
    G.cylinder(g,2.15,1.48,-.70,.06,.075,1.7,10,"#9c9bb7",chrome);
+   G.light?.(g,2.15,2.42,-.70,q.tint,5.7,1.03);
    G.ball(g,2.15,2.42,-.70,.32,.43,.32,q.tint,12,8,lamp);
    G.ball(g,2.15,2.42,-.70,.42,.13,.42,"#d4d1de",12,5,chrome);
    for(const side of [-1,1]){const px=side*1.94,pz=1.04;G.cylinder(g,px,.20,pz,.36,.28,.36,8,"#42465e",dark);for(let j=0;j<3;j++)G.ball(g,px+(j-1)*.13,.51+j*.08,pz,.11,.21+j*.07,.10,q.tint,5,3,{texture:"shoreGem"});}
  }
  // Discreet pairs of ground lights draw visitors through from the woodland.
  for(const [i,[x,z]] of [[0,[103,237]],[1,[103.6,242]],[2,[104,249]],[3,[104,270]],[4,[119,273]],[5,[117,283]]]){
-   for(const side of [-1,1]){const X=x+side*1.55,Y=L.surface(X,z);if(Y===null||nearShop(X,z,.2))continue;G.cylinder(fixtures,X,Y+.09,z,.18,.22,.18,10,"#77718b",chrome);G.cylinder(fixtures,X,Y+.185,z,.137,.137,.032,10,i%2?"#a8f0e8":"#f3b1df",lamp);}
+   for(const side of [-1,1]){const X=x+side*1.55,Y=L.surface(X,z);if(Y===null||nearShop(X,z,.2))continue;G.light?.(fixtures,X,Y+.25,z,i%2?"#ecd0ee":"#b8f5ef",3.0,.62);G.cylinder(fixtures,X,Y+.09,z,.18,.22,.18,10,"#77718b",chrome);G.cylinder(fixtures,X,Y+.185,z,.137,.137,.032,10,i%2?"#a8f0e8":"#f3b1df",lamp);}
  }
  const deco=G.group(root);deco.dynamic=true;deco.coastGround=3.1;
  const rockPts=[],rockCols=[],gemPts=[],gemCols=[];
