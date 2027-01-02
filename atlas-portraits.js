@@ -31,8 +31,15 @@ window.AtlasPortraits=(()=>{
        model.hands.forEach((h,i)=>h.r[2]=(i?1:-1)*(.57+(express?.5+.24*Math.sin(T*5):.1*Math.sin(T*2))));
        (model.archiveHalo||model.halo).r[2]=.08*Math.sin(T);model.mouth.s[1]=.014*(express?2.4:1);
      }else{
-       model.waves.visible=express;model.eyes.visible=!express;
-       model.halo.r[2]=.11*Math.sin(T*.9);model.fragments.r[1]=T*.65;
+       const mode=typeof express==="string"?express:express?"curious":"idle";
+       const listen=mode==="listening",curious=mode==="curious",repair=mode==="repair",relax=mode==="relaxation",recognize=mode==="recognition",shared=mode==="shared";
+       model.waves.visible=listen||curious||repair;model.eyes.visible=!model.waves.visible;
+       model.halo.r[2]=motion?(curious?.31:shared?.13:.08)*Math.sin(T*.9):0;
+       const bloom=motion?(recognize?1+.17*Math.sin(T*2.2)**2:listen?1+.08*Math.sin(T*1.7)**2:relax?.94:1):1;model.halo.s=[bloom,1,bloom];
+       model.body.r[2]=motion?(shared?.08*Math.sin(T*.55):curious?.13:relax?.025*Math.sin(T*.4):0):0;
+       model.fragments.r[1]=T*(repair?.95:relax?.13:.43);
+       model.waves.children.forEach((n,i)=>{n.p[1]=n.base+(motion?Math.sin(i*.7+T*(listen?3:5))*.018:0);});
+       model.p[1]=motion?Math.sin(T*(relax?.8:1.8))*(relax?.012:.035):0;
        model.invitationRings?.forEach(n=>n.visible=false);
      }
    }

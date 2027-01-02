@@ -43,7 +43,7 @@ window.AngelResonanceAudio = (() => {
     s.onended=()=>{voices.delete(v);s.disconnect();g.disconnect();p?.disconnect();if(!active&&!voices.size&&bus){bus.disconnect();bus=null;}};
     s.start(ctx.currentTime+delay);
   }
-  function open(audible=true){clear();active=true;lastHover=lastSwitch=lastPulse=-Infinity;if(audible)play('open',.61);}
+  function open(audible=true){clear();active=true;lastHover=lastSwitch=lastPulse=-Infinity;if(audible){play('open',.61);play('signal',.17,.24,1.19,-.42);}}
   function close(audible=true){if(!active)return;active=false;clear();if(audible)play('close',.52);buffers.clear();if(!voices.size&&bus){bus.disconnect();bus=null;}}
   function cue(kind,index=0,locked=false){
     if(!active||!ctx||!Number.isInteger(index)||index<0||index>5)return;
@@ -58,8 +58,9 @@ window.AngelResonanceAudio = (() => {
     if(kind==='pulse'){
       if(t-lastPulse<.36)return;lastPulse=t;clear();
       play('pulse',.59,0,rate);play(sig,.32,.15,1,.16);
+      play(sig,.19,.43,1.26,-.65);play(sig,.13,.78,.79,.65);
     }
-    if(kind==='save')play('save',.51);
+    if(kind==='save'){play('save',.51);play('hover',.13,.25,1.45,.36);}
     if(kind==='settings')play('hover',.29,0,.85);
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});

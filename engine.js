@@ -221,11 +221,11 @@ window.Tuesday3D = (() => {
   }
   // Redraw a painted board canvas (t in seconds, still true holds a fixed frame)
   // and mark it dirty. The WebGL renderer re-uploads the texture on next paint.
-  function paintArt(id,t,still){
+  function paintArt(id,t,still,force=false){
     const cv=textures.get("sign|art-"+id);
     if(!cv||typeof cv._draw!=="function")return false;
     // Off-screen live boards keep their last texture and repaint from the current time when they come back into view.
-    if(!still&&artHidden(cv))return true;
+    if(!force&&!still&&artHidden(cv))return true;
     const g=cv._g||cv.getContext("2d");
     cv._draw(g,cv.width,cv.height,t||0,!!still);
     cv._nacreRevision=(cv._nacreRevision||0)+1;
@@ -429,6 +429,7 @@ window.Tuesday3D = (() => {
       vec3 moon=normalize(uMoonA.xyz-uEye+vec3(.00001));
       float lunar=.12*max(0.,dot(N,moon))*smoothstep(0.,.15,moon.y);
       vec3 ambient=base*vec3(.29,.35,.47)+base*lunar+vec3(.014,.019,.035);
+      if(uNacre>.5)ambient=base*vec3(.105,.13,.22)+vec3(.009,.012,.026);
       vec3 diffuse=vec3(0.),specular=vec3(0.);
       for(int i=0;i<16;i++){
         vec4 source=uLightPos[i];if(source.w<.01)continue;
@@ -750,7 +751,7 @@ window.Tuesday3D = (() => {
       vec3 lit=color.rgb;
       if(uKind>.5195){lit=lit*(.72+.85*night)+film*.10+vec3(.045);}
       else {float grain=pow(hash(floor(world.xz*19.)),16.);lit=color.rgb*(.48+.48*(1.-night))+mix(uLow,uHigh,.38)*(.13+.31*fr)+film*(.03+.08*fr)+grain*.085;}
-      float fog=clamp((distance(world,uEye)-12.)*(uKind>.5195?.0018:.0038),0.,.78);
+      float fog=clamp((distance(world,uEye)-12.)*(uKind>.5195?.0018:.0038)*min(1.,uDensity/.006),0.,.78);
       lit=midnightSurface(lit,step(.5195,uKind),.35);
       gl_FragColor=vec4(mix(lit,uFog,fog),uOpacity);return;
     }
@@ -1604,7 +1605,7 @@ window.Tuesday3D = (() => {
               }
               let em=Math.max(0,Math.min(1,(a[i+9]-.18)/.68));if(/Emission|Filament|Spore/.test(key))em=1;
               if(/Botanic|Leaf|Petal|Flower/.test(key))em=Math.max(em,Math.min(.76,Math.max(...color)/255*.7));
-              color=color.map((v,j)=>{let dark=v+(v*[.29,.35,.47][j]+[4,5,9][j]-v)*midnight+(v*.9+23)*Math.min(1.65,q[j]);dark=dark+(Math.max(v,dark)-dark)*em;return Math.min(255,Math.round(dark));});
+              color=color.map((v,j)=>{let dark=v+(v*(scene.node.nacreSideB?[.105,.13,.22]:[.29,.35,.47])[j]+(scene.node.nacreSideB?[2,3,7]:[4,5,9])[j]-v)*midnight+(v*.9+23)*Math.min(1.65,q[j]);dark=dark+(Math.max(v,dark)-dark)*em;return Math.min(255,Math.round(dark));});
             }
             const sign=key.startsWith("sign|")?textures.get(key):null;
               const depth=tri.reduce((n,q)=>n+q[2],0),texCoords=sign?tri.map(q=>[q[3]*sign.width,q[4]*sign.height]):null;

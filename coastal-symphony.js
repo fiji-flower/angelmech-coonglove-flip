@@ -146,10 +146,11 @@ window.TuesdayCoastal = (() => {
   // restricted createMediaElementSource. Apply the same gain staging explicitly.
   const localEcho=()=>typeof location!=="undefined"&&location.protocol==="file:"&&typeof Audio==="function";
   let echoMedia=null,echoMediaIndex=-1,echoPlayPending=false,echoNeedsGesture=false,echoMediaPlaying=false,echoEpoch=0;
-  let nativeMusic=.45,nativeMaster=.65*.40;
+  let nativeMusic=.45,nativeMaster=.65*.40,journalFocusSource=()=>1;
+  const journalFocus=()=>clamp(journalFocusSource(),0,1);
   function nativeCanPlay(){return !!ctx&&ctx.state==="running"&&active&&!document.hidden&&listener.room==="freeride"&&skateStation==="echoddt";}
   function nativeVolume(){
-    if(echoMedia&&echoMediaIndex>=0)echoMedia.volume=clamp(ECHO_TRACKS[echoMediaIndex].gain*(SKATE_GAIN/SKATE_BASE)*nativeMusic*MUSIC_GAIN*nativeMaster*(out?.gain?.value??1),0,1);
+    if(echoMedia&&echoMediaIndex>=0)echoMedia.volume=clamp(ECHO_TRACKS[echoMediaIndex].gain*(SKATE_GAIN/SKATE_BASE)*nativeMusic*MUSIC_GAIN*nativeMaster*(out?.gain?.value??1),0,1)*journalFocus();
   }
   function stopNativeEcho(reset=false){
     const a=echoMedia;if(!a)return;
@@ -199,7 +200,7 @@ window.TuesdayCoastal = (() => {
   let weights = [0, 0, 0, 0, 0, 0], targets = [0, 0, 0, 0, 0, 0], glassArmed = true, glassPending = false, glassBase = 0, lastGlassAt = -1, lastRoom = "quay";
   const counts = { tap: 0, rail: 0, latch: 0, glass: 0, glassPhrase: 0 };
   let ready = false, loading = false, loadError = "";
-  let homeMix=0,homeOpen=0;
+  let homeMix=0,homeOpen=0,arcadeFilter=null;
   let musicBuf = [], surfBuf = [], glassBuf = null, railBuf = null, arcadeBuf = null, latchBuf = null;
   let loopNodes = [], loopsRunning = false, glassVoice = null;
   const stemVoices=new Map(), nativeStems=new Map();
@@ -230,7 +231,7 @@ window.TuesdayCoastal = (() => {
         a.onerror=()=>{n.failed=true;nativeStemError=a.error?.message||"Original local WAV could not play";pauseNativeStem(n)};
         a.src=ASSET_ROOT+(i===6?"arcade-loop.wav":"passage-"+i+"-music.wav");
       }
-      n.audio.volume=vol;
+      n.audio.volume=vol*journalFocus();
       if(buf||n.failed||n.pending||!n.audio.paused||n.needsGesture&&!gesture)continue;
       n.needsGesture=false;n.pending=true;const epoch=++n.epoch;
       if(n.audio.readyState>0)try{const dur=n.audio.duration||(i===6?18:BAR);n.audio.currentTime=(((now-origin)%dur)+dur)%dur}catch{}
@@ -630,8 +631,9 @@ window.TuesdayCoastal = (() => {
     indoor.gain.setTargetAtTime(weights[5]*(outsideResidence?.38:1), now, .12);
     // The recorded Arcade stem loops inside the arcade floor, the merch room
     // and the listening lounge, so the arcade music keeps playing in all three.
-    const arcadeRoom = room === "shop" || room === "merch" || room === "upstairs";
-    arcadeLayer.gain.setTargetAtTime(arcadeRoom ? 1 : 0, now, .12);
+    const arcadeLevel=room==="shop"?1:room==="merch"?.82:room==="upstairs"?.08:room==="roof"?.12:room==="quay"&&listener.x>3&&listener.z<10.9?.18:0;
+    arcadeLayer.gain.setTargetAtTime(arcadeLevel, now, .32);
+    arcadeFilter?.frequency.setTargetAtTime(room==="upstairs"?510:room==="shop"?18000:room==="merch"?9000:850,now,.32);
     // Skatepark tracklist: open only at the Freeride Pier. The coastal
     // passage layers above are zero there, so the Symphony is silent at the park.
     skateLayer.gain.setTargetAtTime(room === "freeride" ? SKATE_GAIN : 0, now, room === "freeride" ? .25 : .30);
@@ -662,7 +664,7 @@ window.TuesdayCoastal = (() => {
     ensureLoops();
     startSkate();
     if (now - lastTick > .11) { lastTick = now; updateWeights(false); }
-    syncNativeStems();
+    syncNativeStems();nativeVolume();
     const horizon = now + .42;
     if (lastHorizon < now - .5 || lastHorizon > now + .6) lastHorizon = now;
     if (ready && loopsRunning) {
@@ -690,7 +692,7 @@ window.TuesdayCoastal = (() => {
     if (listener.room === "freeride") return skateStation === "echoddt" ? (echoDead() ? 0 : 1) : (skateBufs.some(Boolean) || !!skateIdentBuf ? 1 : 0);
     const audible=i=>stemVoices.has("music"+i)||nativeStemPlaying("music"+i);
     if(listener.room==="coonglove"&&!audible(3))return 0;
-    if (listener.room === "shop" || listener.room === "merch" || listener.room === "upstairs") return stemVoices.has("arcade")||nativeStemPlaying("arcade")?1:0;
+    if (listener.room === "shop" || listener.room === "merch" || listener.room === "upstairs" || listener.room === "roof") return stemVoices.has("arcade")||nativeStemPlaying("arcade")?1:0;
     return clamp(weights.reduce((sum,w,i)=>sum+(audible(i)?w*(i===4?.85:i===5?.6:1):0),0),0,1);
   }
 
@@ -708,7 +710,7 @@ window.TuesdayCoastal = (() => {
       surfLayers[i] = ctx.createGain(); surfLayers[i].gain.value = 0; surfLayers[i].connect(surfRoom);
     }
     railLayer = ctx.createGain(); railLayer.gain.value = 0; railLayer.connect(musicOut);
-    arcadeLayer = ctx.createGain(); arcadeLayer.gain.value = 0; arcadeLayer.connect(musicOut);
+    arcadeLayer = ctx.createGain(); arcadeLayer.gain.value = 0; arcadeFilter=ctx.createBiquadFilter();arcadeFilter.type="lowpass";arcadeFilter.frequency.value=18000;arcadeLayer.connect(arcadeFilter);arcadeFilter.connect(musicOut);
     skateLayer = ctx.createGain(); skateLayer.gain.value = 0; skateLayer.connect(musicOut);
     indoor = ctx.createGain(); indoor.gain.value = 0; indoor.connect(envOut);
     buildIndoorBeds();
@@ -767,6 +769,6 @@ window.TuesdayCoastal = (() => {
       route: ROUTE.map(p => p.slice()), bounds: BOUNDS.slice(), score: SCORE
     };
   }
-  const api = { attach, setLevels, setEnabled, setListener, presence, playLatchCue, debug, zonesFor, SCORE, LOOP, BAR, ECHO_TRACKS, SKATE_TRACKS, SKATE_IDENT };
+  const api = { attach, setJournalFocusSource(fn){journalFocusSource=typeof fn==="function"?fn:()=>1;},setLevels, setEnabled, setListener, presence, playLatchCue, debug, zonesFor, SCORE, LOOP, BAR, ECHO_TRACKS, SKATE_TRACKS, SKATE_IDENT };
   return api;
 })();

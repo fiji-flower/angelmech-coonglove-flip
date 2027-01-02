@@ -2,12 +2,14 @@
 const $=s=>document.getElementById(s);
 const data=[
  {name:'Signal Theory',jp:'信号理論',short:'Signal',sig:'SIG',color:'#a5ffdb',rgb:[165,255,219],style:'Spectral interference',mode:'Interference',title:'An anomalous frequency',id:'SIG–001',state:'OBSERVED / UNRESOLVED',detail:'143.7 MHz · RECEIVER RECORD',glyph:'<path d="M2 16h5l3-8 5 17 5-20 5 11h5"/><circle cx="16" cy="16" r="13" stroke-dasharray="3 4"/>',body:['The receiver near Sticky Ghosts Arcade registered an unusual transmission. A stable response formed around <strong>143.7 MHz</strong>. An incomplete optical frame showed two apparent moons and a house-like silhouette. The source is unidentified.','The signal may be carrying more than ordinary environmental interference. There is not enough evidence to identify a sender, a location, or a purpose.','I keep thinking about the way the signal came back. I wanted to write it down before the memory got quieter.','Does the signal recur under the same conditions? Does it change with weather, location, or the observer?'],locked:'Study the persistence of signal. Distinguish recordings from interpretation.'},
- {name:'Xenobiology',jp:'異星生物学',short:'Xeno',sig:'XEN',color:'#ffafd6',rgb:[255,175,214],style:'Living opalescence',mode:'Bioelectric',title:'The Swimming Comma',id:'XEN–001',state:'DIRECT OBSERVATION',detail:'LUMINOUS MEMBRANE · FIELD SPECIMEN',glyph:'<path d="M16 28C6 23 6 8 16 6s12 9 5 13c-3 2-6-2-4-4M9 20l-5 7M23 20l5 7"/><circle cx="16" cy="16" r="13" stroke-dasharray="1 5"/>',body:['Translucent, comma-shaped forms were observed in the shallow water of Nacrewood Forest. Their surfaces reflected shifting pastel light.','The shape resembles a form glimpsed in an anomalous transmission. A relationship is possible, but not established.','I thought it was a reflection at first. Then it turned, and the light turned with it. I want to see it again.','Are the forms independent organisms? What determines their motion and light? Compare habitat and signal observations.'],locked:'Study unfamiliar life without assuming its form, origin, or purpose.'},
+ {name:'Xenobiology',jp:'異星生物学',short:'Xeno',sig:'XEN',color:'#ffafd6',rgb:[255,175,214],style:'Living opalescence',mode:'Bioelectric',title:'The Swimming Comma',id:'XEN–001',state:'DIRECT OBSERVATION',detail:'LUMINOUS MEMBRANE · FIELD SPECIMEN',glyph:'<path d="M16 28C6 23 6 8 16 6s12 9 5 13c-3 2-6-2-4-4M9 20l-5 7M23 20l5 7"/><circle cx="16" cy="16" r="13" stroke-dasharray="1 5"/>',body:['Translucent, comma-shaped forms were observed in the shallow water of Nacrewood Forest. Their surfaces reflected shifting pastel light.','The shape resembles a form glimpsed in an anomalous transmission. A relationship is possible, but not established.','They look like little pieces of punctuation that escaped from a sentence. I wonder what the rest of the sentence looks like. I wonder if these are even their final shapes.','What are the twelve luminous structures? Are they responding to light, electricity or one another? Why did interference remain after the recorded organism disappeared? <strong>Ontogenetic uncertainty:</strong> Are these mature organisms or an intermediate developmental stage? Further observation may reveal changes in shape, internal luminosity and collective behavior.'],locked:'Study unfamiliar life without assuming its form, origin, or purpose.'},
  {name:'Astronomy',jp:'天文学',short:'Astra',sig:'AST',color:'#cbb7ff',rgb:[203,183,255],style:'Celestial halation',mode:'Orbital field',glyph:'<circle cx="16" cy="16" r="5"/><ellipse cx="16" cy="16" rx="14" ry="7" transform="rotate(-40 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="6" transform="rotate(40 16 16)"/><circle cx="26" cy="5" r="2"/>',locked:'Observe lunar cycles, alignments, moonlight and the architecture of time.'},
  {name:'Engineering',jp:'工学',short:'Mechanica',sig:'ENG',color:'#92e5ff',rgb:[146,229,255],style:'Seraphic mechanics',mode:'Induction',glyph:'<path d="M16 3v26M16 17L3 5l4 13 9 9 9-9 4-13-13 12M7 18l-3 7M25 18l3 7"/><circle cx="16" cy="14" r="3"/>',locked:'Study the intelligence of materials, machines, and the intentions of their makers.'},
  {name:'Archaeology',jp:'考古学',short:'Patina',sig:'ARC',color:'#ffe2a2',rgb:[255,226,162],style:'Semantic patina',mode:'Material trace',glyph:'<path d="M16 2 29 15 16 30 3 15ZM16 7 23 15 16 24 9 15ZM3 15h26M16 2v28"/><circle cx="16" cy="15" r="3"/>',locked:'Observe traces preserved in objects, inscriptions and unfamiliar ruins.'},
  {name:'Consciousness',jp:'意識研究',short:'Presence',sig:'CON',color:'#e3c4ff',rgb:[227,196,255],style:'Fifth-dimensional photography',mode:'Recognition',glyph:'<path d="M2 16c6-10 22-10 28 0-6 10-22 10-28 0Z"/><circle cx="16" cy="16" r="5"/><path d="M16 2v6M16 24v6M3 4l6 6M29 4l-6 6M3 28l6-6M29 28l-6-6"/>',locked:'Study the continuity of being, perception, recognition and identity.'}
 ];
+const reading=ReadingLayout.install({kind:"resonance",send:(...a)=>send(...a),root:document.querySelector(".instrument"),header:document.querySelector(".mast-end"),panels:{rail:document.querySelector(".rail"),center:document.querySelector(".chamber"),record:document.querySelector(".record")},labels:{rail:"Disciplines",center:"Harmonic field",record:"Field record"},scrollers:{rail:$("disciplineList"),center:document.querySelector(".chamber"),record:document.querySelector(".record")},key:()=>({rail:"rail",center:"center:"+selected,record:"record:"+selected+":"+tab})});
+for(const el of [$("disciplineList"),document.querySelector(".chamber"),document.querySelector(".record")])el.classList.add("reading-scroll");
 const tabs=[['Observation','観察'],['Hypothesis','仮説'],['Reflection','内省'],['Questions','問い']];
 const prefers=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let stage=0, selected=0,tab=0,charge=0,last=performance.now(),clock=0,ready=false,forcedStill=prefers;
@@ -22,22 +24,46 @@ window.addEventListener('message',e=>{
  const d=e.data;stage=[0,1,2].includes(d.stage)?d.stage:0;ready=true;notes={...d.notes};
  forcedStill=!!d.still||prefers;settings={bloom:105,speed:100,prism:85,motion:forcedStill,...d.optics};
  if(forcedStill)settings.motion=true;
- $('motion').disabled=forcedStill;const volume=Number.isFinite(d.journalVolume)?d.journalVolume:.70;$('journalVolume').value=Math.round(volume*100);$('journalVolumeOut').value=$('journalVolume').value+'%';render();optics();
+ $('motion').disabled=forcedStill;const volume=Number.isFinite(d.journalVolume)?d.journalVolume:.70;$('journalVolume').value=Math.round(volume*100);$('journalVolumeOut').value=$('journalVolume').value+'%';$('journalWorld').value=Math.round((Number.isFinite(d.journalWorld)?d.journalWorld:.15)*100);$('journalWorldOut').value=$('journalWorld').value+'%';render();reading.load(d.reading);optics();
 });
-$('returnGame').onclick=()=>{saveNote();send('angel-resonance-close')};
-window.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();saveNote();send('angel-resonance-close')}});
+$('returnGame').onclick=()=>{reading.flush();saveNote();send('angel-resonance-close')};
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();reading.flush();saveNote();send('angel-resonance-close')}});
 
 const open=i=>i===0&&stage>=1||i===1&&stage>=2;
 const key=()=>data[selected].sig;
 const safeText=(id,text)=>$(id).textContent=text;
+const hNotes=[['C3',130.81,'#f0c2d2'],['G3',196.00,'#83cdbb'],['D4',293.66,'#aed4e5'],['E4',329.63,'#b7c0eb'],['B4',493.88,'#d3bde5']];
+let hMask=[true,true,true,true,true],hProximity=65,hPlaying=false,hTimer=0;
+function harmonicStop(){clearTimeout(hTimer);hPlaying=false;$('harmPlay').textContent='Listen to field';$('harmPlay').setAttribute('aria-pressed','false');send('angel-xeno-stop');}
+function harmonicPlay(){clearTimeout(hTimer);if(!hMask.some(Boolean)){harmonicStop();return;}hPlaying=true;$('harmPlay').textContent='Stop listening';$('harmPlay').setAttribute('aria-pressed','true');send('angel-xeno-harmonic',{mask:hMask,proximity:hProximity/100});hTimer=setTimeout(()=>harmonicStop(),4000);}
+function harmonicVisibility(){const live=selected===1&&stage>=2;$('harmonicAtlas').hidden=!live;if(!live&&hPlaying)harmonicStop();}
+function harmonicButtons(){
+ $('harmNotes').replaceChildren();hNotes.forEach(([n,h,c],i)=>{const b=document.createElement('button');b.type='button';b.style.setProperty('--tone',c);b.setAttribute('aria-pressed',String(hMask[i]));b.innerHTML='<strong>'+n+'</strong><span>'+h.toFixed(2)+' Hz</span>';b.onclick=()=>{hMask[i]=!hMask[i];harmonicButtons();harmonicPlay();drawHarmonic(clock);};$('harmNotes').append(b);});
+ $('harmStatus').textContent=hMask.filter(Boolean).length+' / 5 · '+(hMask.every(Boolean)?'Cmaj9':hMask.some(Boolean)?'Partial field':'Silent field');
+}
+$('harmPlay').onclick=()=>hPlaying?harmonicStop():harmonicPlay();
+$('harmAll').onclick=()=>{hMask.fill(true);harmonicButtons();if(hPlaying)harmonicPlay();drawHarmonic(clock);};
+$('harmNone').onclick=()=>{hMask.fill(false);harmonicButtons();harmonicStop();drawHarmonic(clock);};
+$('harmProximity').oninput=()=>{hProximity=+$('harmProximity').value;$('harmProximityOut').value=hProximity+'%';drawHarmonic(clock)};
+$('harmProximity').onchange=()=>{if(hPlaying)harmonicPlay();};
+window.addEventListener('pagehide',harmonicStop);document.addEventListener('visibilitychange',()=>{if(document.hidden)harmonicStop()});harmonicButtons();
+function drawHarmonic(t){if($('harmonicAtlas').hidden)return;const [g,w,h]=canvasSize($('harmonicField'));g.clearRect(0,0,w,h);const p=hProximity/100,phase=settings.motion?0:t,r=w*(.07+.25*(1-p));
+ for(let i=0;i<5;i++){if(!hMask[i])continue;const [name,hz,col]=hNotes[i],a=phase*.36+i*2*Math.PI/5,x=w/2+Math.cos(a)*r,y=h*.28+Math.sin(a)*Math.min(r*.48,h*.13);
+ const fade=g.createRadialGradient(x,y,0,x,y,40);fade.addColorStop(0,col+'ad');fade.addColorStop(1,col+'00');g.fillStyle=fade;g.fillRect(x-40,y-40,80,80);
+ g.save();g.translate(x,y);g.rotate(a+1.5);g.beginPath();g.moveTo(-6,-6);g.bezierCurveTo(-16,-24,22,-25,15,-4);g.bezierCurveTo(12,9,0,17,-14+Math.sin(phase*3+i)*4,23);g.bezierCurveTo(-3,7,-10,2,-6,-6);g.fillStyle=col+'99';g.strokeStyle='#f5edf4';g.fill();g.stroke();for(let j=0;j<12;j++){g.fillStyle=j%2?'#eec2e5':'#d5fef0';g.beginPath();g.arc(Math.sin(j*.7+phase)*3,-14+j*2.5,1.3,0,Math.PI*2);g.fill();}g.restore();
+ g.font='11px monospace';g.fillStyle=col;g.fillText(name,x+19,y-10);
+ g.beginPath();for(let j=0;j<=160;j++){const u=j/160,yy=h*.60+i*h*.055+Math.sin(u*TAU*hz/65+phase*2+i)*Math.sin(Math.PI*u)*(4+6*p);j?g.lineTo(u*w,yy):g.moveTo(0,yy);}g.strokeStyle=col;g.stroke();}
+ g.beginPath();for(let j=0;j<=200;j++){const u=j/200,yy=h*.93+hNotes.reduce((sum,n,i)=>sum+(hMask[i]?Math.sin(u*TAU*n[1]/65+phase*2+i):0),0)*Math.sin(Math.PI*u)*2.5;j?g.lineTo(u*w,yy):g.moveTo(0,yy);}g.strokeStyle='#f5edf4';g.shadowColor='#a8f4da';g.shadowBlur=6;g.stroke();g.shadowBlur=0;
+}
 function render(){
+ reading.before();harmonicVisibility();
  const d=data[selected],unlocked=open(selected);
  document.querySelector('.instrument').style.setProperty('--accent',d.color);
  document.querySelector('.instrument').style.setProperty('--accent-rgb',d.rgb.join(','));
  document.documentElement.style.setProperty('--field-color',d.color);document.documentElement.style.setProperty('--field-rgb',d.rgb.join(','));
  safeText('backName',d.short);safeText('backEcho',d.short);safeText('backJapanese',d.jp);safeText('archiveIndicator',ready?'Memory card connected':'Awaiting journal');
  $('disciplineList').innerHTML=data.map((x,i)=>`<button class="discipline" style="--d:${x.color}" data-index="${i}" data-open="${open(i)}" aria-selected="${i===selected}" aria-label="${x.name}, ${open(i)?'unlocked':'locked preview'}"><span class="token"><svg viewBox="0 0 32 32" aria-hidden="true">${x.glyph}</svg></span><span><span class="dname">${x.name}</span><span class="djp" lang="ja">${x.jp}</span></span><span class="dstate">${open(i)?'ACTIVE':'LOCKED'}</span></button>`).join('');
- document.querySelectorAll('.discipline').forEach(b=>b.onclick=()=>{selected=+b.dataset.index;tab=0;charge=.65;cue('switch');render()});
+ document.querySelectorAll('.discipline').forEach(b=>b.onclick=()=>{selected=+b.dataset.index;tab=0;charge=.65;cue('switch');render();reading.show('center')});
  
  safeText('stageStatus',['Archive sealed','Signal Theory unlocked','Signal + Xenobiology unlocked'][stage]);
  let count=stage;$('chargeFill').style.width=(count/6*100)+'%';safeText('count',String(count).padStart(2,'0')+' / 06 active');
@@ -48,11 +74,12 @@ function render(){
  safeText('modeValue',d.mode);safeText('entryId',unlocked?d.id:d.sig+' / SEALED');safeText('recordTitle',unlocked?d.title:d.name);
  safeText('recordStatus',unlocked?d.state:'AWAITING DISCOVERY');
  $('recordTabs').innerHTML=tabs.map((r,i)=>`<button role="tab" aria-selected="${tab===i}" data-tab="${i}">${r[0]}<span lang="ja">${r[1]}</span></button>`).join('');
- $('recordTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=+b.dataset.tab;cue('tab');renderRecord()});
+ $('recordTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{reading.before();tab=+b.dataset.tab;cue('tab');renderRecord();reading.after()});
  renderRecord();
  $('notes').disabled=!unlocked;$('notes').value=notes[key()]||'';$('saveNote').disabled=!unlocked;$('noteFeedback').textContent='';
  $('crosslink').innerHTML=stage>=2&&selected<2?selected===0?'Related observation · <button data-link="1">XEN–001 / Swimming Comma</button>':'Related recording · <button data-link="0">SIG–001 / An anomalous frequency</button>':unlocked?'Research record open · Source not yet established.':'Locked disciplines reveal their signature, not their discoveries.';
- $('crosslink').querySelector('button')?.addEventListener('click',e=>{selected=+e.target.dataset.link;tab=0;cue('switch');render()});
+ $('crosslink').querySelector('button')?.addEventListener('click',e=>{selected=+e.target.dataset.link;tab=0;cue('switch');render();reading.show('center')});
+ reading.after();
 }
 function renderRecord(){
  const d=data[selected],unlocked=open(selected);
@@ -67,6 +94,8 @@ $('settingsBtn').onclick=()=>{cue('settings');const visible=$('settings').hidden
 $('closeSettings').onclick=()=>{$('settings').hidden=true;$('settingsBtn').setAttribute('aria-expanded','false');$('settingsBtn').focus()};
 $('journalVolume').oninput=()=>{const v=+$('journalVolume').value;$('journalVolumeOut').value=v+'%';if(ready)send('angel-resonance-volume',{volume:v/100})};
 $('journalVolume').onchange=()=>cue('settings');
+$('journalWorld').oninput=()=>{const v=+$('journalWorld').value;$('journalWorldOut').value=v+'%';if(ready)send('angel-resonance-world',{volume:v/100})};
+$('journalWorld').onchange=()=>cue('settings');
 document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const b=e.target.closest('button:not(:disabled)');if(!b||b.contains(e.relatedTarget))return;cue('hover',b.matches('.discipline')?+b.dataset.index:selected);});
 function optics(){for(const k of ['bloom','speed','prism']){$(k).value=settings[k];$(k+'Out').value=settings[k]+'%';}$('motion').checked=settings.motion;document.documentElement.classList.toggle('motion-still',settings.motion)}
 for(const k of ['bloom','speed','prism'])$(k).oninput=()=>{settings[k]=+$(k).value;optics();persist();drawField(clock)};
@@ -170,6 +199,6 @@ function drawAmbient(t){
  }
 }
 let previous=0,ambientPrevious=0,stillKey='',cost=0;
-function animate(now){requestAnimationFrame(animate);if(document.hidden){last=now;return;}const interval=cost>35?100:50;if(now-previous<interval)return;const dt=Math.min(.15,(now-last)/1000);last=now;previous=now;const signature=[selected,stage,settings.bloom,settings.prism,settings.motion,innerWidth,innerHeight].join(':');if(settings.motion&&signature===stillKey&&charge<=0)return;stillKey=signature;if(!settings.motion)clock+=dt*settings.speed/100;charge=Math.max(0,charge-dt*.43);const start=performance.now();drawField(clock);if(now-ambientPrevious>125||settings.motion){drawAmbient(clock);ambientPrevious=now;}cost=cost*.8+(performance.now()-start)*.2;}
+function animate(now){requestAnimationFrame(animate);if(document.hidden){last=now;return;}const interval=cost>35?100:50;if(now-previous<interval)return;const dt=Math.min(.15,(now-last)/1000);last=now;previous=now;const signature=[selected,stage,hMask.join(''),hProximity,settings.bloom,settings.prism,settings.motion,innerWidth,innerHeight].join(':');if(settings.motion&&signature===stillKey&&charge<=0)return;stillKey=signature;if(!settings.motion)clock+=dt*settings.speed/100;charge=Math.max(0,charge-dt*.43);const start=performance.now();drawField(clock);if(selected===1&&stage>=2)drawHarmonic(clock);if(now-ambientPrevious>125||settings.motion){drawAmbient(clock);ambientPrevious=now;}cost=cost*.8+(performance.now()-start)*.2;}
 
 render();optics();requestAnimationFrame(animate);send('angel-resonance-ready');

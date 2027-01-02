@@ -3,6 +3,7 @@
 window.TuesdayPlaces = (() => {
   "use strict";
   const PI = Math.PI, TAU = PI * 2;
+  const roofOrigin=Object.freeze([9.215,5.62,-4.57]); // Actual arcade exterior roof.
   const C = {
     ink:"#21162f", hull:"#30213f", iron:"#3f374e", silver:"#9189a1",
     plum:"#4d3158", brick:"#73516d", sea:"#343269", dusk:"#604884",
@@ -324,6 +325,9 @@ window.TuesdayPlaces = (() => {
     const japaneseBlade=G.group(p,2.61,2.85,-2.548);japaneseBlade.r[1]=PI;
     G.sign(japaneseBlade,0,0,0,.94,.70,"スティッキー\nゴースツ\nアーケード","#241c38","#ffb2df",glow(.88));
     G.box(p,2.60,2.48,-2.37,.86,.030,.05,C.rose,glow(.8));
+    // Soft guava/mint linear accents follow the existing entrance reveal.
+    for(const k of [-1,1]){G.box(facade,k*.93,1.30,.33,.028,2.25,.033,k<0?C.rose:C.ice,glow(1));G.light(facade,k*.94,1.49,.59,k<0?C.rose:C.ice,3.5,.72,{day:.06});}
+    G.box(facade,0,2.80,.46,1.87,.035,.035,C.amber,glow(1));
     const door=G.group(p,3.12,0,-4.75);door.dynamic=true;
     G.box(door,0,1.15,.75,.095,2.30,1.50,C.cedar,mat("wood",2,3));
     G.box(door,-.065,1.45,.75,.035,1.20,1.12,"#b581a0",mat("glass",2,2,.36));
@@ -402,6 +406,71 @@ window.TuesdayPlaces = (() => {
     n.s=[a*(1+ripple),1,a*(1-ripple*.72)];n.r[1]=still?0:.065*Math.sin(phase*.73);
     n.liquidGlints.forEach((g,j)=>{const q=phase*.67+j*2.4;g.visible=n.visible&&!still;g.r[1]=q;const scale=.75+.15*Math.sin(q*1.3);g.s=[scale,1,scale];g.opacity=fade*(.10+.24*(.5+.5*Math.sin(q*1.7)));});
   });}
+  function serviceAlley(G,p){
+    const steel=mat("metal",2,2), fans=[];
+    const wall=G.group(p,13.35,0,0);wall.r[1]=PI/2; // local +Z faces the eastern walkway
+    // local horizontal axes are -world Z; small repeated construction details.
+    function door(z,wide=false){
+      const x=-z,w=wide?1.64:.87,h=wide?2.17:2.03;
+      G.box(wall,x,h/2,.06,w+.17,h+.14,.11,C.iron,steel);
+      G.box(wall,x,h/2,.125,w,h,.07,wide?"#80768d":"#8b879d",steel);
+      if(wide){for(let i=1;i<16;i++)G.box(wall,x,i*h/16,.17,w,.022,.035,"#585466");}
+      else{G.box(wall,x,.19,.174,w*.85,.26,.02,"#726d81");G.box(wall,x+w*.37,1.03,.20,.08,.17,.06,C.amber);G.box(wall,x-w*.24,1.56,.17,.25,.19,.018,"#363344");}
+      G.box(wall,x,h+.12,.22,w+.16,.07,.30,C.iron);
+      G.box(wall,x,h+.09,.35,w*.70,.035,.045,wide?C.ice:C.amber,glow(.95));
+      G.light(wall,x,h+.08,.47,wide?C.ice:C.amber,3.05,.78,{day:.06});
+    }
+    door(-2.25);door(2.10,true);door(7.75,true);
+    function pipe(z,h,c){
+      const x=-z;
+      G.cylinder(wall,x,h/2,.13,.065,.065,h,9,c,steel);
+      rod(G,wall,[x,.13,.13],[x,.13,.35],.061,c,steel);
+      for(let y=.38;y<h;y+=.86)G.box(wall,x,y,.13,.19,.06,.19,C.iron);
+      G.box(wall,x,.025,.42,.32,.035,.37,"#383741",steel);
+      for(let i=0;i<5;i++)G.box(wall,x-.12+i*.06,.046,.42,.025,.008,.31,"#a39ba9");
+      // Ferns rooted in small recesses beside the rainwater drains.
+      for(let j=0;j<7;j++){const a=j*2.399;leaf(G,wall,x+.12,.055,.22,a,.32+j%3*.055,.065,.29,.16,j%2?C.leaf:C.moss,C.shadowLeaf);}
+    }
+    pipe(-.65,4.66,"#a49aad");pipe(4.70,5.5,"#9c9fab");pipe(9.75,4.65,"#968b9d");
+    for(const z of [-3.6,.25,5.9,9.25]){
+      const x=-z,y=3.17;
+      G.box(wall,x,y,.26,.86,.55,.45,"#a2a2ad",steel);
+      G.box(wall,x,y,.50,.77,.47,.035,"#4e4c60");
+      const f=G.group(wall,x-.12,y,.53);f.dynamic=true;fans.push(f);
+      for(let j=0;j<5;j++){const blade=G.group(f);blade.r[2]=j*TAU/5;G.box(blade,0,.075,0,.07,.14,.022,"#a0a4ae");}
+      G.ball(f,0,0,.025,.046,.046,.027,"#c3bdc8",8,5);
+      for(let i=0;i<9;i++)G.box(wall,x-.35+i*.087,y,.57,.019,.43,.017,"#bcb3bf");
+      G.box(wall,x+.30,y-.13,.55,.08,.045,.022,C.mint,glow(.7));
+    }
+    for(const z of [-.05,4.0,6.4]){
+      const x=-z,y=1.36;G.box(wall,x,y,.24,.80,.065,.41,"#796c81",steel);
+      for(const dx of [-.31,.31])G.box(wall,x+dx,y-.12,.17,.06,.23,.20,C.iron);
+      for(let i=0;i<2;i++){const pot=G.group(wall,x-.18+i*.36,y+.04,.27);G.cylinder(pot,0,.105,0,.115,.082,.21,7,i?C.coral:"#75959a");
+        for(let j=0;j<6;j++)leaf(G,pot,0,.21,0,j*2.4,.27,.055,.24,.13,j%2?C.leaf:C.moss,C.shadowLeaf);}
+    }
+    // Utility junction boxes, conduit and tiny inspection LEDs.
+    for(const z of [-3,3.5,8.95]){
+      const x=-z;G.box(wall,x,1.14,.12,.27,.38,.17,"#777783",steel);G.box(wall,x,1.19,.22,.07,.055,.02,C.mint,glow(.70));
+      rod(G,wall,[x,1.34,.12],[x,2.70,.12],.021,C.iron);
+    }
+    // Three strings cross the lane, with clearance above Fiji and the board.
+    for(const [z,hue] of [[-3.9,C.rose],[1.0,C.amber],[5.6,C.rose],[9.0,C.amber]]){
+      G.cylinder(p,15.81,1.72,z,.031,.045,3.44,8,C.iron);
+      hangWire(G,p,[13.47,3.48,z],[15.81,3.40,z],.31,C.iron,.012);
+      for(let i=1;i<=4;i++){const t=i/5,x=13.47+2.34*t,y=3.48-.08*t-.31*(1-Math.abs(2*t-1));G.ball(p,x,y-.09,z,.054,.092,.054,hue,8,5,glow(1));}
+      G.light(p,14.66,3.03,z,hue,3.55,.72,{day:.025});
+    }
+    // BOT04A: small orchid service dumpster against the building, leaving the lane open.
+    const bin=G.group(p,13.84,0,6.9);
+    G.box(bin,0,.55,0,.78,.91,1.21,"#8870ad",steel);G.box(bin,0,1.065,0,.86,.12,1.29,"#393243",steel);
+    for(const z of [-.43,.43]){G.box(bin,.40,.56,z,.045,.77,.066,"#b09ac4",steel);G.cylinder(bin,.29,.12,z,.105,.105,.072,9,"#3b3545").r[2]=PI/2;G.box(bin,-.29,.13,z,.08,.11,.13,"#9c9ba7",steel);}
+    for(let j=0;j<6;j++)G.box(bin,.0,1.135,-.44+j*.176,.68,.025,.045,"#54495d",steel);
+    G.sign(bin,.405,.65,0,.51,.22,"SERVICE  02","#5e497a","#e6d7f3").r[1]=PI/2;
+    G.box(bin,.45,.79,0,.07,.065,.32,"#c4becb",steel);
+    // Subtle pavement seams (not obstructions) run with the service corridor.
+    for(let z=-4;z<10.4;z+=1.2)G.box(p,14.62,.009,z,2.53,.012,.029,"#494454");
+    return {animate(t,still){fans.forEach((f,i)=>f.r[2]=still?0:t*(2.2+i*.19));}};
+  }
   function makeQuay(G,p,inside=false) {
     const skyMoons=ocean(G,p);
     const legacyDeck=G.group(p);legacyDeck.dynamic=true;legacyDeck.coastGround=2;
@@ -413,8 +482,8 @@ window.TuesdayPlaces = (() => {
     // are visible while Fiji approaches the raccoon and the arcade.
     for(const [z,w,h,phase] of [[7.5,5.75,5.1,0],[2.18,4.88,5.95,1],[-13.05,3.6,5.63,1]])building(G,p,z,w,h,phase);
     // Revision D: connect all new walking surfaces to the original top at Y=0.
-    for(const [x,z,w,d] of [[.10,18.09,6.67,11.78],[14.7175,13.71,22.565,6.67],[9.665,-10.09,12.53,1.50],[14.63,-6.92,2.60,4.84]])G.box(legacyDeck,x,-.24,z,w,.48,d,"#786077",mat("pavers",w,d));
-    for(const [a,b,c,d] of [[-3.22,11.1,-3.22,23.75],[-3.22,23.75,3.22,23.75],[3.22,23.75,3.22,17.05],[3.22,17.05,25.78,17.05],[25.78,17.05,25.78,15.682222],[25.78,11.737778,25.78,10.55],[25.78,10.55,3.435,10.55]])rail(G,p,a,b,c,d,Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/1.8)),1.03);
+    for(const [x,z,w,d] of [[.10,18.09,6.67,11.78],[14.7175,13.71,22.565,6.67],[9.665,-10.09,12.53,1.50],[14.63,.52,2.60,19.72]])G.box(legacyDeck,x,-.24,z,w,.48,d,"#786077",mat("pavers",w,d));
+    for(const [a,b,c,d] of [[-3.22,11.1,-3.22,23.75],[-3.22,23.75,3.22,23.75],[3.22,23.75,3.22,17.05],[3.22,17.05,25.78,17.05],[25.78,17.05,25.78,15.682222],[25.78,11.737778,25.78,10.55],[25.78,10.55,15.93,10.55],[13.33,10.55,3.435,10.55]])rail(G,p,a,b,c,d,Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/1.8)),1.03);
     for(const x of [-2.7,2.7])for(const z of [14,18,22])G.box(p,x,-1.44,z,.30,1.92,.30,C.iron);
     for(const x of [5,9,13,17,21,25])for(const z of [10.9,16.5])G.box(p,x,-1.44,z,.30,1.92,.30,C.iron);
     // Affected facade only: north remnant, approved southern closure and overhead lintel.
@@ -429,8 +498,19 @@ window.TuesdayPlaces = (() => {
     // Back of arcade and merch facade are exterior-only, independent of room interiors.
     G.box(p,9.365,2.72,-9.19,7.93,5.44,.30,C.brick,mat("alleybrick",8,5));
     G.box(p,9.215,2.72,-4.57,8.23,5.44,8.94,C.brick,mat("alleybrick",8,5));
-    G.box(p,14.63,1.75,-4.35,2.60,3.5,.30,C.brick,mat("brick",3,4));
-    rail(G,p,15.93,-10.84,15.93,-4.50,4,.95);rail(G,p,5.4,-10.84,15.93,-10.84,6,.95);
+    // SGA–013: the service spine follows the row to the existing east pier.
+    // Keep the north gate, receiver and original dumpster in their exact positions.
+    for(const [z,w,h] of [[2.21,4.62,5.95],[7.50,5.75,5.10]]){
+      G.box(p,9.365,h/2,z,7.93,h,w,"#70566d",mat("alleybrick",8,5));
+      G.box(p,9.365,h+.03,z,8.03,.13,w+.10,C.iron);
+    }
+    rail(G,p,15.93,-10.84,15.93,10.40,12,.95);rail(G,p,5.4,-10.84,15.93,-10.84,6,.95);
+    const service=serviceAlley(G,p);
+    // A narrow gate at the pier end uses the existing service key state.
+    const rearGate=G.group(p,13.33,0,10.87);rearGate.dynamic=true;
+    for(let i=0;i<12;i++)G.box(rearGate,.11+i*.214,1.07,0,.045,2.07,.06,C.iron);
+    for(const y of [.13,1.03,2.08])G.box(rearGate,1.30,y,0,2.6,.07,.09,C.iron);
+    G.box(rearGate,2.35,1.08,-.06,.16,.14,.12,C.amber);
     const dumpster=G.group(p,13.94,0,-8.10);dumpster.dynamic=true;
     G.box(dumpster,0,.57,0,1.22,1.14,1.70,"#53616c",mat("metal",2,3));
     const lid=G.group(dumpster,-.61,1.16,0);lid.dynamic=true;G.box(lid,.61,0,0,1.28,.09,1.76,"#81768e",mat("metal",2,3));
@@ -480,13 +560,16 @@ window.TuesdayPlaces = (() => {
     G.box(vend,-.12,1.19,.035,.65,.81,.055,"#96adbe",mat("crt",1,1,.45));
     for(let i=0;i<6;i++)G.box(vend,-.33+(i%3)*.20,.98+Math.floor(i/3)*.26,.07,.11,.18,.03,i%2?C.ice:C.rose,glow(.35));
     G.box(vend,.36,1.07,.08,.13,.26,.04,C.ink);G.box(vend,0,.38,.03,.66,.18,.06,C.ink);
+    G.box(vend,-.12,1.62,.08,.68,.035,.04,C.ice,glow(1));G.box(vend,-.12,.75,.08,.68,.025,.04,C.rose,glow(1));
+    G.light(vend,-.12,1.24,.40,C.ice,2.7,.68,{day:.08});
+    G.light(vend,0,.44,.24,C.rose,1.6,.36,{day:.06});
     const buoy=G.group(p,-6.7,-.75,1.9);buoy.dynamic=true;
     G.cylinder(buoy,0,.05,0,.14,.43,.35,7,C.coral);
     G.cylinder(buoy,0,.39,0,.043,.08,.48,6,C.iron);
     G.ball(buoy,0,.64,0,.07,.09,.07,C.amber,6,4,glow(.89));
     const coast=window.TuesdayCoast?.make(G,p,inside);
     const city=window.AngelUnified?.build(G,p);
-    return {coast,door,gate,dumpster,lid,strike,seaBolts,puddles,skyMoons,animate(t,still,storm,wet=0,mood){city?.animate(t,still,storm,wet,mood);animateWet(puddles,wet,t,still);seaBolts.forEach(({root,phase})=>{const age=(t+phase)%12.7;root.visible=storm&&!still&&age<.85;});crowns.forEach((c,i)=>{c.r[2]=!still&&storm?.13+Math.sin(t*3.3+i)*.105:0;c.r[0]=!still&&storm?Math.sin(t*2.1+i)*.12:0;});buoy.p[1]=-.75+(still?0:Math.sin(t*1.09)*.075);buoy.r[2]=still?0:Math.sin(t*.82)*.066;poseSkyMoons(skyMoons,t,still,mood);}};
+    return {coast,door,gate,rearGate,dumpster,lid,strike,seaBolts,puddles,skyMoons,animate(t,still,storm,wet=0,mood){service.animate(t,still);city?.animate(t,still,storm,wet,mood);animateWet(puddles,wet,t,still);seaBolts.forEach(({root,phase})=>{const age=(t+phase)%12.7;root.visible=storm&&!still&&age<.85;});crowns.forEach((c,i)=>{c.r[2]=!still&&storm?.13+Math.sin(t*3.3+i)*.105:0;c.r[0]=!still&&storm?Math.sin(t*2.1+i)*.12:0;});buoy.p[1]=-.75+(still?0:Math.sin(t*1.09)*.075);buoy.r[2]=still?0:Math.sin(t*.82)*.066;poseSkyMoons(skyMoons,t,still,mood);}};
   }
 
   function room(G,p,w,d,wall,tiles) {
@@ -566,7 +649,14 @@ window.TuesdayPlaces = (() => {
     doorway(G,p,-3.4,-5.03,"UPSTAIRS",C.amber);doorway(G,p,3.4,-5.03,"MERCH ROOM",C.ice);
     curtain(G,p,3.4,-5.0);
     G.sign(p,0,2.81,-5.025,4.23,.64,"STICKY GHOSTS ARCADE",C.hull,C.rose,glow(.86));
-    signGhost(G,p,0,1.97,-4.91,1.51,true);
+    const rearGhost=signGhost(G,p,0,1.97,-4.91,1.51,true);for(const n of rearGhost.children)if(n.color==="#d3a1e5")n.options.glow=.95;
+    G.light(p,0,2.28,-4.59,C.rose,4.45,1.12,{day:.13,priority:2});
+    G.light(p,-3.72,1.44,1.98,C.ice,3.0,.62,{day:.06});
+    G.light(p,-3.70,1.48,-1.08,C.rose,2.85,.55,{day:.06});
+    // LED artwork retains its actual geometry; give the walls and floor reflected color.
+    for(const [x,y,z,col] of [[4.68,1.95,-2.7,C.orchid],[4.68,1.95,.1,C.ice],[4.68,1.95,2.68,C.rose]]){
+      G.light(p,x,y,z,col,3.65,.85,{day:.12,sample:t=>({power:.80+.08*Math.sin(t*.68+z*1.2)})});
+    }
     for(const x of [-1.87,1.87])shelf(G,p,x,-4.88,1.23);
     cabinet(G,p,-3.76,-1.42,"MEMORY / 01",C.rose,true);cabinet(G,p,-3.78,1.62,"TIDE TUNER",C.ice);
     const tideRings=[],hues=["#ff43b9","#ffad67","#fff57c","#56ffb1","#48daff","#9385ff","#e67cff"];
@@ -583,7 +673,7 @@ window.TuesdayPlaces = (() => {
     }
     for(let i=0;i<3;i++){G.box(p,-3.4,.078+i*.094,-4.13-i*.32,1.43,.15+i*.18,.32,C.cedar,mat("wood",3,1));}
     for(const [x,z,s] of [[4.38,2.85,.86],[-4.66,-3.25,.70],[1.26,-3.8,.72]])planter(G,p,x,z,s,.67,x);
-    for(const [x,z] of [[1.9,-1.74],[-2.45,.72],[.30,-4.20]]){rod(G,p,[x,3.56,z],[x,2.79,z],.019,C.iron);lantern(G,p,x,2.60,z,1.36,x>1?C.amber:C.rose);}
+    for(const [x,z] of [[1.9,-1.74],[-2.45,.72],[.30,-4.20]]){rod(G,p,[x,3.56,z],[x,2.79,z],.019,C.iron);const n=p.nightLights?.length??0;lantern(G,p,x,2.60,z,1.36,x>1?C.amber:C.rose);for(const l of (p.nightLights||[]).slice(n)){l.power=.075;l.radius=2.65;}}
     G.box(p,1.93,.012,-1.15,2.90,.023,2.31,"#895a78",mat("fabric",5,4));
     for(const x of [.68,3.18])G.box(p,x,.026,-1.15,.039,.013,2.14,C.coral);
     for(const z of [-2.13,-.17])G.box(p,1.93,.026,z,2.52,.013,.037,C.amber);
@@ -595,7 +685,7 @@ window.TuesdayPlaces = (() => {
         G.tri(side,[[X,Y,.23],[X+.12,Y-.03,.30],[X+.06,Y-.21,.27]],i%3?C.moss:C.leaf);}
     }
     const nacre=window.NacreSideB.build(G,p);
-    return {tideRings,animate(t,still){nacre.animate(t,still);}};
+    return {tideRings,animate(t,still,storm,wet,mood,hours){nacre.animate(t,still,window.AngelSky?.deepNight(hours??12)||0);}};
   }
   function makeMerch(G,p) {
     room(G,p,3.9,4.0,"#694965","#87607e");
@@ -619,17 +709,21 @@ window.TuesdayPlaces = (() => {
     bench(G,p,-1.65,-2.1,2.09);bench(G,p,-3.08,.19,1.62,Math.PI/2);
     const table=G.group(p,-1.45,0,-.76);G.cylinder(table,0,.52,0,.60,.60,.09,8,C.cedar);
     G.cylinder(table,0,.25,0,.10,.19,.5,7,C.iron);
-    G.box(table,0,.65,0,.38,.15,.22,"#a288af",mat("metal"));G.box(table,0,.665,.12,.27,.07,.016,C.ice,mat("crt",1,1,.55));
+    // The working deck is added by LoungeObjects for every upstairs visit.
+    G.box(p,0,3.58,0,8.32,.12,8.32,"#75677d",mat("wood",4,4));
+    for(const x of [-2.75,0,2.75])G.box(p,x,3.48,0,.10,.13,8.25,"#91839e",mat("metal"));
     for(const X of [-3.52,3.49])planter(G,p,X,-3.12,.71,.65,2);
-    lantern(G,p,-1.45,2.65,-.9,1.48,C.amber);return {};
+    const n=p.nightLights?.length??0;lantern(G,p,-1.45,2.65,-.9,1.48,C.amber);for(const l of (p.nightLights||[]).slice(n)){l.power=.16;l.radius=3.5;}return {};
   }
   function makeRoof(G,p){
-    const skyMoons=ocean(G,p,true);const seaBolts=offshore(G,p,-3.3),puddles=wetPuddles(G,p,true);G.box(p,0,-.18,0,8.5,.36,8.5,"#967a99",mat("pavers",8,8));
+    const puddles=wetPuddles(G,p,true);G.box(p,0,-.18,0,8.5,.36,8.5,"#967a99",mat("pavers",8,8));
     rail(G,p,-4.18,-4.18,4.18,-4.18,7);rail(G,p,-4.18,4.18,-4.18,-4.18,7);rail(G,p,4.18,4.18,4.18,-4.18,7);
     for(const z of [-3.55,2.65])planter(G,p,-3.50,z,.55,.59,z+.2);
     for(const x of [-2.9,2.9]){G.cylinder(p,x,1.55,-3.22,.034,.047,3.1,6,C.iron);}
     hangWire(G,p,[-2.9,3.08,-3.22],[2.9,3.08,-3.22],.54,C.ink,.018);
     for(let i=0;i<9;i++)lantern(G,p,-2.7+i*.675,2.72-Math.sin(i*Math.PI/8)*.54,-3.22,.45,i%2?C.rose:C.amber);
+    // These suspended lanterns need enough range to illuminate the roof deck.
+    for(const [x,c] of [[-2.3,C.amber],[0,C.rose],[2.3,C.amber]])G.light(p,x,2.11,-3.10,c,4.55,.78,{day:.025});
     bench(G,p,-1.3,-2.72,1.83);
     G.box(p,2.33,.041,-2.47,1.29,.082,.86,C.iron,mat("metal",3,2));
     for(const k of [-1,1]){
@@ -638,8 +732,8 @@ window.TuesdayPlaces = (() => {
     }
     G.box(p,0,.045,3.34,1.66,.09,1,C.iron,mat("metal",4,2));
     for(let i=0;i<4;i++)G.box(p,0,.105,3+i*.18,1.25,.034,.045,C.silver);
-    return {seaBolts,puddles,skyMoons,animate(t,still,storm,wet=0,mood){animateWet(puddles,wet,t,still);seaBolts.forEach(({root,phase})=>{root.visible=storm&&!still&&(t+phase)%12.7<.85;});poseSkyMoons(skyMoons,t,still,mood);}};
+    return {puddles,animate(t,still,storm,wet=0){animateWet(puddles,wet,t,still);}};
   }
   const makers={quay:makeQuay,coonglove:(G,p)=>makeQuay(G,p,true),shop:makeShop,merch:makeMerch,upstairs:makeUpstairs,roof:makeRoof,freeride:(G,p)=>window.TuesdayMobility.buildCourse(G,p)};
-  return {build(G,parent,id){return makers[id](G,parent);}};
+  return {roofOrigin,build(G,parent,id){return makers[id](G,parent);}};
 })();

@@ -5,7 +5,7 @@
   const E=window.TuesdayExpansion,D=window.TuesdayDisc,Memory=window.TuesdayMemory,S=window.TuesdaySound,Chart=window.TuesdayChart,Mob=window.TuesdayMobility,Reliquary=window.TuesdayReliquary;
   const $=id=>document.getElementById(id),frame=$("frame"),world=$("world"),panel=$("panel"),body=$("panel-body");
   let state=Memory.fresh(),card=Memory.readCard(),prefs=Memory.readPrefs(),inGame=false,explorer=null,soundOn=false,storeFailed=false;
-  let deckPending=false,deckFocus=false,deckTimer=0,lineFrame=0,quietHold=0;
+  let transmissionMedia=null;let deckPending=false,deckFocus=false,deckTimer=0,lineFrame=0,quietHold=0;
   let eveningRest=null;let nearby=[],nearIndex=0,speech=null,section="",back=null,closingFocus=null,layer="visible",transition=null;
   let gateHintTimer=0,noteTimer=0,saveTimer=0,mapTimer=0,loadingTimer=0,loaderFrame=0,gameFrame=0,inspection=null,gameAction=null,clawHolo=null,clawDismissed=false,echoHolo=null,echoDismissed=false;
   let clawOpen=false,clawWatch=0,clawPrizes=0,clawWinSeen=false,clawRevealSeen=false,clawWinAt=0,clawSoundWasOn=false,clawAwardSeq=0,clawRevealOpen=false,clawAwarded=false;
@@ -71,7 +71,9 @@
     function paint(){const s=state.bedsideLamp,c=L.color(s,Date.now(),reduced()),rgb=c.map(v=>Math.round(v*255));sw.style.setProperty("--lamp-color","rgb("+rgb.join(",")+")");sw.dataset.on=String(s.on);status.textContent=s.on?(s.mode==="cycle"?(s.held?"Color held · 色":"Color cycling · 色彩"):"Illuminated · 点灯"):"Lamp off · 消灯";power.textContent=s.on?"Turn lamp off":"Turn lamp on";for(const [id,b] of Object.entries(buttons))b.setAttribute("aria-pressed",String(id===s.mode));hold.hidden=s.mode!=="cycle";hold.disabled=!s.on;hold.textContent=s.held?"Resume color cycle":"Hold this color";}
     function loop(){if(section!=="bedsideLamp")return;paint();gameFrame=requestAnimationFrame(loop)}loop();
   }
+  setInterval(()=>{NulloHome.mixTape(state,prefs,inGame);LoungeTV.mix(state,prefs,inGame,panel.open&&section==="resonance"?prefs.resonanceWorld:1);LoungeObjects.mix(state,prefs,inGame,panel.open&&section==="resonance"?prefs.resonanceWorld:1);SwimmingComma.tick(state,prefs,inGame,panel.open&&section==="resonance");},150);
   function bedroomMix(){
+    NulloHome.mixTape(state,prefs,inGame);
     if(!stereo)return;
     const f=state.cgSurface,inside=state.room==="coonglove"&&inGame;
     const amount=!inside?0:f==="residence"?1:f==="balcony"?.48:f==="stair"?.32:.17;
@@ -87,7 +89,7 @@
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&inGame&&stereo?.playing){stereo.pause();save()}});
   function save(){
     clearTimeout(saveTimer);if(!inGame)return true;
-    if(stereo)state.stereo=stereo.snapshot();
+    if(stereo)state.stereo=stereo.snapshot();NulloHome.snapshotTape(state);LoungeTV.snapshot(state);
     card=structuredClone(state);const ok=Memory.save(state);
     if(!ok&&!storeFailed){storeFailed=true;toast("This browser is keeping Fiji’s memory for this session.");}
     return ok;
@@ -106,58 +108,61 @@
       else if(state.room==="coonglove"){const [name,sub]=TuesdayCoast.levelLabel(state);$("place").textContent=name;$("zone").textContent=sub;}
     }}
   function hideGateHint(){clearTimeout(gateHintTimer);$("gate-control-hint").hidden=true;}
-  function foundry(tray,r=0,result=null){
-    const g=TuesdayCoast.garden,a=g.data(state),[x,y]=g.pairs[r],light=state.poolTone||0;
+  function foundry(tray=0,selected=[],result=null){
+    const g=TuesdayCoast.garden,a=g.data(state),light=state.poolTone||0;
     const name=k=>g.kinds[k][0],hue=k=>g.kinds[k][2];
-    page("foundry","CG–BOT03   /   COONGLOVE & GLASS","The Botanical Foundry",()=>openGarden(tray));
-    const strip=el("div",null,"cross-strip");
-    for(let j=0;j<3;j++){
-      const [l,m]=g.pairs[j],b=btn(name(l)+" × "+name(m),()=>foundry(tray,j),"cross-pair");
-      b.setAttribute("aria-pressed",String(r===j));strip.append(b);
+    const r=g.pairs.findIndex(pair=>selected.length===2&&pair.every(k=>selected.includes(k)));
+    page("foundry","CG–BOT04A   /   COONGLOVE & GLASS","Chromatic Pollination",()=>openGarden(tray));
+    const view=el("div",null,"pollen-foundry");view.style.setProperty("--bath",TuesdayCoast.poolHex[light]);body.append(view);
+    const seeds=el("div",null,"pollen-seeds");view.append(seeds);
+    function jewel(k,cls="pollen-jewel"){
+      const n=el("span",null,cls);n.setAttribute("aria-hidden","true");n.style.setProperty("--seed",k==null?"#d9e2df":hue(k));return n;
     }
-    body.append(strip);
-    const stage=el("div",null,"cross-stage");
-    for(const k of [x,y]){
-      const cell=el("div");cell.style.color=hue(k);
-      cell.append(el("b",g.kinds[k][3]),el("span",name(k)+" × "+a.bag[k]));stage.append(cell);
+    for(let k=0;k<3;k++){
+      const loaded=selected.includes(k),b=btn("",()=>{
+        const next=loaded?selected.filter(v=>v!==k):selected.length===2?[selected[1],k]:[...selected,k];
+        foundry(tray,next);body.querySelectorAll(".pollen-seed")[k]?.focus({preventScroll:true});
+      },"pollen-seed");
+      b.style.setProperty("--seed",hue(k));b.disabled=!a.bag[k]&&!loaded;b.setAttribute("aria-pressed",String(loaded));b.setAttribute("aria-label",(loaded?"Remove ":"Insert ")+name(k)+", "+a.bag[k]+" seeds");
+      b.append(jewel(k),el("strong",name(k)),el("small",(loaded?"INSERTED · ":"")+a.bag[k]+" available"));seeds.append(b);
     }
-    body.append(stage);
-    const lightName=TuesdayCoast.poolNames[g.tone[3+r]],rate=g.chance(a,r,light);
-    p("Uses one seed of each parent. Keep the hybrid and any bonus mutation.","muted");
-    p("Bonus chance "+Math.round(rate*100)+"%   ·   "+(rate===1?"Guaranteed this time":(light===g.tone[3+r]?"Favorite light active":"Try "+lightName+" for 20%"))+"   ·   "+a.misses[r]+"/5 misses","small");
-    const controls=el("div",null,"bot-row");
-    const cross=btn("Cross seeds",()=>{
-      if(cross.disabled)return;
-      cross.disabled=true;
-      const out=g.cross(a,x,y,light);
-      if(out)save();
-      foundry(tray,r,out);
-    },"primary");
-    cross.disabled=!a.bag[x]||!a.bag[y]||a.bag[3+r]>=999||a.bag[6+r]>=999;
-    controls.append(cross,btn("Light · "+TuesdayCoast.poolNames[light],()=>{
-      state.poolTone=(light+1)%3;roomButton();save();foundry(tray,r,result);
-    }),btn("Trays",()=>openGarden(tray)));
-    body.append(controls);
+    const chamber=el("div",null,"pollen-chamber");view.append(chamber);
+    const side=k=>{const n=el("div",null,"pollen-socket");n.style.setProperty("--seed",k==null?"#c5d6d5":hue(k));n.append(jewel(k),el("small",k==null?"Empty socket":name(k)));return n;};
+    const center=el("div",null,"pollen-reactor");center.style.setProperty("--seed",result?hue(result.seed):r>=0?hue(3+r):TuesdayCoast.poolHex[light]);
+    const ring=el("span",null,"pollen-orbit");ring.setAttribute("aria-hidden","true");center.append(ring,el("span",null,"pollen-orbit second"));
+    const flower=el("div",null,"pollen-flower");
+    for(let j=0;j<9;j++){const petal=el("i");petal.style.setProperty("--angle",j*40+"deg");petal.style.setProperty("--delay",j*45+"ms");flower.append(petal);}
+    flower.append(el("b"));flower.setAttribute("aria-hidden","true");center.append(flower);
+    chamber.append(side(selected[0]),center,side(selected[1]));
+    if(result)chamber.classList.add("bloomed");else if(r>=0)chamber.classList.add("charged");
+    const caption=el("div",null,"pollen-caption");view.append(caption);
     if(result){
-      const note=p((result.first?"Discovered ":"Seed added · ")+name(result.seed)+(result.rare!=null?(result.firstRare?"   ✦   New mutation · ":"   ✦   Bonus · ")+name(result.rare):""),"cross-reveal");
-      note.setAttribute("role","status");
-      const vacant=a.beds.findIndex((v,i)=>!v&&g.parent(i)<0);
-      if(vacant>=0)body.append(btn("Choose a seed for "+(vacant<8?"A":"B")+(vacant%8+1),()=>openGarden(vacant)));
-      else p("All trays are full. Seeds stay in your collection.","muted");
-    }else if(cross.disabled)p(!a.bag[x]||!a.bag[y]?"Collect seeds from A1 and B7 for Tidebell, A4 and B1 for Guava Lantern, or A7 and B4 for Orchid Orbit.":"Make space in your seed bank before crossing.","muted");
-    const heading=el("h3","Field guide   ·   "+a.known.filter(Boolean).length+" / 6 discoveries","section-title");
-    body.append(heading);
-    for(const j of [r,r+3,...[0,1,2,3,4,5].filter(v=>v%3!==r)]){
-      const [l,m]=g.pairs[j%3],k=j+3,entry=el("div",null,"cross-entry"),known=a.known[j];
-      entry.style.setProperty("--hue",known?hue(k):"#90889e");
-      entry.append(el("small",(j<3?"Hybrid":"Mutation")+"   /   "+name(l)+" × "+name(m)),
-        el("strong",known?g.kinds[k][3]+"  "+name(k):"Undiscovered"));
-      if(known)entry.append(el("span",g.kinds[k][1]+"  ·  "+TuesdayCoast.poolNames[g.tone[k]]));
-      body.append(entry);
-    }
+      const title=el("strong",(result.first?"New hybrid · ":"Collected · ")+name(result.seed));title.style.color="#294938";caption.append(title);
+      if(result.rare!=null){const bonus=el("span",null,"pollen-bonus");bonus.append(jewel(result.rare),el("span",(result.firstRare?"New mutation · ":"Bonus · ")+name(result.rare)));caption.append(bonus);}
+      caption.setAttribute("role","status");
+    }else if(r>=0){
+      const rate=g.chance(a,r,light);caption.append(el("strong",name(3+r)),el("small",Math.round(rate*100)+"% bonus mutation · "+(rate===1?"Guaranteed":light===g.tone[3+r]?"Preferred light":"Prefers "+TuesdayCoast.poolNames[g.tone[3+r]])));
+    }else caption.append(el("strong",a.bag.slice(0,3).filter(Boolean).length<2?"Collect two parent seeds from the ROOT trays":"Choose two different parent seeds"),el("small","One of each is used for a cross."));
+    const lights=el("div",null,"pollen-lights");
+    TuesdayCoast.poolNames.forEach((n,i)=>{const b=btn(n,()=>{state.poolTone=i;roomButton();save();foundry(tray,selected,result);},"pollen-light");b.style.setProperty("--tone",TuesdayCoast.poolHex[i]);b.setAttribute("aria-pressed",String(i===light));lights.append(b);});view.append(lights);
+    const controls=el("div",null,"pollen-controls");
+    const cross=btn("Hybridize",()=>{
+      if(cross.disabled||r<0)return;cross.disabled=true;
+      const out=g.cross(a,selected[0],selected[1],light);
+      if(out){g.flash(out.seed);save();S.chime();foundry(tray,[],out);}else foundry(tray,selected);
+    },"pollen-cross");
+    cross.disabled=r<0||selected.some(k=>!a.bag[k])||a.bag[3+r]>=999||a.bag[6+r]>=999;
+    controls.append(cross,btn("Trays",()=>openGarden(tray),"pollen-secondary"));view.append(controls);
+    if(r>=0&&!selected.some(k=>!a.bag[k])&&(a.bag[3+r]>=999||a.bag[6+r]>=999))caption.append(el("small","Seed bank full."));
+    if(result){const vacant=a.beds.findIndex((v,i)=>!v&&g.parent(i)<0);if(vacant>=0)view.append(btn("Plant in "+g.label(vacant),()=>openGarden(vacant),"pollen-plant"));}
+    const book=el("details",null,"pollen-guide"),summary=el("summary","Field guide · "+a.known.filter(Boolean).length+" / 6 discoveries");
+    book.append(summary);
+    for(let j=0;j<6;j++){const [l,m]=g.pairs[j%3],k=j+3,entry=el("div",null,"pollen-entry"),known=a.known[j];
+      entry.append(jewel(known?k:null));const words=el("div");words.append(el("strong",known?name(k):"Undiscovered"),el("small",(j<3?"Hybrid":"Mutation")+" · "+name(l)+" × "+name(m)));if(known)words.append(el("small",g.kinds[k][1]));entry.append(words);book.append(entry);}
+    view.append(book);
   }
   function openGarden(i,moving=-1,message=""){
-    const g=TuesdayCoast.garden,a=g.data(state),label=j=>(j<8?"A":"B")+(j%8+1);
+    const g=TuesdayCoast.garden,a=g.data(state),label=g.label;
     const plant=a.beds[i],fixed=g.parent(i),id=fixed>=0?fixed:plant?.kind;
     page("garden","CG–BOT03   /   COONGLOVE & GLASS","The Living Conservatory");
     const perform=(op,k,reply)=>{
@@ -166,7 +171,8 @@
     };
     if(moving<0)body.append(btn("✦  Cross seeds  /  Field guide  ·  "+a.known.filter(Boolean).length+" of 6",()=>foundry(i),"cross-open"));
     const grid=el("div",null,"bot-grid"),slots=[];
-    for(let j=0;j<16;j++){
+    for(let j=0;j<g.count;j++){
+      if(j===16)grid.append(el("div","C   ·   HANGING GARDEN","bot-channel"));
       if(j===8)grid.append(el("div",TuesdayCoast.poolNames[state.poolTone||0]+"   ·   MOONPOOL","bot-channel"));
       const mother=g.parent(j),kind=mother>=0?mother:a.beds[j]?.kind;
       const b=btn("",()=>moving<0?openGarden(j):perform("move",j,"Roots and growth carried over."),"bot-slot");
@@ -212,7 +218,8 @@
       input.value=friend.name;input.maxLength=22;input.placeholder="Nickname";input.setAttribute("aria-label","Plant nickname");
       const rename=()=>{friend.name=g.nickname(input.value);save();openGarden(i,-1,friend.name?"Fiji calls this one "+friend.name+".":"Nickname cleared.")};
       input.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();rename()}};
-      rowName.append(input,btn("Save name",rename));
+      if(friend.name){rowName.append(el("strong",friend.name),btn("Rename",()=>{rowName.replaceChildren(input,btn("Save name",rename));input.focus();input.select();}));}
+      else rowName.append(input,btn("Save name",rename));
       box.append(rowName,el("small",stage===3?"At home · "+g.styles[friend.style]+" greeting":"Choose View garden and stand beside this tray. Time together adds up across visits."));
       body.append(box);
       if(friend.name)head.textContent=label(i)+"   /   "+friend.name+" · "+g.kinds[id][0];
@@ -247,7 +254,7 @@
           b.classList.toggle("ripe",!!(q||g.parent(j)>=0)&&!g.remaining(a,j,now));
         });
         take.disabled=wait>0;take.hidden=v<1;mist.hidden=v>=1||plant?.mist;
-        status.textContent=id==null?"A · atelier side      B · ocean side":(v<1?(v<.52?"Sprout":"Budding")+" · "+wait+"s to bloom":(fixed>=0?"Root plant":"In bloom")+" · "+(wait?"Next seed in "+wait+"s":"Seed ready"));
+        status.textContent=id==null?"A · atelier     B · ocean     C · upper nursery":(v<1?(v<.52?"Sprout":"Budding")+" · "+wait+"s to bloom":(fixed>=0?"Root plant":"In bloom")+" · "+(wait?"Next seed in "+wait+"s":"Seed ready"));
       }
       gameFrame=requestAnimationFrame(refresh);
     }
@@ -361,10 +368,17 @@
     }
     if(dryingStarted===true)save();
     if(state.firstSignalEncounterComplete&&!state.hasLeftSignalEncounterArea&&state.room==="quay"&&state.x<=2.83){state.hasLeftSignalEncounterArea=true;save();}
-    shoreStep();saveSoon();if(!mapTimer)mapTimer=setTimeout(()=>{mapTimer=0;updateMap();},55);
+    commaApproach();shoreStep();saveSoon();if(!mapTimer)mapTimer=setTimeout(()=>{mapTimer=0;updateMap();},55);
+  }
+  function commaApproach(){if(!inGame||speech||panel.open||transition||dance||!SwimmingComma.approach(state,!!explorer?.rideStatus()?.sim?.airborne))return;state.commaNoticed=true;save();toast(explorer?.isRiding?.()?"Wait… what was that? · Something moved in the stream.":"Wait… something's moving in the stream.");SwimmingComma.recognition(state,prefs);}
+  function observeComma(o){
+    if(explorer.isRiding()||!SwimmingComma.observe(state))return;
+    o={...o,x:SwimmingComma.site.x,z:SwimmingComma.site.z};
+    if(state.swimmingCommaObserved){say([["Fiji","They're still here. Hi, little guys.",{commaBeat:"wide"}],["Fiji","Look at those little lights.",{commaBeat:"macro"}],["Fiji","I wonder if these are even their final shapes.",{commaBeat:"collective"}],["Fiji","See you later, little guys.",{commaBeat:"return"}]],{object:o});return;}
+    say([["Fiji","Wait.",{commaBeat:"wide"}],["Fiji","NO WAY.",{commaBeat:"macro"}],["Fiji","IT'S THE LITTLE COMMA THINGS!",{commaBeat:"macro"}],["Fiji","They're doing that little swimming thing!",{commaBeat:"collective"}],["Fiji","Nullo needs to see this.",{commaBeat:"return"}],["Fiji","I should write down what I actually saw.",{commaBeat:"return"}]],{object:o,end:()=>{state.swimmingCommaObserved=true;state.commaNoticed=true;record("swimmingComma");save();syncAtlasButton();toast("XEN–001 · Living Opalescence · Xenobiology awakened");S.journalCue?.("save",1,false);}});
   }
   function updatePrompt(){
-    const r=$("interact-row");r.classList.toggle("deck-prompt",nearby[nearIndex]?.id==="receiver");r.hidden=!!eveningRest||!!dance||!inGame||!!speech||panel.open||!!transition||!nearby.length||(!!explorer?.isRiding?.()&&!nearby.some(o=>o.id==="quayGate"));
+    const r=$("interact-row");r.classList.toggle("deck-prompt",nearby[nearIndex]?.id==="receiver");r.hidden=quietCompanion||!!eveningRest||!!dance||!inGame||!!speech||panel.open||!!transition||!nearby.length||(!!explorer?.isRiding?.()&&!nearby.some(o=>o.id==="quayGate"));
     $("interact").querySelector("span").textContent=nearby[nearIndex]?.id==="receiver"?(state.transmissionCaptured?"Check the recorded transmission":"SPACE · Activate illuminated control"): nearby[nearIndex]?.name||"Interact";$("cycle").hidden=nearby.length<2;
     $("cycle").title=nearby.length>1?"Next nearby interaction ("+(nearIndex+1)+"/"+nearby.length+") · Q":"";
   }
@@ -372,15 +386,70 @@
     nearby=list;nearIndex=0;updatePrompt();
   }
   function cycle(){if(!nearby.length)return;nearIndex=(nearIndex+1)%nearby.length;updatePrompt();}
-  let atlasTransition=false,atlasTimer=0;
+  let atlasTransition=false,atlasTimer=0,atlasMemory="",quietCompanion=false,quietSince=0,absenceSince=0,cueId="",cueSnapshot=[],cueOwner=null;
+  function companionPresent(){const k={upstairs:"nulloLounge",roof:"nulloRoof",shop:"nulloArcade",quay:state.nulloResidence==="pier"?"nulloPier":"signalGhost"}[state.room];return state.sharedTuesday&&k&&NulloHome.available(state,k);}
+  function memoryGestureTick(){
+    if(!inGame||!state.sharedTuesday||!state.nulloMoved||panel.open||speech||transition||document.hidden){quietSince=absenceSince=0;return;}
+    const e=NulloHome.ensure(state),now=performance.now(),home=state.room==="upstairs"?NulloHome.ghost:NulloHome.location(state.room,state);
+    if(state.room==="upstairs"&&state.nulloResidence!=="lounge"&&Math.hypot(state.x-2.56,state.z-1.35)<2.2){if(!absenceSince)absenceSince=now;if(now-absenceSince>1800&&!e.absentSeen){e.absentSeen=true;save();}}else absenceSince=0;
+    const near=companionPresent()&&Math.hypot(state.x-home.x,state.z-home.z)<2.4;
+    const ls=explorer?.loungeStatus?.(),closeCompany=state.room!=="upstairs"||!!(ls?.seat&&ls.ghost&&Math.hypot(ls.seat.x-ls.ghost.x,ls.seat.z-ls.ghost.z)<2.8);
+    if(quietCompanion&&companionPresent()&&closeCompany){if(!quietSince)quietSince=now;if(now-quietSince>12000&&!e.quiet){e.quiet=true;if(e.absentSeen)e.reunion=true;save();syncAtlasButton();}}else quietSince=0;
+    if(near&&e.absentSeen&&!e.reunion&&quietCompanion&&quietSince&&now-quietSince>12000){e.reunion=true;save();syncAtlasButton();}
+    if(quietCompanion&&state.room==="upstairs")$("tv-watch").textContent=explorer?.tvWatching?.()?"Return to couch":"Watch television";
+    if($("quiet-talk"))$("quiet-talk").hidden=!(quietCompanion&&state.room==="upstairs"&&companionPresent()&&closeCompany&&LoungeLife.conversation(state,ls,true));
+  }
+  setInterval(memoryGestureTick,300);
+  // A quiet, nonblocking thought in the familiar lounge. Never interrupts music or dialogue.
+  let lanceListenSince=0,lanceThoughtAt=0,lanceThoughtOwner=null;
+  function lanceListeningTick(){
+    const node=$("lance-listening-thought"),now=performance.now();if(!state||!inGame){node.hidden=true;lanceListenSince=lanceThoughtAt=0;lanceThoughtOwner=null;return;}const v=LoungeObjects.state(state);
+    const eligible=inGame&&state.room==="upstairs"&&quietCompanion&&!!explorer?.loungeStatus?.()?.seat&&!speech&&!panel.open&&!transition&&!document.hidden&&LoungeObjects.audible();
+    if(!eligible||lanceThoughtOwner&&lanceThoughtOwner!==state){node.hidden=true;lanceListenSince=lanceThoughtAt=0;lanceThoughtOwner=null;return;}
+    if(lanceThoughtAt){
+      const age=now-lanceThoughtAt,changed=state.nulloMoved;
+      if(age>=(changed?10500:6400)){node.hidden=true;lanceThoughtAt=0;lanceThoughtOwner=null;return;}
+      node.hidden=false;const text=!changed?"Lance would have made me listen to the whole side for that. Fair.":age<5200?"I wish I could show Lance how different this room is now...":"I think he'd really like it up here.";
+      if(changed&&age>=5200&&!v.lanceThought){v.lanceThought=true;save();}
+      if(node.textContent!==text)node.textContent=text;return;
+    }
+    if(state.nulloMoved?v.lanceThought:v.lanceOldThought)return;
+    if(!lanceListenSince)lanceListenSince=now;
+    if(now-lanceListenSince>=11000){lanceThoughtAt=now;lanceThoughtOwner=state;node.textContent=state.nulloMoved?"I wish I could show Lance how different this room is now...":"Lance would have made me listen to the whole side for that. Fair.";node.hidden=false;if(!state.nulloMoved){v.lanceOldThought=true;save();}}
+  }
+  setInterval(lanceListeningTick,250);
+  function startQuietCompany(couch=null){
+    if(!(["upstairs","roof"].includes(state.room)||state.room==="quay"&&state.nulloResidence==="pier")||state.room!=="upstairs"&&!state.nulloMoved||explorer.isRiding())return;
+    if(!explorer.nulloSeat(true,true,couch))return;
+    quietCompanion=true;quietSince=0;syncLock();world.focus();
+    if(state.room==="upstairs"){
+      const at=explorer.loungeStatus(),p=at?.seat,g=at?.ghost;
+      if(p){const lines=LoungeLife.seatedEvent(state,p.couch,performance.now(),!!g,g?.shared||g?.seat?.couch===p.couch);if(lines){save();say(lines,{object:NulloHome.ghost});explorer.expression("recognition");}}
+    }
+  }
+  function endQuietCompany(){if(!quietCompanion)return;quietCompanion=false;quietSince=0;explorer?.nulloSeat(false);syncLock();world.focus();}
+
   function syncAtlasButton(){
     const b=$("atlas-shortcut");if(!b)return;
     const unavailable=!inGame||!!explorer?.isRiding?.()||panel.open||!!eveningRest||!!dance||!!speech||!!transition||!!clawOpen||atlasTransition;
     b.hidden=unavailable||!state?.items?.includes("atlasShell");
+    const cue=$("living-cue"),unread=LivingInscriptions.unread(state);
+    if(cueOwner!==state){cueOwner=state;cueSnapshot=[];cueId="";}
+    const newly=unread.filter(id=>!cueSnapshot.includes(id)),id=newly.at(-1)||(unread.includes(cueId)?cueId:unread.at(-1))||"";
+    cueSnapshot=unread;
+    if(cue){cue.hidden=b.hidden||!id;cue.classList.toggle("motion-off",reduced());if(id!==cueId){cueId=id;cue.classList.remove("arriving");if(id){void cue.offsetWidth;cue.classList.add("arriving");}}cue.title=id?LivingInscriptions.get(id).title:"";cue.setAttribute("aria-label",id?"Read memory: "+LivingInscriptions.get(id).title:"Read new retained memory");}
+    $("quiet-stand").hidden=!quietCompanion||!!speech;
+    const screenSeat=quietCompanion&&!speech&&!panel.open&&state.room==="upstairs"&&!!explorer?.loungeStatus()?.seat&&state.nulloMoved;
+    $("tv-seat-controls").hidden=!screenSeat;
+    $("tv-watch").textContent=explorer?.tvWatching?.()?"Return to couch":"Watch television";
+    $("tv-record").hidden=!(screenSeat&&LoungeTV.state(state).channel===5);
+
+    if($("quiet-talk")){const l=explorer?.loungeStatus?.();$("quiet-talk").hidden=!(quietCompanion&&!speech&&!panel.open&&!transition&&l?.seat&&l.ghost&&Math.hypot(l.seat.x-l.ghost.x,l.seat.z-l.ghost.z)<2.8&&LoungeLife.conversation(state,l,true));}
+
     const journalButton=$("resonance-shortcut");if(journalButton)journalButton.hidden=unavailable||Memory.resonanceStage(state)===0;
   }
   function syncLock(){
-    const locked=atlasTransition||!!eveningRest||!!dance||!!speech||panel.open||!!transition||deckPending||clawOpen;explorer?.setBlocked(locked);$("hud").hidden=!!eveningRest||!!dance||!!speech||!!transition||section==="frequency404"||atlasTransition;syncAtlasButton();updatePrompt();
+    const locked=quietCompanion||atlasTransition||!!eveningRest||!!dance||!!speech||panel.open||!!transition||deckPending||clawOpen;explorer?.setBlocked(locked);$("hud").hidden=!!eveningRest||!!dance||!!speech||!!transition||section==="frequency404"||atlasTransition;syncAtlasButton();updatePrompt();
   }
   function ensureExplorer(){
     if(explorer)return;
@@ -411,6 +480,7 @@
     catch{toast("Audio output is unavailable in this browser.");}finally{if(b)b.disabled=false;}
   }
   function changeRoom(id,previous,loading=false,portalSpawn=null,doorWalk=null){
+    if(quietCompanion)endQuietCompany();
     if(eveningRest)endEveningRest(false);
     if(clawOpen)closeClaw(false);
     hideGateHint();
@@ -421,6 +491,7 @@
     }
     if(window.AngelUnified&&id==="freeride"){AngelUnified.migrate(state);id="quay";if(!loading||!state.mobility.selected){if(!Mob.valid(state.mobility.board))Mob.select(state,"moonmilk");state.mobility.riding=true;state.mobility.parked=null;state.mobility.carrying=false;}}
     if(id!=="quay"&&state.firstSignalEncounterComplete)state.hasLeftSignalEncounterArea=true;
+    NulloHome.arrival(state,previous,id,loading);
     if(!state.rooms.includes(id))state.rooms.push(id);
     // Board home (28 Dec 2026): when Fiji comes back to Coonglove & Glass, a carried,
     // ridden or parked board goes back on its wall mount, so the atelier never shows
@@ -429,7 +500,7 @@
     syncWalkHint();
     frame.dataset.place=id;$("place").textContent=D.rooms[id].name;$("zone").textContent=D.rooms[id].sub;
     const stormOn=E.stormActive(state);S.enterScene(state,stormOn);frame.classList.toggle("signal-storm",(id==="quay"||id==="roof"||id==="freeride")&&stormOn);
-    explorer.setRoom(state,doorWalk);roomButton();bedroomMix();explorer.setActive(true);
+    explorer.setRoom(state,doorWalk);if(id==="upstairs"&&state.nulloMoved&&!has("nulloLounge"))record("nulloLounge");roomButton();bedroomMix();explorer.setActive(true);
     // Build and paint the initial scene before starting audio decoding. On later
     // home crossings leave the running transport alone.
     if(prefs.audioEnabled&&!soundOn)S.enable(true).then(v=>{soundOn=v}).catch(()=>{});updateMap();
@@ -440,6 +511,7 @@
     if(homed&&!loading)toast("Back at Coonglove & Glass · "+boardName()+" back on its wall mount");
   }
   function start(s,fresh){
+    atlasMemory="";quietCompanion=false;quietSince=absenceSince=0;
     if(panel.open)closePanel(false);
     const previewQuery=new URLSearchParams(location.search),plushPreview=previewQuery.get("cgPreview")==="1"&&previewQuery.get("plushies")==="1";
     state=s;stereo?.restore(s.stereo);window.TuesdayCoast?.domestic?.arrange(s.bedroomLayout);inGame=true;$("cover").hidden=true;$("play").hidden=false;ensureExplorer();
@@ -590,6 +662,7 @@
     $("play").append(row);
   }
   function title(){
+    if(quietCompanion)endQuietCompany();atlasMemory="";
     if(eveningRest)endEveningRest(false);
     if(clawOpen)closeClaw(false);
     hideGateHint();
@@ -613,19 +686,22 @@
     if(gameFrame){cancelAnimationFrame(gameFrame);gameFrame=0;}gameAction=null;inspection=null;
   }
   function page(id,tag,titleText,onBack=null){
-    if(section==="atlas"){$("atlas-frame")?.remove();explorer?.shellReadEnd?.();save();}
-    if(section==="resonance"){S.journalClose?.();$("resonance-frame")?.remove();save();}
+    if(quietCompanion)endQuietCompany();
+    if(section==="transmissions")releaseTransmissions();
+    if(section==="atlas"){atlasMemory="";$("atlas-frame")?.remove();explorer?.shellReadEnd?.();save();}
+    if(section==="resonance"){SwimmingComma.stopJournal();S.journalClose?.();stereo?.setFocus?.(1,.75);$("resonance-frame")?.remove();save();}
     if(!panel.open){closingFocus=document.activeElement;if(id==="frequency404")panel.show();else panel.showModal();}
     finishActivity();section=id;back=onBack;panel.dataset.view=id;body.replaceChildren();
     $("section-tag").textContent=tag;$("panel-heading").textContent=titleText;
     $("panel-back").setAttribute("aria-label",back?"Back":"Close panel");panel.scrollTop=0;body.scrollTop=0;syncLock();$("panel-back").focus({preventScroll:true});
   }
   function closePanel(restore=true){
+    if(section==="transmissions")releaseTransmissions();
     if(section==="stereo")stereo?.unmount();
     if(section==="domestic")explorer?.bedroomPreviewEnd?.();
     if(section==="keepsakeBox")explorer?.keepsakeBox?.(false);
-    if(section==="atlas"){$("atlas-frame")?.remove();explorer?.shellReadEnd?.();save();}
-    if(section==="resonance"){S.journalClose?.();$("resonance-frame")?.remove();save();}
+    if(section==="atlas"){atlasMemory="";$("atlas-frame")?.remove();explorer?.shellReadEnd?.();save();}
+    if(section==="resonance"){SwimmingComma.stopJournal();S.journalClose?.();stereo?.setFocus?.(1,.75);$("resonance-frame")?.remove();save();}
     const wasFrequency=section==="frequency404",wasTuner=section==="tuner";finishActivity();panel.close();section="";back=null;if(wasFrequency){S.stopDeckBeep?.();explorer?.cinematic(null);explorer?.expression("social");frame.classList.remove("signal-strike","signal-buildup","signal-cinematic");explorer?.receiverPressure?.(false);}syncLock();
     if(wasTuner&&inGame&&state.room==="shop"&&state.best===3&&!state.tideVictorySeen)showTideVictory();
     if(restore){if(inGame)world.focus({preventScroll:true});else if(closingFocus?.isConnected)closingFocus.focus({preventScroll:true});}
@@ -641,7 +717,7 @@
     function tick(now){const n=Math.min(chars.length,Math.max(1,Math.ceil((now-start)/duration*chars.length)));visible.textContent=chars.slice(0,n).join("");if(n<chars.length)lineFrame=requestAnimationFrame(tick);else{lineFrame=0;line.textContent=text;}}
     lineFrame=requestAnimationFrame(tick);
   }
-  function stopSpeech(focusWorld=true,preserveEvening=false){if(speech?.object?.id==="pearlArrival")Jelly.poolMoment=null;if(speech?.object?.argentWin)explorer?.argentWinEnd?.();if(speech?.eveningPlan&&!preserveEvening)explorer?.clearEveningMoment?.();Jelly.cue="";clearTimeout(quietHold);quietHold=0;explorer?.keeperCue(false);cancelAnimationFrame(lineFrame);lineFrame=0;
+  function stopSpeech(focusWorld=true,preserveEvening=false){if(speech?.nulloCarrier)S.carrier?.(0);if(speech?.object?.id==="pearlArrival")Jelly.poolMoment=null;if(speech?.object?.argentWin)explorer?.argentWinEnd?.();if(speech?.eveningPlan&&!preserveEvening)explorer?.clearEveningMoment?.();Jelly.cue="";clearTimeout(quietHold);quietHold=0;explorer?.keeperCue(false);cancelAnimationFrame(lineFrame);lineFrame=0;
     S.stopVoice?.();S.stopDeckBeep?.();$("receiver-film").hidden=true;explorer?.optical?.(false);speech=null;if(clawHolo&&clawHolo.invite()){clawHolo.close();clawDismissed=true;}frame.classList.remove("signal-cinematic");$("speech").hidden=true;if($("signal-optical"))$("signal-optical").hidden=true;explorer?.focus(null);syncLock();
     if(inGame&&focusWorld&&!panel.open&&!transition)world.focus({preventScroll:true});
   }
@@ -664,7 +740,7 @@
   }
   const SPEECH_HOLD=1000;
   // Character dialogue: these object ids hold their speech boxes for 1 s, and these speakers are drawn as speech, not thought.
-  const CONVERSATION_OBJECTS=["ghost","signalGhost","raccoon","roofRaccoon","jelly","pearlArrival"];
+  const CONVERSATION_OBJECTS=["swimmingComma","ghost","signalGhost","nulloPier","nulloRoof","nulloArcade","nulloLounge","raccoon","roofRaccoon","jelly","pearlArrival"];
   const CONVERSATION_SPEAKERS=["Fiji","Little ghost","???","Nullo","Little Jelly"];
   function speechHold(q){return q&&CONVERSATION_OBJECTS.includes(q.object?.id)?SPEECH_HOLD:0;}
   function speechLocked(){return !!speech&&performance.now()-(speech.shownAt??0)<speechHold(speech);}
@@ -673,6 +749,10 @@
     q.shownAt=performance.now();
     const [speaker,text,meta={}]=q.lines[q.i];
     if(meta.pearlCue&&Jelly.poolMoment){Jelly.poolMoment.cue=meta.pearlCue;Jelly.cue=meta.pearlCue==="approach"?"watch":meta.pearlCue==="reveal"?"nod":"peach";if(meta.pearlGift&&Jelly.grantPearl(state)){explorer?.shellCarry?.(true);record("atlasGift");save();}}
+    if(meta.keeperStage)explorer?.keeperStage?.(meta.keeperStage);
+    if(meta.commaBeat)explorer?.commaBeat?.(meta.commaBeat);
+    if(meta.tvBlue)LoungeTV.blueCue();
+    if(meta.nulloExpression)explorer?.expression(meta.nulloExpression);
     if(meta.argentCue)explorer?.argentWinCue?.(meta.argentCue,q.object);
     if(meta.argentReveal&&!state.argentNameRevealed&&E.argentReady(state)){
       state.argentNameRevealed=true;record("argentName");save();milestone("A R G E N T","Arcade shopkeeper","NAME DISCOVERED");
@@ -691,7 +771,8 @@
     if(q.i===q.lines.length-1&&q.choices){
       for(const [label,fn,completed] of q.choices){const button=btn(label+(completed?" ✓":""),()=>{if(performance.now()-(q.shownAt??0)<speechHold(q))return;stopSpeech(false);fn();});if(completed){button.classList.add("dialogue-completed");button.setAttribute("aria-label",label+" — explored");}row.append(button);}
     }else row.append(btn(q.i===q.lines.length-1?"Continue":"Next  ›",advance,"primary"));
-    if(q.quiet&&meta.hold){q.held=true;const b=row.firstElementChild;b.disabled=true;$("dialogue-hint").textContent="";quietHold=setTimeout(()=>{if(speech===q){q.held=false;b.disabled=false;b.focus({preventScroll:true});}},meta.hold*1000);}
+    if(meta.tapeHold){q.held=true;const b=row.firstElementChild;b.disabled=true;$("dialogue-hint").textContent="Listen…";quietHold=setTimeout(()=>{if(speech===q){q.held=false;advance();}},Math.max(1100,NulloHome.harmonicDelay()*1000));}
+    else if(q.quiet&&meta.hold){q.held=true;const b=row.firstElementChild;b.disabled=true;$("dialogue-hint").textContent="";quietHold=setTimeout(()=>{if(speech===q){q.held=false;b.disabled=false;b.focus({preventScroll:true});}},meta.hold*1000);}
     else row.firstElementChild?.focus({preventScroll:true});
   }
   function advance(){
@@ -1031,6 +1112,7 @@
     say([["Fiji","I think that's enough for tonight.",{evening:true}]]);
   };
   function interact(){
+    if(quietCompanion&&!speech){endQuietCompany();return;}
     if(eveningRest||panel.open||speech||transition||deckPending||!inGame||clawOpen)return;
     if(clawHolo&&clawHolo.invite()){playClaw();return;}
     const o=nearby[nearIndex];if(!o)return;
@@ -1044,6 +1126,7 @@
     if(o.id.startsWith("evening:"))return openEvening(o.id.slice(8));
     if(o.id==="chalk:sit")return openChalkSit();
     if(o.id==="chalk:clean")return cleanChalkPuddle();
+    if(o.id==="botFoundry")return foundry(0);
     if(o.id.startsWith("botTray"))return openGarden(Number(o.id.slice(7)));
     if(o.id==="poolSwitch")return cyclePool();
     if(o.id==="lanceStereo")return openStereo();
@@ -1072,6 +1155,18 @@
     if(id==="quayGate"){if(!state.coonglove?.accessUnlocked)return;if(window.TuesdayCoast?.openQuayGate?.(state.z)){S.chime?.();toast("Gulf gate · open");}return;}
     if(id==="serviceGate"){serviceGate(o);return;}
     if(id==="signalGhost"){signalGhost(o);return;}
+    if(id==="nulloLounge"){loungeNullo(o);return;}
+    if(id==="nulloRoof"||id==="nulloArcade"){nulloCompanion(o,id==="nulloRoof"?"roof":"arcade");return;}
+    if(id==="swimmingComma"){observeComma(o);return;}
+    if(id==="nulloPier"){nulloCompanion(o,"pier");return;}
+    if(id==="nulloPierQuiet"){startQuietCompany();return;}
+    if(id==="nulloQuiet"){startQuietCompany();return;}
+    if(id.startsWith("loungeSit:")){startQuietCompany(id.slice(10));return;}
+    if(id==="nulloCassette"||id==="nulloDeck"){nulloCassette(o);return;}
+    if(id==="tvPower"||id==="tvChannel"||id==="tvVolume"){tvAction({tvPower:"power",tvChannel:"channel",tvVolume:"volume"}[id]);return;}
+    if(id==="radio"){const playing=LoungeObjects.toggle(state,prefs,inGame);if(playing)record("radio");save();explorer.refresh();toast(playing?"The Distance Between Notes · play":"Chamber music · paused");return;}
+    if(["nulloPhone","nulloClock","nulloHourglass"].includes(id)){const v=explorer.loungeObject(id);save();if(id==="nulloClock"){toast("Clock · "+LoungeObjects.names[v.clockColor]);return;}if(id==="nulloPhone"&&v.phoneOpen&&!v.phoneTalk&&companionPresent()){const ls=explorer.loungeStatus();if(ls?.ghost&&Math.hypot(ls.ghost.x-state.x,ls.ghost.z-state.z)<3.2){say([["Fiji","Does this still work?"],["Nullo","In several respects."],["Fiji","Can you call anyone?"],["Nullo","Not in that respect."]],{object:NulloHome.ghost,end:()=>{v.phoneTalk=true;save();}});}}return;}
+    if(id==="tvFragment"){inspectTvFragment(o);return;}
     if(id==="receiver"){activateDeck();return;}
     if(id==="game"){tuner();return;}
     if(id==="cup"){ritual(o);return;}
@@ -1689,7 +1784,7 @@
     const shots={talk:{eye:[19.8,3.25,-6.75],look:[midX,.55,midZ],fov:1.02},deck:{eye:[17.0,2.15,-7.05],look:[15.15,.94,-5.75],fov:.83},invite:{eye:[15.15,1.57,-6.71],look:[15.15,.81,-5.78],fov:.76,hideActor:true},wide:{eye:[20.1,3.45,-6.75],look:[midX,.40,midZ],fov:1.04},optical:{eye:[15.15,1.025,-6.69],look:[15.15,.91,-6.025],fov:.55},name:{eye:[17.0,2.1,-7.7],look:[14.45,1.35,-5.10],fov:.83}};const shot=shots[kind];if(shot&&kind!=="deck"&&world.clientWidth/world.clientHeight<1.25)shot.fov=Math.min(1.35,shot.fov+.23);explorer.cinematic(shot||null);frame.classList.add("signal-cinematic");
   }
   function signalSay(lines,opts={},expression="social",shot="talk"){say(lines,{...opts,object:signalAnchor()});explorer.expression(expression);sceneShot(lines[0]?.[1]==="WAIT WAIT WAIT."?"optical":shot);}
-  function signalGhost(o){if(state.nulloNameRevealed){signalSay([["Nullo","Oh. Hello."]],{choices:branchChoices(true)});return;}
+  function signalGhost(o){if(state.nulloNameRevealed){if(state.sharedTuesday){nulloCompanion(o,"alley");return;}if(!state.sharedTuesday&&state.hasLeftSignalEncounterArea){sharedTuesdayIntro();return;}signalSay([["Nullo","Oh. Hello."]],{choices:[...(state.sharedTuesday?[["Watch the saved recordings",()=>openTransmissions(false,false)]]:[]),...branchChoices(true)]});return;}
     if(state.firstSignalEncounterComplete){if(!state.hasLeftSignalEncounterArea){signalSay([["???","I will save anything unusual that I find."]],{choices:branchChoices(false)});return;}if(!state.familiarAcknowledged){signalSay([["???","Oh. You have returned."],["Fiji","Helloooo. It's so nice back here now."],["???","Yes. I can hear the receiver again."],["Fiji","Pahaha. Yeah, I bet."]],{end:()=>{state.familiarAcknowledged=true;state.friendshipStage="Familiar";record("familiar");save();milestone("FAMILIAR","Unknown Signal Ghost","RELATIONSHIP UPDATED");nameReveal();}},"recognition");}else nameReveal();return;}
     storm(E.stormActive(state));
     if(state.transmissionCaptured){discovery();return;}
@@ -1721,12 +1816,144 @@
     for(const c of [freq,gain])c.addEventListener("input",()=>{state.receiverFrequency=+freq.value;state.receiverGain=+gain.value;saveSoon();});gameFrame=requestAnimationFrame(tick);
   }
   function discovery(){window.AngelSky?.beginRainbow(state);state.weatherCleared=true;storm(false);save();signalSay([["Fiji", "WAIT WAIT WAIT."], ["???", "I see it."], ["Fiji", "Are those moons??"], ["???", "Possibly."], ["Fiji", "Oh my god. Is that someone's HOUSE?"], ["???", "Possibly."], ["Fiji", "...you're being really calm about this."], ["???", "I am experiencing a significant amount of excitement."], ["Fiji", "Aaaaaaaw. Look at your little halo."], ["Fiji", "Okay, but imagine if that's actually somebody's house somewhere. And they're just having a completely normal day. They have no idea we're sitting here looking at it."], ["???", "They might be looking at us."], ["Fiji", "...I don't know why, but that makes me really happy."], ["???", "Oh."], ["Fiji", "NOOOOO. Come back!"], ["???", "I recorded it."], ["Fiji", "You beautiful little genius."]],{end:()=>{signalSay([["Fiji", "Hey, you're always welcome to come hang out inside, you know. You don't have to sit next to a dumpster all night."], ["???", "The dumpster provides excellent wind protection."], ["Fiji", "Pahaha. I mean, fair enough."], ["???", "And the equipment is difficult to move."], ["Fiji", "Well, maybe we can figure something out eventually. We could make you a little setup in there."], ["???", "With access to the antenna?"], ["Fiji", "We'll figure it out."], ["???", "...I would like that."], ["Fiji", "Cool. I'll come visit you again."], ["???", "I will save anything unusual that I find."]],{end:()=>{state.firstSignalEncounterComplete=true;state.weatherCleared=true;state.friendshipStage="Encountered";storm(false);record("signalDiscovery");save();milestone("FRIENDSHIP UNLOCKED","Unknown Signal Ghost","ENCOUNTERED · RESONANCE JOURNALS AVAILABLE");syncAtlasButton();}});}},"social","wide");}
-  function nameReveal(){signalSay([["???","I have decided."],["Fiji","On what??"],["???","My name."],["Fiji","OH. Oh my god okay. What is it?"],["???","Nullo."],["Fiji","Nullo. Aww. I love it."],["Nullo","Good. I have already labeled my equipment."],["Fiji","LMAOOO. Okay, so it's official then."],["Fiji","Wait. Does it still say ‘property of: me’ on the back?"],["Nullo","Yes. That is still accurate."],["Fiji","Pahahahaha. I love you."]],{end:()=>{explorer.refresh();}},"social","name");}
+  function nameReveal(){signalSay([["???","I have decided."],["Fiji","On what??"],["???","My name."],["Fiji","OH. Oh my god okay. What is it?"],["???","Nullo."],["Fiji","Nullo. Aww. I love it."],["Nullo","Good. I have already labeled my equipment."],["Fiji","LMAOOO. Okay, so it's official then."],["Fiji","Wait. Does it still say ‘property of: me’ on the back?"],["Nullo","Yes. That is still accurate."],["Fiji","Pahahahaha. I love you."]],{end:()=>{explorer.refresh();if(state.nulloNameRevealed&&!state.sharedTuesday)sharedTuesdayIntro();}},"social","name");}
+  // TX–004C. Recordings are actual local video files, not simulated radio titles.
+  function sharedTuesdayIntro(){
+    if(state.sharedTuesday)return;
+    signalSay([["Nullo","Your frequency is becoming rather easy to recognize."],
+      ["Fiji","Aww. Wait, did you find anything else?"],
+      ["Nullo","NEW RECORDINGS SAVED FOR FIJI: 003"],
+      ["Nullo","I thought you would want to see them for the first time, too."],
+      ["Fiji","Oh my god, yes. Scoot over."],
+      ["Fiji","...there's a screw digging into my ass."],
+      ["Nullo","I was wondering where that went."]],
+      {choices:[["Watch the recordings together",()=>openTransmissions(true,false)],["Save them for later",()=>world.focus()]]},"recognition","wide");
+  }
+  function releaseTransmissions(){
+    NulloHome.setMedia(null);if(transmissionMedia){transmissionMedia.pause();transmissionMedia.removeAttribute("src");transmissionMedia.load();transmissionMedia=null;}
+    S.transmissionFocus?.(false);stereo?.setFocus?.(1,.75);explorer?.nulloSeat?.(false);
+  }
+  function openTransmissions(story=false,upstairs=false){
+    if(!state.nulloNameRevealed)return;
+    story=story&&!state.sharedTuesday;
+    page("transmissions","SALVAGE VISION / 143.7 MHz · 受信","The Recorded Unknown");
+    S.transmissionFocus?.(true);stereo?.setFocus?.(prefs.resonanceWorld,.30);
+    if(upstairs)explorer?.nulloSeat?.(true);
+    const layout=el("div",null,"tx-receiver"),left=el("div"),shell=el("div",null,"tx-screen"),head=el("div",null,"tx-head"),video=el("video"),note=el("p",null,"tx-note"),count=el("div",null,"tx-meter"),channels=el("div",null,"tx-channels");
+    video.controls=true;video.playsInline=true;video.preload="metadata";video.volume=prefs.audioEnabled?prefs.volume:0;video.muted=!prefs.audioEnabled;video.setAttribute("aria-label","Nullo’s saved transmission");transmissionMedia=video;if(upstairs)NulloHome.setMedia(video);
+    shell.append(head,video);left.append(shell,note,count);layout.append(left,channels);body.append(layout);
+    let selected=0;const buttons=NulloHome.recordings.map((r,i)=>{const b=btn("",()=>select(i),"tx-channel"),img=el("img");img.src="transmissions/"+r.id+".jpg";img.alt="";b.append(img,el("span",String(i+1).padStart(3,"0")+" · "+r.name));channels.append(b);return b;});
+    const actions=actionRow(),finish=btn("Talk about the recordings",()=>{closePanel(false);sharedTuesdayAfter();},"primary");
+    const skip=btn("Mark this recording reviewed",()=>mark());
+    if(story)actions.append(skip,finish);actions.append(btn(upstairs?"Stand up":"Leave receiver",()=>closePanel()));
+    function paint(){count.textContent=state.tx004bSeen.length+" / 3 recordings reviewed";buttons.forEach((b,i)=>{b.setAttribute("aria-pressed",String(i===selected));b.querySelector("span").textContent=String(i+1).padStart(3,"0")+" · "+NulloHome.recordings[i].name+(state.tx004bSeen.includes(i)?" ✓":"");});finish.disabled=state.tx004bSeen.length<3;}
+    function mark(){if(!state.tx004bSeen.includes(selected)){state.tx004bSeen.push(selected);save();}paint();}
+    function select(i){selected=i;const r=NulloHome.recordings[i];video.pause();video.poster="transmissions/"+r.id+".jpg";video.src="transmissions/"+r.id+".mp4";video.load();head.textContent=r.id.toUpperCase()+" / 00:12  ·  UNKNOWN SOURCE";note.textContent=r.note;paint();}
+    video.addEventListener("ended",mark);video.addEventListener("error",()=>{if(transmissionMedia===video)note.textContent="This browser could not decode the recording. You can still review the observation and continue.";});
+    select(story?([0,1,2].find(i=>!state.tx004bSeen.includes(i))??0):0);
+  }
+  function sharedTuesdayAfter(revisit=false,upstairs=false){
+    if(state.sharedTuesday||revisit)return;
+    const object=upstairs?NulloHome.ghost:signalAnchor();
+    const speak=(lines,opts={})=>upstairs?say(lines,{...opts,object}):signalSay(lines,opts,"curious","wide");
+    const finish=()=>speak([
+      ["Nullo","...Interesting."],["Fiji","He's cute, right?"],
+      ["Nullo","The interference continues after he leaves."],["Fiji","HE?"],["Nullo","...It."],["Fiji","Too late."],
+      ["Fiji","Did you see what happened AFTER it left? Like it was still there, but not there?"],
+      ["Nullo","I can't tell if the light belongs to it, or to whatever we are receiving through."],
+      ["Fiji","So we have three recordings and about a thousand more questions."],
+      ["Nullo","A productive afternoon."],
+      ...(revisit?[]:[
+      ["Fiji","You know, there's a whole listening lounge upstairs. We could get a TV up there and watch these on a bigger screen."],
+      ["Nullo","Does it have a window?"],
+      ["Fiji","A really big one."],
+      ["Nullo","Electrical outlets?"],
+      ["Fiji","I think so. And you wouldn't have to sit next to a dumpster anymore."],
+      ["Nullo","It does have excellent reception."],
+      ["Fiji","You can keep your receiver out here too. Come and go whenever you like."],
+      ["Nullo","...I would like that."]])],
+      {end:()=>{if(revisit)return;state.sharedTuesday=true;state.friendshipStage="Companion";state.nulloResidence="lounge";record("sharedTuesday");save();milestone("COMPANION","Nullo","A SHARED TUESDAY");explorer.refresh();}});
+    speak([["Fiji","Do you think he's from some little planet somewhere?"],
+      ["Nullo","We haven't established that he's on a planet."],
+      ["Fiji","Awww. Look at him. He's like a swimming comma."],
+      ["Nullo","That's not a recognized unit of measurement."],
+      ["Fiji","Wait, go back. I wanna see him again."]],
+      {end:()=>commaReplay(finish,upstairs)});
+  }
+  function commaReplay(finish,upstairs){
+    const resume=()=>{closePanel(false);finish();};
+    page("transmissions","SALVAGE VISION / 002 · 再生","Something Passed Through",resume);
+    S.transmissionFocus?.(true);stereo?.setFocus?.(prefs.resonanceWorld,.30);
+    if(upstairs)explorer?.nulloSeat?.(true);
+    const shell=el("div",null,"tx-screen"),v=el("video");v.controls=true;v.playsInline=true;v.poster="transmissions/rec-002.jpg";v.src="transmissions/rec-002.mp4";v.volume=prefs.audioEnabled?prefs.volume:0;v.muted=!prefs.audioEnabled;
+    transmissionMedia=v;if(upstairs)NulloHome.setMedia(v);shell.append(v);body.append(shell);
+    const a=actionRow();a.append(btn("Continue talking",resume,"primary"));v.play().catch(()=>{});
+  }
+  function tvAction(action){
+    if(!state.nulloMoved||state.room!=="upstairs"||!LoungeTV.act(state,action))return;
+    LoungeTV.mix(state,prefs,inGame);save();syncAtlasButton();explorer.refresh();S.chime?.();
+    if(action==="volume")toast("TV volume · "+Math.round(LoungeTV.state(state).volume*100)+"%");
+  }
+  function tvWatch(){if(!quietCompanion||!explorer.loungeStatus()?.seat||!state.nulloMoved)return;
+    if(!LoungeTV.state(state).on)tvAction("power");explorer.tvWatch(!explorer.tvWatching());syncAtlasButton();world.focus();
+  }
+  function inspectTvFragment(o){
+    const ghost=explorer.loungeStatus()?.ghost;
+    if(ghost&&Math.hypot(o.x-ghost.x,o.z-ghost.z)<3.8&&!NulloHome.ensure(state).heard.PW002?.count){
+      const moment=NulloHome.encounter(state,"lounge",Math.random,{fragment:true});
+      if(moment?.id==="PW002"){say(moment.lines,{object:o,end:()=>{moment.commit();save();syncAtlasButton();}});explorer.expression("curious");return;}
+    }
+    say([["Fiji","It looks different every time the light moves."]],{object:o});
+  }
+  function nulloCompanion(o,place){
+    const ls=explorer?.loungeStatus?.(),e=NulloHome.ensure(state);
+    if(place==="lounge"&&LoungeObjects.state(state).playing&&!LoungeObjects.state(state).musicTalk){say([["Fiji","I didn't know you listened to stuff like this."],["Nullo","It was already here."],["Fiji","Do you like it?"],["Nullo","I've grown rather accustomed to it."]],{object:o,end:()=>{LoungeObjects.state(state).musicTalk=true;save();syncAtlasButton();}});return;}
+    if(place==="lounge"&&quietCompanion&&ls?.seat&&ls.ghost?.seat&&ls.seat.couch!==ls.ghost.seat.couch){
+      e.lounge??={};if(!e.lounge.couchComparison){e.lounge.couchComparison=true;save();say([["Fiji","I like this couch."],["Nullo","I've been conducting extensive comparative research."],["Fiji","LOL. Which one's better?"],["Nullo","Further investigation is required."]],{object:o});explorer.expression("social");return;}
+    }
+    const screen=place==="lounge"&&ls?.seat?.couch==="screen"&&quietCompanion;
+    if(screen&&LoungeTV.manifest(state)&&!LoungeTV.state(state).noticed){
+      say([["Fiji","UM."],["Nullo","Mm?"],["Fiji","Your jellyfish got out."],["Nullo","Oh. They do that occasionally."],["Fiji","WHAT DO YOU MEAN OCCASIONALLY."]],{object:o,end:()=>{LoungeTV.state(state).noticed=true;save();}});return;}
+    const moment=NulloHome.encounter(state,place,Math.random,{screen});
+    if(!moment&&screen&&LoungeTV.state(state).on&&LoungeTV.state(state).channel===0&&!LoungeTV.state(state).commented){
+      say([["Fiji","Awww. You like this one?"],["Nullo","They appear to have very few responsibilities."],["Fiji","LOL."]],{object:o,end:()=>{LoungeTV.state(state).commented=true;save();}});return;
+    }
+    if(!moment){explorer.expression("social");world.focus();return;}
+    if(moment.id==="PW004")LoungeTV.blueCue();
+    // Mark an exchange only when completed, including the choices shown at its end.
+    const end=()=>{moment.commit();const e=NulloHome.ensure(state);if(e.absentSeen)e.reunion=true;save();syncAtlasButton();};
+    say(moment.lines,{object:o,end});explorer.expression(({CF001:"shared",CF002:"repair",CF003:"shared",PW002:"curious",PW003:"shared",PW004:"curious",PW005:"listening",PW006:"listening",PW007B:"listening",PIER001:"shared",PIER002:"shared"})[moment.id]||"social");
+    if(moment.carrier){speech.nulloCarrier=true;S.carrier?.(.22,143.7);}
+  }
+  function loungeNullo(o){
+    if(state.nulloLoungeGreeted){nulloCompanion(o,"lounge");return;}
+    const greeted=()=>{state.nulloLoungeGreeted=true;const e=NulloHome.ensure(state);if(e.absentSeen)e.reunion=true;save();syncAtlasButton();};
+    say([["Nullo","Oh. Hello."],["Fiji","You actually got a TV up here!"],["Nullo","It only needed three repairs. Four, counting the screw."]],
+      {object:o,end:greeted});explorer.expression("recognition");
+  }
+  function nulloCassette(o){
+    const tape=state.nulloTape??"shelf",player=o.id==="nulloDeck",side=NulloHome.sideOf(state);
+    page("nulloCassette","BETWEEN STATIONS / ELECTRICAL RECORDINGS · VOL. 001",player?"Nullo’s cassette player":"Between Stations");
+    const art=el("div",null,"tx-tape-art");art.dataset.tapeSide=side;art.append(el("small","NULLO / 143.7 MHz · SIDE "+side),el("strong",side==="B"?"T H E   S H A P E   O F   A   S I G N A L":"B E T W E E N   S T A T I O N S"),el("div","◉ ━━━ ◉","tx-reels"),el("small",side==="B"?"信号の形  /  5:40":"電気の記録  /  5:20"));body.append(art);
+    p(tape==="held"?"Fiji is holding the cassette.":tape==="inserted"?"Cassette seated in the player.":"A mint-and-periwinkle cassette beside the television.");
+    const grid=el("div",null,"tx-tape-list");
+    NulloHome.tracklist.forEach((side,i)=>{const c=el("div");c.dataset.active=String(side===(i?"B":"A"));c.append(el("h3","SIDE "+(i?"B · 5:40":"A · 5:20")));side.forEach((name,j)=>c.append(el("p",String(j+1).padStart(2,"0")+"  /  "+name)));grid.append(c);});body.append(grid);
+    p(tape==="inserted"?"Side "+side+" · continuous loop · audible from the rooftop":"Side "+side+" · ready to play","muted");
+    const level=el("label","Cassette volume "),slider=el("input");slider.type="range";slider.min=0;slider.max=1;slider.step=.01;slider.value=prefs.nulloTapeVolume??1;slider.addEventListener("input",()=>{prefs.nulloTapeVolume=+slider.value;NulloHome.mixTape(state,prefs,inGame);Memory.savePrefs(prefs);});level.append(slider);body.append(level);
+    const a=actionRow(),act=(action,message)=>{if(NulloHome.tapeAction(state,action)){NulloHome.syncTape(state);NulloHome.mixTape(state,prefs,inGame);save();explorer.refresh();S.chime?.();closePanel();toast(message);}};
+    if(tape==="shelf")a.append(btn("Pick up cassette",()=>act("pickup","Holding · Between Stations"),"primary"));
+    if(tape==="held")a.append(btn("Insert cassette",()=>act("insert","Between Stations · inserted"),"primary"));
+    if(tape==="held"&&!player)a.append(btn("Return cassette to shelf",()=>act("return","Between Stations · returned"),"primary"));
+    if(tape==="held"||tape==="inserted")a.append(btn("Flip cassette to Side "+(side==="A"?"B":"A"),()=>act("flip","Cassette flipped · Side "+(side==="A"?"B":"A"))));
+    if(tape==="inserted"&&player)a.append(btn("Eject cassette",()=>act("eject","Holding · Between Stations"),"primary"));
+    a.append(btn("Back",()=>closePanel()));
+  }
   function manual(from=null){
     page("manual","Disc booklet","Instruction Manual",from);
     p("Fiji is on her way along the coast. Walk at her pace, drop in at the arcade, or spend the evening by the water.");
     const controls=[
       ["W / S · ↑ / ↓ · scroll","Walk forward or backward"],["A / D · ← / →","Step sideways"],["Drag the scene","Orbit the camera around Fiji"],
+      ["While seated · drag / wheel · F / R","Look around including ceiling / zoom · view Fiji / TV-facing room view"],
       ["[ / ] · R","Orbit by keyboard · recenter behind Fiji"],["E / Enter · Q","Interact · cycle through nearby objects"],
       ["I · J · M","Inventory · journal · four-layer field map"],["W / S · A / D · ↑ / ↓","Select dialogue choices; Enter confirms"],["Esc","Leave dialogue, go back or pause"],
       ["Inspect an item","Drag or use WASD / arrow keys to rotate. Use + / −, wheel or zoom buttons. Press R to reset."]
@@ -1776,7 +2003,7 @@
     function range(k,label,min,max,step){const input=el("input");input.type="range";input.id="opt-"+k;input.min=min;input.max=max;input.step=step;input.value=prefs[k];input.oninput=()=>setting(k,Number(input.value));line(label,input);}
     function toggle(k,label){const b=btn(prefs[k]?"On":"Off",()=>{setting(k,!prefs[k]);b.textContent=prefs[k]?"On":"Off";b.setAttribute("aria-pressed",String(prefs[k]));});b.id="opt-"+k;b.setAttribute("aria-pressed",String(prefs[k]));line(label,b);}
     const audio=btn(soundOn?"Sound on":"Sound off",()=>toggleSound(audio));audio.id="opt-sound";audio.setAttribute("aria-pressed",String(soundOn));line("Audio output",audio);
-    range("volume","Master volume",0,1,.05);range("music","Music / tape",0,1,.05);range("environment","Ambient sound",0,1,.05);range("resonanceVolume","Resonance Journal effects",0,1,.05);toggle("notifications","Notification chime");
+    range("volume","Master volume",0,1,.05);range("music","Music / tape",0,1,.05);range("environment","Ambient sound",0,1,.05);range("botanicalVolume","Botanical acoustics",0,1,.05);range("livingResonance","Living Resonance",0,1,.05);range("resonanceVolume","Resonance Journal effects",0,1,.05);range("resonanceWorld","World sound inside Resonance Journal",0,1,.05);toggle("notifications","Notification chime");
     folder("Voices");
     select("dialogueFont","Dialogue typography",[["serif","Rosewater / literary serif"],["cyber","Cybercore / geometric"],["terminal","Terminal / monospace"],["original","Original / humanist"]]);
     toggle("dialogueSounds","Dialogue sounds");range("dialogueVolume","Dialogue volume",0,1,.05);toggle("signalVoice","Signal ghost voice (device speech)");
@@ -1840,7 +2067,8 @@
     if(signal&&s.transmissionCaptured)mark("signal",1,"A transmission retained","Fiji captured an unusual transmission.");
     if(s.familiarAcknowledged)mark("signal",2,"Recognition","The presence acknowledged Fiji's return.");
     if(s.nulloNameRevealed)mark("signal",3,"Name discovery","Nullo shared his name with Fiji.");
-    return {jelly,argent,win:!!s.argentNameRevealed,signal,signalName:!!s.nulloNameRevealed,connections};
+    if(s.sharedTuesday)mark("signal",4,"A Shared Tuesday","Three mysterious recordings and an invitation to the listening lounge.");
+    return {jelly,argent,win:!!s.argentNameRevealed,signal,signalName:!!s.nulloNameRevealed,connections,memories:LivingInscriptions.unlocked(s)};
   }
   function atlasAccess(s){return s.items.includes("atlasShell")||Object.values(s.atlasNotes||{}).some(v=>typeof v==="string"&&v.trim());}
   function showAtlas(){
@@ -1854,6 +2082,7 @@
     toast(v?"Holding the Listening Shell":"Shell returned to its home");syncAtlasButton();world.focus({preventScroll:true});
   }
   function openAtlas(){
+    if(quietCompanion)endQuietCompany();
     if(!atlasAccess(state)||atlasTransition)return;
     if(!inGame||speech||transition||clawOpen||eveningRest||dance||panel.open&&section!=="journal")return;
     if(explorer?.isRiding?.()){toast("Step off your hoverboard to read the Atlas.");return;}
@@ -1869,8 +2098,10 @@
   window.addEventListener("message",e=>{
     const atlas=$("atlas-frame"),d=e.data;
     if(!panel.open||section!=="atlas"||!atlas||e.source!==atlas.contentWindow||e.origin!==(location.protocol==="file:"?"null":location.origin)||!d)return;
-    if(d.type==="angel-atlas-ready")atlas.contentWindow.postMessage({type:"angel-atlas-state",progress:atlasProgress(state),notes:state.atlasNotes||{},still:reduced()},location.protocol==="file:"?"*":location.origin);
-    if(d.type==="angel-atlas-close"){save();goBack();}
+    if(d.type==="angel-atlas-ready")atlas.contentWindow.postMessage({type:"angel-atlas-state",progress:atlasProgress(state),notes:state.atlasNotes||{},still:reduced(),memory:atlasMemory,reading:prefs.reading?.atlas},location.protocol==="file:"?"*":location.origin);
+    if(d.type==="angel-atlas-reading"){(prefs.reading||={}).atlas=Memory.readingView(d.view);Memory.savePrefs(prefs);}
+    if(d.type==="angel-atlas-close"){atlasMemory="";save();goBack();}
+    if(d.type==="angel-atlas-memory-read"&&LivingInscriptions.read(state,d.id)){atlasMemory="";saveSoon();}
     if(d.type==="angel-atlas-note"&&["jelly","argent","signal"].includes(d.id)&&atlasProgress(state)[d.id]&&typeof d.note==="string"){
       (state.atlasNotes||={})[d.id]=d.note.slice(0,1600);saveSoon();
     }
@@ -1879,7 +2110,7 @@
   function openResonance(){
     if(!inGame||!Memory.resonanceStage(state)||speech||transition||clawOpen||eveningRest||dance||atlasTransition||deckPending||panel.open&&section!=="journal")return;
     if(explorer?.isRiding?.()){toast("Step off your hoverboard to read the Resonance Journals.");return;}
-    page("resonance","Fiji’s research archive","Resonance Journals");S.journalOpen?.();
+    page("resonance","Fiji’s research archive","Resonance Journals");S.journalOpen?.();stereo?.setFocus?.(prefs.resonanceWorld,.30);
     const journalFrame=el("iframe");journalFrame.id="resonance-frame";journalFrame.title="Resonance Journals";journalFrame.src="resonance/index.html";body.append(journalFrame);
   }
   window.addEventListener("message",e=>{
@@ -1887,9 +2118,12 @@
     if(!panel.open||section!=="resonance"||!f||e.source!==f.contentWindow||e.origin!==(location.protocol==="file:"?"null":location.origin)||!d)return;
     const stage=Memory.resonanceStage(state);
     if(d.type==="angel-resonance-ready"){
-      f.contentWindow.postMessage({type:"angel-resonance-state",stage,notes:state.resonanceNotes||{},optics:Memory.resonanceOptics(state.resonanceOptics),journalVolume:prefs.resonanceVolume,still:reduced()},location.protocol==="file:"?"*":location.origin);
+      f.contentWindow.postMessage({type:"angel-resonance-state",stage,notes:state.resonanceNotes||{},optics:Memory.resonanceOptics(state.resonanceOptics),journalVolume:prefs.resonanceVolume,journalWorld:prefs.resonanceWorld,still:reduced(),reading:prefs.reading?.resonance},location.protocol==="file:"?"*":location.origin);
       f.focus({preventScroll:true});
     }
+    if(d.type==="angel-resonance-reading"){(prefs.reading||={}).resonance=Memory.readingView(d.view);Memory.savePrefs(prefs);}
+    if(d.type==="angel-xeno-harmonic"&&stage>=2&&Array.isArray(d.mask)&&d.mask.length===5&&d.mask.every(v=>typeof v==="boolean")){if(prefs.audioEnabled)SwimmingComma.journal(d.mask,prefs.resonanceVolume,Number.isFinite(d.proximity)?Math.max(0,Math.min(1,d.proximity)):.65);else SwimmingComma.stopJournal();}
+    if(d.type==="angel-xeno-stop")SwimmingComma.stopJournal();
     if(d.type==="angel-resonance-close"){save();closePanel();}
     if(d.type==="angel-resonance-cue"&&stage>=1&&["hover","switch","tab","pulse","save","settings"].includes(d.kind)&&Number.isInteger(d.index)&&d.index>=0&&d.index<6){
       const unlocked=d.index===0&&stage>=1||d.index===1&&stage>=2;
@@ -1897,6 +2131,9 @@
     }
     if(d.type==="angel-resonance-volume"&&stage>=1&&typeof d.volume==="number"&&Number.isFinite(d.volume)){
       prefs.resonanceVolume=Math.max(0,Math.min(1,d.volume));S.setJournalVolume?.(prefs.resonanceVolume);Memory.savePrefs(prefs);
+    }
+    if(d.type==="angel-resonance-world"&&stage>=1&&typeof d.volume==="number"&&Number.isFinite(d.volume)){
+      prefs.resonanceWorld=Math.max(0,Math.min(1,d.volume));S.setJournalFocusLevel?.(prefs.resonanceWorld);stereo?.setFocus?.(prefs.resonanceWorld,.18);Memory.savePrefs(prefs);
     }
     if(d.type==="angel-resonance-note"&&((d.id==="SIG"&&stage>=1)||(d.id==="XEN"&&stage>=2))&&typeof d.note==="string"){
       (state.resonanceNotes||={})[d.id]=d.note.slice(0,1600);saveSoon();
@@ -2145,6 +2382,7 @@
   const movement=new Set(["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright"]);
   window.addEventListener("keydown",e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+    if(quietCompanion&&!panel.open&&!speech){if(k==="f"||k==="r"){e.preventDefault();explorer?.seatView(k==="f"?"face":"reset");syncAtlasButton();return;}if(k==="escape"&&explorer?.tvWatching?.()){e.preventDefault();explorer.tvWatch(false);syncAtlasButton();return;}if(["e","escape","w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k)){e.preventDefault();endQuietCompany();}else if(k==="u"&&!e.repeat){e.preventDefault();openAtlas();}return;}
     if(atlasTransition){e.preventDefault();if(k==="escape"&&!e.repeat)cancelAtlasTransition();return;}
     if(eveningRest){
       if(panel.open){if(k==="escape"&&!e.repeat){e.preventDefault();closePanel();}return;}
@@ -2177,6 +2415,7 @@
       if(k==="enter"&&!document.activeElement.matches("button")){e.preventDefault();newGame();}return;
     }
     if(speech){
+      if(speech.object?.id==="swimmingComma"&&movement.has(k)){e.preventDefault();stopSpeech();explorer.key(k,true);return;}
       if(["arrowup","arrowdown","arrowleft","arrowright","a","d","w","s"].includes(k)&&speech.choices&&speech.i===speech.lines.length-1){e.preventDefault();const bs=[...$("responses").querySelectorAll("button")],i=bs.indexOf(document.activeElement),backward=["arrowup","arrowleft","a","w"].includes(k);bs[(i<0?(backward?bs.length-1:0):(i+(backward?-1:1)+bs.length)%bs.length)]?.focus();S.select?.();return;}
       if([" ","enter","e"].includes(k)&&deckFocus&&!e.repeat){e.preventDefault();activateDeck();return;}
       if([" ","enter"].includes(k)&&!e.repeat){e.preventDefault();if(speech.choices&&speech.i===speech.lines.length-1){if($("responses").contains(document.activeElement))document.activeElement.click();else $("responses").firstElementChild?.click();}else advance();return;}
@@ -2224,7 +2463,14 @@
   },true);
   $("new-game").onclick=newGame;$("load-game").disabled=!card;$("load-game").onclick=()=>{if(card)start(structuredClone(card),false);};
   $("manual-title").onclick=()=>manual();$("archive-title").onclick=()=>archives();$("settings-title").onclick=()=>settings();
-  $("atlas-shortcut").onclick=openAtlas;$("resonance-shortcut").onclick=openResonance;$("inventory-btn").onclick=inventory;$("journal-btn").onclick=()=>journal();$("minimap").onclick=map;$("pause-btn").onclick=pause;
+  $("tv-watch").onclick=tvWatch;$("tv-next").onclick=()=>tvAction("channel");$("tv-record").onclick=()=>tvAction("record");
+  let tvPress=null;
+  world.addEventListener("pointerdown",e=>{tvPress=quietCompanion&&!speech&&!panel.open&&explorer?.tvHit?.(e)?[e.clientX,e.clientY,e.pointerId]:null;},true);
+  world.addEventListener("pointerup",e=>{if(tvPress&&e.pointerId===tvPress[2]&&Math.hypot(e.clientX-tvPress[0],e.clientY-tvPress[1])<5&&quietCompanion&&!speech&&!panel.open&&explorer?.tvHit?.(e))tvWatch();tvPress=null;},true);
+  world.addEventListener("pointercancel",()=>{tvPress=null;},true);
+  $("quiet-stand").onclick=endQuietCompany; $("quiet-talk").onclick=()=>{if(quietCompanion&&!speech&&state.room==="upstairs"&&companionPresent()&&LoungeLife.conversation(state,explorer.loungeStatus(),true))loungeNullo(NulloHome.ghost);};
+  $("living-cue").onclick=()=>{const id=cueId;if(!LivingInscriptions.unread(state).includes(id))return;atlasMemory=id;explorer?.expression(LivingInscriptions.get(id).expression);openAtlas();};
+  $("atlas-shortcut").onclick=()=>{atlasMemory="";openAtlas();};$("resonance-shortcut").onclick=openResonance;$("inventory-btn").onclick=inventory;$("journal-btn").onclick=()=>journal();$("minimap").onclick=map;$("pause-btn").onclick=pause;
   window.addEventListener("resize",()=>inspection?.draw());
   window.addEventListener("pagehide",save);
   document.addEventListener("visibilitychange",()=>{if(document.hidden){stopInspectRotation();save();}});

@@ -14,9 +14,9 @@ window.LanceDeck=(()=>{
  // own against the residence sound effects.
  const DEFAULT_VOLUME=.9;
  function create({audio=new Audio(),save=()=>{},duck=()=>{},src=k=>"assets/"+k+".mp3"}={}){
-  let id=0,side=0,loaded=false,phase="",pos=Array(6).fill(0),vol=DEFAULT_VOLUME,level=1,playing=false,error="",root,timer,tick,token=0,session=0;
+  let id=0,side=0,loaded=false,phase="",pos=Array(6).fill(0),vol=DEFAULT_VOLUME,level=1,focus=1,focusTarget=1,focusFrame=0,playing=false,error="",root,timer,tick,token=0,session=0;
   const track=()=>tapes[id][3+side],slot=()=>id*2+side;
-  function volume(){audio.volume=clamp(level*vol*track()[2],1)}
+  function volume(){audio.volume=clamp(level*vol*track()[2],1)*focus}
   function record(){if(loaded&&audio.readyState>0&&!audio.ended)pos[slot()]=audio.currentTime}
   function snapshot(){record();return {id,side,loaded,vol,pos:pos.slice()}}
   function show(){if(root?.isConnected)draw()}
@@ -90,7 +90,14 @@ window.LanceDeck=(()=>{
   // Preserve the master/music/proximity product before the per-tape trim.
   // Native media volume is capped at 1 only after applying the deck boost.
   function mix(g){level=clamp(g*1.35,2.3);volume();if(!level&&(!audio.paused||playing))pause()}
-  return {mount,unmount,act,mix,restore,pause,snapshot,get playing(){return playing},get loaded(){return loaded},get phase(){return phase},get id(){return id}};
+  function setFocus(value,seconds=.3){
+    focusTarget=clamp(value,1);if(focusFrame)cancelAnimationFrame(focusFrame);focusFrame=0;
+    if(Math.abs(focusTarget-focus)<.001||typeof requestAnimationFrame!=="function"||seconds<=0){focus=focusTarget;volume();return;}
+    const start=performance.now(),from=focus,ms=seconds*1000;
+    const step=now=>{const t=Math.min(1,Math.max(0,(now-start)/ms)),u=t*t*(3-2*t);focus=from+(focusTarget-from)*u;volume();focusFrame=t<1?requestAnimationFrame(step):0;};
+    focusFrame=requestAnimationFrame(step);
+  }
+  return {mount,unmount,act,mix,setFocus,restore,pause,snapshot,get playing(){return playing},get loaded(){return loaded},get phase(){return phase},get id(){return id}};
  }
  return {create,tapes}
 })();

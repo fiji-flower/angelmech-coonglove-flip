@@ -1,0 +1,48 @@
+/* Stationary nacre instrument shell; only designated content surfaces scroll. */
+html.reading-fixed,html.reading-fixed body{height:100%;min-height:0;overflow:hidden}
+.reading-fixed{--read-scale:1;--read-width:38%}
+.reading-fixed [data-read-pane]{min-width:0;min-height:0}
+.reading-fixed .reading-switch{display:none}
+.reading-toggle{white-space:nowrap}
+.reading-settings[hidden]{display:none!important}
+.reading-settings{position:absolute;z-index:30;top:70px;right:14px;width:min(305px,calc(100% - 28px));max-height:calc(100dvh - 84px);overflow:auto;overscroll-behavior:contain;padding:16px;border-radius:15px 5px 15px 5px;border:1px solid #c8ebea;background:#162735f5;color:#edfaff;box-shadow:0 12px 40px #0006;line-height:1.4}
+.atlas-reading .reading-settings{background:linear-gradient(145deg,#f8e8f6,#d1edf0);color:#4c3c64;border-color:#fff}
+.reading-settings-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.reading-settings label{display:block;margin:12px 0;font-size:13px}.reading-settings output{float:right}.reading-settings input{width:100%;accent-color:#86cdbd}
+.reading-settings button,.reading-switch button{font:inherit;color:inherit;border:1px solid #a9cbd0;border-radius:12px;background:#91d3cb22;padding:5px 12px;cursor:pointer}.reading-settings-head button{font-size:21px;line-height:1;padding:3px 8px}
+.reading-fixed .reading-switch button[aria-pressed=true]{background:linear-gradient(140deg,#a8e6db55,#d7bce950);box-shadow:inset 0 0 8px #f0ffff38;border-color:#d5fff0}
+.reading-fixed .reading-scroll{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a7d9d5 #637d8720;min-height:0;scrollbar-gutter:stable}
+.atlas-reading .reading-scroll{scrollbar-color:#a99ac9 #f4e9f477}
+.resonance-reading .reading-scroll{scrollbar-color:var(--accent) #1b303d}
+.reading-scroll:focus-visible{outline:1px solid #b7dcd9;outline-offset:-2px}
+/* Ghost guide. Keep all existing optics and letterforms; only change box layout. */
+.atlas-reading .app{height:100dvh;min-height:0;padding:clamp(8px,1.2vw,18px) clamp(10px,2vw,28px);display:flex;flex-direction:column}
+.atlas-reading .masthead{flex:0 0 auto;gap:10px;margin:0 0 12px;align-items:center}
+.atlas-reading .logo{font-size:clamp(18px,2.1vw,32px)}.atlas-reading .logo span[lang=ja]{font-size:15px;margin-top:3px}
+.atlas-reading .overline{margin-bottom:4px}.atlas-reading .mast-actions{gap:5px}.atlas-reading .mast-actions button{padding:7px 11px}
+.atlas-reading .device,.atlas-reading .surface{display:flex;flex-direction:column;flex:1;min-height:0}
+.atlas-reading .bezel{margin-bottom:7px;flex-shrink:0}
+.atlas-reading .layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(150px,19%) minmax(0,1fr) minmax(270px,var(--read-width));grid-template-rows:minmax(0,1fr);gap:clamp(10px,1.4vw,22px);align-items:stretch}
+.atlas-reading .rail{grid-row:auto;grid-column:auto;padding:4px 0;gap:8px}.atlas-reading .railhead,.atlas-reading .search,.atlas-reading .railquote{flex-shrink:0}.atlas-reading .records{display:grid;align-content:start;min-height:0;flex:1;padding:3px}
+.atlas-reading .lens{grid-column:auto;grid-row:auto;gap:10px;overflow:hidden}.atlas-reading .lens-frame{flex:1;min-height:0}.atlas-reading .viewport{height:100%;min-height:0}.atlas-reading .lens-buttons{flex-shrink:0}
+.atlas-reading .record-panel{grid-column:auto;grid-row:auto;margin:0;min-height:0;overflow:hidden}.atlas-reading .record-inner{height:100%;min-height:0;display:flex;flex-direction:column;padding:12px 16px}
+.atlas-reading .name-wrap{min-height:50px;padding:3px 0;flex-shrink:0}.atlas-reading .location{margin:4px 0 8px;flex-shrink:0}.atlas-reading .tabs{margin:0 0 8px;gap:5px;flex-shrink:0}.atlas-reading .tabs button{padding:6px 8px}
+.atlas-reading .content{flex:1;min-height:0;padding:0 5px 10px 2px;font-size:calc(15px * var(--read-scale));line-height:1.55}.atlas-reading .content p,.atlas-reading .living-truth p{font-size:inherit}.atlas-reading .bottom{margin-top:6px;flex-shrink:0}
+/* Resonance journal — fixed outer frame, independent three-column scrolling. */
+.resonance-reading .instrument{height:100dvh;min-height:0;display:flex;flex-direction:column;padding:12px clamp(10px,2vw,28px)}
+.resonance-reading .mast{flex-shrink:0;padding-bottom:8px;gap:6px}.resonance-reading .mast h1{font-size:clamp(30px,4vw,54px)}.resonance-reading .seal{width:46px;height:46px;font-size:34px}.resonance-reading .mast-end{gap:6px;flex-wrap:wrap;justify-content:flex-end}.resonance-reading .mast-end button{padding:6px 10px}.resonance-reading .stagebar{margin:7px 0;flex-shrink:0}
+.resonance-reading .workbench{flex:1;min-height:0;display:grid;grid-template-columns:minmax(150px,19%) minmax(0,1fr) minmax(250px,var(--read-width));grid-template-rows:minmax(0,1fr);gap:10px;align-items:stretch}
+.resonance-reading .rail{gap:8px;padding:10px 8px}.resonance-reading .rail-label,.resonance-reading .rail-foot{flex-shrink:0;margin:0}.resonance-reading #disciplineList{flex:1;min-height:0;align-content:start;gap:7px}.resonance-reading .rail-foot{padding:8px 4px}
+.resonance-reading .chamber{display:flex;gap:10px;padding:12px;min-height:0}.resonance-reading .chamber>*{flex-shrink:0}.resonance-reading .scope{flex:0 0 auto;height:clamp(225px,43vh,410px);min-height:225px}.resonance-reading .harmonic-atlas{margin-top:4px}
+.resonance-reading .record{grid-column:auto;grid-row:auto;display:flex;gap:8px;padding:12px;min-height:0}.resonance-reading .record-head{min-height:0}.resonance-reading .record>*{flex-shrink:0}.resonance-reading .record-content{font-size:calc(15px * var(--read-scale));min-height:0;line-height:1.55}.resonance-reading .notes{margin-top:8px}.resonance-reading footer{margin-top:6px;flex-shrink:0;padding:4px 0}
+.resonance-reading .harmonic-atlas p,.resonance-reading #notes,.atlas-reading #memo{font-size:calc(14px * var(--read-scale))}
+@media(max-width:820px){
+ .reading-fixed .reading-switch{display:flex;gap:6px;justify-content:center;flex-shrink:0;margin:0 0 7px;flex-wrap:wrap;font-size:12px}
+ .atlas-reading .layout,.resonance-reading .workbench{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0}
+ .reading-fixed [data-read-pane]{grid-column:1!important;grid-row:1!important;width:100%;height:100%}
+ .reading-fixed[data-read-pane=rail] [data-read-pane]:not([data-read-pane=rail]),.reading-fixed[data-read-pane=center] [data-read-pane]:not([data-read-pane=center]),.reading-fixed[data-read-pane=record] [data-read-pane]:not([data-read-pane=record]){display:none!important}
+ .atlas-reading .rail .records{display:grid;overflow-y:auto;overflow-x:hidden}
+ .atlas-reading .masthead{flex-wrap:wrap;gap:6px}.atlas-reading .logo-orb{width:32px;height:32px}.atlas-reading .logo span[lang=ja]{display:none}.atlas-reading .overline{font-size:9px}.atlas-reading .mast-actions button,.resonance-reading .mast-end button{font-size:11px;padding:5px 7px}
+ .resonance-reading .mast-end{flex-direction:row;align-items:center;gap:4px}.resonance-reading .status,.resonance-reading .stage-label,.resonance-reading .eyeline{display:none}.resonance-reading .stagebar{font-size:10px}.resonance-reading footer>span{display:none}
+}
+@media(max-height:550px){.atlas-reading .masthead{margin-bottom:4px}.atlas-reading .bezel,.atlas-reading .overline,.atlas-reading .bottom,.resonance-reading footer,.resonance-reading .stagebar{display:none}.atlas-reading .record-inner{padding:8px 12px}.atlas-reading .name-wrap{min-height:40px}.atlas-reading .tabs{margin-bottom:4px}.resonance-reading .mast h1{font-size:32px}.resonance-reading .seal{height:34px;width:34px;font-size:26px}}

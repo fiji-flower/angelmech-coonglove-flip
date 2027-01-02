@@ -177,6 +177,8 @@ window.TuesdayModels = (() => {
       arms.forEach((arm,i)=>{arm.r[0]=P.arm*amount;arm.r[1]=0;arm.r[2]=(i?1:-1)*P.armSpread*amount;});
       const phase=t%5.2,blink=still?0:Math.max(0,1-Math.abs(phase-2.4)/.11);
       faceEyes.forEach(e=>e.s[1]=1-amount*(.04+.88*blink));brows.forEach((b,i)=>{b.r[2]=(i?1:-1)*.13*(1-amount*.92);b.p[1]=.05+(kind==="ocean"?.004:0)*amount;});mouth.visible=true;smile.visible=false;
+    },loungePose(t,still){
+      this.eveningPose("ocean",1,t,still,{});legs.forEach(l=>{l.r[0]=1.08;l.r[2]=0;});knees.forEach(k=>{k.r[0]=-1.08;k.s[1]=1.30;});torso.r[0]=-.035;head.r[0]=0;
     },snugglePose(kind,amount,age,still,rock=0,rub=0,flow=null,ctx=null){
       const hug=kind==="hug";
       if(hug){
@@ -261,7 +263,7 @@ window.TuesdayModels = (() => {
       });
       if(open>.02)legs.forEach((leg,i)=>{leg.r[2]+=w*(i?1:-1)*.03*open;});
     },setHeldPlush,clearEvening(){
-      knees.forEach(k=>{k.r[0]=0;k.r[2]=0});legs.forEach(l=>{l.r[0]=0;l.r[2]=0});arms.forEach(a=>{a.r[0]=0;a.r[1]=0;a.r[2]=0});head.r=[0,0,0];torso.r[0]=0;torso.p[1]=.92;faceEyes.forEach(e=>e.s[1]=1);brows.forEach((b,i)=>{b.r[2]=(i?1:-1)*.13;b.p[1]=.05;});mouth.visible=true;smile.visible=false;
+      knees.forEach(k=>{k.r[0]=0;k.r[2]=0;k.s[1]=1;});legs.forEach(l=>{l.r[0]=0;l.r[2]=0});arms.forEach(a=>{a.r[0]=0;a.r[1]=0;a.r[2]=0});head.r=[0,0,0];torso.r[0]=0;torso.p[1]=.92;faceEyes.forEach(e=>e.s[1]=1);brows.forEach((b,i)=>{b.r[2]=(i?1:-1)*.13;b.p[1]=.05;});mouth.visible=true;smile.visible=false;
       if(heldId)setHeldPlush(null);
     },recognitionPose(p,carry=false){
       head.r[0]=p.pitch;head.r[2]=p.tilt;torso.r[0]=p.lean;torso.p[1]+=.004*p.breath;

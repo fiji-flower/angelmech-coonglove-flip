@@ -9,7 +9,12 @@ window.TuesdayCoast=(()=>{
   // One outline for both triangulation and collision, including the flared
   // landing apron and the connected tidal notch beside the west entrance.
   const shore=[[53.944,6.127],[87.8,5.293],[89,13.627],[89.1,23.071],[86.9,25.1],[79.2,26.25],[71,26.7],[65.15,27.0],[65.05,32.45],[71.0,32.7],[79.6,33.05],[86.4,35.05],[87.6,36.738],[54.611,36.738],[54.611,35.404],[55.611,33.071],[55.167,30.849],[56.167,28.627],[55.167,27.071],[54.389,25.738],[54.50,25.30],[53.14,25.00],[53.14,21.40],[54,20.8],[54.389,20.071],[54.056,18.904],[53.79,17.995],[54.90,18.15],[56.80,18],[56.70,17.10],[54.60,16.70],[53.44,16.76],[53.333,16.404],[53.611,13.627],[54.222,10.849],[54.722,7.793]];
-  const shell=[58,84,13.71,33.71];
+  const shell=[58,84,13.71,37.41];
+  // BOT04A: southward expansion; existing pool and original tray coordinates stay fixed.
+  const B={floor:3.40,stair:[58.45,60.05,28.01,35.31],deck:[58.30,83.80,35.31,37.21],end:23.70,
+    fixtures:[[68.10,75.05,36.39,37.12],[80.0,81.65,36.45,37.12],[65.38,65.92,36.48,36.95],[75.53,76.07,36.48,36.95],[77.43,77.97,36.48,36.95],[82.30,82.90,36.48,36.95]],station:[75.9,79.3,36.08,36.98]};
+  const trees=[[4.0,13.55,5.45,0],[4.05,18.90,6.05,1],[14.06,19.0,4.75,2]];
+  const botY=z=>Math.max(0,Math.min(B.floor,B.floor*(z-B.stair[2])/(B.stair[3]-B.stair[2])));
   // All coordinates in world metres; physical architecture shared by rendering, movement and maps.
   const A={floor:4.6,angle:26,bed:[70,84,15.71,25.71],balcony:[70,84,12.44,15.71],
     steps:[84,86.25,14.25,22.35],lower:[83.6,86.25,22.35,24.65],upper:[83.7,86.25,12.44,14.25],
@@ -91,10 +96,10 @@ window.TuesdayCoast=(()=>{
     ...tankSpecs.map(t=>rect(t.x-t.w/2,t.x+t.w/2,t.z-t.d/2,t.z+t.d/2)),
     rect(12,15,.5,1.8),rect(12.0,15.35,3.5,4.9),rect(12.0,15.35,7.2,8.5),
     rect(14.2,15.45,5.45,6.65),rect(8,10.5,10.27,11.5),rect(11.0,12.1,10.5,11.4),
-    rect(6.25,7.6,10.65,11.6),rect(1.1,3.1,12.85,15.25),rect(2,4.1,17.1,19.15),
-    rect(13.35,14.8,18.5,19.5),rect(19.2,24.8,2.1,3.25),rect(23.5,25.45,5.2,7.35),rect(18.2,24.8,12.65,13.45),rect(18.2,24.8,18.8,19.6),rect(16.08,16.72,12.88,13.52),rect(16.68,17.32,18.98,19.62),rect(25.18,25.82,18.88,19.52)
+    rect(6.25,7.6,10.65,11.6),...trees.map(([x,z])=>rect(x-.92,x+.92,z-.92,z+.92)),
+    rect(19.2,24.8,2.1,3.25),rect(23.5,25.45,5.2,7.35),rect(18.2,24.8,12.65,13.45),rect(18.2,24.8,18.8,19.6),rect(16.08,16.72,12.88,13.52),rect(16.68,17.32,18.98,19.62),rect(25.18,25.82,18.88,19.52)
   ];
-  const walls=[...partition,...fixtures];
+  const walls=[...partition,...fixtures,B.station,rect(7.8,11.7,22.45,23.38),rect(3.2,5.9,21.80,23.35),rect(13.0,15.7,22.35,23.35)];
   const circles=[{x:66.4,z:19.36,r:.8},{x:68,z:29.71,r:2.5}];
   const exteriorProps=[[54.72,55.03,23.94,24.1],[58.65,59.67,11.0,12.0],[62.3,63.5,9.9,11.1],[73.9,74.85,9.0,10.0],[55.7,56.7,29.05,30.05],[57.2,58.3,34.3,35.4]];
   // Gulf gate (31 Dec 2026): the south rail of the landing quay opens as two
@@ -118,7 +123,7 @@ window.TuesdayCoast=(()=>{
     for(let i=0;i<12;i++){const a=TAU*i/12;if(!dry(x+.32*Math.cos(a),z+.32*Math.sin(a)))return false;}
     return true;
   };
-  function interiorWalk(x,z){if(x>=68&&Math.abs(z-29.71)<1.27)return false;return (contains(x,z,[58.20,83.80,13.91,33.51])||
+  function interiorWalk(x,z){if(x>=68&&Math.abs(z-29.71)<1.27)return false;return (contains(x,z,[58.20,83.80,13.91,37.21])||
       contains(x,z,[83.75,86.05,22.72,24.28])||contains(x,z,[84.20,86.05,22.35,24.45]))&&!circles.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+.22);}
   // Room coordinates in metres, measured from the ocean-side west corner.
   const furniture=[
@@ -168,7 +173,9 @@ window.TuesdayCoast=(()=>{
   const waterAt=(x,z)=>{const d=Math.abs(z-29.71);return x>=65.12&&x<68&&d<=.58||Math.hypot(x-68,d)<=2.13||x>=68&&x<=84.3&&d<=.8||x>=84.3&&x<=91.27&&d<=2.51};
   function support(surface,x,z){
     if(surface==="pool")return waterAt(x,z)?-1.21*immersion(x):null;
-    if(surface==="ground")return interiorWalk(x,z)&&!hit(walls,x,z)?0:null;
+    if(surface==="ground")return interiorWalk(x,z)&&!hit(walls,x,z)&&!(x>B.stair[0]-.13&&x<B.stair[1]+.13&&z>B.stair[2]+.04&&z<B.stair[3]+.08)?0:null;
+    if(surface==="gardenStair")return contains(x,z,[B.stair[0]+.13,B.stair[1]-.13,B.stair[2]-.02,B.stair[3]+.02])?botY(z):null;
+    if(surface==="mezzanine")return (contains(x,z,[B.deck[0]+.13,B.deck[1]-.13,B.deck[2]+.13,B.deck[3]-.10])||contains(x,z,[B.stair[0]+.13,B.stair[1]-.13,B.stair[3],B.deck[2]+.14]))&&!hit(B.fixtures,x,z)?B.floor:null;
     if(surface==="stair")return contains(x,z,[84.2,86.05,A.steps[2],A.steps[3]])?A.floor*(A.steps[3]-z)/(A.steps[3]-A.steps[2]):null;
     if(surface==="balcony")return (contains(x,z,[70.18,83.82,12.64,15.53])||
       contains(x,z,[A.oceanDoor[0]+.18,A.oceanDoor[1]-.18,15.50,15.91])||
@@ -177,8 +184,8 @@ window.TuesdayCoast=(()=>{
       contains(x,z,[A.oceanDoor[0]+.18,A.oceanDoor[1]-.18,15.53,15.92]))&&!hit(upperFixtures,x,z)?A.floor:null;
     return null;
   }
-  const floorIds=["pool","ground","stair","balcony","residence"];
-  const height=(surface,x,z)=>surface==="pool"?-1.21*immersion(x):surface==="stair"?Math.max(0,Math.min(A.floor,A.floor*(A.steps[3]-z)/(A.steps[3]-A.steps[2]))):surface==="residence"||surface==="balcony"?A.floor:0;
+  const floorIds=["pool","ground","stair","balcony","residence","gardenStair","mezzanine"];
+  const height=(surface,x,z)=>surface==="pool"?-1.21*immersion(x):surface==="stair"?Math.max(0,Math.min(A.floor,A.floor*(A.steps[3]-z)/(A.steps[3]-A.steps[2]))):surface==="residence"||surface==="balcony"?A.floor:surface==="gardenStair"?botY(z):surface==="mezzanine"?B.floor:0;
   // A transition may only happen at a connected end of the stair or through the open balcony slider.
   // Overlapping ground and upstairs footprints never change levels by themselves.
   function moveSurface(state,x,z){
@@ -188,6 +195,18 @@ window.TuesdayCoast=(()=>{
       if(Math.abs(x-84)<.28&&(state.aquaOpen||0)<.95)return null;
       if(x<65.25&&Math.abs(z-29.71)<.6&&support("ground",x,z)!==null)return {surface:"ground",y:0};
       return y===null?null:{surface:"pool",y};
+    }
+    // Only walk onto either end of the conservatory stair, never through its sides.
+    const onStairX=x>=B.stair[0]+.13&&x<=B.stair[1]-.13;
+    if(cur==="ground"&&onStairX&&state.z<=B.stair[2]+.05&&z>=B.stair[2]-.02&&z>state.z&&support("gardenStair",x,z)!==null)return {surface:"gardenStair",y:botY(z)};
+    if(cur==="gardenStair"){
+      if(z<B.stair[2]&&onStairX&&support("ground",x,z)!==null)return {surface:"ground",y:0};
+      if(z>=B.stair[3]&&onStairX&&support("mezzanine",x,z)!==null)return {surface:"mezzanine",y:B.floor};
+      return y===null?null:{surface:cur,y};
+    }
+    if(cur==="mezzanine"){
+      if(z<B.stair[3]&&onStairX&&state.z<=B.stair[3]+.10&&support("gardenStair",x,z)!==null)return {surface:"gardenStair",y:botY(z)};
+      return y===null?null:{surface:cur,y};
     }
     if(cur==="ground"&&state.x<65.37&&x>=65.27&&x<=65.4&&Math.abs(z-29.71)<=.58&&x>state.x)return {surface:"pool",y:0};if(y!==null)return {surface:cur,y};
     const options=cur==="ground"?["stair"]:cur==="stair"?["ground","balcony"]:cur==="balcony"?["stair","residence"]:["balcony"];
@@ -207,11 +226,11 @@ window.TuesdayCoast=(()=>{
     if(support(state.cgSurface,state.x,state.z)!==null)return;
     // Recover a blocked old save using the existing explorer's nearby ground relocation.
     if(state.cgSurface==="ground")return;
-    const safe={pool:[68,29.71],stair:[85.12,18.30],balcony:[77,13.55],residence:[77,20.3]}[state.cgSurface];
+    const safe={pool:[68,29.71],stair:[85.12,18.30],balcony:[77,13.55],residence:[77,20.3],gardenStair:[(B.stair[0]+B.stair[1])/2,Math.max(B.stair[2]+.1,Math.min(B.stair[3]-.1,state.z||31.5))],mezzanine:[65.5,35.8]}[state.cgSurface];
     [state.x,state.z]=safe;
   }
   function levelLabel(s){const f=s.cgSurface||"ground";if(f==="pool")return ["Moon Pool",s.x>84?"Infinity edge · Black Sand Cove":"Swim east · Return west to the steps"];if(f==="stair")return ["Coonglove & Glass","Exterior stair · Ocean air"];
-    if(f==="balcony")return ["Ocean balcony","Residence · Black Sand Cove"];if(f==="residence")return ["Fiji & Lance","Residence · Architecture of Intimacy"];
+    if(f==="gardenStair")return ["Hanging Conservatory","Canopy stair"];if(f==="mezzanine")return ["Hanging Garden","Upper nursery · Coonglove & Glass"];if(f==="balcony")return ["Ocean balcony","Residence · Black Sand Cove"];if(f==="residence")return ["Fiji & Lance","Residence · Architecture of Intimacy"];
     return s.z>=25.71?["Conservatory","Moon Pool · Glasshouse"]:s.x>=74?["Coonglove & Glass","Lance’s workshop"]:["Coonglove & Glass","Atelier · Black Sand Cove"];}
   function objectReach(s,o){if(o.id==="quayGate")return !!s?.coonglove?.accessUnlocked&&!gateBusy();return s.room!=="coonglove"||(s.cgSurface||"ground")===(o.cgSurface||"ground");}
   
@@ -223,7 +242,7 @@ window.TuesdayCoast=(()=>{
   };
   const anchor=(id,name,x,z,y=1,reach=1.65)=>({id,name,x,z,y,reach});
   P.rooms.quay.objects.push(anchor("coastWest","Enter Coonglove & Glass",58,19.21,1.26,1.65),anchor("coastNorth","Enter the garden door",66.9,13.71,1.26,1.65),anchor("quayGate","Open the gulf gate",49,23.75,1,2.05));
-  P.rooms.coonglove={name:"Coonglove & Glass",sub:"Atelier · Black Sand Cove",bounds:[58.20,91.65,12.64,33.51],start:[59,19.21,-Math.PI/2],walls,objects:[anchor("glassWest","Return to Black Sand Cove",58,19.21,1.2,1.65),anchor("glassNorth","Step into the garden",66.9,13.71,1.2,1.65),anchor("cgReef","Look at FIFI",63.4,15.76,1.4,1.65),anchor("cgJelly","Watch the moon jelly",63.4,17.46,1.4,1.65),anchor("cgOctopus","Watch the octopus",63.4,21.46,1.4,1.65),anchor("cgBlue","Examine the repaired tank",63.4,23.51,1.4,1.7),anchor("cgPool","Find the pool steps",68,29.71,.1,3.3)]};
+  P.rooms.coonglove={name:"Coonglove & Glass",sub:"Atelier · Black Sand Cove",bounds:[58.20,91.65,12.64,37.21],start:[59,19.21,-Math.PI/2],walls,objects:[anchor("glassWest","Return to Black Sand Cove",58,19.21,1.2,1.65),anchor("glassNorth","Step into the garden",66.9,13.71,1.2,1.65),anchor("cgReef","Look at FIFI",63.4,15.76,1.4,1.65),anchor("cgJelly","Watch the moon jelly",63.4,17.46,1.4,1.65),anchor("cgOctopus","Watch the octopus",63.4,21.46,1.4,1.65),anchor("cgBlue","Examine the repaired tank",63.4,23.51,1.4,1.7),anchor("cgPool","Find the pool steps",68,29.71,.1,3.3),anchor("botFoundry","Use the pollination station",77.6,36.53,1.2,1.9)]};
   // Non-narrative observation affordances for this geometry-only test pass.
   for(const [id,text] of Object.entries({cgReef:"FIFI · THE ONE THAT GOT AWAY",cgJelly:"Moon jelly habitat",cgOctopus:"OCTOPUS · THE STUBBORN ONE",cgBlue:"Blue tank · visible repaired seam",cgPool:"Enter between the two rails on the west rim. Swim east to open the glass doors. Swim back west to climb out."}))P.things[id]={lines:[["Coonglove & Glass",text]]};
 
@@ -256,7 +275,291 @@ window.TuesdayCoast=(()=>{
     for(let i=0;i<7;i++){let t=i/7;let x=a[0]+d[0]*t+n[0]*1.03,z=a[1]+d[1]*t+n[1]*1.03;G.box(p,x,.025,z,.12,.04,.12,i%2?C.pink:C.mint,glow(.8));}}
   function gem(G,p,x,y,z,r,h,col){const A=[x,y,z],B=[x+r*.12,y+h,z],pts=[];for(let i=0;i<5;i++){let a=i*TAU/5,b=(i+1)*TAU/5,u=[x+r*Math.cos(a),y+h*.38,z+r*Math.sin(a)],v=[x+r*Math.cos(b),y+h*.38,z+r*Math.sin(b)];pts.push(A,v,u,u,v,B);}return G.tri(p,pts,col,glow(.35));}
   function plant(G,p,x,y,z,size,seed=0,pot=true){if(pot){G.cylinder(p,x,y+.18*size,z,.24*size,.17*size,.36*size,7,"#9b746c");G.cylinder(p,x,y+.36*size,z,.27*size,.27*size,.07*size,7,C.trim);y+=.38*size;}for(let i=0;i<7;i++){const a=seed+i*2.4,l=size*(.5+rand(i+seed)*.42),ux=Math.cos(a),uz=Math.sin(a),sx=-uz*.16*size,sz=ux*.16*size;const A=[x,y,z],M=[x+ux*l*.48,y+l*.78,z+uz*l*.48],B=[x+ux*l,y+l*.46,z+uz*l];G.tri(p,[A,[M[0]+sx,M[1]-.12*size,M[2]+sz],M,M,[M[0]+sx,M[1]-.12*size,M[2]+sz],B],i%2?"#4d9c78":"#77bd96");G.tri(p,[A,M,[M[0]-sx,M[1]-.12*size,M[2]-sz],M,B,[M[0]-sx,M[1]-.12*size,M[2]-sz]],"#366c64");if(i%3===0)G.ball(p,B[0],B[1]+.035*size,B[2],.095*size,.075*size,.095*size,i%2?C.pink:C.light,5,3,glow(.18));}}
-  function tree(G,p,x,z,h,seed){G.cylinder(p,x,h*.43,z,.14,.27,h*.86,7,"#79605d");const top=[x,h*.85,z];for(let i=0;i<8;i++){let a=i*TAU/8+seed,rad=1.15+rand(i+seed)*.55,xx=x+Math.cos(a)*rad,zz=z+Math.sin(a)*rad,yy=h*(.72+rand(i*2+seed)*.22);strut(G,p,[x,h*.48,z],[xx,yy,zz],.06,"#8c6f66");G.ball(p,xx,yy+.16,zz,1.12,.79,.99,["#437d69","#548f78","#6ca386","#75b596"][i%4],7,4);for(let j=0;j<2;j++)G.ball(p,xx+rand(i*3+j)*.35,yy+.48,zz+rand(i+j*2)*.5,.13,.13,.13,j?C.pink:C.light,5,3,glow(.15));}G.ball(p,...top,.85,.8,.8,"#75a88c",7,4);}
+  // Connected tapered boughs: a continuous five-sided tube follows a cubic
+  // curve, with shared rings at each section instead of visible rod joints.
+  const boughPoint=(a,b,c,d,u)=>a.map((v,i)=>v*(1-u)**3+3*b[i]*u*(1-u)**2+3*c[i]*u*u*(1-u)+d[i]*u**3);
+  function bough(G,p,a,b,c,d,r0,r1,col,steps=9){
+    const rings=[],verts=[],sides=7;
+    for(let i=0;i<=steps;i++){
+      const t=i/steps,q=boughPoint(a,b,c,d,t),lo=boughPoint(a,b,c,d,Math.max(0,t-.003)),hi=boughPoint(a,b,c,d,Math.min(1,t+.003));
+      const v=hi.map((n,k)=>n-lo[k]),l=Math.hypot(...v)||1,n=v.map(x=>x/l),axis=Math.abs(n[1])>.92?[1,0,0]:[0,1,0];
+      const cross=(x,y)=>[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
+      let U=cross(n,axis);const L=Math.hypot(...U)||1;U=U.map(x=>x/L);const V=cross(n,U),r=r1+(r0-r1)*(1-t)**1.18;
+      rings.push(Array.from({length:sides},(_,j)=>q.map((x,k)=>x+r*(Math.cos(j*TAU/sides)*U[k]+Math.sin(j*TAU/sides)*V[k]))));
+    }
+    for(let i=0;i<steps;i++)for(let j=0;j<sides;j++){const k=(j+1)%sides;verts.push(rings[i][j],rings[i+1][k],rings[i+1][j],rings[i][j],rings[i][k],rings[i+1][k]);}
+    G.tri(p,verts,col);
+  }
+  // CG–BOT04A.3: authored niwaki skeletons. Every knot is in greenhouse
+  // coordinates; secondary limbs join actual knots, not invisible crown centers.
+  const livingForms=[
+    {trunk:[[4,.22,13.55],[3.85,.85,13.52],[3.24,1.86,13.84],[3.08,2.75,14.18],[3.73,3.65,14.56],[4.20,4.70,14.20],[3.63,5.55,14.48]],
+     limbs:[
+       [1,[[4.32,1.85,13.77],[5.05,2.16,13.90],[5.96,2.32,13.65]],.16,[1.02,.35,.76]],
+       [2,[[3.01,2.45,14.96],[2.23,3.15,15.47],[1.33,3.25,15.32]],.17,[1.08,.39,.82]],
+       [3,[[4.12,2.83,14.53],[5.02,3.12,15.14],[6.05,3.45,15.40]],.16,[1.20,.43,.91]],
+       [4,[[3.02,4.21,14.21],[2.27,4.57,13.75],[1.46,4.74,13.81]],.13,[1.02,.40,.83]],
+       [4,[[4.41,4.28,13.63],[5.23,4.51,13.20],[5.89,4.72,13.35]],.11,[.92,.38,.75]],
+       [5,[[4.89,5.03,14.49],[5.37,5.24,15.06]],.09,[.83,.35,.74]],
+       [6,[],.055,[1.17,.46,.98]]],
+     forks:[[0,1,[[5.32,2.31,14.65],[5.77,2.49,14.95]],.065,[.67,.28,.60]],[1,1,[[1.94,3.48,16.0],[1.00,3.78,16.08]],.076,[.78,.29,.62]],[2,1,[[5.42,3.30,14.38],[6.31,3.55,14.23]],.07,[.80,.32,.70]],[3,1,[[2.44,4.49,14.75],[1.91,4.63,15.15]],.06,[.68,.28,.58]]],
+     curtains:[[1,[-.38,-.13,.06]], [1,[.16,-.09,.23]], [1,[.52,-.08,-.16]], [2,[.16,-.10,.40]], [0,[.30,-.10,.18]], [3,[.04,-.14,.25]]]},
+    {trunk:[[4.05,.22,18.9],[4.33,.90,18.78],[4.90,1.80,18.33],[4.63,2.78,18.01],[3.56,3.72,18.45],[3.12,4.80,19.16],[3.68,6.22,19.67]],
+     limbs:[
+       [1,[[3.83,1.72,19.50],[3.35,2.08,20.27],[3.81,2.35,20.89]],.16,[.93,.37,.80]],
+       [2,[[5.68,2.26,18.70],[6.26,2.26,19.15],[6.62,2.02,19.77]],.17,[1.12,.37,.79]],
+       [3,[[5.48,3.03,17.60],[6.12,3.21,17.38],[6.62,3.05,17.44]],.14,[1.0,.35,.73]],
+       [4,[[2.70,4.40,18.02],[1.62,4.99,18.35],[.99,5.13,18.70]],.16,[.97,.41,.80]],
+       [5,[[2.81,5.53,20.23],[1.76,5.88,20.87],[1.00,6.00,21.38]],.16,[1.01,.42,.96]],
+       [5,[[4.10,5.27,19.12],[5.15,5.35,19.17],[5.82,5.20,19.83]],.12,[1.10,.40,.85]],
+       [6,[],.055,[1.11,.43,.88]]],
+     forks:[[0,1,[[3.50,2.33,20.74],[4.54,2.58,21.15]],.07,[.76,.30,.57]],[1,1,[[6.43,2.57,18.33],[6.93,2.48,18.18]],.075,[.66,.30,.55]],[3,1,[[1.72,5.18,19.05],[1.03,5.43,19.60]],.075,[.76,.34,.68]],[4,1,[[1.90,6.12,21.62],[1.45,6.17,22.19]],.075,[.78,.36,.70]],[5,1,[[5.26,5.43,20.25],[5.01,5.49,20.75]],.06,[.72,.30,.65]]],
+     curtains:[[0,[.33,-.10,-.29]], [1,[.25,-.13,.11]], [2,[.27,-.11,-.30]], [3,[-.35,-.12,.12]],[3,[.08,-.10,.10]],[3,[.48,-.12,-.10]],[4,[-.30,-.15,.12]],[4,[.11,-.13,.27]],[4,[.56,-.10,-.06]],[5,[.26,-.11,.19]]]},
+    {trunk:[[14.06,.22,19],[14.43,.89,19.05],[14.81,1.78,18.83],[14.39,2.66,18.60],[13.45,3.54,18.36],[12.98,4.37,18.75],[12.52,5.39,19.25]],
+     limbs:[
+       [1,[[14.96,1.65,19.61],[15.69,2.04,19.79],[16.10,2.27,19.83]],.17,[1.00,.33,.78]],
+       [2,[[13.96,2.30,19.66],[13.37,2.55,20.22],[12.58,2.74,20.28]],.18,[1.15,.37,.81]],
+       [3,[[13.66,3.16,18.13],[11.98,4.17,17.45],[10.42,4.20,17.10]],.22,[1.11,.37,.86]],
+       [4,[[13.89,3.92,19.07],[14.56,4.06,20.16],[15.42,3.89,20.46]],.14,[1.04,.37,.87]],
+       [5,[[12.29,4.54,18.65],[11.47,4.85,18.49],[10.83,4.96,18.57]],.12,[1.10,.39,.80]],
+       [6,[],.055,[1.07,.44,.88]]],
+     forks:[[0,1,[[16.12,2.30,19.0],[16.70,2.53,18.85]],.07,[.72,.30,.61]],[1,1,[[12.95,2.71,19.60],[12.08,2.90,19.45]],.08,[.74,.31,.56]],[2,1,[[11.76,4.15,17.03],[11.32,3.96,16.77]],.08,[.65,.26,.56]],[2,1,[[11.42,4.19,17.64],[10.85,4.05,17.44]],.07,[.68,.28,.57]],[3,1,[[14.72,4.16,19.46],[15.6,4.22,19.40]],.06,[.76,.32,.60]]],
+     curtains:[[0,[.35,-.11,.20]],[1,[.22,-.12,.32]],[3,[.25,-.10,-.10]],[4,[.28,-.10,.26]],[5,[.20,-.10,.32]]]}
+  ];
+  // Centripetal-like interpolated sections with matching tangents at the knots.
+  const sculptPoint=(pts,u)=>{
+    const k=Math.min(pts.length-2,Math.max(0,Math.floor(u*(pts.length-1)))),t=u*(pts.length-1)-k;
+    const a=pts[Math.max(0,k-1)],b=pts[k],c=pts[k+1],d=pts[Math.min(pts.length-1,k+2)];
+    return b.map((v,i)=>.5*((2*v)+(-a[i]+c[i])*t+(2*a[i]-5*v+4*c[i]-d[i])*t*t+(-a[i]+3*v-3*c[i]+d[i])*t*t*t));
+  };
+  function sculptWood(G,p,pts,r0,r1,pal,steps=(pts.length-1)*8){
+    const sides=9,rings=[],buckets=[[],[],[]];
+    const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+    const unit=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l);};
+    let U;
+    for(let i=0;i<=steps;i++){
+      const t=i/steps,q=sculptPoint(pts,t),a=sculptPoint(pts,Math.max(0,t-.001)),b=sculptPoint(pts,Math.min(1,t+.001)),N=unit(b.map((v,j)=>v-a[j]));
+      if(!U)U=unit(cross(N,Math.abs(N[1])>.9?[1,0,0]:[0,1,0]));
+      else U=unit(U.map((v,j)=>v-N[j]*U.reduce((s,w,k)=>s+w*N[k],0)));
+      const V=cross(N,U),r=r1+(r0-r1)*(1-t)**1.12;
+      rings.push(Array.from({length:sides},(_,j)=>{const a=j*TAU/sides,rr=r*(1+.085*Math.sin(j*3.1+t*4));return q.map((v,k)=>v+rr*(Math.cos(a)*U[k]+Math.sin(a)*V[k]));}));
+    }
+    for(let i=0;i<steps;i++)for(let j=0;j<sides;j++){const k=(j+1)%sides;buckets[j%5===0?1:j%4===0?2:0].push(rings[i][j],rings[i+1][k],rings[i+1][j],rings[i][j],rings[i][k],rings[i+1][k]);}
+    buckets.forEach((v,i)=>G.tri(p,v,pal[i]));
+  }
+  function livingCurtain(G,root,anchor,kind,seed,pal,pendants){
+    const [x,y,z]=anchor,stair=x>.38&&x<2.15&&z>14.22&&z<21.63;
+    const floor=stair?botY(z+13.71):z>=21.64?B.floor:.04;
+    const length=y-floor-.10-(seed%3)*.19;if(length<.55)return;
+    const vine=G.group(root,...anchor);vine.dynamic=true;vine.livingCurtain=true;
+    const side=seed%2?1:-1,end=[side*.10,-length,.07*Math.sin(seed)];
+    const c1=[side*.18,-length*.25,.13],c2=[-side*.14,-length*.73,-.10];
+    bough(G,vine,[0,0,0],c1,c2,end,.027,.009,pal[0],Math.ceil(length*5));
+    const count=Math.ceil(length/.18);
+    for(let j=0;j<count;j++){
+      const u=(j+.5)/count,q=boughPoint([0,0,0],c1,c2,end,u),side=j%2?1:-1,angle=j*2.399+seed,sz=.75+.30*rand(seed*13+j),dx=Math.cos(angle)*.19*sz,dz=Math.sin(angle)*.19*sz;
+      const m=[q[0]+dx*.6,q[1]-.04,q[2]+dz*.6],tip=[q[0]+dx,q[1]-.17*sz,q[2]+dz],w=[-dz*.44,0,dx*.44];
+      G.tri(vine,[q,m.map((v,k)=>v+w[k]),m,m,m.map((v,k)=>v+w[k]),tip],pal[2]);
+      G.tri(vine,[q,m,m.map((v,k)=>v-w[k]),m,tip,m.map((v,k)=>v-w[k])],pal[1]);
+      if(j%3===1||j===count-1)G.ball(vine,tip[0],tip[1]-.018,tip[2],.041*sz,.072*sz,.041*sz,pal[3],6,4,glow(.10));
+    }
+    pendants.push({vine,anchor,length,seed,rx:0,rz:0,last:-100,near:false});
+  }
+  function canopyTree(G,p,x,z,h,kind){
+    const palettes=[["#6a8279","#86c7af","#caedd2","#f4d6d4"],["#87729a","#b29bd3","#e5b6e9","#ffc4dd"],["#a18b84","#dfb38c","#ffe4ae","#ffd1bb"]];
+    const bark=[["#678079","#90a597","#4e6961"],["#877496","#b09bb8","#65566f"],["#a18b84","#c2aaa0","#76665e"]][kind];
+    const pal=palettes[kind],spec=livingForms[kind],root=G.group(p);root.bonsaiKind=kind;
+    const wood=G.group(root),foliage=G.group(root),curtains=G.group(root),moving=[],pendants=[];
+    wood.bonsaiSkeleton=true;foliage.bonsaiFoliage=true;curtains.bonsaiCurtains=true;
+    sculptWood(G,wood,spec.trunk,.38,.045,bark);
+    for(let j=0;j<6;j++){const a=j*TAU/6;const q=spec.trunk[0];sculptWood(G,wood,[[q[0],.49,q[2]],[q[0]+.40*Math.cos(a),.31,q[2]+.40*Math.sin(a)],[q[0]+.80*Math.cos(a),.25,q[2]+.80*Math.sin(a)]],.13,.025,bark,10);}
+    const pad=(at,size,idx,dir)=>{
+      const n=G.group(foliage,...at);n.dynamic=true;moving.push(n);
+      let [rx,ry,rz]=size;rx=Math.min(rx,at[0]-.20,25.8-at[0]);rz=Math.min(rz,at[2]-12.19,23.50-at[2]);
+      const yaw=dir?Math.atan2(dir[2],dir[0]):0;
+      const mass=(dx,dy,dz,a,b,c,col)=>{
+        // A flattened, asymmetrical foliage pad with layered lobes and open undersides.
+        const wx=at[0]+dx,wz=at[2]+dz,wy=at[1]+dy;
+        a=Math.min(a,wx-.18,25.82-wx);c=Math.min(c,wz-12.18,23.52-wz);
+        if(wx-a<2.18&&wz+c>14.3&&wz-c<21.6)b=Math.min(b,wy-botY(Math.min(21.6,wz+c)+13.71)-1.65);
+        if(wz+c>21.60&&wy-b<5.0)c=Math.min(c,21.55-wz);
+        if(a>.09&&b>.09&&c>.09)G.ball(n,dx,dy,dz,a,b,c,col,10,5,glow(.028));
+      };
+      mass(0,.20,0,rx*.81,ry*1.04,rz*.83,pal[1]);
+      for(let k=0;k<7;k++){const q=k*TAU/7+yaw+.14*rand(idx*29+k),r=.40+.19*rand(k+idx*7);
+        mass(Math.cos(q)*rx*r,.10+ry*(.19+.67*rand(k*5+idx)),Math.sin(q)*rz*r,rx*(.43+.16*rand(k+idx)),ry*(.79+.31*rand(k*4+idx)),rz*(.43+.18*rand(k*2+idx)),pal[1+(k+idx)%3]);}
+      for(let k=0;k<3;k++){const q=k*TAU/3+yaw;mass(Math.cos(q)*rx*.24,.44+ry*.26,Math.sin(q)*rz*.28,rx*.43,ry*.74,rz*.42,pal[1+(k+idx)%3]);}
+      for(let k=0;k<8;k++){const q=k*TAU/8+.25*idx,dx=Math.cos(q)*rx*.81,dz=Math.sin(q)*rz*.81;
+        mass(dx,.13,dz,.14+.10*rand(k+idx),.095,.17,pal[3]);}
+      return n;
+    };
+    const paths=[];
+    spec.limbs.forEach(([origin,knots,r,size],i)=>{
+      const pts=[spec.trunk[origin],...knots];paths.push(pts);const at=pts.at(-1);
+      if(pts.length>1)sculptWood(G,wood,pts,r,.026,bark);
+      pad(at,size,i,pts.length>1?at.map((v,k)=>v-pts[pts.length-2][k]):null);
+    });
+    spec.forks.forEach(([parent,origin,knots,r,size],i)=>{
+      const pts=[paths[parent][origin],...knots];sculptWood(G,wood,pts,r,.015,bark);
+      pad(pts.at(-1),size,12+i,pts.at(-1).map((v,k)=>v-pts[pts.length-2][k]));
+    });
+    spec.curtains.forEach(([idx,off],i)=>livingCurtain(G,curtains,paths[idx].at(-1).map((v,k)=>v+off[k]),kind,kind*17+i,pal,pendants));
+    // A second set follows the fully forked boughs at the stair mid-point
+    // and landing, plus an asymmetric ground-length cascade on each tree.
+    const forkVeils=[[[1,[-.10,-.12,.04]],[1,[.26,-.12,.11]],[2,[.12,-.12,-.12]]],[[2,[-.16,-.12,.06]],[2,[.26,-.12,.10]],[3,[-.22,-.12,.10]],[3,[.27,-.12,.12]]],[[0,[.10,-.12,.19]],[1,[.13,-.12,.18]],[4,[.22,-.12,.12]]]][kind];
+    forkVeils.forEach(([idx,off],i)=>livingCurtain(G,curtains,spec.forks[idx][2].at(-1).map((v,k)=>v+off[k]),kind,kind*17+i+31,pal,pendants));
+    // Long, yielding vines are visual only. A localized spring bends them
+    // away from Fiji and relaxes after she passes; no movement/camera capture.
+    let lastT=null,lastSound=-100;
+    return (t,still,s)=>{
+      const dt=lastT===null||t<lastT||t-lastT>.5?0:Math.max(0,t-lastT);lastT=t;
+      moving.forEach((n,i)=>{n.r[2]=still?0:.028*Math.sin(t*(.36+i*.017)+i*.8+kind);n.r[0]=still?0:.021*Math.cos(t*.41+i*1.13+kind);});
+      const live=s?.room==="coonglove"&&s.z>=25.71&&s.x<84.4;
+      const py=live?(s.cgSurface==="mezzanine"?B.floor:s.cgSurface==="gardenStair"?botY(s.z):0):0;
+      for(const v of pendants){
+        const [x,y,z]=v.anchor,dx=live?x+58-s.x:99,dz=live?z+13.71-s.z:99,dist=Math.hypot(dx,dz),reach=live&&py+1.65>y-v.length&&py+.28<y;
+        const amount=reach?Math.max(0,1-dist/.91):0,sign=dx===0?(v.seed%2?1:-1):Math.sign(dx);
+        const fx=amount*(dist>.05?dx/dist:sign)*.78,fz=amount*(dist>.05?dz/dist:.15)*.78;
+        const smooth=dt?1-Math.exp(-dt*(amount>0?12:2.5)):1;
+        v.rz+=(fx-v.rz)*smooth;v.rx+=(-fz-v.rx)*smooth;
+        v.vine.r[2]=still?0:v.rz+.052*Math.sin(t*.58+v.seed*1.53);
+        v.vine.r[0]=still?0:v.rx+.035*Math.cos(t*.43+v.seed*1.68);
+        if(!still&&amount>.37&&!v.near&&t-lastSound>1.0){window.TuesdaySound?.canopySound?.("rustle",.45+amount*.35,Math.max(-.7,Math.min(.7,dx)));lastSound=t;}
+        v.near=amount>.24;
+      }
+    };
+  }
+  // CG–BOT04A.R: physically anchored tendrils, pool-local contact and capped optical ripples.
+  function breathingWater(G,R){
+    const bark="#a18b84",leaf="#b6c9a7",petal="#ffd1bb";
+    const anchors=[[11.32,3.96,16.77],[10.42,4.20,17.10],[10.85,4.05,17.44]];
+    // The water vines grow from the three authored Sunveil branch endpoints.
+    // The original water tendrils remain at their approved positions.
+    const vines=anchors.map((a,i)=>{
+      const segments=[],leaves=[];
+      for(let j=0;j<12;j++){const n=G.cylinder(R,0,0,0,.018*(1-j*.052),.022*(1-j*.052),1,5,bark);n.dynamic=true;segments.push(n);
+        if(j<10){const g=G.group(R);g.dynamic=true;const side=j%2===0?1:-1,sz=.69+.31*rand(i*12+j),tip=[side*.33*sz,-.23*sz,.035],mid=[side*.17*sz,-.10*sz,.052];
+          G.tri(g,[[0,0,0],[mid[0],mid[1]+.06,mid[2]+.055],mid,mid,[mid[0],mid[1]+.06,mid[2]+.055],tip],j%3?leaf:petal);
+          G.tri(g,[[0,0,0],mid,[mid[0],mid[1]-.052,mid[2]-.045],mid,tip,[mid[0],mid[1]-.052,mid[2]-.045]],j%3?"#649780":"#c7a8ca");
+          if(j%3===0){strut(G,g,tip,[tip[0],tip[1]-.12,tip[2]],.009,leaf);G.ball(g,tip[0],tip[1]-.13,tip[2],.037,.066,.037,petal,6,4,glow(.08));}leaves.push([j,g]);}}
+      const bead=G.ball(R,0,0,0,.025,.064,.025,"#d4fff6",6,4,glow(.42));bead.dynamic=true;
+      const dew=G.ball(R,0,0,0,.024,.058,.024,"#dbfff3",6,4,glow(.48));dew.dynamic=true;dew.visible=false;
+      return {a,i,segments,leaves,bead,dew,wet:false,dewCycle:null};
+    });
+    const ripples=Array.from({length:8},()=>{const root=G.group(R);root.dynamic=true;root.visible=false;root.coastGround=7;
+      const rings=[0,1].map(i=>{const n=G.group(root,0,i*.003,0);n.dynamic=true;n.opacity=.2;ring(G,n,0,0,0,1,.028,i?"#ffd6f0":"#b6fff2",40,glow(.65));return n;});
+      const drops=Array.from({length:3},()=>{const n=G.ball(root,0,0,0,.018,.026,.018,"#dcfff6",6,3,glow(.65));n.dynamic=true;return n;});
+      return {root,rings,drops,at:-100,max:0};});
+    let lastAudio=-100,lastTime=null,lastRustle=-100;
+    const audible=(kind,x,z,s,t,force=false)=>{if(s?.room!=="coonglove"||s.z<25.71||s.x>84.4)return;const dx=x+58-s.x,dz=z+13.71-s.z,y=s.cgSurface==="mezzanine"?B.floor:s.cgSurface==="gardenStair"?botY(s.z):0,dist=Math.hypot(dx,dz,y*.65);if(dist>=12)return;const level=Math.pow(Math.max(0,1-dist/12),1.15),face=s.face||0,pan=Math.max(-.85,Math.min(.85,(dx*Math.cos(face)-dz*Math.sin(face))/6));if(force||t-lastAudio>.43){window.TuesdaySound?.canopySound?.(kind,level,pan);lastAudio=t;}};
+    const emit=(x,z,t,s,kind="touch")=>{
+      if(!waterAt(x+58,z+13.71))return;
+      const available=2.13-Math.hypot(x-10,z-16);if(available<.14)return;
+      const r=ripples.reduce((a,b)=>a.at<=b.at?a:b);r.at=t;r.root.p=[x,-.061,z];r.max=Math.min(.83,available-.035);
+      audible(kind,x,z,s,t);
+    };
+    return (t,still,s)=>{
+      const discontinuity=lastTime===null||t<lastTime||t-lastTime>.6;lastTime=t;
+      if(discontinuity){ripples.forEach(r=>r.at=-100);lastAudio=-100;lastRustle=t;}
+      vines.forEach(v=>{
+        const {a,i}=v,phase=t*(.49+i*.063)+i*2.20;
+        // Most of the cycle hangs above the water; a slow lowering touches the surface.
+        const dip=still?0:Math.pow(Math.max(0,Math.cos(phase)),5);
+        const end=[a[0]+(still?0:.22*Math.sin(phase*.77)),.35-.51*dip,a[2]+(still?0:.13*Math.sin(phase*.91))];
+        const wind=still?i*.85:phase*.63+i;
+        const point=u=>[a[0]+(end[0]-a[0])*u+.30*Math.sin(Math.PI*u)*Math.sin(wind+u*2.1),a[1]+(end[1]-a[1])*u,a[2]+(end[2]-a[2])*u+.23*Math.sin(Math.PI*u)*Math.cos(wind+u*1.8)];
+        v.segments.forEach((n,j)=>{let p=point(j/12),q=point((j+1)/12),d=q.map((x,k)=>x-p[k]);n.p=p.map((x,k)=>(x+q[k])/2);n.s[1]=Math.hypot(...d)+.012;n.r[2]=-Math.atan2(-d[0],-d[1]);n.r[0]=Math.atan2(-d[2],Math.hypot(d[0],d[1]));});
+        v.leaves.forEach(([j,n])=>{n.p=point((j+.5)/12);n.r[2]=still?0:.20*Math.sin(phase+j*.47);n.r[1]=still?0:.35*Math.sin(phase*.7+j);});
+        v.bead.p=end.slice();v.bead.visible=end[1]>-.08;
+        const wet=!still&&end[1]<=-.081&&waterAt(end[0]+58,end[2]+13.71);
+        if(wet&&!v.wet&&!discontinuity)emit(end[0],end[2],t,s);if(!wet&&v.wet&&!still&&!discontinuity)audible("lift",end[0],end[2],s,t);v.wet=wet;
+        const m=morningDew(s?.skyHours??12),period=12+i*2.1,clock=t+i*3.81,cycle=Math.floor(clock/period),age=clock-cycle*period;
+        const falling=!still&&m>.20&&age<.85;v.dew.visible=falling;
+        if(falling){const u=age/.85;v.dew.p=[a[0],a[1]-(a[1]+.095)*u*u,a[2]];v.dew.opacity=m*.85;}
+        if(!still&&m>.20&&age>=.85&&age<1.06&&v.dewCycle!==cycle&&!discontinuity){emit(a[0],a[2],t,s,"dew");v.dewCycle=cycle;}
+        if(discontinuity)v.dewCycle=cycle;
+      });
+      if(!still&&s?.room==="coonglove"&&t-lastRustle>15){lastRustle=t;const closest=trees.reduce((a,b)=>Math.hypot(a[0]+58-s.x,a[1]+13.71-s.z)<Math.hypot(b[0]+58-s.x,b[1]+13.71-s.z)?a:b);audible("rustle",closest[0],closest[1],s,t);}
+      ripples.forEach(r=>{
+        const age=t-r.at;r.root.visible=!still&&age>=0&&age<1.65;if(!r.root.visible)return;
+        r.rings.forEach((n,i)=>{const u=Math.max(0,Math.min(1,(age-i*.23)/1.38));n.visible=age>=i*.23&&u<1;const size=.045+r.max*(1-Math.pow(1-u,1.48))*.94;n.s=[size,1,size];n.opacity=.62*Math.pow(1-u,1.35);});
+        r.drops.forEach((n,i)=>{const u=age/.40;n.visible=u<1;if(n.visible){const a=i*TAU/3;n.p=[.13*u*Math.cos(a),.13*4*u*(1-u),.13*u*Math.sin(a)];n.opacity=(1-u)*.8;}});
+      });
+    };
+  }
+  // Dawn moisture is a local phenomenon beneath the canopy, never a global fog override.
+  const morningDew=hours=>{const h=((hours%24)+24)%24,e=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};return e((h-4.25)/1.2)*(1-e((h-7.15)/3.55));};
+  function dewGarden(G,R){
+    const fog=[],drops=[];
+    for(const [x,z,rx,rz] of [[3.8,13.9,1.55,1.25],[4.0,18.8,1.75,1.45],[13.6,18.8,1.55,1.35],[8.6,17.9,1.15,.74],[11.8,17.8,1.05,.64],[5.2,21.1,1.3,.45]]){
+      const n=G.group(R,x,.47,z);n.dynamic=true;n.visible=false;
+      G.ball(n,0,0,0,rx,.30,rz,"#bce5d7",12,6,mat("botanicaMist"));G.ball(n,.16,.19,-.12,rx*.7,.22,rz*.64,"#e3d7e9",10,5,mat("botanicaMist"));fog.push({n,x,z});
+    }
+    const glass=G.group(R);glass.dynamic=true;glass.visible=false;
+    for(let i=0;i<39;i++){
+      const side=i%2,x=side?.14:8.1+(i%19)*.88,z=side?12.35+(i%19)*.53:23.51,y=.48+rand(i+40)*1.12;
+      const n=G.ball(glass,x,y,z,.021,.046+rand(i+80)*.035,.022,"#d6f8ee",5,3,glow(.26));drops.push(n);
+    }
+    // Glints on leaf tips and in the drip garden; opacity follows the same dawn curve.
+    for(let i=0;i<18;i++){const a=i*2.399,x=4.05+1.45*Math.cos(a),z=18.9+1.18*Math.sin(a);
+      G.ball(glass,x,5.32+.25*Math.sin(a*2),z,.027,.052,.027,"#ebfff8",6,3,glow(.35));}
+    return (t,still,s)=>{const m=morningDew(s?.skyHours??12);glass.visible=m>.008;glass.opacity=m*.65;
+      fog.forEach(({n,x,z},i)=>{n.visible=m>.008;n.opacity=m*(.16+.035*Math.sin(i*2.4));n.p=[x+(still?0:.11*Math.sin(t*.13+i)),.47+(still?0:.05*Math.sin(t*.16+i*1.2)),z+(still?0:.09*Math.cos(t*.15+i))];});};
+  }
+  function hangingGarden(G,R){
+    const h=B.floor,edge=21.6,far=B.end-.10,left=B.deck[0]-58,right=B.deck[1]-58,chrome="#c9c3d7",nacre="#b5d6cf",pink="#ffd0e5";
+    const loft=G.group(R);loft.dynamic=true;let glowTone=0;
+    // Plank-like nacre deck and gently scalloped edge; the open center frames the pool.
+    G.box(loft,(left+right)/2,h-.10,(edge+far)/2,right-left,.2,far-edge,"#8b999d",{texture:"metal"});
+    for(let x=left+.2;x<right;x+=.64)G.box(loft,x,h+.005,(edge+far)/2,.025,.01,far-edge-.06,"#b7c9c3");
+    const gap=[B.stair[0]-58-.035,B.stair[1]-58+.035];
+    for(const [a,b] of [[left,gap[0]],[gap[1],right]]){
+      const count=Math.max(1,Math.ceil((b-a)/1.45));
+      for(let j=0;j<=count;j++){const x=a+(b-a)*j/count;G.box(loft,x,h+.49,edge,.055,.98,.055,chrome);G.ball(loft,x,h+.98,edge,.065,.065,.065,pink,6,3,glow(.6));
+        if(j<count){const next=a+(b-a)*(j+1)/count;pane(G,loft,[x,h+.14,edge],[next,h+.14,edge],[next,h+.88,edge],[x,h+.88,edge],nacre,.16);}}
+      for(const y of [h+.12,h+1.02])strut(G,loft,[a,y,edge],[b,y,edge],.038,chrome,glow(.27));
+    }
+    for(const x of [left,right]){strut(G,loft,[x,h+1.02,edge],[x,h+1.02,far],.036,chrome);G.box(loft,x,h+.49,edge+.86,.055,.98,.055,chrome);}
+    for(const x of [7.8,16.4,24.8]){G.cylinder(loft,x,h/2,23.15,.075,.12,h,8,chrome,{texture:"metal"});G.light?.(loft,x,h-.20,22.2,pink,3.5,.61,{day:.04,sample:()=>({color:poolColours[glowTone].map((v,i)=>v*.65+[.33,.26,.28][i]),power:.68})});}
+    // Stair is the same footprint and slope as the movement surface.
+    const [a,b,c,d]=B.stair,xa=a-58,xb=b-58,z0=c-13.71,z1=d-13.71,n=24;
+    for(let j=0;j<n;j++){const z=z0+(j+.5)*(z1-z0)/n,y=(j+1)*h/n;
+      G.box(loft,(xa+xb)/2,y-.074,z,xb-xa,.148,(z1-z0)/n+.023,"#8c9eab",{texture:"metal"});
+      G.box(loft,(xa+xb)/2,y+.007,z-(z1-z0)/n*.45,xb-xa-.08,.018,.036,"#c5ffec",glow(.7));}
+    for(const x of [xa,xb]){strut(G,loft,[x,.02,z0],[x,h,z1],.07,chrome,{texture:"metal"});strut(G,loft,[x,.97,z0],[x,h+.97,z1],.035,chrome);
+      for(let j=0;j<=6;j++){const z=z0+j*(z1-z0)/6,y=j*h/6;strut(G,loft,[x,y,z],[x,y+.97,z],.029,chrome);}}
+    // Growing bench C uses the same physical trays and genetic system as A/B.
+    G.box(loft,13.55,h+.45,23.04,6.9,.90,.72,"#859b96");G.box(loft,13.55,h+.92,23.04,6.94,.12,.82,"#d1d9cf");
+    for(let i=16;i<24;i++){const [x,z]=garden.point(i);G.box(loft,x-58,h+.99,z-13.71,.70,.12,.69,"#4a514e");}
+    for(const x of [7.65,17.8,19.7,23.0,24.6]){plant(G,loft,x,h,23.08,.67,Math.floor(x),true);}
+    G.box(loft,22.82,h+.24,23.08,1.65,.48,.56,"#8998ae");G.box(loft,22.82,h+.49,23.08,1.66,.12,.59,"#f0c8de");
+    // Trailing strands from the glass rail, without entering walkable headspace.
+    const trails=[];
+    for(let i=0;i<15;i++){const x=2.7+i*1.52;if(x>24.8)continue;const v=G.group(loft,x,h-.05,edge-.08);v.dynamic=true;trails.push(v);
+      for(let j=0;j<7+(i%3);j++){const y=-j*.145,z=.05*Math.sin(j*1.7+i);if(j)strut(G,v,[.10*Math.sin((j-1)*1.5+i),-(j-1)*.145,.05*Math.sin((j-1)*1.7+i)],[.10*Math.sin(j*1.5+i),y,z],.016,"#5e9385");
+        G.ball(v,.1*Math.sin(j*1.5+i)+(j%2?.10:-.10),y,z,.13,.069,.083,j%3?"#a0d8bc":"#f1c3dc",6,3,glow(.19));}}
+    return (t,still,s)=>{glowTone=s?.poolTone||0;trails.forEach((n,i)=>{n.r[2]=still?0:.075*Math.sin(t*(.43+i*.017)+i);n.r[0]=still?0:.045*Math.cos(t*.52+i*1.7);});};
+  }
+  function pollinationStation(G,R){
+    const x=19.6,z=22.82,base=G.group(R,x,0,z),chrome="#c5c3d3",nacre="#c4e8db";
+    G.box(base,0,.41,0,3.35,.82,.88,"#778e91",{texture:"metal"});G.box(base,0,.89,0,3.42,.14,.94,chrome,{texture:"metal"});
+    G.box(base,0,.55,-.45,3.15,.085,.03,"#b9f8e8",glow(.8));
+    const seedColours=["#8bffe4","#ffa4d1","#d0b4ff"];
+    for(const side of [-1,1]){G.cylinder(base,side*1.05,1.0,0,.29,.34,.12,12,chrome,{texture:"metal"});
+      const cup=G.group(base,side*1.05,1.28,0);cup.dynamic=true;cup.opacity=.55;G.ball(cup,0,0,0,.22,.28,.22,side<0?seedColours[0]:seedColours[1],12,6,glow(.38));ring(G,base,side*1.05,1.55,0,.24,.035,chrome,16);}
+    G.cylinder(base,0,1.08,0,.49,.53,.32,14,chrome,{texture:"metal"});
+    const core=G.group(base,0,1.55,0);core.dynamic=true;G.ball(core,0,0,0,.24,.32,.24,"#f5cde8",10,6,glow(.8));
+    for(let k=0;k<3;k++){const g=G.group(core);g.r[0]=k*.78;g.r[2]=k*.62;ring(G,g,0,0,0,.43,.023,seedColours[k],32,glow(.82));}
+    G.light?.(base,0,1.55,0,nacre,3.1,.64,{day:.1});
+    sign(G,base,0,.38,-.477,1.78,.22,"P O L L I N A T I O N",Math.PI,"#485962","#daf8e7");
+    // Seed library in the widened rear garden.
+    for(let i=0;i<3;i++){G.box(R,9.75,.42+i*.47,22.90,3.75,.075,.66,chrome);for(let j=0;j<8;j++){const xx=8.15+j*.46;G.cylinder(R,xx,.57+i*.47,22.90,.107,.115,.25,8,seedColours[(i+j)%3],glow(.17));G.cylinder(R,xx,.71+i*.47,22.90,.119,.119,.035,8,chrome);}}
+    const motes=Array.from({length:15},(_,j)=>{const n=G.group(base);n.dynamic=true;G.ball(n,0,0,0,.039,.057,.039,seedColours[j%3],6,3,glow(.95));return n;});
+    return (t,still)=>{const {age,kind}=garden.flashState(),active=age>=0&&age<3.3,v=active?Math.sin(Math.PI*Math.min(1,age/3.3)):0;
+      const c=garden.kinds[kind][2];core.r[1]=still?0:t*(active?1.4:.46);core.p[1]=1.55+(still?0:.045*Math.sin(t*1.7)+.14*v);core.s=[1+v*.43,1+v*.43,1+v*.43];core.tint=active?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255*1.2):[1,1,1];
+      motes.forEach((n,j)=>{n.visible=active&&!still;if(n.visible){const a=j*2.399+age*2.4,r=.22+.72*v;n.p=[r*Math.cos(a),1.34+age*.38+.12*Math.sin(a),r*Math.sin(a)];}});
+    };
+  }
   function waterRings(G,p,x,y,z,r){const arr=[];for(let i=0;i<3;i++){const n=G.group(p,x,y+.014+i*.002,z);n.dynamic=true;n.opacity=.24;ring(G,n,0,0,0,r,.027, i===1?C.pink:C.mint,32,glow(.65));arr.push(n);}return arr;}
   function layer(G,p,n){const g=G.group(p);g.dynamic=true;g.coastGround=n;return g;}
   function buildLand(G,p){
@@ -645,9 +948,13 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       if(bonus){a.bag[rare]++;a.known[r+3]=true}
       return {seed,rare,first,firstRare};
     }
-    const parent=i=>i%8%3===0?(Math.floor(i%8/3)+Math.floor(i/8))%3:-1;
-    const point=i=>[76.55+i%8*.83,i<8?26.76:32.91];
-    const valid=i=>Number.isInteger(i)&&i>=0&&i<16;
+    let flareAt=-Infinity,flareKind=3;
+    const flash=k=>{flareAt=performance.now();flareKind=k;};
+    const flashState=()=>({age:(performance.now()-flareAt)/1000,kind:flareKind});
+    const count=24,level=i=>i<16?"ground":"mezzanine",label=i=>["A","B","C"][Math.floor(i/8)]+(i%8+1);
+    const parent=i=>i<16&&i%8%3===0?(Math.floor(i%8/3)+Math.floor(i/8))%3:-1;
+    const point=i=>i<16?[76.55+i%8*.83,i<8?26.76:32.91]:[68.52+(i-16)*.86,36.75];
+    const valid=i=>Number.isInteger(i)&&i>=0&&i<count;
     const clamp=(v,n)=>Number.isFinite(v)?Math.min(n,Math.max(0,Math.floor(v))):0;
     // BOT03 · Save only active seconds. A closed game never ages a relationship.
     const phases=["New acquaintance","Recognition","Trust","At home"];
@@ -678,14 +985,14 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       };
     }
     function read(raw={},now=Date.now()){
-      return {resting:Array.isArray(raw?.resting)?raw.resting.filter(q=>Number.isInteger(q?.kind)&&kinds[q.kind]).map((q,i)=>({kind:q.kind,care:record(q.care,i)})):[],serial:clamp(raw?.serial,10000000),roots:Array.from({length:16},(_,i)=>parent(i)>=0?record(raw?.roots?.[i],Math.floor(i/3)+Math.floor(i/8)):null),
-        known:Array.from({length:6},(_,j)=>raw?.known?.[j]===true||clamp(raw?.bag?.[j+3],999)>0||Array.isArray(raw?.beds)&&raw.beds.slice(0,16).some((b,i)=>parent(i)<0&&b?.kind===j+3)),
+      return {resting:Array.isArray(raw?.resting)?raw.resting.filter(q=>Number.isInteger(q?.kind)&&kinds[q.kind]).map((q,i)=>({kind:q.kind,care:record(q.care,i)})):[],serial:clamp(raw?.serial,10000000),roots:Array.from({length:count},(_,i)=>parent(i)>=0?record(raw?.roots?.[i],Math.floor(i/3)+Math.floor(i/8)):null),
+        known:Array.from({length:6},(_,j)=>raw?.known?.[j]===true||clamp(raw?.bag?.[j+3],999)>0||Array.isArray(raw?.beds)&&raw.beds.slice(0,count).some((b,i)=>parent(i)<0&&b?.kind===j+3)),
         misses:pairs.map((_,j)=>clamp(raw?.misses?.[j],5)),bag:kinds.map((_,i)=>clamp(raw?.bag?.[i],999)),
-        beds:Array.from({length:16},(_,i)=>{
+        beds:Array.from({length:count},(_,i)=>{
           const p=raw?.beds?.[i];
           if(parent(i)>=0||!Number.isInteger(p?.kind)||!kinds[p.kind])return null;
           return {care:record(p.care,i),kind:p.kind,start:clamp(p.start,now),mist:p.mist===true,last:clamp(p.last,now)};
-        }),picked:Array.from({length:16},(_,i)=>clamp(raw?.picked?.[i],now))};
+        }),picked:Array.from({length:count},(_,i)=>clamp(raw?.picked?.[i],now))};
     }
     const data=s=>s.garden||(s.garden=read());
     const progress=(p,now=Date.now())=>Math.min(1,Math.max(0,(now-p.start+(p.mist?30000:0))/90000));
@@ -712,12 +1019,12 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       return true;
     }
     function nearest(s){
-      if(s.room!=="coonglove"||s.cgSurface!=="ground")return -1;
+      if(s.room!=="coonglove"||!["ground","mezzanine"].includes(s.cgSurface))return -1;
       let best=-1,d=1.85;
-      for(let i=0;i<16;i++){const [x,z]=point(i),r=Math.hypot(s.x-x,s.z-z);if(r<d){d=r;best=i}}
+      for(let i=0;i<count;i++){if(level(i)!==s.cgSurface)continue;const [x,z]=point(i),r=Math.hypot(s.x-x,s.z-z);if(r<d){d=r;best=i}}
       return best;
     }
-    return {bond,phase,phases,styles,threshold,nickname,companion,pairs,tone,chance,cross,kinds,parent,point,read,data,progress,remaining,act,nearest};
+    return {flash,flashState,count,level,label,bond,phase,phases,styles,threshold,nickname,companion,pairs,tone,chance,cross,kinds,parent,point,read,data,progress,remaining,act,nearest};
   })();
 
   function conservatory(G,R){
@@ -804,8 +1111,8 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       return {root,crown,extra};
 
     }
-    const slots=Array.from({length:16},(_,i)=>{
-      const [x,z]=garden.point(i),base=G.group(R,x-58,1.056,z-13.71),k=garden.parent(i);
+    const slots=Array.from({length:garden.count},(_,i)=>{
+      const [x,z]=garden.point(i),base=G.group(R,x-58,1.056+(i>=16?B.floor:0),z-13.71),k=garden.parent(i);
       const pod=joint(base),species=k<0?[0,1,2,3,4,5].map(j=>specimen(base,j)):[];
       gem(pod,0,0,0,.078,"#ffffff",.122);
       ring(G,pod,0,0,0,.15,.019,"#ffffff",12,glow(.9));
@@ -836,7 +1143,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
         const p=a.beds[i],type=k>=0?k:p?.kind;
         const b=garden.bond(a,i),level=garden.phase(b),[x,z]=garden.point(i);
         const dx=s.x-x,dz=s.z-z,dist=Math.hypot(dx,dz);
-        const near=level&&s.room==="coonglove"&&s.cgSurface==="ground"?Math.max(0,Math.min(1,(2.35-dist)/1.05)):0;
+        const near=level&&s.room==="coonglove"&&s.cgSurface===garden.level(i)?Math.max(0,Math.min(1,(2.35-dist)/1.05)):0;
         const wave=still?0:Math.sin(t*2.1+i);
         const tint=poolColours[b?.light>=0?b.light:0];
         heart.visible=near>0;
@@ -886,7 +1193,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
     tiled(G,floor,0,26,0,12,.003,"#99787a",1.35);
     // True ocean opening in the conservatory floor: fill the square outside the circular inlet.
     const pX=10,pZ=16,r=2.39,Q=2.5;
-    for(const [a,b,c,e] of [[0,26,12,13.5],[0,26,18.5,20],[0,7.5,13.5,18.5],[12.5,26,13.5,14.96],[12.5,26,17.04,18.5]])
+    for(const [a,b,c,e] of [[0,26,12,13.5],[0,26,18.5,B.end],[0,7.5,13.5,18.5],[12.5,26,13.5,14.96],[12.5,26,17.04,18.5]])
       tiled(G,floor,a,b,c,e,.003,"#6c7975",1.35);
     const xy=(ang,rad)=>[pX+Math.cos(ang)*rad,.003,pZ+Math.sin(ang)*rad];
     const outside=ang=>xy(ang,Q/Math.max(Math.abs(Math.cos(ang)),Math.abs(Math.sin(ang))));
@@ -898,6 +1205,10 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       G.box(layer(G,R,3),x,-1.06,z,.26,2.12,.26,"#665d6d");}
     for(let x of [7.1,13,16,20,25.65])G.box(layer(G,R,3),x,-.16,16.0,.13,.26,7.8,"#64958d");
     for(let z of [12.15,19.85])G.box(layer(G,R,3),16,-.14,z,19.8,.25,.18,"#879296");
+    for(const x of [0.35,5.1,10.6,15.9,21.4,25.65]){
+      G.box(layer(G,R,3),x,-1.05,23.35,.27,2.1,.27,"#665d6d");
+      G.box(layer(G,R,3),x,-.16,21.8,.16,.29,3.7,"#849e9a");}
+    G.box(layer(G,R,3),13,-.15,23.59,26,.29,.25,"#879296");
     // Ground shell; west keeps its familiar smaller glazed roof, east has a taller slab.
     panelWall(G,R,0,0,12,0,.24,3.78,[[8,9.8]]);
     panelWall(G,R,12,0,26,0,.24,4.43);
@@ -907,15 +1218,15 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
     panelWall(G,R,26,10.74,26,12,.24,4.43);
     strut(G,R,[26,2.8,8.84],[26,2.8,10.74],.045,C.trim);
     pane(G,R,[26,2.85,8.84],[26,2.85,10.74],[26,4.43,10.74],[26,4.43,8.84],"#c5e9e3",.11);
-    panelWall(G,R,0,12,0,20,.24,t=>7.8+.65*t);
-    panelWall(G,R,26,12,26,14.84,.24,t=>7.8+.23*t);panelWall(G,R,26,17.16,26,20,.24,t=>8.22+.23*t);
-    panelWall(G,R,0,20,26,20,.24,8.45);
+    panelWall(G,R,0,12,0,B.end,.24,t=>7.8+.65*t);
+    panelWall(G,R,26,12,26,14.84,.24,t=>7.8+.16*t);panelWall(G,R,26,17.16,26,B.end,.24,t=>7.8+.65*(5.16+t*(B.end-17.16))/(B.end-12));
+    panelWall(G,R,0,B.end,26,B.end,.24,8.45);
     for(let x=0;x<12;x+=1.6){const n=Math.min(12,x+1.6);pane(G,R,[x,4.25,12],[n,4.25,12],[n,7.8,12],[x,7.8,12],"#c1e4e3",.10);strut(G,R,[x,4.2,12],[x,7.8,12],.042,C.trim);}
     const partitionWall=(from,to)=>{for(let x=from;x<to-.01;x+=1.6){const b=Math.min(to,x+1.6);pane(G,R,[x,.16,12],[b,.16,12],[b,4.23,12],[x,4.23,12],"#b8e4da",.08);strut(G,R,[x,0,12],[x,4.23,12],.039,C.trim);}strut(G,R,[to,0,12],[to,4.23,12],.039,C.trim);strut(G,R,[from,4.23,12],[to,4.23,12],.05,C.trim);};
     partitionWall(0,13.2);partitionWall(15.2,17.3);partitionWall(20.3,26);
     for(const [a,b] of [[13.2,15.2],[17.3,20.3]])strut(G,R,[a,2.7,12],[b,2.7,12],.06,C.trim);
     // Roof mullions: low west shop, broad high overwater glasshouse.
-    for(const [start,end,y0,y1,width] of [[0,12,3.78,4.23,12],[12,20,7.8,8.45,26]]){
+    for(const [start,end,y0,y1,width] of [[0,12,3.78,4.23,12],[12,B.end,7.8,8.45,26]]){
       for(let x=0;x<=width;x+=2){strut(G,R,[x,y0,start],[x,y1,end],.045,"#c9b8cc");}
       for(let z=start;z<=end+.001;z+=2){const h=y0+(y1-y0)*(z-start)/(end-start);strut(G,R,[0,h,z],[width,h,z],.055,"#c9b8cc");}
       for(let x=0;x<width;x+=2)for(let z=start;z<end;z+=2){const b=Math.min(end,z+2),h=y0+(y1-y0)*(z-start)/(end-start),k=y0+(y1-y0)*(b-start)/(end-start);pane(G,R,[x,h,z],[x+2,h,z],[x+2,k,b],[x,k,b],"#c2e9e4",.09);}
@@ -991,9 +1302,18 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
     table(11.55,10.95,1.1,.9,.67);G.box(R,11.55,.83,10.95,.70,.33,.30,C.dark);for(let x of [11.31,11.79])G.cylinder(R,x,.84,10.785,.105,.105,.035,10,C.trim).r[0]=Math.PI/2;G.box(R,11.55,.90,10.78,.20,.07,.025,C.mint,glow(.6));
     G.box(R,6.925,.46,11.125,1.35,.92,.95,C.wood);G.box(R,6.925,.95,11.125,1.40,.06,.98,C.light);G.cylinder(R,7.12,1.0,11.1,.23,.23,.05,10,C.dark);G.cylinder(R,7.36,1.13,11.31,.04,.04,.28,6,C.trim);
     // Two-story conservatory. Plant islands and trunks bounded by listed obstacles.
-    for(const [x,z,h,seed] of [[2.1,14.05,5.35,1],[3.05,18.1,6.15,3],[14.06,19.0,4.2,6]]){
-      G.cylinder(R,x,.12,z,.92,.92,.24,12,"#52645b");ring(G,R,x,.245,z,.92,.09,C.trim,16);tree(G,R,x,z,h,seed);for(let j=0;j<5;j++){let a=j*TAU/5;plant(G,R,x+.57*Math.cos(a),.24,z+.57*Math.sin(a),.47,j+seed,false);}
+    const branches=[];
+    for(const [x,z,h,kind] of trees){
+      G.cylinder(R,x,.12,z,.92,.92,.24,12,"#52645b");ring(G,R,x,.245,z,.92,.09,C.trim,16);branches.push(canopyTree(G,R,x,z,h,kind));
+      for(let j=0;j<9;j++){let a=j*TAU/9;plant(G,R,x+.62*Math.cos(a),.24,z+.62*Math.sin(a),.38+(j%3)*.07,j+kind,false);}
+      for(let j=0;j<5;j++){let a=j*2.4;gem(G,R,x+.72*Math.cos(a),.25,z+.72*Math.sin(a),.09,.21,["#9affed","#ffc6e4","#d4c0ff"][j%3]);}
     }
+    for(const [x,z,w,d] of [[4.55,22.57,2.7,1.5],[14.35,22.85,2.7,1.0]]){
+      G.box(R,x,.16,z,w,.32,d,"#668c81");G.box(R,x,.33,z,w-.14,.055,d-.12,"#394d4b");
+      for(let i=0;i<12;i++){const u=x+(rand(i*5+3)-.5)*(w-.43),v=z+(rand(i*3+9)-.5)*(d-.43);plant(G,R,u,.36,v,.29+rand(i+5)*.30,i,false);if(i%3===0)gem(G,R,u,.36,v,.08,.18,"#dfc4fa");}
+    }
+    const loftMotion=hangingGarden(G,R),stationMotion=pollinationStation(G,R),waterMotion=breathingWater(G,R),dewMotion=dewGarden(G,R);
+    const gardenMotion=(t,still,s)=>{branches.forEach(fn=>fn(t,still,s));loftMotion(t,still,s);stationMotion(t,still);waterMotion(t,still,s);dewMotion(t,still,s);};
     // The warm rim ends at the western steps and at the throat of the swim lane.
     const water=layer(G,R,6),metal="#c4b3cc",ice="#bcffef",ink="#315267";
     const basin=layer(G,R,3);
@@ -1139,7 +1459,7 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
       // Concentric bands fade toward the open sea; no hard boundary to the pool light.
       for(let j=0;j<4;j++){const rad=(2.2+i*.13)*(1-j*.18),band=G.group(n,0,.0005*j,0);band.dynamic=true;band.opacity=.18+j*.13;disc(G,band,0,0,0,rad,i%2?"#69b7ce":"#8ac8d5",40,glow(.75));}
       n.s=[1,1,.61];spill.push(n);}
-    const grow=conservatory(G,R);
+    const seedlings=conservatory(G,R);const grow=(t,still,s)=>{seedlings(t,still,s);gardenMotion(t,still,s);};
     for(const z of [13.05,19.2]){G.box(R,21.5,.43,z,6.6,.86,.83,"#687e78");G.box(R,21.5,.91,z,6.68,.13,.98,"#a5b9b0");
       for(let i=0;i<8;i++){const x=18.55+i*.83;G.box(R,x,.99,z,.70,.12,.76,"#4a514e");}}
     for(const [x,z,seed] of [[16.4,13.2,5],[17,19.3,2],[25.5,19.2,3]])plant(G,R,x,.01,z,1.15,seed,true);
@@ -1309,5 +1629,5 @@ function shelf(){box(0,.5,0,3.3,.16,.7,"#d0b9d0");for(let x of [-1.4,1.4])box(x,
   }
   const plushies={read:plushRead,position:plushPosition,floorSpot:plushFloorSpot};
   function area(x,z){if(x>=53.14&&insidePoly(x,z,shore))return ["Black Sand Cove","Eastern coastline"];if(x>=45.38&&z>=22.07)return ["Landing Quay","Eastern coastline"];if(x>=47.55&&z>=15.68)return ["Tide Head","Eastern coastline"];if(x>=26)return ["Eastern Pier","Eastern coastline"];if(x>=3.435&&z>=10.375&&z<=17.045)return ["East Pier","Waterfront"];return ["Coastal Alley","Waterfront"];}
-  return {garden,poolNames,poolHex,poolColours,domestic,decks,shore,shell,walls,circles,portals,dry,inExpanded,interiorWalk,make,area,triangles,A,support,height,moveSurface,restoreSurface,levelLabel,objectReach,upperFixtures,roofY,sliders,updateDoors,doorAmount,doorPass,autoPortal,plushies,openQuayGate(sideZ){if(gateBusy())return false;quayGate.dir=sideZ>24.404?-1:1;quayGate.t0=performance.now();return true},quayGateOpen:gateBusy};
+  return {B,morningDew,garden,poolNames,poolHex,poolColours,domestic,decks,shore,shell,walls,circles,portals,dry,inExpanded,interiorWalk,make,area,triangles,A,support,height,moveSurface,restoreSurface,levelLabel,objectReach,upperFixtures,roofY,sliders,updateDoors,doorAmount,doorPass,autoPortal,plushies,openQuayGate(sideZ){if(gateBusy())return false;quayGate.dir=sideZ>24.404?-1:1;quayGate.t0=performance.now();return true},quayGateOpen:gateBusy};
 })();

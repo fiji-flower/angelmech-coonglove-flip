@@ -1,0 +1,21 @@
+#panel[data-view=transmissions]{width:min(930px,95vw);max-height:94dvh;background:linear-gradient(145deg,#142931,#17202f 55%,#372a42);border-color:#a6d8d2;box-shadow:0 0 0 3px #354c58,inset 0 0 0 3px #6c879447,0 16px 95px #0009;color:#ecf8fa}
+#panel[data-view=transmissions] .panel-wrap{animation:none;padding:clamp(14px,2.5vw,26px)}
+#panel[data-view=transmissions] .panel-wrap:after{display:none}
+.tx-receiver{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:14px;align-items:start}
+.tx-channels{display:grid;gap:8px}.tx-channels button{border:1px solid #7ca3ae88;border-radius:12px 3px 12px 3px;padding:9px;background:linear-gradient(145deg,#97d8d926,#1a273b);color:#e6f8f9;text-align:left;font:12px/1.5 var(--mono);cursor:pointer}
+.tx-channels button img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:3px;margin-bottom:5px}
+.tx-channels button[aria-pressed=true]{border-color:#b8ffed;box-shadow:0 0 12px #9feadc3b;background:#48718355}
+.tx-screen{border:5px solid #4b6979;border-radius:18px 5px 18px 5px;background:#07131d;padding:6px;box-shadow:inset 0 0 0 2px #a9d6d355,0 0 16px #98f9e327}
+.tx-screen video{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;object-fit:contain}
+.tx-head{font:11px var(--mono);letter-spacing:.12em;color:#aee8d7;padding:6px}
+.tx-note{color:#c1d8de;font-size:14px;min-height:38px}
+.tx-meter{font:11px var(--mono);color:#e7b9d4;margin-top:8px}
+#panel[data-view=transmissions] .actions .option-button{background:#203a45;border-color:#83b8b9;color:#dcf9f5}
+@media(max-width:620px){.tx-receiver{grid-template-columns:1fr}.tx-channels{grid-template-columns:repeat(3,1fr)}.tx-channels button{padding:6px;font-size:10px}.tx-screen{border-width:3px}}
+
+/* TX–005: the physical tape's reading face. */
+.tx-tape-art{margin:12px auto 20px;max-width:410px;min-height:180px;padding:20px;display:grid;gap:14px;text-align:center;align-content:center;color:#253d55;border:4px double #dcfff5;border-radius:17px;background:linear-gradient(146deg,#e5f8ef,#b1dfd5 32%,#ded2f4 68%,#f7e8f4);box-shadow:0 0 25px #b1e8e75e,inset 0 0 14px #fff8}
+.tx-tape-art strong{font-size:clamp(11px,2vw,16px);letter-spacing:.08em}.tx-tape-art small{letter-spacing:.14em}.tx-reels{margin:auto;width:70%;border-radius:8px;background:#354458;color:#d3e9ed;font-size:27px;letter-spacing:.2em;box-shadow:inset 0 0 12px #182639}
+.tx-tape-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}.tx-tape-list>div{padding:12px;border:1px solid #b6dadb65;border-radius:8px;background:#b9dfdf0c}.tx-tape-list p{margin:.45em 0;font-size:.85em}.tx-tape-list h3{letter-spacing:.15em;color:#b4eddb}
+
+.tx-tape-art[data-tape-side="B"]{background:linear-gradient(146deg,#f9e2ed,#d3c8f6 33%,#b2e9df 70%,#fff0cd)}.tx-tape-list>div[data-active="true"]{border-color:#b6f7e5;box-shadow:inset 0 0 15px #a3efdb20;}

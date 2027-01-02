@@ -3,7 +3,7 @@
 window.TuesdaySound = (() => {
   let context, master, dialogueBus, ambienceBus, air, breeze, surfGain, room, music, muted = true, scene = "quay", storm=false, step=0;
   let deckBus=null, deckBootEnd=0;
-  let coastal=null, coastalDuck=null, surfFilter=null, listenerState={room:"quay",cgSurface:"ground"};
+  let coastal=null, coastalDuck=null, journalWorld=null, journalFocused=false, journalWorldLevel=.15, surfFilter=null, listenerState={room:"quay",cgSurface:"ground"};
   let roofRainGain=null, roofRainFilter=null, roofTapGain=null, roofTapFilter=null;
   let audioRequested=false, voiceGeneration=0, quietDucked=false;
   let thunderBuffer,stormClock=0,carrierA,carrierB,carrierGain,lineCount=0,voiceLine=null,scoreStep=0;
@@ -19,10 +19,11 @@ window.TuesdaySound = (() => {
     master = context.createGain(); master.gain.value = 0; const limiter=context.createDynamicsCompressor();limiter.threshold.value=-8;limiter.knee.value=9;limiter.ratio.value=5;limiter.attack.value=.003;limiter.release.value=.18;master.connect(limiter);limiter.connect(context.destination);
     window.AngelResonanceAudio?.attach(context,master);
     dialogueBus=context.createGain();dialogueBus.gain.value=5.5*(levels.dialogueVolume??.85);dialogueBus.connect(master);
-    ambienceBus=context.createGain();ambienceBus.gain.value=1;ambienceBus.connect(master);
+    journalWorld=context.createGain();journalWorld.gain.value=journalFocused?journalWorldLevel:1;journalWorld.connect(master);window.SwimmingComma?.attach(context,journalWorld,master);window.LoungeTV?.attach(context,journalWorld);
+    ambienceBus=context.createGain();ambienceBus.gain.value=1;ambienceBus.connect(journalWorld);
     // The Coastal Symphony has its own gentle duck so dialogue never buries the coast.
-    coastalDuck=context.createGain();coastalDuck.gain.value=1;coastalDuck.connect(master);
-    if(window.TuesdayCoastal?.attach){coastal=window.TuesdayCoastal.attach(context,coastalDuck);coastal.setListener(listenerState);}
+    coastalDuck=context.createGain();coastalDuck.gain.value=1;coastalDuck.connect(journalWorld);
+    if(window.TuesdayCoastal?.attach){coastal=window.TuesdayCoastal.attach(context,coastalDuck);coastal.setJournalFocusSource?.(()=>journalWorld.gain.value);coastal.setListener(listenerState);}
     const buffer = context.createBuffer(1, context.sampleRate * 4, context.sampleRate);
     const samples = buffer.getChannelData(0);
     let last = 0;
@@ -121,7 +122,7 @@ window.TuesdaySound = (() => {
   function tuneSurf(){
     if(!context||!surfGain)return;
     const presence=coastal?Math.max(0,Math.min(1,coastal.presence())):0;
-    const base=outside()?levels.environment*(storm?1.32:1.1):scene==="coonglove"?levels.environment*(homeOutside()? .72:.34):0;
+    const base=outside()?levels.environment*(storm?1.32:1.1)*(scene==="roof"?.80:1):scene==="coonglove"?levels.environment*(homeOutside()? .72:.34):scene==="upstairs"?levels.environment*.035:scene==="shop"||scene==="merch"?levels.environment*.08:0;
     surfGain.gain.setTargetAtTime(base*(1-.78*presence),context.currentTime,.4);
   }
   const homeOutside=()=>listenerState.room==="coonglove"&&(["balcony","stair"].includes(listenerState.cgSurface)||listenerState.cgSurface==="pool"&&listenerState.x>84);
@@ -129,17 +130,17 @@ window.TuesdaySound = (() => {
   function tune() {
     if (!context) return;
     const t = context.currentTime;
-    air.frequency.setTargetAtTime(outside()?(storm?2500:1550):480,t,.3);
-    if(surfFilter)surfFilter.frequency.setTargetAtTime(scene==="coonglove"&&!homeOutside()?650:(storm?2500:2100),t,.25);
-    room.gain.setTargetAtTime((outside()?.009:.04)*levels.environment,t,.3);
-    breeze.gain.setTargetAtTime(levels.environment*(outside()?(storm?.29:.07):.40),t,.15);tuneSurf();
+    air.frequency.setTargetAtTime(scene==="upstairs"?280:outside()?(storm?2500:1550):480,t,.3);
+    if(surfFilter)surfFilter.frequency.setTargetAtTime(scene==="upstairs"?330:scene==="shop"||scene==="merch"?590:scene==="coonglove"&&!homeOutside()?650:(storm?2500:2100),t,.25);
+    room.gain.setTargetAtTime((scene==="upstairs"?.013:outside()?.009:.04)*levels.environment,t,.3);
+    breeze.gain.setTargetAtTime(levels.environment*(scene==="upstairs"?.035:scene==="shop"||scene==="merch"?.11:outside()?(storm?.29:.07):.40),t,.15);tuneSurf();
     if(roofRainGain){
       const roofStorm=storm&&(scene==="shop"||scene==="coonglove");
       roofRainGain.gain.setTargetAtTime(roofStorm?levels.environment*(scene==="shop"?.55:.48):0,t,.45);
       roofRainFilter.frequency.setTargetAtTime(scene==="coonglove"?3400:1500,t,.35);
       if(roofTapGain){roofTapGain.gain.setTargetAtTime(roofStorm?levels.environment*(scene==="shop"?.90:.82):0,t,.40);roofTapFilter.frequency.setTargetAtTime(scene==="coonglove"?5200:2500,t,.35);}
     }
-    music.gain.setTargetAtTime(tapeOn?0:(scene==="shop"||scene==="upstairs"||scene==="merch")?levels.music:levels.music*.62,t,.55);
+    music.gain.setTargetAtTime(tapeOn?0:scene==="upstairs"?levels.music*.08:(scene==="shop"||scene==="merch")?levels.music:levels.music*.62,t,.55);
     master.gain.setTargetAtTime(muted?0:levels.volume*.40,t,.025);
     dialogueBus.gain.setTargetAtTime(5.5*(levels.dialogueVolume??.85),t,.025);
     if(coastal){coastal.setLevels(tapeOn?0:levels.music,levels.environment,muted?0:levels.volume*.40);coastal.setEnabled(!muted&&audioRequested);}
@@ -274,6 +275,28 @@ window.TuesdaySound = (() => {
     if(latchCue){for(const base of [times[0]??2,times[3]??6,times[6]??10]){const cue=latchCue(at+base+1.55,bus,.95);if(cue?.src)voices.push(cue.src);}}
     return {time(){const stamp=context.getOutputTimestamp?.();return stamp?.performanceTime?stamp.contextTime+(performance.now()-stamp.performanceTime)/1000-at:context.currentTime-at-(context.outputLatency||0)},lost:()=>context.state!=="running",stop(){for(const v of voices){try{v.stop()}catch{}}try{bus.disconnect()}catch{} if(coastalDuck){const now=context.currentTime;coastalDuck.gain.cancelScheduledValues(now);coastalDuck.gain.setTargetAtTime(1,now,.25);} tune()}};
   }
+  // Small, spatially attenuated water contact; no loop or added musical layer.
+  function canopySound(kind,strength,pan=0){
+    const volume=levels.botanicalVolume??.90;
+    if(!context||muted||context.state!=="running"||!levels.volume||volume<=0||strength<=0)return;
+    const t=context.currentTime+.012,level=volume*strength,output=context.createGain();output.gain.value=1;
+    const spatial=context.createStereoPanner?.();if(spatial){spatial.pan.value=Math.max(-1,Math.min(1,pan));output.connect(spatial);spatial.connect(journalWorld);}else output.connect(journalWorld);
+    const duration=kind==="rustle"?1.34:kind==="lift"?.48:kind==="dew"?.24:.34;
+    let active=0;const done=()=>{if(--active>0)return;output.disconnect();spatial?.disconnect();};
+    const sine=(at,hz,end,amp,span)=>{
+      const o=context.createOscillator(),g=context.createGain();o.type="sine";o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(end,at+span);
+      g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(Math.max(.0001,amp*level),at+.009);g.gain.exponentialRampToValueAtTime(.0001,at+span);
+      o.connect(g);g.connect(output);active++;o.start(at);o.stop(at+span+.01);o.onended=()=>{o.disconnect();g.disconnect();done();};
+    };
+    const noise=context.createBufferSource(),filter=context.createBiquadFilter(),g=context.createGain(),buffer=context.createBuffer(1,Math.ceil(context.sampleRate*duration),context.sampleRate),d=buffer.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(kind==="rustle"?.60+.40*Math.sin(i/context.sampleRate*21)**2:1);
+    noise.buffer=buffer;filter.type="bandpass";filter.frequency.value=kind==="rustle"?1870:kind==="lift"?2400:kind==="dew"?3300:1250;filter.Q.value=kind==="touch"?1.4:.85;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(level*(kind==="rustle"?.12:kind==="lift"?.22:kind==="dew"?.19:.29),t+(kind==="rustle"?.22:.015));g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    noise.connect(filter);filter.connect(g);g.connect(output);active++;noise.start(t);noise.stop(t+duration+.01);noise.onended=()=>{noise.disconnect();filter.disconnect();g.disconnect();done();};
+    if(kind==="touch"){sine(t,660,240,.66,.25);sine(t+.032,1190,480,.20,.16);}
+    else if(kind==="dew"){sine(t,1560,620,.42,.18);sine(t+.045,2260,1240,.11,.12);}
+    else if(kind==="lift"){sine(t,970,410,.24,.16);sine(t+.115,1270,500,.19,.17);sine(t+.27,1510,690,.10,.12);}
+  }
   function glassSlide(open){
     if(!context||muted||!levels.environment)return;
     const t=context.currentTime,n=context.createBufferSource(),f=context.createBiquadFilter(),g=context.createGain();
@@ -283,11 +306,19 @@ window.TuesdaySound = (() => {
     g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.14*levels.environment,t+.2);g.gain.exponentialRampToValueAtTime(.0001,t+1.1);
     n.connect(f);f.connect(g);g.connect(master);n.start();n.onended=()=>{n.disconnect();f.disconnect();g.disconnect()};
   }
-  return {setJournalVolume(v){window.AngelResonanceAudio?.setLevel(v);},journalOpen(){window.AngelResonanceAudio?.open(!muted&&!!levels.volume);},journalClose(){window.AngelResonanceAudio?.close(!muted&&!!levels.volume);},journalCue(kind,index,locked){if(!muted&&levels.volume)window.AngelResonanceAudio?.cue(kind,index,locked);},glassSlide,tape(v){v=!!v;if(tapeOn!==v){tapeOn=v;tune()}},echoTrack,quietVoice,porcelainChime,stopVoice,dialogue,voiceStyle,carrier,enable,deckBeep,stopDeckBeep,preview(style){return chatter("???","A little higher. The intervals repeat.",style);},select(){pip(840,.065,0,"sine",.045);},
+  function journalFocus(active,level=journalWorldLevel){
+    journalFocused=!!active;journalWorldLevel=Math.max(0,Math.min(1,Number.isFinite(level)?level:.15));
+    if(journalWorld&&context){
+      const t=context.currentTime,g=journalWorld.gain;
+      if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else {const v=g.value;g.cancelScheduledValues(t);g.setValueAtTime(v,t);}
+      g.setTargetAtTime(journalFocused?journalWorldLevel:1,t,journalFocused?.085:.22);
+    }
+  }
+  return {transmissionFocus(v){journalFocus(!!v);},setJournalFocusLevel(v){journalFocus(journalFocused,v);},setJournalVolume(v){window.AngelResonanceAudio?.setLevel(v);},journalOpen(){journalFocus(true);window.AngelResonanceAudio?.open(!muted&&!!levels.volume);},journalClose(){journalFocus(false);window.AngelResonanceAudio?.close(!muted&&!!levels.volume);},journalCue(kind,index,locked){if(!muted&&levels.volume)window.AngelResonanceAudio?.cue(kind,index,locked);},glassSlide,canopySound,tape(v){v=!!v;if(tapeOn!==v){tapeOn=v;tune()}},echoTrack,quietVoice,porcelainChime,stopVoice,dialogue,voiceStyle,carrier,enable,deckBeep,stopDeckBeep,preview(style){return chatter("???","A little higher. The intervals repeat.",style);},select(){pip(840,.065,0,"sine",.045);},
     async toggle() {
       return enable(muted);
     },
-    debug() { return {scene,storm,muted,contextState:context?.state||"none",tapeOn,listener:{...listenerState},surfGain:surfGain?.gain.value??0,masterGain:master?.gain.value??0,roofRain:roofRainGain?.gain.value??0,roofCutoff:roofRainFilter?.frequency.value??0,roofTaps:roofTapGain?.gain.value??0,roofTapCutoff:roofTapFilter?.frequency.value??0,roofRainReady:!!roofRainGain,roofTapsReady:!!roofTapGain}; },
+    debug() { return {scene,storm,muted,contextState:context?.state||"none",tapeOn,listener:{...listenerState},surfGain:surfGain?.gain.value??0,masterGain:master?.gain.value??0,journalFocused,journalWorldGain:journalWorld?.gain.value??1,journalWorldLevel,roofRain:roofRainGain?.gain.value??0,roofCutoff:roofRainFilter?.frequency.value??0,roofTaps:roofTapGain?.gain.value??0,roofTapCutoff:roofTapFilter?.frequency.value??0,roofRainReady:!!roofRainGain,roofTapsReady:!!roofTapGain}; },
     setScene(value) { if(scene!==value){scene=value;scoreStep=0;stormClock=0;} tune(); },
     setListener(state) {
       if(!state?.room)return;
@@ -308,7 +339,7 @@ window.TuesdaySound = (() => {
       tune();
     },
     setStorm(value) {if(storm!==!!value)stormClock=0;storm=!!value;tune();},
-    setLevels(value) { levels=value;window.AngelResonanceAudio?.setLevel(levels.resonanceVolume??.70);if(!levels.volume)window.AngelResonanceAudio?.clear();if(!levels.signalVoice||!levels.volume)stopVoice();if(!levels.volume||levels.dialogueSounds===false||!levels.dialogueVolume)stopDeckBeep();tune(); },
+    setLevels(value) { levels=value;journalFocus(journalFocused,levels.resonanceWorld??.15);window.AngelResonanceAudio?.setLevel(levels.resonanceVolume??.70);if(!levels.volume)window.AngelResonanceAudio?.clear();if(!levels.signalVoice||!levels.volume)stopVoice();if(!levels.volume||levels.dialogueSounds===false||!levels.dialogueVolume)stopDeckBeep();tune(); },
     chime() {
       if (!context || muted || !levels.notifications) return;
       for (const [index, pitch] of [660, 990].entries()) {

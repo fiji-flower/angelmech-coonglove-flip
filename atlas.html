@@ -134,7 +134,9 @@ body.motion-off #roster .mini-ink{animation-play-state:paused}
 .bond-labels{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;list-style:none;padding:0;margin:0;font-size:11px;color:#645e78}
 .bond-labels li{padding:5px 5px 5px 10px;border-radius:12px;background:#ffffff2a;white-space:normal}.bond-labels li.reached{background:linear-gradient(100deg,#e2fff7b0,#ffe0f3a0);color:#51466d}.bond-labels li[aria-current="step"]{box-shadow:inset 0 0 9px #fff; font-weight:700}.bond-labels small{display:block;font-size:11px;letter-spacing:.11em;color:#716088}.bond-caption{font-size:11px;line-height:1.5;margin:9px 2px 0;color:#625876;position:relative}
 .motion-off .bond-pearl.current{animation:none}@media(prefers-reduced-motion:reduce){.bond-pearl.current{animation:none}}
-</style></head><body>
+</style><style>
+.living-journal{margin:0 0 18px;padding:10px 0;border-bottom:1px solid #b8add066}.living-journal h3{font-size:17px;letter-spacing:.14em;margin:0 0 10px;color:#66527f}.living-journal h3 span,.living-jp{display:block;font-size:13px;color:#77638d;letter-spacing:.16em}.living-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px;margin-bottom:10px}.living-nav button{white-space:normal;font-size:11px;min-height:35px;padding:5px}.living-nav button[aria-pressed=true]{background:linear-gradient(120deg,#fcecf8,#d2f2e8,#ebe2fa);box-shadow:0 0 13px #fff;color:#67517e}.living-page{padding:11px;border-radius:15px;background:linear-gradient(125deg,#f9f0f6b0,#d5f1ed85,#ebe2f7b0);box-shadow:inset 0 0 16px #fff7}.living-page canvas{width:100%;height:auto;display:block;border-radius:10px;background:radial-gradient(ellipse,#7e91b9bb,#64759dcc 56%,#746eaca0);box-shadow:inset 0 0 14px #fff8}.living-page h4{margin:12px 0 2px;font-size:18px;color:#5c4a79;letter-spacing:.045em}.living-truth{margin-top:10px;padding:8px;border-radius:9px;background:#fff5;border:1px solid #fff8}.living-truth small{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#6b5686}.living-truth p{margin:4px 0;line-height:1.5}
+</style><link rel="stylesheet" href="reading-layout.css"></head><body>
 <canvas id="ambient" aria-hidden="true"></canvas><canvas id="exposure" aria-hidden="true"></canvas>
 <div class="app"><header class="masthead"><div class="brand"><span class="logo-orb" aria-hidden="true"></span><div class="brand-text"><div class="overline">Fiji's personal archive</div><h1 class="logo"><span>ATLAS OF PRESENCE</span><span class="title-sep" aria-hidden="true"></span><span lang="ja">存在のアトラス</span></h1></div></div><div class="mast-actions"><button class="chrome-btn" id="motion" aria-pressed="true">Motion: on</button><button class="chrome-btn" id="download">Export journal</button><button class="chrome-btn" id="returnGame">Return to Fiji · Esc</button></div></header>
 <main class="device"><div class="surface"><div class="bezel"><span class="label">SPECTRAL RECORDS <span lang="ja" class="jp-small">記録</span></span><span class="link">PEARL LINK ACTIVE</span></div>
@@ -142,20 +144,23 @@ body.motion-off #roster .mini-ink{animation-play-state:paused}
 <section class="lens" aria-label="Spectral portrait"><div class="lens-frame"><div class="viewport"><div class="optical-type left" aria-hidden="true"><span class="jp" lang="ja">存在の残響</span><span class="en">ECHO / PRESENCE</span></div><div class="optical-type right" aria-hidden="true"><span class="en">RETAINED TRUTH</span><span class="jp" lang="ja">記憶の光</span></div><canvas id="ghost" role="img" aria-label="Animated spectral portrait"></canvas><div class="glass-label">SPECTRAL IMPRESSION <span lang="ja">残響</span></div><div class="spectral-tag" id="portraitCaption"></div></div></div><div class="lens-buttons"><button class="chrome-btn round" id="prev" aria-label="Previous presence">‹</button><button class="chrome-btn expression" id="expression" aria-pressed="false">Observe expression</button><button class="chrome-btn round" id="next" aria-label="Next presence">›</button></div></section>
 <section class="record-panel" aria-label="Presence record"><div class="glass-caustic" aria-hidden="true"></div><span class="orb-fg" aria-hidden="true"></span><div class="record-inner"><div class="name-wrap"><h2 id="name">Unrecorded</h2><span id="stage" class="status">Unknown</span></div><p class="location" id="loc"></p><div class="tabs" role="tablist" aria-label="Record sections"><button role="tab" aria-selected="true" data-tab="observed">Presence<span lang="ja">存在</span></button><button role="tab" aria-selected="false" data-tab="personality">Personality<span lang="ja">個性</span></button><button role="tab" aria-selected="false" data-tab="notes">Journal<span lang="ja">日誌</span></button><button role="tab" aria-selected="false" data-tab="encounters">Connection<span lang="ja">絆</span></button></div><div id="content" class="content" role="tabpanel"></div></div></section></div><div class="bottom"><small>Recorded truth · Retained truth</small><small id="footState"></small></div></div></main>
 </div>
-<script src="data/disc.js"></script><script src="engine.js"></script><script src="models.js"></script><script src="jelly.js"></script><script src="keeper.js"></script><script src="atlas-portraits.js"></script>
-<script>
+<script src="data/disc.js"></script><script src="engine.js"></script><script src="models.js"></script><script src="jelly.js"></script><script src="keeper.js"></script><script src="atlas-portraits.js"></script><script src="living-inscriptions.js"></script>
+<script src="reading-layout.js"></script><script>
 'use strict';
 const $=id=>document.getElementById(id);
+const reading=ReadingLayout.install({kind:"atlas",send:(...a)=>send(...a),root:document.querySelector(".app"),header:document.querySelector(".mast-actions"),panels:{rail:document.querySelector(".rail"),center:document.querySelector(".lens"),record:document.querySelector(".record-panel")},labels:{rail:"Presences",center:"Portrait",record:"Record"},scrollers:{rail:$("roster"),record:$("content")},key:()=>({rail:"rail",record:"record:"+selected+":"+tab})});
+$("roster").classList.add("reading-scroll");$("content").classList.add("reading-scroll");
+let memorySelected='',memoryMode='',memoryStarted=0;
 let motion=!matchMedia('(prefers-reduced-motion: reduce)').matches,selected='',tab='observed',expr=false,t=0,notes={},live={};
 const state=()=>live;
 function send(type,data={}){if(parent!==window)parent.postMessage({type,...data},location.protocol==='file:'?'*':location.origin)}
 window.addEventListener('message',e=>{
  if(e.source!==parent||e.origin!==(location.protocol==='file:'?'null':location.origin)||e.data?.type!=='angel-atlas-state')return;
- live=e.data.progress||{};notes=e.data.notes||{};
+ live=e.data.progress||{};notes=e.data.notes||{};if(e.data.memory&&live.memories?.includes(e.data.memory)){selected='signal';tab='notes';memorySelected=e.data.memory;memoryMode=LivingInscriptions.get(memorySelected).expression;memoryStarted=t;expr=true;send('angel-atlas-memory-read',{id:memorySelected});}
  if(e.data.still){motion=false;$('motion').textContent='Motion: off';$('motion').setAttribute('aria-pressed','false');document.body.classList.add('motion-off')}
- render();drawGhost(t);
+ render();reading.load(e.data.reading);if(e.data.memory)reading.show("record");drawGhost(t);
 });
-function returnGame(){saveDraft();send('angel-atlas-close')}
+function returnGame(){reading.flush();saveDraft();send('angel-atlas-close')}
 $('returnGame').onclick=returnGame;window.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();returnGame()}});
 const records=[
 {id:'jelly', title:s=>'Jelly ghost',known:s=>s.jelly,loc:'Coonglove & Glass · opening encounter',stage:s=>'Encountered',kind:'Jelly', desc:'A translucent presence near the hatch. Its shifting contours and pauses feel like a language that does not require words.', facts:[['Spectral form','Jelly'],['Attention','Observe before interpreting'],['Communication','Movement / spectral response']],events:[['First contact','A small, unfamiliar presence at Coonglove & Glass.']],quote:'Perhaps communication begins before we know what to call it.',note:'I wonder what it notices when I stop moving.'},
@@ -174,14 +179,14 @@ function miniInscription(label){
 }
 function active(){const s=state();return records.filter(r=>r.known(s))}
 function render(){
- const s=state();const a=active();if(!a.some(r=>r.id===selected))selected=a[0]?.id||'';
+ reading.before();const s=state();const a=active();if(!a.some(r=>r.id===selected))selected=a[0]?.id||'';
  $('count').textContent=a.length+' / 3';$('footState').textContent=a.length+' presence'+(a.length===1?'':'s')+' recorded';$('prev').disabled=$('next').disabled=a.length<2;
  const q=$('search').value.trim().toLowerCase();
  $('roster').innerHTML=records.map(r=>{let known=r.known(s),label=known?r.title(s):'Unrecorded';if(q&&!label.toLowerCase().includes(q))return '';let tint=r.id==='jelly'?'#ffd3e9':r.id==='argent'?'#b4eadd':'#d8c9f5';return known?'<button class="record" style="--gem:'+tint+'" aria-current="'+(selected===r.id)+'" data-id="'+r.id+'"><span class="thumb"><canvas width="100" height="100" data-mini="'+r.id+'" aria-hidden="true"></canvas></span><span class="record-title-echo" aria-hidden="true">'+safe(label.toUpperCase())+'</span><span class="record-label"><b aria-label="'+safe(label)+'">'+miniInscription(label)+'</b><small>'+safe(r.stage(s))+' · '+r.kind+'</small></span></button>':'<div class="record locked"><span class="thumb">–</span><span><b>Unrecorded</b><small>No encounter logged</small></span></div>'}).join('')||'<p>No matching records.</p>';
- $('roster').querySelectorAll('button').forEach(b=>b.onclick=()=>{saveDraft();selected=b.dataset.id;expr=false;render()});
+ $('roster').querySelectorAll('button').forEach(b=>b.onclick=()=>{saveDraft();selected=b.dataset.id;expr=false;memoryMode='';render();reading.show('record')});
  const r=records.find(v=>v.id===selected);inscribeName(r?r.title(s):'Unrecorded');$('loc').textContent=r?r.loc:'Encounter someone to begin.';$('stage').textContent=r?r.stage(s):'Unknown';$('portraitCaption').textContent=r?r.kind.toUpperCase()+' · SPECTRAL PORTRAIT':'NO RECORD';$('expression').disabled=!r;$('expression').textContent=expr?'Return to idle':'Observe expression';$('expression').setAttribute('aria-pressed',expr);
  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
- if(!r){$('content').innerHTML='<p>Nothing has been recorded here yet. Encounters are not predictions.</p>';return}
+ if(!r){$('content').innerHTML='<p>Nothing has been recorded here yet. Encounters are not predictions.</p>';reading.after();return}
  let nameAllowed=r.id==='argent'?s.win:r.id==='signal'?s.signalName:true;
  if(tab==='observed')$('content').innerHTML='<p>'+safe(r.desc)+'</p>'+r.facts.filter(([a])=>a==='Spectral form'||a==='Communication'||a==='Continuity').map(([a,b])=>'<div class="datum"><span>'+safe(a)+'</span><b>'+safe(b)+'</b></div>').join('')+(r.id==='argent'&&!s.win?'':'<div class="quote">'+safe(r.quote)+'</div>');
  if(tab==='personality'){
@@ -202,12 +207,32 @@ function render(){
  }
 
  if(tab==='notes'){$('content').innerHTML='<p>Retained truth · Fiji’s personal impressions.</p><textarea id="memo" class="notepad" aria-label="Fiji’s personal notes" placeholder="'+safe(r.note)+'">'+safe(notes[r.id]||'')+'</textarea><div class="notes-row"><span id="saved" class="saved">Stored on this device</span><button id="saveNote" class="chrome-btn">Save note</button></div>';$('memo').maxLength=1600;$('memo').oninput=()=>{saveDraft();$('saved').textContent='Saved with Fiji’s journal'};$('saveNote').onclick=()=>{saveDraft();$('saved').textContent='Saved with Fiji’s journal';};}
- document.querySelectorAll('[data-mini]').forEach(c=>{let x=c.getContext('2d');x.clearRect(0,0,100,100);drawBody(x,c.dataset.mini,50,55,.36,0,false)});
+ if(tab==='notes'&&r.id==='signal'&&s.signalName)renderLiving();
+ reading.after();document.querySelectorAll('[data-mini]').forEach(c=>{let x=c.getContext('2d');x.clearRect(0,0,100,100);drawBody(x,c.dataset.mini,50,55,.36,0,false)});
+}
+function renderLiving(){
+ const available=(state().memories||[]).map(id=>LivingInscriptions.get(id)).filter(Boolean);
+ if(!available.length)return;
+ if(!available.some(x=>x.id===memorySelected))memorySelected=available[0].id;
+ const wrap=document.createElement('section');wrap.className='living-journal';
+ wrap.innerHTML='<h3>Living inscriptions <span lang="ja">生きた日誌</span></h3><div class="living-nav"></div><div class="living-page"></div>';
+ $('content').insertBefore(wrap,$('content').firstChild);
+ const nav=wrap.querySelector('.living-nav'),page=wrap.querySelector('.living-page');
+ const select=id=>{
+  const x=available.find(z=>z.id===id);if(!x)return;
+  memorySelected=id;memoryMode=x.expression;memoryStarted=t;expr=true;
+  $('expression').textContent='Return to idle';$('expression').setAttribute('aria-pressed','true');
+  nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===id)));
+  page.innerHTML='<canvas id="living-art" width="400" height="156" role="img" aria-label="'+safe(x.title)+' animated inscription"></canvas><h4>'+safe(x.title)+'</h4><div class="living-jp" lang="ja">'+safe(x.jp)+'</div>'+[['Recorded truth',x.observed],['Retained truth',x.retained],['Fiji’s reflection',x.reflection]].map(([label,body])=>'<div class="living-truth"><small>'+safe(label)+'</small><p>'+safe(body)+'</p></div>').join('');
+  LivingInscriptions.draw($('living-art'),id,0,!motion);send('angel-atlas-memory-read',{id});
+ };
+ available.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='chrome-btn';b.dataset.id=x.id;b.textContent=x.title;b.onclick=()=>select(x.id);nav.append(b);});
+ select(memorySelected);
 }
 function saveDraft(){if(!$('memo')||!selected)return;notes[selected]=$('memo').value.slice(0,1600);send('angel-atlas-note',{id:selected,note:notes[selected]})}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{saveDraft();tab=b.dataset.tab;render()});$('search').oninput=()=>{saveDraft();render()};
-function move(d){saveDraft();let a=active();if(a.length){selected=a[(a.findIndex(r=>r.id===selected)+d+a.length)%a.length].id;expr=false;render()}}
-$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('expression').onclick=()=>{expr=!expr;$('expression').textContent=expr?'Return to idle':'Observe expression';$('expression').setAttribute('aria-pressed',expr)};
+function move(d){saveDraft();let a=active();if(a.length){selected=a[(a.findIndex(r=>r.id===selected)+d+a.length)%a.length].id;expr=false;memoryMode='';render()}}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('expression').onclick=()=>{memoryMode='';expr=!expr;$('expression').textContent=expr?'Return to idle':'Observe expression';$('expression').setAttribute('aria-pressed',expr)};
 $('motion').onclick=()=>{motion=!motion;$('motion').textContent='Motion: '+(motion?'on':'off');$('motion').setAttribute('aria-pressed',motion);document.body.classList.toggle('motion-off',!motion)};$('motion').textContent='Motion: '+(motion?'on':'off');$('motion').setAttribute('aria-pressed',motion);document.body.classList.toggle('motion-off',!motion);
 $('download').onclick=()=>{saveDraft();let s=state(),out='# Atlas of Presence — Fiji’s notes\n\n';active().forEach(r=>out+='## '+r.title(s)+'\n'+(notes[r.id]||'(No note)')+'\n\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/markdown'}));a.download='Fiji-Atlas-Notes.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 function fit(c){let d=Math.min(devicePixelRatio||1,1.5),w=Math.max(2,Math.round(c.clientWidth*d)),h=Math.max(2,Math.round(c.clientHeight*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return[c.getContext('2d'),w,h]}
@@ -331,9 +356,9 @@ for(let i=0;i<10;i++){let sign=i%2?1:-1,f=Math.floor(i/2)/4,g=pulseGeometry(tt,i
  lensFlash(c,x,y,r*.23,g,i%2,1.8)}
 for(let i=0;i<13;i++){let x=r*(-1.72+i*.285)+r*.065*Math.sin(tt*.47+i),y=r*(-.62+.58*Math.sin(i*1.7+tt*.19));let stretch=.13+.085*(.5+.5*Math.sin(tt*.62+i*1.2));optical(c,x,y,r*stretch,.29+.26*(.5+.5*Math.sin(tt*.71+i)))}
 for(let i=0;i<7;i++){let x=r*(-1.55+i*.51),y=r*(-.22+.22*Math.sin(i*4+tt*.31));c.save();c.translate(x,y);c.scale(.33,2.2+.85*Math.sin(tt*.66+i));optical(c,0,0,r*.26,.32+.22*Math.sin(tt*.54+i)**2);c.restore();}
-if(selected){if(expr&&selected==='signal'){c.globalAlpha=.3;drawBody(c,selected,Math.sin(tt*15)*12,-7,r*.0078,tt,false);c.globalAlpha=1}drawBody(c,selected,0,-4,r*.0078,tt,expr);optical(c,-r*.30,-r*.39,r*.16,.66)}else jewel(c,0,0,r*.18,270);
+if(selected){if(expr&&selected==='signal'){c.globalAlpha=.3;drawBody(c,selected,Math.sin(tt*15)*12,-7,r*.0078,tt,false);c.globalAlpha=1}drawBody(c,selected,0,-4,r*.0078,tt,expr&&(selected==='signal'&&memoryMode?memoryMode:true));optical(c,-r*.30,-r*.39,r*.16,.66)}else jewel(c,0,0,r*.18,270);
 let reflected=c.createRadialGradient(0,r*.87,0,0,r*.87,r*.75);reflected.addColorStop(0,'#fff8edb0');reflected.addColorStop(.4,'#e9d1ef60');reflected.addColorStop(1,'#fff0');c.save();c.translate(0,r*.87);c.scale(1,.20);ellipse(c,0,0,r*.85,r*.7,(()=>{let g=c.createRadialGradient(0,0,0,0,0,r*.8);g.addColorStop(0,'#fff9');g.addColorStop(.25,'#d2eef7a0');g.addColorStop(1,'#fff0');return g})());c.restore();optical(c,0,r*.86,r*.17,.36);c.restore();}
-let last=0,ambientLast=0,key='';function loop(now){requestAnimationFrame(loop);if(now-last<33)return;let dt=last?Math.min(.1,(now-last)/1000):0;last=now;if(motion)t+=dt;let next=[selected,expr,$('ghost').clientWidth,$('ghost').clientHeight,motion].join('|');if(motion||key!==next){key=next;drawGhost(t);drawExposure(t)}if(now-ambientLast>65||!ambientLast){if(motion||!ambientLast||$('ambient').width!==Math.min(1100,Math.round($('ambient').clientWidth*.72)))drawAmbient(t);ambientLast=now}}
+let last=0,ambientLast=0,key='';function loop(now){requestAnimationFrame(loop);if(now-last<33)return;let dt=last?Math.min(.1,(now-last)/1000):0;last=now;if(motion)t+=dt;const art=$('living-art');if(art&&(motion||!art.dataset.painted)){LivingInscriptions.draw(art,memorySelected,t-memoryStarted,!motion);art.dataset.painted='1';}let next=[selected,expr,memoryMode,$('ghost').clientWidth,$('ghost').clientHeight,motion].join('|');if(motion||key!==next){key=next;drawGhost(t);drawExposure(t)}if(now-ambientLast>65||!ambientLast){if(motion||!ambientLast||$('ambient').width!==Math.min(1100,Math.round($('ambient').clientWidth*.72)))drawAmbient(t);ambientLast=now}}
 initAmbient();initExposure();render();drawAmbient(0);drawExposure(0);requestAnimationFrame(loop);send('angel-atlas-ready');
 </script><!-- Embedded typeface licenses:
 Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)

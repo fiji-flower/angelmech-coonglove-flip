@@ -14,7 +14,7 @@ window.TuesdayMemory = (() => {
   // RS–001B: story-state gating is independent of the Atlas and of old "resonance" keepsake entries.
   function resonanceStage(s){return s?.firstSignalEncounterComplete===true?(s.swimmingCommaObserved===true?2:1):0;}
   function resonanceOptics(raw){return {bloom:clamp(finite(raw?.bloom,105),20,180),speed:clamp(finite(raw?.speed,100),0,200),prism:clamp(finite(raw?.prism,85),0,150),motion:raw?.motion===true};}
-  function fresh(){const base={...Object.fromEntries(window.TuesdayExpansion.flags.map(k=>[k,false])),friendshipStage:"",puddleDryStartedAt:0,signalBranchesHeard:[],keeperTopicsHeard:[],receiverFrequency:136.8,receiverGain:32,format:2,room:"quay",cgSurface:"ground",x:.18,z:7.55,yaw:0,face:0,credits:127,items:["keepsake"],entries:["arrival"],rooms:["quay"],cup:"",reading:"",note:"",atlasNotes:{},resonanceNotes:{},resonanceOptics:resonanceOptics(),swimmingCommaObserved:false,best:0,clawReturned:false,firstPlushId:"",plushies:{},rosewaterRecognition:false,evening:cleanEvening(),chalk:cleanChalk(),inhabiting:{held:"",charmEquipped:false,box:[]},bedsideLamp:window.AngelLamp?.defaults()};const s=window.Jelly?Jelly.init(base):base;return window.TuesdayMobility?TuesdayMobility.init(s):s;}
+  function fresh(){const base={...Object.fromEntries(window.TuesdayExpansion.flags.map(k=>[k,false])),friendshipStage:"",puddleDryStartedAt:0,signalBranchesHeard:[],keeperTopicsHeard:[],receiverFrequency:136.8,receiverGain:32,format:2,room:"quay",cgSurface:"ground",x:.18,z:7.55,yaw:0,face:0,credits:127,items:["keepsake"],entries:["arrival"],rooms:["quay"],cup:"",reading:"",note:"",atlasNotes:{},resonanceNotes:{},resonanceOptics:resonanceOptics(),swimmingCommaObserved:false,tx004bSeen:[],nulloResidence:"alley",best:0,clawReturned:false,firstPlushId:"",plushies:{},rosewaterRecognition:false,evening:cleanEvening(),chalk:cleanChalk(),inhabiting:{held:"",charmEquipped:false,box:[]},bedsideLamp:window.AngelLamp?.defaults()};const s=window.Jelly?Jelly.init(base):base;return window.TuesdayMobility?TuesdayMobility.init(s):s;}
   function restore(raw){
     if(!raw||raw.format!==2||!Object.hasOwn(D.rooms,raw.room))return null;
     const s=fresh(),room=D.rooms[raw.room],b=room.bounds;
@@ -37,9 +37,9 @@ window.TuesdayMemory = (() => {
     s.cup=Object.hasOwn(D.ritual,raw.cup)?raw.cup:"";s.reading=Object.hasOwn(D.readings,raw.reading)?raw.reading:"";
     s.note=typeof raw.note==="string"?raw.note.slice(0,1600):"";s.atlasNotes={};for(const id of ["jelly","argent","signal"])if(typeof raw.atlasNotes?.[id]==="string")s.atlasNotes[id]=raw.atlasNotes[id].slice(0,1600);
     s.resonanceNotes={};for(const id of ["SIG","XEN"])if(typeof raw.resonanceNotes?.[id]==="string")s.resonanceNotes[id]=raw.resonanceNotes[id].slice(0,1600);
-    s.resonanceOptics=resonanceOptics(raw.resonanceOptics);s.swimmingCommaObserved=raw.swimmingCommaObserved===true;
+    s.resonanceOptics=resonanceOptics(raw.resonanceOptics);s.swimmingCommaObserved=raw.swimmingCommaObserved===true;SwimmingComma.clean(s,raw);
     if(["photo","gesture","cabinet"].every(k=>s.entries.includes(k))&&!s.entries.includes("resonance"))s.entries.push("resonance");
-    if(window.Jelly)Jelly.init(s,raw);const restored=window.TuesdayExpansion.restore(s,raw);if(window.Inhabiting)restored.inhabiting=Inhabiting.clean(restored,raw.inhabiting);const out=window.TuesdayMobility?TuesdayMobility.init(restored,raw):restored;return window.AngelUnified?AngelUnified.migrate(out):out;
+    if(window.Jelly)Jelly.init(s,raw);const restored=window.NulloHome.restore(window.TuesdayExpansion.restore(s,raw),raw);restored.loungeObjects=LoungeObjects.clean(raw.loungeObjects);if(window.Inhabiting)restored.inhabiting=Inhabiting.clean(restored,raw.inhabiting);const out=window.TuesdayMobility?TuesdayMobility.init(restored,raw):restored;return window.AngelUnified?AngelUnified.migrate(out):out;
   }
   function readCard(){
     // Preview helper: ?cgPreview=1&evening=1&plushies=1 starts in the bedroom with every
@@ -69,12 +69,14 @@ window.TuesdayMemory = (() => {
     return restore({...s,cup:old.cup,reading:old.reading,note:old.note});
   }
   // New games start at 720 render lines; a saved preference still wins.
-  const defaults={resolution:720,sensitivity:1,crt:true,frame:"wide",motion:"system",volume:.65,music:.45,environment:.62,resonanceVolume:.70,notifications:true,dialogueSounds:true,dialogueVolume:.85,signalVoice:true,audioEnabled:true,characterVoices:true,dialogueStyle:"chatter",dialogueFont:"serif",dialogueTypographyVersion:2,cursor:"cursorus",cursorSize:100,cursorTransparency:0,panelOpacity:75,rideTutorial:true,cueRows:2,invertX:false,invertY:false};
+  const defaults={resolution:720,sensitivity:1,crt:true,frame:"wide",motion:"system",volume:.65,music:.45,environment:.62,botanicalVolume:.90,resonanceVolume:.70,resonanceWorld:.15,nulloTapeVolume:1,livingResonance:.8,notifications:true,dialogueSounds:true,dialogueVolume:.85,signalVoice:true,audioEnabled:true,characterVoices:true,dialogueStyle:"chatter",dialogueFont:"serif",dialogueTypographyVersion:2,cursor:"cursorus",cursorSize:100,cursorTransparency:0,panelOpacity:75,rideTutorial:true,cueRows:2,invertX:false,invertY:false};
+  function readingView(raw){const scroll={};for(const [k,v] of Object.entries(raw?.scroll||{}).slice(0,100))if(/^[a-zA-Z0-9:_-]{1,45}$/.test(k)&&Number.isFinite(v))scroll[k]=clamp(v,0,40000);return {scale:clamp(finite(raw?.scale,100),80,150),width:clamp(finite(raw?.width,38),30,46),scroll};}
   function readPrefs(){
     const v=get(options)||{},p={...defaults};
+    p.reading={atlas:readingView(v.reading?.atlas),resonance:readingView(v.reading?.resonance)};
     if([320,480,720].includes(v.resolution))p.resolution=v.resolution;
     p.sensitivity=clamp(finite(v.sensitivity,1),.35,2);
-    for(const k of ["volume","music","environment","dialogueVolume","resonanceVolume"])p[k]=clamp(finite(v[k],defaults[k]),0,1);
+    for(const k of ["volume","music","environment","botanicalVolume","dialogueVolume","resonanceVolume","resonanceWorld","nulloTapeVolume","livingResonance"])p[k]=clamp(finite(v[k],defaults[k]),0,1);
     for(const k of ["crt","notifications","dialogueSounds","signalVoice","audioEnabled","characterVoices","rideTutorial","invertX","invertY"])p[k]=typeof v[k]==="boolean"?v[k]:defaults[k];
     if(["glitch","petal","chatter","signal","bubble","glass"].includes(v.dialogueStyle))p.dialogueStyle=v.dialogueStyle;
     if(v.dialogueTypographyVersion===2&&["serif","cyber","terminal","original"].includes(v.dialogueFont))p.dialogueFont=v.dialogueFont;
@@ -87,5 +89,5 @@ window.TuesdayMemory = (() => {
     const m=v.motion||(!preview?get(oldOptions)?.motion:undefined);if(["system","still","full"].includes(m))p.motion=m;
     return p;
   }
-  return {fresh,readCard,save:s=>put(card,s),readPrefs,savePrefs:p=>put(options,p),resonanceStage,resonanceOptics};
+  return {fresh,readCard,save:s=>put(card,s),readPrefs,savePrefs:p=>put(options,p),resonanceStage,resonanceOptics,readingView};
 })();
