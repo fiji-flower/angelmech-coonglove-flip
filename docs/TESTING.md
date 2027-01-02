@@ -1,31 +1,63 @@
-# Playtest notes — Disc 01, Build 0.001
+# Playtest notes — 2027, The Art of Growing
 
-## Tested paths
+This file covers checks for the current build, CG–BOT04A.3. Old per-build notes stay in the other files in this folder.
 
-| Check | Observed result |
-| --- | --- |
-| Desktop boot and navigation | Chrome on Windows booted the local HTML file. Keyboard movement, sideways stepping, wheel walking, orbit drag and recenter moved the same 3D character. |
-| Arcade entry | Fiji picked up the signal while walking. Keeping on walking returned control to the alley. Entering turned her toward the storefront and opened the door. The loading ghost could be skipped with Enter. |
-| Interior traversal | Walked from the arcade to the merch room, up to the lounge, onto the rooftop, then back through the arcade to the alley. A reload restored the saved room. |
-| Memory encounter | Examined the clipped photograph, memory cabinet and little ghost through proximity prompts. The third observation opened the resonance entry. Turning the cup upright, recording an interpretation and writing a personal note survived reload. The alternate upside-down choice also saved. |
-| Items | Collected the free tideglass token. Rotated both merchandise models by pointer and by keyboard, zoomed and reset. Both acquisitions updated inventory and credits. Buying each once reduced 127 credits to 54. Already-owned items had a disabled acquisition button. |
-| Cabinet and rooftop | Tide Tuner accepted the three-tone sequence and retained a best of 3/3. The rooftop raccoon and butterfly were reachable. The butterfly became a Hidden-layer map entry. |
-| Map and memory card | Opened the four layers and verified the current location. Manual save, Load Memory, canceling a new game, and confirming a fresh game worked. Earlier prototype data imported its token, observations and written note. |
-| Audio and presentation | Enabled and disabled the audio context from Settings, changed render resolution and reduced motion, and switched to a measured 4:3 frame. |
-| Touch emulation | At 390 × 844, held the movement pad, collided with a solid prop, stepped around it, dragged the camera, tapped the map after the drag and selected a layer. |
-| Failure handling | With WebGL disabled, the software renderer drew the same room and supported walking and the journal. A malformed card allowed a fresh start. With browser storage denied, the journal and inventory survived a return to title and a reload from the in-session card. |
+## What the build notes report
 
-## Repeating the tests
+The 2027 release notes list these checks for the current build:
 
-The game itself runs from the extracted files. The optional scripts in `tests/` use Node.js, Playwright and a locally available Chrome channel. With those available, run `node tests/disc-playtest.cjs` and `node tests/disc-compat.cjs` from the game's root. They use fresh browser contexts, write screenshots and result JSON to the tests folder, and leave the player's normal memory card alone.
+- JavaScript syntax across the changed scripts.
+- Journal memory and unlocks; eight held-key door cases.
+- Six stereo sources and the portable deck.
+- Coastal local recovery and local HTML dependencies.
+- Dialogue and state logic, including old-save recognition for completed Nullo talks.
+- ZIP integrity and original-asset comparison.
+- Script syntax, navigation geometry and discovery/unlock conditions for Xenobiology, including the bank and pier positions.
+- Movement and route checks for the greenhouse stairs, deck and curtains across the tested corridor and landing positions.
+- Mocked Web Audio routing for the botanical and journal sounds, and software-rendered scene previews for the greenhouse, journal and Xenobiology scenes.
 
-The desktop run drives movement and interactions through normal controls. The compatibility script creates targeted fixtures for earlier saves, malformed data, storage denial and the camera threshold. The WebGL checks used Chrome's SwiftShader backend. Touch checks used browser emulation.
+## What is not verified
+
+The build notes record these limits directly:
+
+- No live 3D browser rendering, listening or full device playtest was done on the build machine.
+- `file://` save migration was not verified.
+- The perceived audio balance, colour intensity and seated memory timing need playtesting on a real device.
+- The rain exchange requires actual rain, which the post-encounter weather normally does not provide.
+- The named electrical tape is silent until a later pass; its two sound-dependent talks stay locked.
+- The deploy to GitHub Pages was checked for file presence and local links only.
+
+## Repeating checks
+
+The game runs directly from the extracted files. For a local web origin, run `python -m http.server 8000 --bind 127.0.0.1` in the extracted folder and open `http://127.0.0.1:8000/`; use a fresh port or browser profile if you want a separate memory card.
+
+The repository keeps its optional scripts in `tests/`. They are a mix of build checks from several builds, not a single suite for the current build. Some need Node.js (many also use `@napi-rs/canvas` for software canvas rendering), and some need Playwright with a local Chromium and a running page. Run a script from the game root, for example:
+
+```
+node tests/disc-compat.cjs
+node tests/stereo.cjs
+node tests/garden.cjs
+node tests/botanica.cjs
+node tests/atlas-unit.cjs
+node tests/rc24-controls-unit.cjs
+```
+
+Browser scripts read `ANGELMECH_URL` (default `http://127.0.0.1:8769/index.html`) and `CHROMIUM_PATH` where present. Older scripts may target earlier layouts or wording and can fail on the current build without meaning the game is broken. The build notes in `READ-ME-FIRST.txt` are the reference for what passed for this release.
+
+## Manual path worth repeating
+
+1. Start a new game, walk to the arcade and finish the first Signal Ghost talk. Confirm the Resonance Journal shortcut `N` appears and the ordinary journal `J` works.
+2. Enter the arcade upstairs. Try the TV controls with E and Q, sit on the TV bench, and check the channel, volume, power and recording position after a reload.
+3. Pick up the cassette, insert it, flip to Side B and check the saved position; return to the rooftop and confirm it is still audible.
+4. Sit on a couch and on the TV bench, and let Nullo sit with you. Check the cushion prompts, standing up and the saved state.
+5. Visit the greenhouse: climb the chrome staircase, use the Chromatic Pollination station, plant a seed and reload to confirm the saved tray.
+6. Reach the forest stream after Nullo's Swimming Comma transmission, observe on foot, finish the talk and open Xenobiology in the Resonance Journals.
+7. Reload an older save from the previous release and confirm rooms, credits, journal entries and settings carry over.
 
 ## Limits of this build
 
-This disc contains five compact, navigable spaces and one complete memory encounter. The character and room art are executable low-poly interpretations of the supplied designs. Coonglove & Glass appears in the original pocket photograph. The distance, route and commercial relationship between the two establishments remain open.
+The world contains many connected spaces: the alley and service lane, the arcade and its upstairs rooms, the rooftop, the quiet pier, Coonglove & Glass, the greenhouse, the eastern coast, the Freeride Pier and the southern districts. The character and room art are executable low-poly interpretations of the supplied designs.
 
-The software renderer uses depth-sorted triangles, flat surface colors and textured sign lettering. WebGL provides the richer materials, sky, colored light and water reflections. Physical phone hardware, Safari, Firefox, assistive technology and public hosting still need independent playtesting. Frame rate depends on the device.
+The software renderer uses depth-sorted triangles, flat colours and textured sign lettering. WebGL gives the richer materials, sky, coloured light and reflections. Physical phone hardware, Safari, Firefox, assistive technology and public hosting still need independent playtesting. Frame rate depends on the device.
 
-The local memory card operates within one browser origin. Audio starts with a player action. The merchandise uses fictional credits and the charm's physical edition is a concept.
-
+The local memory card works within one browser origin. Audio starts with a player action. The merchandise uses fictional credits and the charm's physical edition is a concept. The Harmonic Atlas voices are fictional and are not measured biological tones.

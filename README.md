@@ -1,5 +1,109 @@
 # AngelMech // An Ordinary Tuesday
 
+**2027 — The Art of Growing · CG–BOT04A.3 · NACREVOID Interactive / Petal Lucent**
+
+An ordinary Tuesday with Fiji on a moonlit coast. This is the playable build from the `xenobio` release (`AngelMech-2027-The-Art-of-Growing-Full.zip`). It keeps everything from the earlier Disc 01 and 2026 builds and adds the greenhouse expansion, Nullo's life in Sticky Ghosts Arcade, and the first Xenobiology study.
+
+Public site: <https://fiji-flower.github.io/angelmech-coonglove-flip/>
+
+## The Art of Growing
+
+### Greenhouse (CG–BOT04A.3)
+
+The glasshouse now has the Hanging Conservatory: a southern extension with 3.7 m more floor depth (about 46% more footprint), a 3.4 m mezzanine with a walkable chrome staircase, a garden bench and trailing plants. There are 24 playable trays: the original 16 A/B positions and eight C-row nursery trays. The three bonsai trees are rebuilt with their own sculptural trunks, 34 flowering pads and 31 hanging tendrils. Some tendrils reach the pool and make small rings, droplets and soft water sounds. Dawn brings condensation, low mist and falling dew. The Chromatic Pollination station sits behind the south nursery bench: insert two different parent seeds, choose the light and Hybridize. Seed bank, discoveries, growth times, care and plant names are saved as before. Settings has a **Botanical acoustics** slider. The arcade downstairs now follows celestial time.
+
+### Nullo in the arcade and lounge (TX–005, TX–005C, TX–005F.1, SGA–013R)
+
+Nullo is the little ghost of Sticky Ghosts Arcade. After the first Signal Ghost encounter he can live in the alley, the arcade, the listening lounge, the rooftop or on the quiet end of the arcade pier. His place changes only on arcade arrivals, never on a clock. Talks are optional and use the place, time, moon and saved history. In the lounge he floats between the TV, window, collection, resonator, aisle and six cushions. Fiji can now sit on both couches and the TV bench: cycle the prompts with Q and press E. Nullo may sit with her, and he waits during conversations. Three couch switches within 100 seconds while he is present and greeted open a one-time secret. Sitting on the lounge bench or the rooftop seat with Nullo nearby offers quiet company: stay 12 seconds for the Intimacy of Silence. Nullo's Atlas journal holds the living inscriptions: optional memories with spectral portraits. The Ghost Guide (`U`) records the new entries.
+
+### The lounge television (CRT–002, TX–005F.3, TX–005F.4)
+
+The lounge television has six stations: five living channels (Pelagic Dreams, The Color Between, Ordinary Elsewhere, Electric Cinema and Little Recordings) and channel 06, Recorded Unknown, for the original three transmissions. Use E on the right-hand controls to power on, change channel and set volume; Q cycles the nearby prompts. Sit on the TV bench to watch, drag to look around, scroll to zoom, F to face Fiji and R to reset the view. Click the screen to magnify it. Escape returns to the couch, then stands. The TV light follows the channel colour and dips at a channel change. Reduced motion freezes the broadcasts. Channel, volume, power and recording position are saved.
+
+### Two shelves and the table deck (TX–005F.5)
+
+The table deck plays the original 2:50 chamber composition as a loop, separate from the cassette and the TV. One shelf holds the screw, one optical fragment, the screwdriver, the loupe, the retired radio and an animated hourglass. The second holds a flip phone, a live apricot clock, a walkie-talkie, a MiniDisc and components. Press E to flip the phone, turn the hourglass or cycle the clock colours. The music and phone talks are optional, once only and saved. With the deck playing, sit for 11 seconds to hear a thought from Lance or a new reflection from Fiji.
+
+### Nullo's cassette player (TX–005, PW–007B)
+
+Nullo's cassette sits next to the lounge television. Pick it up, put it in the player, eject it or return it with the cassette and player prompts (Q cycles nearby prompts). Side A holds the Between Stations recording and its timed conversations. Flip to Side B for The Shape of a Signal: 5:40 in four passages, with no speech or percussion. Both sides loop on their own and keep saved positions. The cassette is audible from the rooftop. Talk to Nullo in the lounge while Side B plays to discover The Art of Interpretation, the tenth living inscription.
+
+### Resonance Journals, Ghost Guide and Listening Field
+
+`N` opens the Resonance Journals after the first Signal Ghost encounter. `U` opens the Ghost Guide when it is unlocked. `J` is the ordinary journal. The journals have optical settings, reading size and width, saved scroll positions and thirteen original electrical interface cues. While a journal is open, the Listening Field lowers the outside world to 15% of its normal level without pausing the music. **Living Resonance** and **Resonance Journal effects** have their own volume sliders in Settings.
+
+### Xenobiology (RS–002, RS–002R)
+
+After Nullo's Swimming Comma transmission, the forest stream west tributary (near world x 73, z 126) holds pale Swimming Commas that move at every celestial phase. A thought appears when Fiji comes near, even on a hoverboard. Return on foot and press E at the dry bank to observe. The observation uses an establishing shot, a close-up and a collective view. Finishing the talk unlocks Xenobiology in the Resonance Journals. The Harmonic Atlas there has five voices: choose voices, change proximity, listen and stop. These harmonics are a fictional interpretation, not measured biological tones. The stream field grows louder within 36 m and includes occasional breaches, ripples and droplets. Nullo can also be found at the quiet end of the arcade pier near x −1.8, z 21.8.
+
+## Kept from the earlier builds
+
+All earlier content remains: the coastal alley and its service lane, Sticky Ghosts Arcade, Coonglove & Glass, the tide tuner, the Ghost Claw machine with Heaven with a Coin Slot, the Listening Shelf, the moonpool and shop lighting, the hoverboard and Freeride Pier, the Venice bowls, Nacre Riviera, Nacre Heights, Angel City, Nacre Promenade and the Lido shore. The older notes below give their details.
+
+## Play locally or on GitHub Pages
+
+Extract the whole ZIP into one folder and open `index.html` in a desktop browser. Keep the files in their relative positions. For a local web origin, run `python -m http.server 8000 --bind 127.0.0.1` in the extracted folder and open `http://127.0.0.1:8000/`. The browser keeps a separate memory card for each origin. To keep an older save, use the same folder path or site URL and the same browser profile as before.
+
+GitHub Pages serves this repository from the `main` branch at its root. Release ZIPs stay on the Releases page and are not committed to the branch.
+
+## Controls
+
+| Action | Input |
+| --- | --- |
+| Walk forward or backward | W / S, up / down arrows or mouse wheel |
+| Strafe | A / D or left / right arrows |
+| Look around | Drag on the world, or [ and ] |
+| Recenter behind Fiji | R |
+| Use the nearby interaction | E or Enter |
+| Cycle overlapping interactions | Q or the › beside the prompt |
+| Inventory, ordinary journal, field map | I, J, M |
+| Resonance Journals | N (after the first Signal Ghost encounter) |
+| Ghost Guide | U (when unlocked) |
+| Pause or back | Esc |
+| Mount or step off the hoverboard | B on the wide eastern coast; hold K + L for 2 seconds on the coast or in the Freeride Pier |
+| Ride input | Its own set (see the RC24 notes below) |
+| Touch controls | Hold the on-screen arrows, drag the scene, tap a nearby action |
+
+## The memory card
+
+The game saves movement, credits, inventory, observations, writing, journal progress, settings, the hoverboard, Nullo's residence, cassette side and positions, TV state, seeds and plants, and panel positions. **Load Memory** resumes the latest card. **Pause → Save Memory** writes it at once. **New Game** asks before replacing it. Compatible saves from earlier builds import on their own. A browser that blocks local storage can keep the card for the current tab session only.
+
+## Settings
+
+Sound starts when the player turns on **Settings → Audio output**. Settings group the master, music and tape, ambience and chime levels, dialogue voices, Resonance Journal effects, Living Resonance, Botanical acoustics, render resolution (320, 480 or 720 lines), 4:3 frame, CRT scanlines, reduced motion, camera sensitivity and reverse axes, the Cursor and panels section, and the hoverboard tutorial.
+
+## Editable source
+
+| File | What it controls |
+| --- | --- |
+| `index.html`, `disc.css`, `nullo-home.css` | Title, HUD, dialogue, panels, touch layout and share metadata |
+| `data/disc.js` | Room bounds, anchors, journal entries, dialogue, prices and lounge geometry |
+| `engine.js`, `models.js`, `environments.js`, `explorer.js` | Renderer, meshes, rooms, movement, camera and scene changes |
+| `interface.js`, `fieldmap.js`, `memory.js` | Prompts, panels, map, memory card and preferences |
+| `coast-geometry.js`, `expansion.js`, `evening.js`, `gulf.js`, `nacrewood.js`, `living-shore.js`, `last-shore.js`, `cathedral.js`, `unified-coast.js`, `promenade.js` | The 2026 coast, greenhouse and districts |
+| `mobility/` | Hoverboard, Freeride Pier, Nacre districts, signs, terrain screens, ride audio |
+| `lounge-tv.js`, `lounge-life.js`, `lounge-objects.js`, `nullo-home.js` | Television, seating, shelves, table deck, Nullo's residence and talks |
+| `living-inscriptions.js`, `atlas-portraits.js`, `atlas.html` | Ghost Guide and Atlas journal |
+| `resonance/`, `resonance-audio.js`, `resonance-samples.js` | Resonance Journals, Harmonic Atlas and journal cues |
+| `swimming-comma.js`, `tape-envelope.js`, `tape-envelope-b.js` | Xenobiology field, observation scene and cassette sound envelope |
+| `botanica.js`, `garden`, `rosewater.js`, `transmissions/` | Greenhouse plants, genetics and the original recordings |
+| `coastal-symphony.js`, `sound.js`, `stereo.js`, `local-audio-loader.js` | Music, ambience, the portable deck and local audio packs |
+| `tests/`, `docs/` | Optional build checks and build documents |
+
+## Checks and known limits
+
+The build notes for this release list checks of JavaScript syntax, journal memory and unlocks, held-key door cases, stereo sources, coastal local recovery, local HTML dependencies and ZIP integrity. They also state that a full device playtest, file:// save migration, live 3D rendering and audio balance were not verified on the build machine. The site deploy was checked for file presence and local links only.
+
+See `docs/BUILD-2027-ART-OF-GROWING.md` for the full 2027 notes, `docs/WORLD.md` for the world direction and `docs/TESTING.md` for test coverage.
+
+---
+
+# Retained build log (December 2026)
+
+The notes below are the original Disc 01, RC22, RC24 and Lido / Angel City build log from the 2026 releases. They are kept for history. Where a detail differs from the 2027 notes above, the 2027 notes win. Per-build documents stay in `docs/`.
+
+# AngelMech // An Ordinary Tuesday
+
 **Disc 01 · Build 0.002 RC22B · NACREVOID Interactive / Petal Lucent**
 
 An ordinary evening with Fiji. The player can walk the coastal alley, visit Sticky Ghosts Arcade, spend time in its listening lounge, look out over the ocean, or turn a small collectible over to see who made it.
